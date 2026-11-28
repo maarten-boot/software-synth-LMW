@@ -241,3 +241,4 @@
 - Committed 954426e (Phase 56). Menu keys for every menu: the editor timer adds MenuNoteKeys to each modal desktop component named "menu" (JUCE MenuWindow); Xvfb + xdotool: Presets, Menu, VCO 1 Presets, Wave box, Presets › Woodwinds: `a` held voices 1, released 0; after choosing Flute `s` plays. Spec S3.2, Tests, Changes, Plan.
 - User: tested ok (u24, menu keys), commit.
 
+- User: pushed, do the crosscheck. CI 46203522258 (db03d49) watched. Crosscheck: code matched the Spec; fixed Spec S6.25 Matrix 47 × 22, S6.11 Menu › Scope, /view scope line, S6.5 movable panels list, Tests T-S5.32-mvca superseded note, Plan header.
