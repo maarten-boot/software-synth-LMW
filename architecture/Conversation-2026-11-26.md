@@ -231,3 +231,5 @@
 - User tested the u24 build: PM heard at Level 0 — an old build still running (hover text told: "Gain without CV: out = in x (Level + CV)"); engine reproduction: Level 0 = no PM exactly. Retested with the new build: ok, "makes great harmonica sounds". Listening 55 / 55b pass. Committed.
 - Release 1.10.0 prepared again on top of 55b (stash restored; Changes / Plan conflicts resolved by reapplying): version 1.10.0, Changes "## 1.10.0 (2026-11-28)" with the upgrade note, Spec S6.10, Plan 51–55b released in 1.10.0; native 51 of 51; pictures retaken (title 1.10.0, MVCA Level 100 %).
 
+- Release 1.10.0 published (release run 46191163300: tag check, 4 builds, publish; 6 assets). Releases 3, no artifacts older than 14 days: nothing to clean.
+- User: start the oscilloscope spec. Proposed S6.32 A–H (2 columns end of row 2, scope.in newest voice, Time + zero-crossing trigger, ±1 fixed, off by default in the config, 30 / s, Matrix + Schematic, docs). User: all recommended; commit the spec and start 56.
