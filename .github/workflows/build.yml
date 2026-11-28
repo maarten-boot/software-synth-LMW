@@ -46,22 +46,35 @@ jobs:
         with:
           path: .juce-cache
           key: juce-${{ hashFiles('cmake/JuceVersion.cmake') }}
-      # Spec S9.5: NSIS for the Windows installer, a pinned version from Chocolatey (the runner image
-      # has none; not an action, so not pinnable by hash, Spec S2.3). Up to 3 tries a minute apart.
+      # Spec S9.5 (Plan L40): NSIS for the Windows installer, the portable zip of a pinned version straight from
+      # SourceForge, SHA-256 checked on every use and cached between runs (before: Chocolatey, whose feed failed
+      # with 503 / 504 in run 46168180208). Not an action, so not pinnable by commit (Spec S2.3).
+      - name: NSIS archive cache
+        if: runner.os == 'Windows'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .nsis-cache
+          key: nsis-3.13-ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8
       - name: Install NSIS (Windows installer)
         if: runner.os == 'Windows'
-        shell: pwsh
+        shell: bash
         run: |
-          for ($try = 1; $try -le 3; $try++) {
-            choco install nsis --version=3.13.0 -y --no-progress --allow-downgrade
-            if ($LASTEXITCODE -eq 0) { break }
-            if ($try -eq 3) { throw "NSIS could not be installed (3 tries)" }
-            Write-Output "choco failed (exit $LASTEXITCODE), try $($try + 1) of 3 in 60 s"
-            Start-Sleep -Seconds 60
-          }
-          $v = & "C:\Program Files (x86)\NSIS\makensis.exe" -VERSION
-          Write-Output "makensis $v"
-          if ($v -ne "v3.13") { throw "unexpected NSIS version $v" }
+          zip=.nsis-cache/nsis-3.13.zip
+          sha=ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8
+          mkdir -p .nsis-cache
+          for try in 1 2 3; do
+            if [ -f "$zip" ] && echo "$sha  $zip" | sha256sum -c --status; then break; fi
+            rm -f "$zip"
+            [ "$try" = 3 ] && { echo "NSIS could not be downloaded (3 tries)"; exit 1; }
+            curl -fsSL --retry 3 -o "$zip" "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip" \
+              || { echo "download failed, try $((try + 1)) of 3 in 60 s"; sleep 60; }
+          done
+          echo "$sha  $zip" | sha256sum -c
+          unzip -q -o "$zip" -d "$RUNNER_TEMP"
+          echo "$(cygpath -w "$RUNNER_TEMP/nsis-3.13")" >> "$GITHUB_PATH"
+          v=$("$RUNNER_TEMP/nsis-3.13/makensis.exe" -VERSION)
+          echo "makensis $v"
+          [ "$v" = "v3.13" ] || { echo "unexpected NSIS version $v"; exit 1; }
       - name: Fetch JUCE archive (cache miss only; retries)
         shell: bash
         run: cmake -DDEST="$GITHUB_WORKSPACE/.juce-cache/juce.tar.gz" -P cmake/FetchJuceArchive.cmake
