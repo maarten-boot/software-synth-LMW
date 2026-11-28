@@ -549,7 +549,8 @@ private:
     Keyboard keyboard;
     // Spec S3.2 (user 2026-11-28): while a socket menu with level faders is open, the computer keys still play
     // notes. A menu window ignores the keys it does not use and passes them nowhere (it has no parent), so this
-    // listener, attached to the menu window by its level rows, hands them to the keyboard.
+    // listener, attached to the menu window by its level rows, hands them to the keyboard. Since 2026-11-29 the
+    // editor's timer attaches it to every open menu (header Presets, Menu, panel presets, choice boxes).
     struct MenuNoteKeys final : juce::KeyListener {
         explicit MenuNoteKeys(LMWSynthEditor& e) : editor(e) {}
         bool keyPressed(const juce::KeyPress& key, juce::Component*) override;

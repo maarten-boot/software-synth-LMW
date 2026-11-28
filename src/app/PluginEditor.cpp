@@ -926,6 +926,13 @@ void LMWSynthEditor::LimitLamp::paint(juce::Graphics& g) {
 void LMWSynthEditor::timerCallback() {
     processor.updateKeyboardFromMidiInput();
     if (scopeView) scopeView->update();                    // Spec S6.32: restarts after the window is shown again
+    // Spec S3.2 (user 2026-11-29: also the header menus, e.g. while choosing a preset): every open menu window (JUCE
+    // names them "menu"; a submenu is one too) passes the computer keys it does not use to the keyboard. Socket menus
+    // attach it themselves at once (their level rows); the others here, within 1/30 s of opening.
+    if (auto* modal = juce::ModalComponentManager::getInstanceWithoutCreating())
+        for (int i = 0; i < modal->getNumModalComponents(); ++i)
+            if (auto* c = modal->getModalComponent(i); c != nullptr && c->isOnDesktop() && c->getName() == "menu")
+                c->addKeyListener(&menuNoteKeys);           // once: JUCE keeps each listener only once
     // Spec S6.24: the wheels follow MIDI (and 9P) while they are not being dragged.
     if (!bendWheel.isMouseButtonDown()) bendWheel.setValue(processor.pitchBend(), juce::dontSendNotification);
     if (!modWheelCtl.isMouseButtonDown()) modWheelCtl.setValue(processor.modWheel(), juce::dontSendNotification);

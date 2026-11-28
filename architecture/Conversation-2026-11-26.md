@@ -238,3 +238,6 @@
 - User: "choice box is fine" (Time as a 1-2-5 box confirmed).
 - User: what is the space between modules? 10 px (compact 6). User: "ok make that 5px on both views; possibly we could make that configurable later in the theme settings or other settings menu" (typos noted: posibly, menue). kPanelGap 5 for panels and rack rows (header and controls keep m.gap); row 2 with SCOPE fits 1920 px (picture checked); Plan L43; tests 52 of 52, host pass; pictures retaken.
 - User: tested ok (u24: scope, 5 px gap, straight cables), commit. Also: "we have the same no sound issue on any of the main menu bar (like selecting a preset) no sound while selecting a preset or switching to another preset" → the S3.2 menu keys for every menu.
+- Committed 954426e (Phase 56). Menu keys for every menu: the editor timer adds MenuNoteKeys to each modal desktop component named "menu" (JUCE MenuWindow); Xvfb + xdotool: Presets, Menu, VCO 1 Presets, Wave box, Presets › Woodwinds: `a` held voices 1, released 0; after choosing Flute `s` plays. Spec S3.2, Tests, Changes, Plan.
+- User: tested ok (u24, menu keys), commit.
+

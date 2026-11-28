@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-11-29: The computer keys now play notes while any menu is open — Presets (and its submenus), Menu, a panel's Presets, a choice box — so you can hear the sound while you look for a preset. Before, only the socket menus allowed this.
 - 2026-11-28: A small oscilloscope, SCOPE, at the end of row 2: patch any synth output to its In and see the signal — a wave, an envelope, an LFO (the newest note). Time sets how long the screen shows (1 ms to 1 s); a steady tone stands still. Off by default (Menu › Scope or its On box): use it to learn, switch it off while playing. Tutorial Lesson 4 step 5.
 - 2026-11-29: Less space between the panels (5 px), so the rows with the new SCOPE still fit a 1920 px screen. Long cables along a row on the Schematic are straight again (they hung below the row).
 
