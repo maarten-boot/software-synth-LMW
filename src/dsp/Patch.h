@@ -27,6 +27,7 @@ enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vc
                                 Vco1Shape, Vco2Shape, Vco3Shape, Lfo1Shape, Lfo2Shape,   // Shape inputs: Spec S5.28
                                 FormantRes,                              // Spec S5.29
                                 Mvca1In, Mvca1Cv, Mvca2In, Mvca2Cv, Mvca3In, Mvca3Cv,   // Spec S5.32
+                                ScopeIn,                                 // Spec S6.32: the oscilloscope
                                 CombIn, EnsembleIn, DelayIn, ReverbIn, MainIn,   // effects (Spec S7.6, S7.8, S7.11)
                                 Count };
 
@@ -56,6 +57,7 @@ inline constexpr std::array<std::string_view, numInputs> inputNames{
     "vco1.shape", "vco2.shape", "vco3.shape", "lfo1.shape", "lfo2.shape",   // S5.28
     "formant.res",                                                          // S5.29
     "mvca1.in", "mvca1.cv", "mvca2.in", "mvca2.cv", "mvca3.in", "mvca3.cv",   // S5.32
+    "scope.in",                                                             // S6.32
     "comb.in", "ensemble.in", "delay.in", "reverb.in", "main.in"};
 
 // An input without a normalled source reads 0 until a cable is plugged in (Spec S5.13: vcfN.res).
@@ -75,6 +77,7 @@ inline constexpr std::array<Out, numInputs> normalled{
     noSource, noSource, noSource, noSource, noSource,             // S5.28: the Shape inputs, no normalled source
     noSource,                                                     // S5.29: formant.res, no normalled source
     noSource, noSource, noSource, noSource, noSource, noSource,   // S5.32: the mini VCAs, nothing until patched
+    noSource,                                                     // S6.32: scope.in, a free socket
     Out::OutOut, Out::CombOut, Out::EnsembleOut, Out::DelayOut, Out::ReverbOut};   // S7.6, S7.8, S7.11: out.out -> COMB -> ENSEMBLE -> DELAY -> REVERB -> main.in
 
 // Name of an output, or "none" for noSource (hover texts, 9P /ports).
@@ -235,6 +238,7 @@ inline constexpr bool bipolar(In i) noexcept {
         case In::Vco1Shape: case In::Vco2Shape: case In::Vco3Shape: case In::Lfo1Shape: case In::Lfo2Shape:   // S5.28
         case In::FormantRes:                                                                                 // S5.29
         case In::Mvca1Cv: case In::Mvca2Cv: case In::Mvca3Cv:                                               // S5.32
+        case In::ScopeIn:                                     // S6.32: any signal; a negative level shows it inverted
             return true;
         default:
             return false;

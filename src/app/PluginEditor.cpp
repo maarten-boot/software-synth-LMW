@@ -424,6 +424,15 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 "a fixed volume. E.g. VCO 2 Out -> In, ENV 2 -> CV, Out -> VCO 1 PM: the PM depth follows the envelope, "
                 "Level sets its maximum."))}, {}});
     }
+    {   // Spec S6.32: SCOPE, 2 columns — the screen over both, the Time box and On under it (the layout places them)
+        juce::StringArray times;
+        for (const float t : lmw::dsp::scopeTimes)
+            times.add(t < 1.0f ? juce::String(juce::roundToInt(t * 1000.0f)) + " ms" : juce::String(juce::roundToInt(t)) + " s");
+        scopeGroup = static_cast<int>(groups.size());
+        groups.push_back({"SCOPE", 1, {addChoice(P::scopeTime, "Time", times,
+            "Time: how long the screen shows, from left to right. A steady tone stands still: the trace starts where "
+            "the wave rises through 0.")}, {}, 2});
+    }
     // Spec S7.4, S7.6: Effects tab: SYNTH (out.out, the synth after OUT) | COMB | REVERB | MAIN (main.in, what
     // is heard); normalled SYNTH -> COMB -> REVERB -> MAIN, cables change the order.
     effectGroups.push_back({"SYNTH", 0, {}, {}, 1});
@@ -506,7 +515,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         {
             const std::vector<std::vector<juce::String>> order{
                 {"KEYS", "LFO 1", "NOISE", "VCO 1", "VCO 2", "VCO 3"},
-                {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT"},   // S5.32: the mini VCAs first
+                {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "LFO 2", "ENV 1", "VCA", "OUT"}};
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
@@ -572,6 +581,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             ports.push_back({g, 0, false, in(lmw::dsp::mvcaCv(n)), "CV"});
             ports.push_back({g, 0, true, out(lmw::dsp::mvcaOut(n)), "Out"});
         }
+        ports.push_back({static_cast<std::size_t>(scopeGroup), 0, false, in(In::ScopeIn), "In"});   // Spec S6.32
         for (int n = 0; n < 3; ++n) {                         // FM under FM, Pitch under Tune, Out last
             const auto g = vcoPanel[static_cast<std::size_t>(n)];
             ports.push_back({g, 0, false, in(lmw::dsp::vcoFmIn(n)), "FM"});
@@ -712,6 +722,23 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     fxMatrix->onLevelDrag = matrix->onLevelDrag;
     rackArea->addChildComponent(*fxMatrix);
     effectComponents.push_back(fxMatrix.get());
+    scopeView = std::make_unique<ScopeView>(processor.scopeBuffer(),   // Spec S6.32
+        [this] { const double sr = processor.getSampleRate(); return sr > 0.0 ? sr : 48000.0; },
+        [this] {
+            const auto i = juce::roundToInt(processor.state().getRawParameterValue(P::scopeTime)->load());
+            return lmw::dsp::scopeTimes[static_cast<std::size_t>(std::clamp(i, 0, static_cast<int>(lmw::dsp::scopeTimes.size()) - 1))];
+        },
+        [this] { return processor.currentPatch().isPatched(lmw::dsp::In::ScopeIn); },
+        [this] { return settings.scope; });
+    rackArea->addAndMakeVisible(*scopeView);
+    scopeOnButton.setColour(juce::ToggleButton::textColourId, kFg);
+    scopeOnButton.setColour(juce::ToggleButton::tickColourId, kFg);
+    scopeOnButton.setToggleState(settings.scope, juce::dontSendNotification);
+    scopeOnButton.setTooltip("Scope on: shows the signal at In. For learning and finding out; switch it off while playing "
+                             "(it costs a little CPU). Also Menu > Scope.");
+    scopeOnButton.onClick = [this] { setScope(scopeOnButton.getToggleState()); };
+    rackArea->addAndMakeVisible(scopeOnButton);
+    processor.setScopeOn(settings.scope);
     rackArea->addAndMakeVisible(outLamp);                 // Spec S5.31: the limiter lamps (OUT on the Synth tab,
     rackArea->addAndMakeVisible(mainLamp);                // MAIN on the Effects tab)
     effectComponents.push_back(&mainLamp);
@@ -847,8 +874,18 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     });
 }
 
+// Spec S6.32: the oscilloscope on or off — Menu > Scope, its On box, 9P /view; kept in the config file.
+void LMWSynthEditor::setScope(bool on) {
+    settings.scope = on;
+    saveConfig();
+    processor.setScopeOn(on);
+    scopeOnButton.setToggleState(on, juce::dontSendNotification);
+    if (scopeView) scopeView->update();
+}
+
 LMWSynthEditor::~LMWSynthEditor() {
     stopTimer();
+    processor.setScopeOn(false);                          // Spec S6.32: nothing written while no editor shows it
     juce::PopupMenu::dismissAllActiveMenus();             // their level rows point at menuNoteKeys (S3.2)
     juce::Desktop::getInstance().removeFocusChangeListener(this);
     if (auto* w = colourWindow.getComponent()) { w->setLookAndFeel(nullptr); delete w; }   // uses our look-and-feel
@@ -888,6 +925,7 @@ void LMWSynthEditor::LimitLamp::paint(juce::Graphics& g) {
 
 void LMWSynthEditor::timerCallback() {
     processor.updateKeyboardFromMidiInput();
+    if (scopeView) scopeView->update();                    // Spec S6.32: restarts after the window is shown again
     // Spec S6.24: the wheels follow MIDI (and 9P) while they are not being dragged.
     if (!bendWheel.isMouseButtonDown()) bendWheel.setValue(processor.pitchBend(), juce::dontSendNotification);
     if (!modWheelCtl.isMouseButtonDown()) modWheelCtl.setValue(processor.modWheel(), juce::dontSendNotification);
@@ -1176,14 +1214,14 @@ void LMWSynthEditor::updateSize(bool shrink) {
     int width = 0;
     for (const auto* rows : {&rack->rows(), &rack->defaultRows()})
         for (const auto& row : *rows)
-            width = std::max(width, rack->rowColumns(row) * m.colW + (static_cast<int>(row.size()) - 1) * m.gap);
+            width = std::max(width, rack->rowColumns(row) * m.colW + (static_cast<int>(row.size()) - 1) * kPanelGap);
     const int rows = static_cast<int>(rack->rows().size());
     const int pad = m.gap + 2;
     // title, gap, rows with gaps between, gap, keyboard
     // Spec S6.21: the size that shows the whole rack (a first window, "shrink"); the window may be smaller
     // (down to 1280 x 720): the rack then scrolls in its view.
     const int fitW = pad + width + pad;
-    const int fitH = pad + m.titleH + m.gap + rows * m.rowH + (rows - 1) * m.gap + m.gap + keyStripH()
+    const int fitH = pad + m.titleH + m.gap + rows * m.rowH + (rows - 1) * kPanelGap + m.gap + keyStripH()
                    + (keyboardShown ? m.keysH : 0) + pad;
     const int minW = std::min(fitW, kSmallestW), minH = std::min(fitH, kSmallestH);
     setResizeLimits(minW, minH, 32768, 32768);
@@ -1359,14 +1397,14 @@ std::optional<int> LMWSynthEditor::findEffectDrop(int effect, juce::Point<int> w
     for (const int e : order) {
         if (e == effect) continue;
         const auto& b = effectGroups[static_cast<std::size_t>(e + 1)].bounds;
-        const bool before = where.y >= b.getBottom() + m.gap
-                         || (where.y >= b.getY() - m.gap && where.x > b.getCentreX());
+        const bool before = where.y >= b.getBottom() + kPanelGap
+                         || (where.y >= b.getY() - kPanelGap && where.x > b.getCentreX());
         if (!before) break;
         ++position;
         left = b;
     }
     if (position == effectPosition(effect)) return std::nullopt;
-    if (marker != nullptr) *marker = {left.getRight() + m.gap / 2 - 2, left.getY(), 4, left.getHeight()};
+    if (marker != nullptr) *marker = {left.getRight() + kPanelGap / 2 - 2, left.getY(), 4, left.getHeight()};
     return position;
 }
 
@@ -1442,20 +1480,20 @@ std::optional<LMWSynthEditor::DropTarget> LMWSynthEditor::findDrop(int panel, ju
         t.row = nRows;
     } else {
         for (int r = 0; r < nRows; ++r)
-            if (p.y < rowBounds[static_cast<std::size_t>(r)].getBottom() + m.gap) { t.row = r; break; }
+            if (p.y < rowBounds[static_cast<std::size_t>(r)].getBottom() + kPanelGap) { t.row = r; break; }
     }
     if (t.newRow) {
-        const int y = t.row == 0 ? first.getY() - m.gap / 2 : rowBounds.back().getBottom() + m.gap / 2;
+        const int y = t.row == 0 ? first.getY() - kPanelGap / 2 : rowBounds.back().getBottom() + kPanelGap / 2;
         t.marker = {first.getX(), y - 2, rackArea->getWidth() - 2 * first.getX(), 4};
     } else {
         const auto& rowArea = rowBounds[static_cast<std::size_t>(t.row)];
-        int x = rowArea.getX() - m.gap / 2;
+        int x = rowArea.getX() - kPanelGap / 2;
         for (int q : rows[static_cast<std::size_t>(t.row)]) {    // insert before the first panel right of p
             if (q == panel) continue;
             const auto& b = groups[static_cast<std::size_t>(q)].bounds;
             if (p.x <= b.getCentreX()) break;
             ++t.index;
-            x = b.getRight() + m.gap / 2;
+            x = b.getRight() + kPanelGap / 2;
         }
         t.marker = {x - 2, rowArea.getY(), 4, rowArea.getHeight()};
     }
@@ -1561,7 +1599,7 @@ void LMWSynthEditor::paintRack(juce::Graphics& g) {
         int y = currentTab == 0 ? (rowBounds.empty() ? 0 : rowBounds.front().getY())
                                 : (effectGroups.empty() ? 0 : effectGroups.front().bounds.getY());
         g.setColour(toJuce(palette.cable));
-        for (y += m.rowH + m.gap / 2; y < area.getHeight(); y += m.rowH + m.gap)
+        for (y += m.rowH + kPanelGap / 2; y < area.getHeight(); y += m.rowH + kPanelGap)
             g.fillRect(0, y - 1, area.getWidth(), 2);
     }
     // Spec S6.30: with Panel gradient, a coloured unit's panel fades from (about) its title colour under the title
@@ -1733,11 +1771,11 @@ void LMWSynthEditor::resized() {
     {
         int needW = 0, effectsW = 0;
         for (const auto& row : rack->rows())
-            needW = std::max(needW, rack->rowColumns(row) * m.colW + (static_cast<int>(row.size()) - 1) * m.gap);
+            needW = std::max(needW, rack->rowColumns(row) * m.colW + (static_cast<int>(row.size()) - 1) * kPanelGap);
         for (const auto& grp : effectGroups) effectsW = std::max(effectsW, grp.columns() * m.colW);   // wraps: one panel at least
         needW = std::max(needW, effectsW);
         const int rows = std::max(1, static_cast<int>(rack->rows().size()));
-        int needH = rows * m.rowH + (rows - 1) * m.gap;
+        int needH = rows * m.rowH + (rows - 1) * kPanelGap;
         if (fxMatrix) {                                     // Spec S6.25: the Effects tab — its panel rows and the matrix
             fxMatrix->setFontSize(m.labelFont - 2.0f);
             const auto fx = fxMatrix->preferredSize(5.5f, 2.2f);
@@ -1745,14 +1783,14 @@ void LMWSynthEditor::resized() {
             for (const int gi : effectPanelOrder()) {
                 const int w = effectGroups[static_cast<std::size_t>(gi)].columns() * m.colW;
                 if (x > 0 && x + w > std::max(area.getWidth(), effectsW)) { ++effectRows; x = 0; }
-                x += w + m.gap;
+                x += w + kPanelGap;
             }
             const bool besides = std::max(area.getWidth(), effectsW) - x >= fx.x && fx.y <= m.rowH;   // right of the last panel
-            int fxH = besides ? effectRows * m.rowH + (effectRows - 1) * m.gap : effectRows * (m.rowH + m.gap) + fx.y;
+            int fxH = besides ? effectRows * m.rowH + (effectRows - 1) * kPanelGap : effectRows * (m.rowH + kPanelGap) + fx.y;
             needW = std::max(needW, fx.x);
             if (fxSchematic) {                              // Spec S6.31: the effects Schematic below
                 const auto d = fxSchematic->drawingSize();
-                fxH += m.gap + d.y;
+                fxH += kPanelGap + d.y;
                 needW = std::max(needW, d.x);
             }
             needH = std::max(needH, fxH);
@@ -1772,9 +1810,9 @@ void LMWSynthEditor::resized() {
             auto& grp = effectGroups[static_cast<std::size_t>(gi)];
             const int w = grp.columns() * m.colW;
             if (w > row.getWidth() && row.getX() > rackRect.getX())
-                row = rackRect.withHeight(m.rowH).withWidth(viewW).withY(row.getY() + m.rowH + m.gap);
+                row = rackRect.withHeight(m.rowH).withWidth(viewW).withY(row.getY() + m.rowH + kPanelGap);
             grp.bounds = row.removeFromLeft(w);
-            row.removeFromLeft(m.gap);
+            row.removeFromLeft(kPanelGap);
             if (const auto it = effectPresets.find(presetModuleOf(grp.title)); it != effectPresets.end())   // Spec S7.5
                 it->second->setBounds(grp.bounds.withHeight(m.header - 3).reduced(1)
                                           .removeFromRight(it->second->preferredWidth()).reduced(2));
@@ -1793,10 +1831,10 @@ void LMWSynthEditor::resized() {
             if (row.getWidth() >= fx.x && fx.y <= m.rowH)  // right of the last panel when it fits, else below
                 fxMatrix->setBounds(row.getX(), row.getY(), fx.x, fx.y);
             else
-                fxMatrix->setBounds(rackRect.getX(), row.getY() + m.rowH + m.gap, fx.x, fx.y);
+                fxMatrix->setBounds(rackRect.getX(), row.getY() + m.rowH + kPanelGap, fx.x, fx.y);
             if (fxSchematic) {                              // Spec S6.31 (user 2026-11-28: one view): below panels and matrix
                 const auto d = fxSchematic->drawingSize();
-                const int top = std::max(row.getY() + m.rowH, fxMatrix->getBottom()) + m.gap;
+                const int top = std::max(row.getY() + m.rowH, fxMatrix->getBottom()) + kPanelGap;
                 fxSchematic->setBounds(rackRect.getX(), top, std::max(d.x, viewW - 12), d.y);
             }
         }
@@ -1806,13 +1844,13 @@ void LMWSynthEditor::resized() {
     rowBounds.clear();
     auto rackRows = rackRect;
     for (const auto& rowPanels : rack->rows()) {
-        if (!rowBounds.empty()) rackRows.removeFromTop(m.gap);
+        if (!rowBounds.empty()) rackRows.removeFromTop(kPanelGap);
         auto row = rackRows.removeFromTop(m.rowH);
         rowBounds.push_back(row);
         for (int index : rowPanels) {
             auto& grp = groups[static_cast<std::size_t>(index)];
             grp.bounds = row.removeFromLeft(grp.columns() * m.colW);
-            row.removeFromLeft(m.gap);
+            row.removeFromLeft(kPanelGap);
             headers[static_cast<std::size_t>(index)]->setBounds(grp.bounds.getX() + 1, grp.bounds.getY() + 1,
                                                                  grp.bounds.getWidth() - 2, m.header - 4);
             if (index == outGroup)                           // Spec S5.31: the lamp at the right of OUT's title bar
@@ -1820,6 +1858,15 @@ void LMWSynthEditor::resized() {
             auto inner = grp.bounds.reduced(0, 3).withTrimmedTop(m.header);
             auto jackRow = inner.removeFromBottom(m.jackH).withTrimmedTop(2);   // Spec S6.6
             layoutJacks(groupJacks[static_cast<std::size_t>(index)], grp.columns(), jackRow);
+            if (index == scopeGroup && scopeView) {           // Spec S6.32: the screen over both columns, Time and On under it
+                auto strip = inner.removeFromBottom(m.boxH + 6).reduced(m.colW >= 80 ? 4 : 2, 2);
+                auto* c = grp.items.front().choice;
+                c->label.setBounds({});
+                c->box.setBounds(strip.removeFromLeft(strip.getWidth() / 2).reduced(2, 0));
+                scopeOnButton.setBounds(strip.reduced(4, 0));
+                scopeView->setBounds(inner.reduced(m.colW >= 80 ? 6 : 3, 4));
+                continue;
+            }
             for (const auto& item : grp.items) layoutItem(item, inner.removeFromLeft(m.colW));
         }
     }
@@ -2633,6 +2680,7 @@ void LMWSynthEditor::addMenuItems(juce::PopupMenu& m) const {
     m.addItem(keys);
     m.addItem(menuFirstId + 22, "Show fader scales", true, settings.showScales);   // Spec S6.20: beginner aids
     m.addItem(menuFirstId + 23, "Show socket rings", true, settings.socketRings);
+    m.addItem(menuFirstId + 24, "Scope", true, settings.scope);   // Spec S6.32: the oscilloscope
     if (assistant) m.addItem(menuFirstId + 41, "Assistant settings...");   // Spec S12.6 (standalone)
 }
 
@@ -2649,6 +2697,7 @@ void LMWSynthEditor::handleMenuItem(int id) {
         case 21: setKeyboardShown(!keyboardShown); break;
         case 22: settings.showScales = !settings.showScales; saveConfig(); applyAids(); break;   // Spec S6.20
         case 23: settings.socketRings = !settings.socketRings; saveConfig(); applyAids(); break;
+        case 24: setScope(!settings.scope); break;                                               // Spec S6.32
         case 40: settings.panelGradient = !settings.panelGradient; saveConfig(); repaint(); if (rackArea) rackArea->repaint(); break;   // S6.30
         case 51: undoStep(); break;
         case 52: redoStep(); break;
@@ -3771,6 +3820,7 @@ std::string LMWSynthEditor::viewText() const {
     s += std::string("scales ") + (settings.showScales ? "on" : "off") + "\n";     // Spec S6.20
     s += std::string("rings ") + (settings.socketRings ? "on" : "off") + "\n";
     s += std::string("gradient ") + (settings.panelGradient ? "on" : "off") + "\n";   // Spec S6.30
+    s += std::string("scope ") + (settings.scope ? "on" : "off") + "\n";              // Spec S6.32
     s += "scroll " + std::to_string(rackView.getViewPositionX()) + " " + std::to_string(rackView.getViewPositionY()) + "\n";   // S6.21
     if (currentTab == 0 || currentTab == 1)
         for (const auto& g : currentTab == 0 ? groups : effectGroups)
@@ -3828,6 +3878,9 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             saveConfig();
             repaint();
             if (rackArea) rackArea->repaint();
+        } else if (key == "scope") {                              // Spec S6.32 (also saved to config.ini)
+            if (value != "on" && value != "off") return "bad scope: " + value + " (on or off)";
+            setScope(value == "on");
         } else if (key == "scroll") {                             // Spec S6.21: the rack view position
             int x = 0, y = 0;
             if (std::sscanf(value.c_str(), "%d %d", &x, &y) != 2) return "bad scroll: " + value + " (x y)";

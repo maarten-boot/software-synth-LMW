@@ -12,6 +12,7 @@
 #include "dsp/Oscillator.h"
 #include "dsp/Patch.h"
 #include "dsp/Random.h"
+#include "dsp/Scope.h"
 #include "dsp/SoftLimiter.h"
 #include <algorithm>
 #include <array>
@@ -537,6 +538,8 @@ public:
     // Renders `n` samples into left/right (right may be null). Overwrites output.
     // Spec S5.31: the highest |signal| into OUT's limiter since the last call (the lamp), then 0 again.
     float takeOutPeak() noexcept { const float p = outPeak; outPeak = 0.0f; return p; }
+    // Spec S6.32: the oscilloscope's buffer while it is on (nullptr: off, nothing written). Audio thread.
+    void setScope(ScopeBuffer* b) noexcept { scope = b; }
 
     void render(float* left, float* right, int n) noexcept {
         for (int i = 0; i < n; ++i) {
@@ -583,6 +586,8 @@ public:
                 sumR += xr * gr;
             }
             const float globals = globalOnOut ? globalOut(g) : 0.0f;   // a global source is output once (S5.5), centred
+            // Spec S6.32: scope.in as the newest note's voice reads it, this sample (only while on and patched).
+            if (scope != nullptr && patch.isPatched(In::ScopeIn)) scope->push(readNewest(In::ScopeIn, g));
 
             if (!panning) {
                 const float x = (sum + globals) * gain * headroom;
@@ -644,15 +649,17 @@ private:
 
     // Spec S5.19: the value of an input of a shared module (the LFO rate inputs): shared sources as they
     // were last sample, per-voice sources from the voice of the newest note ("last note").
-    float readShared(In in) const noexcept {
+    float readShared(In in) const noexcept { return readNewest(in, lastGlobal); }
+    // The same with the shared sources `g` (S6.32: the scope, this sample's values).
+    float readNewest(In in, const GlobalSignals& gs) const noexcept {
         const Voice& v = voices[static_cast<std::size_t>(newestVoice)];
         const auto valueOf = [&](Out src) {
             if (src == noSource)   return 0.0f;
-            if (src == Out::Lfo1)  return lastGlobal.lfo;
-            if (src == Out::Lfo2)  return lastGlobal.lfo2;
-            if (src == Out::Noise) return lastGlobal.noise;
-            if (src == Out::Rand)  return lastGlobal.rand;
-            if (src == Out::KeysMod) return lastGlobal.modWheel;   // S6.24
+            if (src == Out::Lfo1)  return gs.lfo;
+            if (src == Out::Lfo2)  return gs.lfo2;
+            if (src == Out::Noise) return gs.noise;
+            if (src == Out::Rand)  return gs.rand;
+            if (src == Out::KeysMod) return gs.modWheel;   // S6.24
             return v.output(src);
         };
         const int n = patch.pinCount(in);
@@ -708,6 +715,7 @@ private:
     bool lfo1ShapePatched = false, lfo2ShapePatched = false; // Spec S5.28
     int newestVoice = 0;                     // voice of the newest note (S5.19)
     GlobalSignals lastGlobal{};              // shared signals of the previous sample (S5.19)
+    ScopeBuffer* scope = nullptr;            // Spec S6.32: on while set
     static constexpr float minModulatedLfoRate = 0.01f, maxModulatedLfoRate = 50.0f;
     std::array<bool, numVcos> vcoUsed{true, false, false};
     float gain = 0.0f, targetGain = 1.0f, gainStep = 0.001f, modWheel = 0.0f;

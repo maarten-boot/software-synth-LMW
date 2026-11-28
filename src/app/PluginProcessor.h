@@ -87,6 +87,7 @@ inline constexpr const char* spreadMode  = "out.spreadmode";
 inline constexpr std::array<const char*, 3> mix2Level{"mix2.level1", "mix2.level2", "mix2.level3"};   // Spec S5.26
 inline constexpr std::array<const char*, 3> mix2Pan{"mix2.pan1", "mix2.pan2", "mix2.pan3"};
 inline constexpr std::array<const char*, 3> mvcaLevel{"mvca1.level", "mvca2.level", "mvca3.level"};   // Spec S5.32
+inline constexpr auto scopeTime = "scope.time";                                                       // Spec S6.32
 // Spec S7.4: Effects tab, reverb after the voices (and the soft limiter), before the output.
 inline constexpr const char* reverbMix     = "reverb.mix";
 inline constexpr const char* reverbSize    = "reverb.size";
@@ -319,6 +320,10 @@ public:
     Lamp mainLamp() const noexcept { const double t = juce::Time::getMillisecondCounterHiRes() / 1000.0; return {mainLimit.lit(t), mainLimit.worst(t)}; }
     bool loadWarning() const noexcept { return loadMeter.warning(juce::Time::getMillisecondCounterHiRes() / 1000.0); }
     void setDeviceXruns(int n) noexcept { deviceXruns.store(n, std::memory_order_relaxed); }
+    // Spec S6.32: the oscilloscope — on / off (the editor's setting; off while no editor is open) and its buffer.
+    void setScopeOn(bool on) noexcept { scopeOn.store(on, std::memory_order_relaxed); }
+    bool isScopeOn() const noexcept { return scopeOn.load(std::memory_order_relaxed); }
+    const lmw::dsp::ScopeBuffer& scopeBuffer() const noexcept { return *scope; }
     // Spec S6.24: the bend wheel's position (-1 .. +1) as last set by MIDI or the on-screen wheel; the on-screen
     // wheels (and 9P /keys bend / mod) ask for a position here, applied at the start of the next block.
     float pitchBend() const noexcept { return bendValue.load(std::memory_order_relaxed); }
@@ -382,6 +387,8 @@ private:
     lmw::dsp::LimitMeter outLimit, mainLimit;      // Spec S5.31: the limiter lamps
     float mainPeak = 0.0f;                         // into MAIN's limiter this block (audio thread)
     std::atomic<int> voicesPlaying{0}, deviceXruns{0};
+    std::unique_ptr<lmw::dsp::ScopeBuffer> scope = std::make_unique<lmw::dsp::ScopeBuffer>();   // Spec S6.32
+    std::atomic<bool> scopeOn{false};
 
     // Spec S10.2: no locks on the audio thread. Keyboard notes go GUI -> audio, external MIDI
     // notes go audio -> GUI (display only), each through its own lock-free SPSC queue.

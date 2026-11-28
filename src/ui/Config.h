@@ -39,6 +39,7 @@ struct Settings {
     bool showScales = true;                    // Spec S6.20: fader scale marks (S6.17)
     bool socketRings = true;                   // Spec S6.20: socket type rings (S6.19)
     bool panelGradient = false;                // Spec S6.30: panels fade from the unit colour to the page
+    bool scope = false;                        // Spec S6.32: the oscilloscope on (off by default)
     std::string ninepTcp;                      // Spec S10.4: "" = no TCP
     theme::ThemePreset theme = theme::ThemePreset::Default;   // Spec S6.13
     std::array<std::optional<Rgb>, theme::themeItems.size()> custom{};   // Custom: the user's colours
@@ -191,9 +192,10 @@ inline Settings parseConfig(std::string_view text) {
             const auto v = detail::lower(value);
             if (v == "shown" || v == "show" || v == "true" || v == "yes" || v == "1") s.keyboard = true;
             else if (v == "hidden" || v == "hide" || v == "false" || v == "no" || v == "0") s.keyboard = false;
-        } else if (key == "show_scales" || key == "socket_rings" || key == "panel_gradient") {   // S6.20, S6.30
+        } else if (key == "show_scales" || key == "socket_rings" || key == "panel_gradient" || key == "scope") {   // S6.20, S6.30, S6.32
             const auto v = detail::lower(value);
-            bool& b = key == "show_scales" ? s.showScales : key == "socket_rings" ? s.socketRings : s.panelGradient;
+            bool& b = key == "show_scales" ? s.showScales : key == "socket_rings" ? s.socketRings
+                    : key == "scope" ? s.scope : s.panelGradient;
             if (v == "yes" || v == "true" || v == "on" || v == "1") b = true;
             else if (v == "no" || v == "false" || v == "off" || v == "0") b = false;
         }
@@ -221,6 +223,8 @@ inline std::string writeConfig(const Settings& s) {
     out += std::string("socket_rings = ") + (s.socketRings ? "yes" : "no") + "\n";
     out += "# panel_gradient: panels fade from their unit colour to the page (Menu > Theme > Panel gradient), yes or no\n";
     out += std::string("panel_gradient = ") + (s.panelGradient ? "yes" : "no") + "\n";
+    out += "# scope: the oscilloscope (Menu > Scope), yes or no; for learning, switch it off while playing\n";
+    out += std::string("scope = ") + (s.scope ? "yes" : "no") + "\n";
     out += "# theme: Default, Soft, Vivid, Monochrome, Dark, DarkHC (dark, high contrast), System (Default or Dark as\n"
            "# the computer is light or dark) or Custom (the color_ lines below, on a light or dark base; every colour\n"
            "# is still raised to the contrast above)\n";

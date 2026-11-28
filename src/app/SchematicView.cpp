@@ -182,6 +182,14 @@ void SchematicView::drawBlock(juce::Graphics& g, std::size_t index) const {
         g.strokePath(curve, juce::PathStrokeType(stroke * 1.3f, juce::PathStrokeType::mitered));
         break;
     }
+    case sc::Shape::Box: {                             // Spec S6.32: SCOPE, a plain box with its name
+        g.setColour(kBg);
+        g.fillRect(r);
+        g.setColour(kFg);
+        outlineRect(r, stroke);
+        drawName(r.reduced(1.2f * s, 0.2f * s), juce::Justification::centred);
+        break;
+    }
     case sc::Shape::Keys: {
         g.setColour(kBg);
         g.fillRect(r);

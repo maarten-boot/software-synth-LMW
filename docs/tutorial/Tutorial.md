@@ -118,6 +118,12 @@ the key is let go.
    brightness moves, not only the loudness. Try *VCF 1 › Env 2* at −2 oct: opening instead of closing.
 4. Choose *ENV 1 › Presets › Piano*, then *Pad (slow)*: the panel's presets set all four faders at
    once; the title bar shows the preset name, with "\*" once you change a fader.
+5. **See it** ([scope](../Terms.md#scope)): *Menu › Scope* (or *SCOPE › On*), a cable *ENV 1 › Out →
+   SCOPE › In*, *SCOPE › Time* 1 s. Play a short note: the screen draws the rise, the fall to the
+   sustain level, the level while you hold the key and the release. Change the faders and watch the
+   shape change. Remove the cable and switch the scope off when you are done.
+
+   ![The SCOPE panel: ENV 1 at Time 1 s, a note held 0.3 s](../images/lesson4-scope.png)
 
 **Listen for:** a pluck has a fast attack and no sustain; a pad a slow attack and long release.
 **Try yourself:** ENV 1 attack 5 ms, decay 1 s, sustain 0; ENV 2 the same: a plucked string.

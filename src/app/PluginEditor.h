@@ -10,6 +10,7 @@
 #include "PluginProcessor.h"
 #include "MatrixView.h"
 #include "SchematicView.h"
+#include "ScopeView.h"
 #include "ModulePresets.h"
 #include <map>
 #include "ui/RackLayout.h"
@@ -309,6 +310,9 @@ private:
     };
     static constexpr Metrics normalMetrics {80, 10, 28, 222, 22, 72, 26, 90, 36, 36, 15.0f, 15.0f};
     static constexpr Metrics compactMetrics{60,  6, 22, 170, 17, 56, 20, 70, 30, 30, 13.0f, 13.0f};
+    // The space between panels and between rack rows, both views (user 2026-11-29: "make that 5px on both views";
+    // was m.gap, 10 / 6 px). m.gap still spaces the header and the controls.
+    static constexpr int kPanelGap = 5;
 
     Item addFader(const char* paramId, const juce::String& text, std::function<juce::String()> tip = {});
     Item addChoice(const char* paramId, const juce::String& text, const juce::StringArray& options,
@@ -439,7 +443,7 @@ private:
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
     std::array<Fader, 78> faders;                          // exactly the faders made (78 since S5.32: the MVCA Levels; 75 since S5.28)
-    std::array<Choice, 19> choices;                        // 17 since S7.15 (reverb Type), 19 since S5.30 (LFO Polarity)
+    std::array<Choice, 20> choices;                        // 17 since S7.15 (reverb Type), 19 since S5.30 (LFO Polarity), 20 since S6.32 (scope Time)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -489,6 +493,10 @@ private:
     std::unique_ptr<MatrixView> fxMatrix;                 // Spec S6.25: the effects matrix, Effects tab below the panels
     std::unique_ptr<SchematicView> schematic;             // Spec S6.7: the Schematic tab
     std::unique_ptr<SchematicView> fxSchematic;           // Spec S6.31: the effects page, on the Effects tab below the panels
+    std::unique_ptr<ScopeView> scopeView;                 // Spec S6.32: the oscilloscope's screen in the SCOPE panel
+    juce::ToggleButton scopeOnButton{"On"};               // Spec S6.32: its on / off (as Menu > Scope)
+    int scopeGroup = -1;                                  // the SCOPE panel's group
+    void setScope(bool on);
     std::unique_ptr<class AssistantView> assistant;       // Spec S12: the Assistant tab (standalone only)
     juce::TextButton assistantTab{"Assistant"};
     // Spec S7.4: the Effects tab — fixed panels (not part of the rack), one so far: REVERB.

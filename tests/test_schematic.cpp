@@ -36,7 +36,7 @@ int main() {
                 if (ra.intersects(rb)) std::printf("overlap: %s / %s\n", blocks[a].name.data(), blocks[b].name.data());
                 CHECK(!ra.intersects(rb));
             }
-        CHECK(blocks.size() == 26);   // + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
+        CHECK(blocks.size() == 27);   // + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
     }
     {   // Ports: inputs on the left edge, outputs on the right edge (a triangle's output at its tip); distinct.
         for (const auto& b : blocks) {
@@ -55,7 +55,8 @@ int main() {
             const std::string_view n = b.name;
             const auto want = n.starts_with("ENV") ? sc::Shape::Adsr : n == "KEYS" ? sc::Shape::Keys
                             : n == "NOISE" ? sc::Shape::Noise : n == "MAIN" ? sc::Shape::Out
-                            : n == "EFFECTS" ? sc::Shape::Effects : sc::Shape::Triangle;   // S7.6: MAIN line-out; S6.31
+                            : n == "EFFECTS" ? sc::Shape::Effects : n == "SCOPE" ? sc::Shape::Box
+                            : sc::Shape::Triangle;   // S7.6: MAIN line-out; S6.31; S6.32: SCOPE a box
             CHECK(b.shape == want);
         }
         // Hit test finds each port at its own place, on its page (S6.31).
@@ -124,12 +125,10 @@ int main() {
         const auto mid = sc::curveAt(cv, 0.5f);
         CHECK(std::isfinite(mid.x) && std::isfinite(mid.y));
         CHECK(sc::curveAt(cv, 0).x == cv[0].x && sc::curveAt(cv, 1).y == cv[3].y);
-        // S6.31: a long same-height cable sags below the row (its middle 12 units down at most 16); short or
-        // sloping ones do not.
+        // A long same-height cable runs straight along its row again (no sag since 2026-11-29, user), forward and back.
         const auto longRow = sc::curve({14, 9}, {76, 9});
-        CHECK(sc::curveAt(longRow, 0.5f).y > 9 + 10 && sc::curveAt(longRow, 0.5f).y <= 9 + 16);
-        CHECK(sc::curveAt(sc::curve({14, 9}, {28, 9}), 0.5f).y == 9 && sc::curve({14, 9}, {76, 20})[1].y == 9);
-        CHECK(sc::curveAt(sc::curve({112, 9}, {28, 9}), 0.5f).y > 9 + 10);   // backward along the row: below it too
+        CHECK(sc::curveAt(longRow, 0.5f).y == 9 && sc::curveAt(sc::curve({112, 9}, {28, 9}), 0.5f).y == 9);
+        CHECK(sc::curve({14, 9}, {76, 20})[1].y == 9 && sc::curve({14, 9}, {76, 20})[2].y == 20);
     }
     {   // Internal links: key tracking only while Key > 0 (velocity -> VCA is the normalled input vca.vel since
         // S5.22); targets on the block's lower edge.
@@ -325,8 +324,8 @@ int main() {
             if (order[j].input && order[j].index == static_cast<int>(lmw::dsp::In::MixIn3)) mix3 = j;
         CHECK(order[sc::blockJump(mix3, 1)].input && order[sc::blockJump(mix3, 1)].index == static_cast<int>(lmw::dsp::In::Vcf1In));
         CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(mix3, -1)])].name == std::string("NOISE"));
-        CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(0, -1)])].name == std::string("MVCA 3"));   // LFO 1 up: MVCA 3 (the last; S5.32)
-        CHECK(order.size() - sc::blockJump(0, -1) == 3);             // its in, cv and out
+        CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(0, -1)])].name == std::string("SCOPE"));   // LFO 1 up: SCOPE (the last; S6.32)
+        CHECK(order.size() - sc::blockJump(0, -1) == 1);             // its in
     }
     {   // T-S6.31-fxschematic: the two pages.
         using sc::Page;

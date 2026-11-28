@@ -123,6 +123,24 @@ p9 write view "tab Synth";     shot lesson3-vcf.png "VCF 1"
 echo "Lesson 4: envelopes"
 p9 write preset "Tutorial 4"
 shot lesson4-env.png "ENV 1" "ENV 2"
+echo "Lesson 4: the scope (Spec S6.32): ENV 1 at Time 1 s, a note held 0.3 s"
+p9 write view "scope on"
+p9 write cables "scope.in=env1.out"
+p9 write params/scope/time "1 s"
+p9 write view "pointer away"
+p9 write view "focus none"
+fit=$(p9 cat view | awk '$1 == "size" { w = $2 } $1 == "panel" && $6 == "SCOPE" && $2 + $4 + 16 > w { print $2 + $4 + 16 - w }')
+[ -z "$fit" ] || p9 write view "scroll $fit 0"
+sleep 0.5
+box=$(p9 cat view | awk '$1 == "panel" && $6 == "SCOPE" { printf "%dx%d+%d+%d", $4 + 16, $5 + 16, $2 - 8, $3 - 8 }')
+p9 write keys "on 57 100"; sleep 0.3; p9 write keys "off 57"; sleep 0.55   # the whole envelope on the screen
+p9 cat snapshot > "$work/full.png"
+convert "$work/full.png" -crop "$box" +repage "$out/lesson4-scope.png"
+echo "  $out/lesson4-scope.png"
+p9 write cables "scope.in="
+p9 write params/scope/time "20 ms"
+p9 write view "scope off"
+p9 write view "scroll 0 0"
 
 echo "Lesson 5: vibrato (FM 0.3 st, Delay 1 s) and tremolo (50 %)"
 p9 write preset "Tutorial 5"

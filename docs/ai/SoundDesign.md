@@ -38,7 +38,7 @@ A cable replaces an input's normal connection; up to 4 cables per input add up, 
 out.out, main.in) connect only among themselves.
 
 Modulation inputs (`vcoN.pitch`, `vcoN.fm`, `vcoN.pm`, `vcoN.shape`, `vcfN.cutoff`, `vcfN.res`, `formant.vowel`, `formant.res`, `vca.cv`,
-`vca.mod`, `lfoN.rate`, `lfoN.shape`, `mvcaN.cv`) also take a negative level: the source inverted. `vcf1.cutoff=env2.out@-0.5` closes
+`vca.mod`, `lfoN.rate`, `lfoN.shape`, `mvcaN.cv`, `scope.in`) also take a negative level: the source inverted. `vcf1.cutoff=env2.out@-0.5` closes
 the filter as the envelope rises (a "negative envelope amount"); `vca.mod=keys.pitch@-0.3` makes low notes
 louder (keyboard scaling); with `vca.initial` 1, `vca.cv=env2.out@-1` is loud at rest and dips while the
 envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cable, silent.
@@ -75,6 +75,9 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   depth: how far the CV opens it. For modulation that follows an envelope, e.g. PM
   that fades with ENV 2: `mvca1.in=vco2.out`, `mvca1.cv=env2.out`, `vco1.pm=mvca1.out` (with `vco1.pm` 1-3); or an
   LFO whose depth grows with an envelope: `mvca2.in=lfo1.out`, `mvca2.cv=env2.out`, `vcf1.cutoff=mvca2.out@0.3`.
+- **SCOPE** (`scope.time` 1 ms .. 1 s [20 ms]; socket `scope.in`, free): an oscilloscope for the user to look at a
+  signal (the newest note's voice); it changes no sound. The user switches it on (Menu > Scope); suggest
+  `scope.in=env1.out` with `scope.time` "1 s" to show an envelope, or a VCO at "5 ms" to show a wave.
 - **ENV 1 → VCA, ENV 2 → VCF** (`envN.attack` / `decay` 0-5 s, `sustain` 0-1, `release` 0-10 s):
   loudness and tone over time. Winds: attack 0.03-0.1, sustain 0.85-0.9, release 0.1-0.15. Strings:
   attack 0.15-0.4. Pads: attack 1-2, release 2-4. Plucked and struck (piano, guitar, marimba): attack

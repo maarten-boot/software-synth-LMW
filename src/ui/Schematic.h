@@ -28,7 +28,7 @@ using lmw::dsp::Out;
 // VCO, VCF, VCA, LFO, MIX: triangles pointing right; ENV: ADSR curve in a rectangle; KEYS: a small
 // keyboard; NOISE: a noise trace in a rectangle; OUT: a circle with an arrow leaving it to the right.
 // Effects (S6.31): the EFFECTS block on the synth page, a rectangle naming the effects order with the line-out arrow.
-enum class Shape : std::uint8_t { Triangle, Adsr, Keys, Noise, Out, Effects };
+enum class Shape : std::uint8_t { Triangle, Adsr, Keys, Noise, Out, Effects, Box };   // Box: SCOPE (S6.32)
 // Spec S6.31 (Phase 54): the synth blocks are drawn on the Schematic tab, the effects (SYNTH … MAIN) on the
 // Effects tab's Schematic. One layout holds both pages; a block only meets blocks of its own page.
 enum class Page : std::uint8_t { Synth, Effects };
@@ -88,6 +88,7 @@ inline const std::vector<Block>& blocks() {
         {"MVCA 1", Shape::Triangle, {2, 37, 10, 9},  {In::Mvca1In, In::Mvca1Cv}, {Out::Mvca1}},
         {"MVCA 2", Shape::Triangle, {2, 47, 10, 9},  {In::Mvca2In, In::Mvca2Cv}, {Out::Mvca2}},
         {"MVCA 3", Shape::Triangle, {2, 57, 10, 9},  {In::Mvca3In, In::Mvca3Cv}, {Out::Mvca3}},
+        {"SCOPE",  Shape::Box,      {136, 48, 12, 7}, {In::ScopeIn}, {}},   // Spec S6.32: the oscilloscope, one input
         // Spec S7.6: the effects rack; MAIN (what is heard) has the line-out symbol OUT had before. Since S6.31 on
         // the Effects tab's page, from SYNTH (out.out, as the Effects tab's SYNTH panel); before at the bottom of the
         // synth page (y 70, user 2026-11-26; y 40 before that).
@@ -262,7 +263,8 @@ public:
             return name == "FORMANT" || name == "COMB" || name == "ENSEMBLE" || name == "DELAY" || name == "REVERB" || name == "MAIN"
                 || name == "MIX 2"                                    // S5.26
                 || name == "EFFECTS" || name == "SYNTH"               // S6.31
-                || name.starts_with("MVCA");                          // S5.32
+                || name.starts_with("MVCA")                           // S5.32
+                || name == "SCOPE";                                   // S6.32
         };
         for (std::size_t i = 0; i < l.pos.size(); ++i) {           // the others: inside, not on each other
             if (!named[i] && later(blocks()[i].name)) continue;
@@ -385,15 +387,11 @@ inline std::vector<Connection> connections(const lmw::dsp::Patch& p) {
 
 // The curve of a connection: a cubic Bezier leaving the output to the right and entering the input from
 // the left (also for feedback, which loops back); returns the four control points.
-// Spec S6.31: a connection between ports at about the same height that passes other blocks (forward over 20 units,
-// e.g. out.out -> delay.in past COMB and ENSEMBLE on the effects row; or backward, e.g. reverb.out -> comb.in)
-// sags below the row instead of running straight through the blocks between them.
+// (Phase 54 let long same-row cables sag below the row; user 2026-11-29: "the drooping long cables on the schematic
+// view are not a good idea, make them straight (bezier curve) again".)
 inline std::array<Point, 4> curve(Point a, Point b) noexcept {
     const float d = std::max(6.0f, std::abs(b.x - a.x) * 0.45f);
-    const float span = std::abs(b.x - a.x);
-    const bool passes = b.x - a.x > 20.0f || b.x < a.x;
-    const float sag = std::abs(b.y - a.y) < 2.0f && passes ? std::clamp(span * 0.25f, 8.0f, 16.0f) : 0.0f;
-    return {{a, {a.x + d, a.y + sag}, {b.x - d, b.y + sag}, b}};
+    return {{a, {a.x + d, a.y}, {b.x - d, b.y}, b}};
 }
 
 inline Point curveAt(const std::array<Point, 4>& c, float t) noexcept {

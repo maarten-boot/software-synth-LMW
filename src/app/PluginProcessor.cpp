@@ -176,6 +176,13 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
     for (std::size_t k = 0; k < 3; ++k)                                      // Spec S5.32: the mini VCAs (added last)
         l.add(f(P::mvcaLevel[k], ("MVCA " + juce::String(static_cast<int>(k) + 1) + " Level").toRawUTF8(),
                 Range(0.0f, 1.0f), 1.0f, percent));                      // Phase 55b: default 100 %
+    {                                                                        // Spec S6.32: the scope's Time (added last)
+        juce::StringArray times;
+        for (const float t : lmw::dsp::scopeTimes)
+            times.add(t < 1.0f ? juce::String(juce::roundToInt(t * 1000.0f)) + " ms" : juce::String(juce::roundToInt(t)) + " s");
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::scopeTime, 1}, "Scope Time", times,
+                                                           lmw::dsp::scopeTimeDefault));
+    }
     return l;
 }
 
@@ -618,6 +625,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
         }
     } loadTimer{*this, n};
     pullParameters();
+    engine.setScope(scopeOn.load(std::memory_order_relaxed) ? scope.get() : nullptr);   // Spec S6.32
 
     lmw::dsp::PatchCommand pc;                           // cable changes (Spec S5.4), lock-free
     while (patchToAudio.pop(pc)) engine.apply(pc);

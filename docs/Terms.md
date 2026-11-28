@@ -769,6 +769,16 @@ Where: the sockets; Menu › Theme › Edit colours....
 
 See also: [Socket](#socket), [Theme](#theme)
 
+### Scope
+An oscilloscope: a small screen that draws a signal as it moves — a wave, an envelope, an LFO. Patch
+any synth output to SCOPE › In; Time sets how long the screen shows (1 ms for a wave's shape, 1 s for
+an envelope). A steady tone stands still. It shows the newest note. Off by default: use it to learn
+and to find out what a patch does, and switch it off while playing (it costs a little CPU).
+
+Where: the SCOPE panel (end of row 2); Menu › Scope.
+
+See also: [Envelope](#envelope), [LFO](#lfo), [Socket](#socket)
+
 ### Scale
 How a fader's travel maps to its value, shown by its tag and ticks: lin (even steps), ± (around 0),
 log (frequencies and rates), curve (more travel at small values, e.g. times). Menu › Show fader scales

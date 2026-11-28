@@ -391,7 +391,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 101);   // 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 102);   // 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -664,6 +664,7 @@ int main(int argc, char* argv[]) {
             CHECK(ports.find("input  lfo1.out -> vco1.fm  cv+audio\n") != std::string::npos && ports.find("input  keys.gate -> env1.gate  gate\n") != std::string::npos
                   && ports.find("output keys.gate  gate\n") != std::string::npos && ports.find("output lfo1.out  cv\n") != std::string::npos
                   && ports.find("output vco1.out  audio\n") != std::string::npos);
+            CHECK(ports.find("input  none -> scope.in  cv\n") != std::string::npos);   // Spec S6.32: a free CV socket
         }
         // T-S7.14-order: /effects, the chain follows the order, undo; reverb first sounds as the same chain made with
         // cables (one sample later: with cables in the old order COMB reads REVERB's previous sample).
@@ -918,6 +919,12 @@ int main(int argc, char* argv[]) {
                 CHECK(view.find("keyboard off") != std::string::npos || view.find(" keyboard\n") != std::string::npos);   // "area x y w h keyboard"
                 CHECK(view.find("\nscales ") != std::string::npos && view.find("\nrings ") != std::string::npos);   // S6.20 (not changed here: config)
                 CHECK(view.find("\nscroll ") != std::string::npos && write9P(sockA, {"view"}, "scroll 0 0").empty());   // S6.21
+                // T-S6.32-scope: the SCOPE panel; off by default, on and off over /view (also the config file).
+                CHECK(view.find(" SCOPE\n") != std::string::npos && view.find("\nscope off\n") != std::string::npos);
+                CHECK(write9P(sockA, {"view"}, "scope on").empty() && read9P(sockA, {"view"}).find("\nscope on\n") != std::string::npos);
+                CHECK(write9P(sockA, {"view"}, "scope maybe").find("bad scope") != std::string::npos);
+                CHECK(write9P(sockA, {"view"}, "scope off").empty() && read9P(sockA, {"view"}).find("\nscope off\n") != std::string::npos);
+                CHECK(read9P(sockA, {"params", "scope", "time"}) == "20 ms\n");
                 // (keyboard and compact are not changed here: they are also written to the user's config file)
                 CHECK(write9P(sockA, {"view"}, "tab schematic\nsize 1600 900\npointer away\nfocus none\n").empty());
                 const auto view2 = read9P(sockA, {"view"});
