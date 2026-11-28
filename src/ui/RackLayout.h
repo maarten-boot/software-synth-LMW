@@ -105,8 +105,8 @@ public:
     }
 
     // Accepts only a complete, valid layout; otherwise the layout is left unchanged. A layout saved before
-    // newer panels existed (it holds panels 0..k-1 only) gets each missing panel at the end of the row
-    // with its default row's number, or in a new last row when that row is full (Spec S6.5, S5.16).
+    // newer panels existed (it holds panels 0..k-1 only) gets each missing panel in the row with its default row's
+    // number, at its default place in it (S5.32), or in a new last row when that row is full (Spec S6.5, S5.16).
     bool parse(std::string_view text) {
         Rows r(1);
         std::vector<int> seen(columns_.size(), 0);
@@ -136,11 +136,18 @@ public:
         for (std::size_t p = known; p < seen.size(); ++p) {
             if (seen[p] != 0 || known == 0) return false;        // a gap: not an older layout
             const int panel = static_cast<int>(p);
-            std::size_t row = 0;
+            std::size_t row = 0, at = 0;
             for (std::size_t d = 0; d < default_.size(); ++d)
-                for (int q : default_[d]) if (q == panel) row = d;
-            if (row < r.size() && rowColumns(r[row]) + columns_[p] <= maxColumns_) r[row].push_back(panel);
-            else r.push_back({panel});
+                for (std::size_t k = 0; k < default_[d].size(); ++k) if (default_[d][k] == panel) { row = d; at = k; }
+            if (row < r.size() && rowColumns(r[row]) + columns_[p] <= maxColumns_) {
+                // S5.32 (user 2026-11-28): at its default place, before the first panel that follows it by default
+                // and is in that row (the mini VCAs before MIXER), else at the end.
+                auto& dest = r[row];
+                auto pos = dest.end();
+                for (std::size_t k = at + 1; k < default_[row].size() && pos == dest.end(); ++k)
+                    pos = std::find(dest.begin(), dest.end(), default_[row][k]);
+                dest.insert(pos, panel);
+            } else r.push_back({panel});
             seen[p] = 1;
         }
         if (static_cast<int>(r.size()) > maxRows_) return false;

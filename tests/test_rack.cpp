@@ -77,6 +77,13 @@ int main() {
         CHECK(r.parse("0,1,2,3,4,5,6;7") && r.serialize() == "0,1,2,3,4,5,6;7,8");
         // ... or in a new last row when that row is full (row 1 here holds the 12 columns of row 0)
         CHECK(r.parse("7;0,1,2,3,4,5,6") && r.serialize() == "7;0,1,2,3,4,5,6;8");
+        // S5.32: newer panels whose default place is before older ones (the mini VCAs before MIXER) go there
+        {
+            RackLayout m({1, 1, 1, 1, 1}, {{0, 1}, {3, 4, 2}}, 12, 4);
+            CHECK(m.parse("0,1;2") && m.serialize() == "0,1;3,4,2");
+            CHECK(m.parse("1,0;2") && m.serialize() == "1,0;3,4,2");
+            CHECK(m.parse("2;0,1") && m.serialize() == "2;0,1,3,4");   // that row has none of the followers: at the end
+        }
         r.reset();
         CHECK(!r.parse("0,1,2,3,4,5,6;7,8,8"));      // duplicate
         CHECK(!r.parse("0,1,2,3,4,5,6;7,8,9"));      // unknown panel
