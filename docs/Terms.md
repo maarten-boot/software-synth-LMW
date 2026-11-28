@@ -364,7 +364,8 @@ See also: [Envelope](#envelope), [Velocity](#velocity), [Tremolo](#tremolo), [MV
 
 ### MVCA
 Mini VCA: a small amplifier with one fader (Level) and three sockets — In, CV and Out. Out is In times
-Level plus whatever comes in at CV (from 0 to 100 %). Use it to let an envelope or LFO control how much
+CV times Level: the CV opens it (from 0 to 100 %), Level sets how far; with nothing at CV, Level alone is
+a fixed volume. Use it to let an envelope or LFO control how much
 of something goes somewhere: VCO 2 Out → MVCA 1 In, ENV 2 Out → MVCA 1 CV, MVCA 1 Out → VCO 1 PM, and
 the PM (the brightness) follows the envelope — a bright attack that mellows, as in FM bells. There are
 three, independent, per note. Nothing is connected until you patch them.

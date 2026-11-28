@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// T-S5.32-mvca (unit): the mini VCAs. out = in x clamp(Level + cv, 0, 1), per voice, nothing until patched.
+// T-S5.32-mvca, T-S5.32b-mvca (unit): the mini VCAs. out = in x clamp(cv, 0, 1) x Level (Phase 55b; nothing at CV: cv = 1),
+// per voice, nothing until patched.
 // Measured through the main VCA (one sample later: the mini VCAs run before the VCOs): vca.in = mvca1.out (ENV 1 at sustain 1, so the VCA passes it at the velocity gain);
 // each case compared with the same VCO cabled straight to vca.in at the expected gain.
 // The user's example: vco2.out -> mvca1.in, env2.out -> mvca1.cv, mvca1.out -> vco1.pm — PM that follows ENV 2.
@@ -56,33 +57,37 @@ int main() {
         for (auto& p : extra) s.pins.push_back(p);
         return render(s);
     };
-    const auto ref1 = straight(1.0f), ref05 = straight(0.5f), ref07 = straight(0.7f);
+    const auto ref1 = straight(1.0f), ref05 = straight(0.5f), ref04 = straight(0.4f), ref02 = straight(0.2f);
     CHECK(energy(ref1) > 100.0);
     const double tol = 1e-3 * energy(ref1);   // the VCA's envelope is one sample ahead of the delayed input: tiny differences at the start
     std::printf("reference energy %.1f; level 1 through vs straight %.5f\n", energy(ref1), diff1(through(1.0f), ref1));
-    // Level alone: 0 = silence, 1 = the input exactly, 0.5 = half.
+    // Nothing at CV (counts as 1): Level alone. 0 = silence, 1 = the input exactly, 0.5 = half.
     CHECK(energy(through(0.0f)) == 0.0);
     CHECK(diff1(through(1.0f), ref1) < tol);
     CHECK(diff1(through(0.5f), ref05) < tol);
-    // CV adds: keys.vel 0.8 at 50 % = +0.4; Level 0.3 -> gain 0.7.
-    const auto cv = through(0.3f, {{In::Mvca1Cv, Out::KeysVel, 0.5f}});
-    std::printf("Level 0.3 + cv 0.4 vs straight 0.7: %.6f\n", diff1(cv, ref07));
-    CHECK(diff1(cv, ref07) < tol);
-    // Clamped at 1 (0.8 + 0.4) and at 0 (0 - 0.4).
-    CHECK(diff1(through(0.8f, {{In::Mvca1Cv, Out::KeysVel, 0.5f}}), ref1) < tol);
-    CHECK(energy(through(0.0f, {{In::Mvca1Cv, Out::KeysVel, -0.5f}})) == 0.0);
+    // Phase 55b: CV times Level. keys.vel 0.8 at 50 % = cv 0.4: Level 1 -> gain 0.4, Level 0.5 -> 0.2, Level 0 -> 0.
+    const auto cv = through(1.0f, {{In::Mvca1Cv, Out::KeysVel, 0.5f}});
+    std::printf("cv 0.4 x Level 1 vs straight 0.4: %.6f\n", diff1(cv, ref04));
+    CHECK(diff1(cv, ref04) < tol);
+    CHECK(diff1(through(0.5f, {{In::Mvca1Cv, Out::KeysVel, 0.5f}}), ref02) < tol);
+    CHECK(energy(through(0.0f, {{In::Mvca1Cv, Out::KeysVel, 0.5f}})) == 0.0);
+    // CV clamped: above 1 counts as 1 (two cables: keys.vel 0.8 + keys.gate 1 = 1.8), below 0 as 0 (no inversion).
+    CHECK(diff1(through(1.0f, {{In::Mvca1Cv, Out::KeysVel, 1.0f}, {In::Mvca1Cv, Out::KeysGate, 1.0f}}), ref1) < tol);
+    CHECK(energy(through(1.0f, {{In::Mvca1Cv, Out::KeysVel, -0.5f}})) == 0.0);
+    // The default Level is 100 %.
+    CHECK(ModParams{}.mvcaLevel[0] == 1.0f && ModParams{}.mvcaLevel[2] == 1.0f);
     // Nothing at In: 0 whatever the Level and CV.
     {
         Setup s; s.level = 1.0f; s.pins = {{In::VcaIn, Out::Mvca1, 1.0f}, {In::Mvca1Cv, Out::KeysVel, 1.0f}};
         CHECK(energy(render(s)) == 0.0);
     }
-    // A bipolar LFO on CV with Level 0 gates on its positive half: about half the samples silent over whole cycles.
+    // A bipolar LFO on CV at Level 1 gates on its positive half: about half the samples silent over whole cycles.
     {
-        Setup s; s.mod.lfo2Rate = 10.0f;
+        Setup s; s.level = 1.0f; s.mod.lfo2Rate = 10.0f;
         s.pins = {{In::Mvca1In, Out::Vco1, 1.0f}, {In::VcaIn, Out::Mvca1, 1.0f}, {In::Mvca1Cv, Out::Lfo2, 1.0f}};
         const auto x = render(s);
         int silent = 0; for (const float v : x) silent += v == 0.0f;
-        std::printf("LFO 2 on cv, Level 0: %d of %d samples silent\n", silent, N);
+        std::printf("LFO 2 on cv, Level 1: %d of %d samples silent\n", silent, N);
         CHECK(silent > N * 4 / 10 && silent < N * 6 / 10);
     }
     // The other two units are the same and independent: MVCA 2 at Level 1 passes, MVCA 1 at Level 0 does not.
@@ -95,11 +100,11 @@ int main() {
         std::vector<float> l(N); e.render(l.data(), nullptr, N);
         CHECK(diff1(l, ref1) < tol);
     }
-    // The user's example: PM through MVCA 1 with ENV 2 (attack 0, decay 50 ms, sustain 0) at CV, Level 0. At the start
+    // The user's example: PM through MVCA 1 with ENV 2 (attack 0, decay 50 ms, sustain 0) at CV, Level 1. At the start
     // (envelope ~1) it sounds as plain PM; once the envelope has decayed, as no PM at all.
     {
         auto pmRender = [](int mode) {   // 0: no PM, 1: plain PM (vco2 -> vco1.pm), 2: through MVCA 1 with ENV 2
-            Setup s; s.voice.env2Attack = 0.0f; s.voice.env2Decay = 0.05f; s.voice.env2Sustain = 0.0f;
+            Setup s; s.level = 1.0f; s.voice.env2Attack = 0.0f; s.voice.env2Decay = 0.05f; s.voice.env2Sustain = 0.0f;
             s.mod.pmIndex = {3.0f, 0.0f, 0.0f};
             if (mode == 1) s.pins = {{In::Vco1Pm, Out::Vco2, 1.0f}};
             if (mode == 2) s.pins = {{In::Mvca1In, Out::Vco2, 1.0f}, {In::Mvca1Cv, Out::Env2, 1.0f}, {In::Vco1Pm, Out::Mvca1, 1.0f}};
@@ -133,19 +138,22 @@ int main() {
         const auto r = unitUse(p, up);
         CHECK(r.unit("mvca1") == Use::Unused && r.unit("vco1") == Use::Used);
     }
-    // The example patched (PM 3, MVCA 1 Level 0, ENV 2 at CV): MVCA 1, VCO 2 and ENV 2 count.
+    // The example patched (PM 3, MVCA 1 Level 1, ENV 2 at CV): MVCA 1, VCO 2 and ENV 2 count.
     {
         Patch p;
         CHECK(p.connect(In::Mvca1In, Out::Vco2) && p.connect(In::Mvca1Cv, Out::Env2) && p.connect(In::Vco1Pm, Out::Mvca1));
         UseParams up;
         up.gain[static_cast<std::size_t>(In::Vco1Pm)] = 3.0f;
         up.gain[static_cast<std::size_t>(In::MixIn2)] = 0.0f; up.gain[static_cast<std::size_t>(In::MixIn3)] = 0.0f;
-        up.gain[static_cast<std::size_t>(In::Mvca1In)] = 1.0f;   // the processor: Level 0 but CV patched
+        up.gain[static_cast<std::size_t>(In::Mvca1In)] = 1.0f;   // the processor: Level above 0
         up.gain[static_cast<std::size_t>(In::Mvca1Cv)] = 1.0f;
         const auto r = unitUse(p, up);
         std::printf("example use: mvca1 %d vco2 %d env2 %d\n", static_cast<int>(r.unit("mvca1")), static_cast<int>(r.unit("vco2")), static_cast<int>(r.unit("env2")));
         CHECK(r.unit("mvca1") == Use::Used && r.unit("vco2") == Use::Used && r.unit("env2") == Use::Used);
+        // Level 0 (the processor sets both gains 0): nothing passes, MVCA 1 is no effect.
+        up.gain[static_cast<std::size_t>(In::Mvca1In)] = 0.0f; up.gain[static_cast<std::size_t>(In::Mvca1Cv)] = 0.0f;
+        CHECK(unitUse(p, up).unit("mvca1") != Use::Used);
     }
-    if (failures == 0) std::printf("T-S5.32-mvca: all passed\n");
+    if (failures == 0) std::printf("T-S5.32-mvca, T-S5.32b-mvca: all passed\n");
     return failures == 0 ? 0 : 1;
 }

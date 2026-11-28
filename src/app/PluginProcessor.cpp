@@ -175,7 +175,7 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
           f(P::ensembleMix,     "Ensemble Mix",     Range(0.0f, 1.0f), 0.0f, percent));
     for (std::size_t k = 0; k < 3; ++k)                                      // Spec S5.32: the mini VCAs (added last)
         l.add(f(P::mvcaLevel[k], ("MVCA " + juce::String(static_cast<int>(k) + 1) + " Level").toRawUTF8(),
-                Range(0.0f, 1.0f), 0.0f, percent));
+                Range(0.0f, 1.0f), 1.0f, percent));                      // Phase 55b: default 100 %
     return l;
 }
 
@@ -1105,14 +1105,15 @@ lmw::dsp::UseParams LMWSynthProcessor::useParams() const {
     set(In::FormantRes, v(raw.formantMix));                  // Spec S5.29: as the vowel input, nothing at Mix 0
     set(In::VcaMod, v(raw.tremolo));
     set(In::VcaVel, v(raw.vcaVelocity));
-    // Spec S5.32: a mini VCA's In counts while its Level is above 0 or something is at its CV; its CV only while In
-    // has a cable (nothing at In: nothing to scale).
+    // Spec S5.32 (Phase 55b: out = in x CV x Level): a mini VCA's In counts while its Level is above 0; its CV while
+    // In has a cable and Level is above 0 (nothing at In or Level 0: nothing to scale).
     {
         const auto& pt = currentPatch();
         for (int n = 0; n < lmw::dsp::numMvcas; ++n) {
             const auto k = static_cast<std::size_t>(n);
-            set(lmw::dsp::mvcaIn(n), v(raw.mvcaLevel[k]) > 0.0f || pt.isPatched(lmw::dsp::mvcaCv(n)) ? 1.0f : 0.0f);
-            set(lmw::dsp::mvcaCv(n), pt.isPatched(lmw::dsp::mvcaIn(n)) ? 1.0f : 0.0f);
+            const bool level = v(raw.mvcaLevel[k]) > 0.0f;
+            set(lmw::dsp::mvcaIn(n), level ? 1.0f : 0.0f);
+            set(lmw::dsp::mvcaCv(n), level && pt.isPatched(lmw::dsp::mvcaIn(n)) ? 1.0f : 0.0f);
         }
     }
     const auto pass = [&](Out o, const std::atomic<float>* mix) { u.passing[static_cast<std::size_t>(o)] = v(mix) <= 0.0f; };

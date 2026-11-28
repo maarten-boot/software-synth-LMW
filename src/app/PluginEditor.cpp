@@ -420,8 +420,9 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         mvcaPanel[k] = groups.size();
         groups.push_back({"MVCA " + juce::String(n + 1), 1,
             {addFader(P::mvcaLevel[k], "Level", inputTip(lmw::dsp::mvcaIn(n),
-                "Gain without CV: out = in x (Level + CV), from 0 to 100 %. With an envelope at CV, Level 0 gives the pure "
-                "envelope shape; e.g. VCO 2 Out -> In, ENV 2 -> CV, Out -> VCO 1 PM: the PM depth follows the envelope."))}, {}});
+                "How far the CV opens it: out = in x CV x Level (CV below 0 counts as 0); nothing at CV: Level alone, "
+                "a fixed volume. E.g. VCO 2 Out -> In, ENV 2 -> CV, Out -> VCO 1 PM: the PM depth follows the envelope, "
+                "Level sets its maximum."))}, {}});
     }
     // Spec S7.4, S7.6: Effects tab: SYNTH (out.out, the synth after OUT) | COMB | REVERB | MAIN (main.in, what
     // is heard); normalled SYNTH -> COMB -> REVERB -> MAIN, cables change the order.
@@ -3864,7 +3865,7 @@ std::string gainName(lmw::dsp::In i) {                     // the fader that sca
         case In::Vcf1Cutoff: case In::Vcf2Cutoff: return "Env";
         case In::FormantVowel: case In::FormantRes: return "FORMANT Mix";
         case In::Mvca1In: case In::Mvca2In: case In::Mvca3In: return "MVCA Level";        // S5.32: and nothing at CV
-        case In::Mvca1Cv: case In::Mvca2Cv: case In::Mvca3Cv: return "MVCA In cables";    // S5.32: nothing to scale
+        case In::Mvca1Cv: case In::Mvca2Cv: case In::Mvca3Cv: return "MVCA In cables or Level";   // S5.32: nothing to scale
         case In::VcaMod: return "Tremolo";
         case In::VcaVel: return "Velocity";
         default: return "level";

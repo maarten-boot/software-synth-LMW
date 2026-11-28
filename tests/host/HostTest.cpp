@@ -398,6 +398,8 @@ int main(int argc, char* argv[]) {
                         "\"default\": 0.0, \"unit\": \"st\", \"step\": 0.01, \"scale\": \"pm\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"voice.count\", \"name\": \"Voices\", \"kind\": \"int\", \"min\": 1, \"max\": 32, \"default\": 8}") != std::string::npos);
         CHECK(info.find("\"choices\": [\"36 dB\", \"24 dB\", \"12 dB\", \"6 dB\"], \"default\": \"24 dB\"}") != std::string::npos);
+        CHECK(info.find("{\"id\": \"mvca2.level\", \"name\": \"MVCA 2 Level\", \"kind\": \"float\", \"min\": 0.0, \"max\": 1.0, "
+                        "\"default\": 1.0") != std::string::npos);   // Phase 55b: Level default 100 %
         CHECK(info.find("{\"id\": \"out.gain\", \"name\": \"Volume\", \"kind\": \"float\", \"min\": 0.0, \"max\": 4.0, "   // S5.31: +12 dB
                         "\"default\": 0.8, \"unit\": \"dB\", \"centre\": 0.14169, \"scale\": \"db\"}") != std::string::npos);
 
