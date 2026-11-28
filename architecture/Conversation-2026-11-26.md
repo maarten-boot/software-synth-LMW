@@ -242,3 +242,4 @@
 - User: tested ok (u24, menu keys), commit.
 
 - User: pushed, do the crosscheck. CI 46203522258 (db03d49) watched. Crosscheck: code matched the Spec; fixed Spec S6.25 Matrix 47 × 22, S6.11 Menu › Scope, /view scope line, S6.5 movable panels list, Tests T-S5.32-mvca superseded note, Plan header.
+- Pushed 1dad5a8. User: start the hide unused spec. Proposed S6.33 A–H. User: "all recommended; commit the spec and start 57; F.a .Reset could simply restore the full editable view" → Reset layout while hiding switches Hide unused off (the layout is not reset).
