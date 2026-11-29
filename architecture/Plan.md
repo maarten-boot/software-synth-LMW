@@ -1,6 +1,6 @@
 # Plan — software-synth-LMW
 
-Last crosscheck 2026-11-29 (after Phases 57–60: code matched the Spec — Hide unused (S6.33), View size per direction and panel gap (S6.34: ViewSize.h, View box, Menu, config, state uiView, /view), panel pop-up from the Schematic (S6.35: right-click / Enter, copies on the same parameters, /view edit), LAYER (S5.33: second engine, layer.* parameters, routing with note-off memory, Sound menu, Swap, [layer] in patch files, state, undo, /layer, set_layer, split mark); fixed in the Spec: S5a.1 107 parameters and the layer.* ids, S6.4 note to S6.34, S6.11 Menu items (Hide unused, View size, Panel gap), S7.6 the Effects tab with LAYER, S7.12 the /view lines, S9.2 107 / 2188 host parameters (measured), S10.10 /layer, S11.4 set_layer (15 tools)).
+Last crosscheck 2026-11-29 (after Phases 61–62b: code matched the Spec — Sines wave and SINES panel (S5.34), SEQ (S5.35, with Humanize), SEQ 2, Chain, Target and the collapse (S5.36); fixed in the Spec: S5a.1 the sines.*, seq.* and seq2.* ids and 230 parameters, S6.5 the 4th and 5th rows, S6.8 Matrix 47 × 28, S9.2 230 / 2311 host parameters (measured), S10.10 /seq, S7.5 116 module presets, S7.7 43 instruments).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
