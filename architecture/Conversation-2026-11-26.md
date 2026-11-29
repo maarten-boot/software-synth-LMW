@@ -278,3 +278,4 @@
 - Pushed and tagged v1.12.0 (31f75bd). User: "start the music box spec" → S5.37 A–J. User: "all recommended; commit the spec and start 63".
 - Spec S5.37 committed (4904140). CI baa71bc green; release 1.12.0 published (runs 46303178127, 46303182156). 63 built: MidiFile.h (reader + player), processor PLAYER (4 parameters → 234, song swap, runPlayer merged with the sequencers, state / patch / undo, /player), PLAYER panel (info, bar, Load, Play; collapsed without a file), instruments Music box / Kalliope (volumes calibrated by the loudness check: 1.862 / 1.995). User: "deleted 1.10.0; build u24 when ready".
 - u24 build 58/58. User: "tested ok, commit; I will push" → 63 committed.
+- Pushed 72b6849. User: "ok lets go for crosschek and release;" (typo: crosscheck) → crosscheck after 63 (S5a.1 234, S6.5, S7.7 45, S9.2 234 / 2315 measured, S10.10 /player), release 1.13.0 prepared.

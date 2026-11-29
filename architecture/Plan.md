@@ -1,6 +1,6 @@
 # Plan — software-synth-LMW
 
-Last crosscheck 2026-11-29 (after Phases 61–62b: code matched the Spec — Sines wave and SINES panel (S5.34), SEQ (S5.35, with Humanize), SEQ 2, Chain, Target and the collapse (S5.36); fixed in the Spec: S5a.1 the sines.*, seq.* and seq2.* ids and 230 parameters, S6.5 the 4th and 5th rows, S6.8 Matrix 47 × 28, S9.2 230 / 2311 host parameters (measured), S10.10 /seq, S7.5 116 module presets, S7.7 43 instruments).
+Last crosscheck 2026-11-29 (after Phase 63: code matched the Spec — PLAYER (S5.37): MIDI file reader and player, transport, state / patch / undo, /player, panel and collapse, presets; fixed in the Spec: S5a.1 the player.* ids and 234 parameters, S6.5 PLAYER in the 5th row, S7.7 45 instruments, S9.2 234 / 2315 host parameters (measured), S10.10 /player).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
