@@ -246,3 +246,5 @@
 - 57 built: header Hide unused / Show all (N hidden), hidden set from the unit use (KEYS, OUT kept; SCOPE while unpatched), Synth panels close up (layout unchanged), Schematic blocks / ports / lines hidden and locked, drag / move / panel menu refuse, Reset layout shows all (user F amendment), Menu item, /view unused. Found: a dangling `else` painted the Effects panels behind row 1 (fixed); the Schematic keyboard cursor on a hidden port (moved). Host test (default patch, live update), Xvfb + xdotool (mouse-up delay, drag, Reset). Terms Hide unused (93), Lesson 1 picture.
 - One native run failed once (not reproduced in 3 runs; test_scope cost spread up to +9 % under load): its bound loosened from 1.25x to 2x, best of 5.
 - u24 build 53/53. User: "tested ok, commit; I will push" → 57 committed.
+- Pushed 3a2997a; CI 46248175656 green on all four. db03d49 run turned green too (no re-run needed).
+- User: what is next? Proposed L41 + L43. User: start the compact spec. Proposed S6.34 A–H. User: "all recommended; could we add one extra Large setting ?" → proposed I (× 1.25, cut off until L28). User: "all recommended; commit the spec and start 58".
