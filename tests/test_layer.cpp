@@ -50,6 +50,18 @@ int main() {
         const auto o1 = router.off(64, 1);
         CHECK(o1.main && !o1.layer);
     }
+    {   // Spec S5.36: a sequencer's Target — 0 the main sound only, 1 the layer only (the main without a layer), 2 as the mode.
+        LayerRouter router;
+        const auto m = router.on(LayerMode::Layer, true, 60, 15, 60, 0, 0);
+        CHECK(m.main && !m.layer);
+        const auto l = router.on(LayerMode::Layer, true, 62, 16, 60, 0, 1);
+        CHECK(!l.main && l.layer);
+        const auto none = router.on(LayerMode::Layer, false, 64, 16, 60, 0, 1);
+        CHECK(none.main && !none.layer);
+        const auto both = router.on(LayerMode::Layer, true, 65, 15, 60, 0, 2);
+        CHECK(both.main && both.layer);
+        CHECK(!router.off(62, 16).main && router.off(60, 15).main);   // the offs follow
+    }
     {   // Split key names.
         CHECK(std::string(noteName(60)) == "C4" && std::string(noteName(12)) == "C0" && std::string(noteName(108)) == "C8"
               && std::string(noteName(66)) == "F#4" && std::string(noteName(0)) == "C-1");

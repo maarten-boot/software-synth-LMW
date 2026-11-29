@@ -15,6 +15,7 @@
 namespace lmw::dsp {
 
 inline constexpr int seqSteps = 16;
+inline constexpr int seqMaxSteps = 32;                             // Spec S5.36: SEQ 1 and SEQ 2 chained
 inline constexpr int seqNoteLowest = 24, seqNoteHighest = 96;      // C1 .. C7
 enum class SeqGate { On = 0, Tie, Off };
 inline constexpr std::array<const char*, 3> seqGateNames{"On", "Tie", "Off"};
@@ -30,10 +31,11 @@ struct SeqStep {
     int note = 48;                                                 // C3
     SeqGate gate = SeqGate::On;
     bool accent = false;
+    int part = 0;                                                  // Spec S5.36: 0 = SEQ 1, 1 = SEQ 2 (chained)
 };
 struct SeqSettings {
-    std::array<SeqStep, seqSteps> steps{};
-    int length = seqSteps;                                         // 1 .. 16
+    std::array<SeqStep, seqMaxSteps> steps{};
+    int length = seqSteps;                                         // 1 .. 16 (32 chained)
     double bpm = 120.0;
     SeqRate rate = SeqRate::Sixteenth;
     double swing = 0.0;                                            // 0 .. 0.75
@@ -49,13 +51,14 @@ struct SeqEvent {
     int note = 0;
     float velocity = 0.0f;
     float pitch = 0.0f, gate = 0.0f, accent = 0.0f;
+    int part = 0;                                                  // Spec S5.36: whose step (its outputs, its target)
 };
 
 class Sequencer {
 public:
     void prepare(double sr) noexcept { sampleRate = sr > 0.0 ? sr : 48000.0; }
     bool running() const noexcept { return run; }
-    int step() const noexcept { return shownStep; }                // the step playing (0 .. 15), -1 when stopped
+    int step() const noexcept { return shownStep; }                // the step playing (0 .. 31), -1 when stopped
     double beat() const noexcept { return beatPos; }
     float pitchOut() const noexcept { return pitch; }
     float gateOut() const noexcept { return sounding >= 0 ? 1.0f : 0.0f; }
@@ -84,7 +87,7 @@ public:
         const double perSample = std::clamp(s.bpm, 20.0, 400.0) / 60.0 / sampleRate;
         const double stepBeats = seqRateBeats[static_cast<std::size_t>(std::clamp(static_cast<int>(s.rate), 0, 4))];
         const double split = 0.5 + std::clamp(s.swing, 0.0, 0.75) / 3.0;   // the first step's share of a pair
-        const int length = std::clamp(s.length, 1, seqSteps);
+        const int length = std::clamp(s.length, 1, seqMaxSteps);
         for (int i = 0; i < n; ++i) {
             const double pair = 2.0 * stepBeats;
             const double b = beatPos + 1e-9;                       // the sum of per-sample steps lands a hair early
@@ -125,6 +128,7 @@ private:
             tied = false;
             return;
         }
+        const int oldPart = soundingPart;
         const int note = std::clamp(st.note + transpose, 0, 127);
         const bool continues = tied && sounding == note;           // tied into the same note: not played again
         if (!continues) {
@@ -133,8 +137,10 @@ private:
             accented = st.accent;
             pitch = static_cast<float>(note - seqKeyCentre) / 12.0f;
             const float velocity = std::clamp(static_cast<float>((st.accent ? seqAccentVelocity : seqVelocity) * velocityScale), 0.05f, 1.0f);
-            emit(SeqEvent{SeqEvent::Kind::On, offset, note, velocity, pitch, 1.0f, st.accent ? 1.0f : 0.0f});
-            if (old >= 0) emit(SeqEvent{SeqEvent::Kind::Off, offset, old, 0.0f, pitch, 1.0f, accentOut()});   // legato
+            soundingPart = st.part;
+            emit(SeqEvent{SeqEvent::Kind::On, offset, note, velocity, pitch, 1.0f, st.accent ? 1.0f : 0.0f, st.part});
+            if (old >= 0) emit(SeqEvent{SeqEvent::Kind::Off, offset, old, 0.0f, pitch, oldPart == st.part ? 1.0f : 0.0f,
+                                        oldPart == st.part ? accentOut() : 0.0f, oldPart});   // legato
         }
         tied = st.gate == SeqGate::Tie;
     }
@@ -142,7 +148,7 @@ private:
         const int note = sounding;
         sounding = -1;
         tied = false;
-        emit(SeqEvent{SeqEvent::Kind::Off, offset, note, 0.0f, pitch, 0.0f, 0.0f});
+        emit(SeqEvent{SeqEvent::Kind::Off, offset, note, 0.0f, pitch, 0.0f, 0.0f, soundingPart});
     }
 
     double random() noexcept {                                     // 0 .. 1 (xorshift32)
@@ -154,7 +160,7 @@ private:
     int waiting = 0;
     unsigned seed = 0x9E3779B9u;
     long long lastStep = -1;
-    int shownStep = -1, sounding = -1;
+    int shownStep = -1, sounding = -1, soundingPart = 0;
     bool run = false, tied = false, accented = false;
     float pitch = 0.0f;
 };

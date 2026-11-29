@@ -42,7 +42,7 @@ inline std::optional<Kind> kindOf(std::string_view module) {
     if (module == "delay") return Kind::Delay;        // S7.8
     if (module == "ensemble") return Kind::Ensemble;  // S7.11
     if (module == "sines") return Kind::Sines;        // S5.34
-    if (module == "seq") return Kind::Seq;            // S5.35
+    if (module == "seq" || module == "seq2") return Kind::Seq;   // S5.35, S5.36
     return std::nullopt;
 }
 

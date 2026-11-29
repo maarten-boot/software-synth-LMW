@@ -37,8 +37,12 @@ constexpr LayerRoute routeNote(LayerMode mode, bool layerOn, int note, int chann
 // Remembers each held note's route (16 channels x 128 notes).
 class LayerRouter {
 public:
-    LayerRoute on(LayerMode mode, bool layerOn, int note, int channel, int split, int transpose) noexcept {
-        const auto r = routeNote(mode, layerOn, note, channel, split, transpose);
+    // target (Spec S5.36, a sequencer's Target): 0 the main sound only, 1 the layer only (the main sound without a
+    // layer), 2 as routeNote.
+    LayerRoute on(LayerMode mode, bool layerOn, int note, int channel, int split, int transpose, int target = 2) noexcept {
+        auto r = routeNote(mode, layerOn, note, channel, split, transpose);
+        if (target == 0) { r.main = true; r.layer = false; }
+        else if (target == 1) { r.layer = layerOn; r.main = !layerOn; }
         auto& h = held[index(channel, note)];
         h.bits = static_cast<std::uint8_t>(h.bits | (r.main ? 1 : 0) | (r.layer ? 2 : 0));
         if (r.layer) h.layerNote = static_cast<std::uint8_t>(r.layerNote);

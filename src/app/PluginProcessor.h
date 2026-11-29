@@ -140,6 +140,25 @@ inline constexpr const char* seqSwing   = "seq.swing";
 inline constexpr const char* seqGateLen = "seq.gatelength";
 inline constexpr const char* seqMode    = "seq.mode";
 inline constexpr const char* seqHumanize = "seq.humanize";   // user 2026-11-29
+// Spec S5.36: SEQ 2 (no tempo or mode of its own), the targets and Chain (added last).
+inline constexpr std::array<const char*, 16> seq2Note{"seq2.note1", "seq2.note2", "seq2.note3", "seq2.note4", "seq2.note5",
+    "seq2.note6", "seq2.note7", "seq2.note8", "seq2.note9", "seq2.note10", "seq2.note11", "seq2.note12", "seq2.note13",
+    "seq2.note14", "seq2.note15", "seq2.note16"};
+inline constexpr std::array<const char*, 16> seq2Gate{"seq2.gate1", "seq2.gate2", "seq2.gate3", "seq2.gate4", "seq2.gate5",
+    "seq2.gate6", "seq2.gate7", "seq2.gate8", "seq2.gate9", "seq2.gate10", "seq2.gate11", "seq2.gate12", "seq2.gate13",
+    "seq2.gate14", "seq2.gate15", "seq2.gate16"};
+inline constexpr std::array<const char*, 16> seq2Accent{"seq2.accent1", "seq2.accent2", "seq2.accent3", "seq2.accent4",
+    "seq2.accent5", "seq2.accent6", "seq2.accent7", "seq2.accent8", "seq2.accent9", "seq2.accent10", "seq2.accent11",
+    "seq2.accent12", "seq2.accent13", "seq2.accent14", "seq2.accent15", "seq2.accent16"};
+inline constexpr const char* seq2Length   = "seq2.length";
+inline constexpr const char* seq2Rate     = "seq2.rate";
+inline constexpr const char* seq2Swing    = "seq2.swing";
+inline constexpr const char* seq2GateLen  = "seq2.gatelength";
+inline constexpr const char* seq2Humanize = "seq2.humanize";
+inline constexpr const char* seq2On       = "seq2.on";
+inline constexpr const char* seq2Chain    = "seq2.chain";
+inline constexpr const char* seqTarget    = "seq.target";
+inline constexpr const char* seq2Target   = "seq2.target";
 }
 
 class LMWSynthProcessor final : public juce::AudioProcessor,
@@ -392,7 +411,8 @@ public:
     // runs at (the host's in a DAW, else seq.tempo).
     void setSeqRunning(bool on) noexcept { seqRun.store(on, std::memory_order_relaxed); }
     bool seqRunning() const noexcept { return seqRun.load(std::memory_order_relaxed); }
-    int seqStep() const noexcept { return seqShownStep.load(std::memory_order_relaxed); }
+    int seqStep(int which = 0) const noexcept { return (which == 1 ? seqShownStep2 : seqShownStep).load(std::memory_order_relaxed); }
+    bool seq2Chained() const noexcept { return raw.seq2On->load() >= 0.5f && raw.seq2Chain->load() >= 0.5f; }   // S5.36
     bool seqHostClock() const noexcept { return seqFromHost.load(std::memory_order_relaxed); }
     lmw::dsp::SeqMode seqMode() const noexcept {
         return raw.seqMode->load() >= 0.5f ? lmw::dsp::SeqMode::Key : lmw::dsp::SeqMode::Free;
@@ -411,13 +431,14 @@ private:
     void pullParameters(lmw::dsp::Engine& e, const RawParams& r, bool isLayer) noexcept;
     static void bindRaw(RawParams& r, const std::function<std::atomic<float>*(const char*)>& get);
     void renderLayer(float* left, float* right, int n) noexcept;   // Spec S5.33: added in
-    lmw::dsp::SeqSettings seqSettings() const noexcept;           // Spec S5.35
+    lmw::dsp::SeqSettings seqSettings(int which) const noexcept;  // Spec S5.35, S5.36 (1 = SEQ 2)
     void runSequencer(int n) noexcept;                            // fills seqEvents for this block
     void applyBend() noexcept;                                     // both engines (S5.33: the layer's detune)
     void pushLayerToAudio();                                       // message thread
     void handleMidi(const juce::uint8* data, int size) noexcept;
     void applyNoteEvent(const lmw::dsp::NoteEvent&, bool fromSeq = false) noexcept;
     void applySeqEvent(const lmw::dsp::SeqEvent&) noexcept;       // Spec S5.35
+    void applyNoteEvent(const lmw::dsp::NoteEvent&, bool fromSeq, int target) noexcept;   // S5.36: target 0 / 1 / 2
     // Spec S7.4, S7.6: the effects after the synth (in place on the output), per sample in the order
     // COMB, REVERB, main; their inputs follow the patch (effect ports). Audio thread.
     void processEffects(float* left, float* right, int n) noexcept;
@@ -492,9 +513,12 @@ private:
             *delayTime{}, *delayFeedback{}, *delayDamping{}, *delaySpread{}, *delayMix{}, *ensembleDepth{}, *ensembleRate{}, *ensembleShimmer{}, *ensembleMix{}, *formantVowel{}, *formantVoice{}, *formantRes{}, *formantMix{}, *vcfRouting{}, *effectsOrder{},
             *layerLevel{}, *layerTranspose{}, *layerDetune{}, *layerMode{}, *layerSplit{},   // Spec S5.33
             *sinesSet{}, *sinesChain{},                                                     // Spec S5.34
-            *seqLength{}, *seqTempo{}, *seqRate{}, *seqSwing{}, *seqGateLen{}, *seqMode{}, *seqHumanize{};   // Spec S5.35
+            *seqLength{}, *seqTempo{}, *seqRate{}, *seqSwing{}, *seqGateLen{}, *seqMode{}, *seqHumanize{},   // Spec S5.35
+            *seq2Length{}, *seq2Rate{}, *seq2Swing{}, *seq2GateLen{}, *seq2Humanize{}, *seq2On{}, *seq2Chain{},   // S5.36
+            *seqTarget{}, *seq2Target{};
         std::array<std::atomic<float>*, 9> sinesLevel{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
+        std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};   // Spec S5.36
         std::array<std::atomic<float>*, 2> cutoff{}, resonance{}, vcfEnv{}, vcfKey{}, vcfSlope{}, vcfType{};
         std::array<std::atomic<float>*, 3> mix2Level{}, mix2Pan{};   // Spec S5.26
         std::array<std::atomic<float>*, 3> mvcaLevel{};              // Spec S5.32
@@ -523,7 +547,10 @@ private:
     std::array<lmw::dsp::SeqEvent, 256> seqEvents{};
     int seqEventCount = 0;
     std::atomic<bool> seqRun{false}, seqFromHost{false};
-    std::atomic<int> seqShownStep{-1};
+    std::atomic<int> seqShownStep{-1}, seqShownStep2{-1};
+    lmw::dsp::Sequencer sequencer2;                   // Spec S5.36: SEQ 2 (side by side; chained, SEQ 1 plays both)
+    std::array<lmw::dsp::SeqEvent, 256> seqEvents2{};
+    int seqEventCount2 = 0;
     std::array<bool, 128> seqKeys{};                  // Key mode: the keys held (they steer, they do not play)
     int seqKeyCount = 0, seqLastKey = 60;
     bool seqKeyStarted = false;

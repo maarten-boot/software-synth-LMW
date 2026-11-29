@@ -202,7 +202,7 @@ echo "SINES (S5.34), Lesson 2: Church organ"
 p9 write preset "Church organ"
 p9 write view "tab Synth"
 p9 write view "scroll 0 600"                           # the 4th row
-shot lesson2-sines.png SINES
+shot lesson2-sines.png SINES "SEQ"
 p9 write view "scroll 0 0"
 echo "SEQ (S5.35): the Acid line pattern, running"
 p9 write preset "Default"
@@ -213,5 +213,19 @@ p9 write seq run
 sleep 0.6
 shot lesson4-seq.png SEQ
 p9 write seq stop
+p9 write view "scroll 0 0"
+echo "SEQ 2 (S5.36): Bass line on SEQ, Arp up on SEQ 2 at 1/8, side by side"
+p9 write preset "Default"
+p9 write preset "seq Bass line"
+p9 write preset "seq2 Arp up"
+p9 write params/seq2/on On
+p9 write params/seq2/rate 1/8
+p9 write view "tab Synth"
+p9 write view "scroll 0 900"
+p9 write seq run
+sleep 0.6
+shot lesson4-seq2.png "SEQ 2"
+p9 write seq stop
+p9 write params/seq2/on Off
 p9 write view "scroll 0 0"
 echo "done"

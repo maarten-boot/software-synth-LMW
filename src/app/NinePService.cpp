@@ -282,10 +282,13 @@ void NinePService::build() {
         });
     // Spec S5.35: /seq — the sequencer: reads "running step <n>" (1-16) or "stopped"; takes run, stop (or toggle).
     tree.file("seq",
-        [p = &proc] {
+        [p = &proc] {                                     // S5.36: a second line for SEQ 2 (step, off, or "-" while waiting)
             if (!p->seqRunning()) return std::string("stopped\n");
-            const int step = p->seqStep();
-            return step < 0 ? std::string("running (waiting)\n") : "running step " + std::to_string(step + 1) + "\n";
+            const int step = p->seqStep(0), step2 = p->seqStep(1);
+            const bool on2 = p->state().getRawParameterValue(lmw::param::seq2On)->load() >= 0.5f;
+            const auto first = step < 0 ? std::string("running (waiting)\n") : "running step " + std::to_string(step + 1) + "\n";
+            return first + "seq2 " + (!on2 ? std::string("off") : step2 < 0 ? std::string("-") : "step " + std::to_string(step2 + 1))
+                 + (p->seq2Chained() ? " (chained)" : "") + "\n";
         },
         [p = &proc](std::string_view text) -> std::string {
             std::string t(text);

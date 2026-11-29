@@ -456,46 +456,64 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         sinesGroup = static_cast<int>(groups.size());
         groups.push_back({"SINES", 3, std::move(items), {}});
     }
-    {   // Spec S5.35: SEQ — the step faders and buttons are laid out by hand (8 columns); the settings are items.
-        for (std::size_t k = 0; k < 16; ++k) {
-            seqNoteFaders[k] = addFader(P::seqNote[k], juce::String(static_cast<int>(k) + 1), [k] {
-                return "Step " + juce::String(static_cast<int>(k) + 1) + ": its note (C4 = middle C). Under it: Gate "
-                       "(On: played; Tie: held into the next step, legato; Off: a rest) and Accent (A: louder)";
-            }).fader;
-            auto* gp = dynamic_cast<juce::RangedAudioParameter*>(processor.state().getParameter(P::seqGate[k]));
-            auto* ap = dynamic_cast<juce::RangedAudioParameter*>(processor.state().getParameter(P::seqAccent[k]));
-            seqGateButtons.push_back(std::make_unique<StepButton>(*gp, juce::StringArray{"On", "Tie", juce::String::fromUTF8("\xe2\x80\x94")}));
-            seqAccentButtons.push_back(std::make_unique<StepButton>(*ap, juce::StringArray{juce::String::fromUTF8("\xc2\xb7"), "A"}));
-            seqGateButtons.back()->setTooltip("Step " + juce::String(static_cast<int>(k) + 1) + " gate: On, Tie (held into the next step), "
-                                              + juce::String::fromUTF8("\xe2\x80\x94 (a rest). Click to change."));
-            seqAccentButtons.back()->setTooltip("Step " + juce::String(static_cast<int>(k) + 1) + " accent: A = louder (velocity 127). Click to change.");
-            for (auto* b : {seqGateButtons.back().get(), seqAccentButtons.back().get()}) { b->refresh(); rackArea->addAndMakeVisible(*b); }
-        }
-        juce::StringArray rates, modes;
+    {   // Spec S5.35, S5.36: SEQ and SEQ 2 — the step faders and buttons are laid out by hand (8 columns); the settings
+        // are items. SEQ 2 has no Tempo or Mode of its own (one clock), but On and Chain.
+        juce::StringArray rates, modes, targets{"Main", "Layer", "Both"};
         for (const auto* r : lmw::dsp::seqRateNames) rates.add(r);
         for (const auto* md : lmw::dsp::seqModeNames) modes.add(md);
-        std::vector<Item> items{
-            addFader(P::seqLength, "Length", [] { return juce::String("How many steps the pattern has (1 to 16)"); }),
-            addFader(P::seqTempo, "Tempo", [this] {
-                return processor.seqHostClock() ? juce::String("Tempo: in a DAW the host's tempo and start / stop are used")
-                                                : juce::String("Tempo in beats per minute");
-            }),
-            addFader(P::seqSwing, "Swing", [] {
+        const juce::String targetTip = "Which sound it plays: Main, Layer (the LAYER sound on the Effects tab; without one the "
+                                       "main sound) or Both (as your keys, by the LAYER mode)";
+        for (int q = 0; q < 2; ++q) {
+            const bool two = q == 1;
+            const auto qi = static_cast<std::size_t>(q);
+            for (std::size_t k = 0; k < 16; ++k) {
+                seqNoteFaders[qi][k] = addFader((two ? P::seq2Note : P::seqNote)[k], juce::String(static_cast<int>(k) + 1), [k] {
+                    return "Step " + juce::String(static_cast<int>(k) + 1) + ": its note (C4 = middle C). Under it: Gate "
+                           "(On: played; Tie: held into the next step, legato; Off: a rest) and Accent (A: louder)";
+                }).fader;
+                auto* gp = dynamic_cast<juce::RangedAudioParameter*>(processor.state().getParameter((two ? P::seq2Gate : P::seqGate)[k]));
+                auto* ap = dynamic_cast<juce::RangedAudioParameter*>(processor.state().getParameter((two ? P::seq2Accent : P::seqAccent)[k]));
+                seqGateButtons[qi].push_back(std::make_unique<StepButton>(*gp, juce::StringArray{"On", "Tie", juce::String::fromUTF8("\xe2\x80\x94")}));
+                seqAccentButtons[qi].push_back(std::make_unique<StepButton>(*ap, juce::StringArray{juce::String::fromUTF8("\xc2\xb7"), "A"}));
+                seqGateButtons[qi].back()->setTooltip("Step " + juce::String(static_cast<int>(k) + 1) + " gate: On, Tie (held into the next step), "
+                                                      + juce::String::fromUTF8("\xe2\x80\x94 (a rest). Click to change."));
+                seqAccentButtons[qi].back()->setTooltip("Step " + juce::String(static_cast<int>(k) + 1) + " accent: A = louder (velocity 127). Click to change.");
+                for (auto* b : {seqGateButtons[qi].back().get(), seqAccentButtons[qi].back().get()}) { b->refresh(); rackArea->addAndMakeVisible(*b); }
+            }
+            std::vector<Item> items;
+            items.push_back(addFader(two ? P::seq2Length : P::seqLength, "Length", [] { return juce::String("How many steps the pattern has (1 to 16)"); }));
+            if (!two)
+                items.push_back(addFader(P::seqTempo, "Tempo", [this] {
+                    return processor.seqHostClock() ? juce::String("Tempo (also SEQ 2's): in a DAW the host's tempo and start / stop are used")
+                                                    : juce::String("Tempo in beats per minute (also SEQ 2's)");
+                }));
+            items.push_back(addFader(two ? P::seq2Swing : P::seqSwing, "Swing", [] {
                 return juce::String("Moves every second step later: 0 = straight, 50 % = a triplet feel, 75 % = the most");
-            }),
-            addFader(P::seqGateLen, "Gate", [] { return juce::String("How long an On step sounds, in part of a step"); }),
-            addFader(P::seqHumanize, "Human", [] {   // user 2026-11-29
+            }));
+            items.push_back(addFader(two ? P::seq2GateLen : P::seqGateLen, "Gate", [] { return juce::String("How long an On step sounds, in part of a step"); }));
+            items.push_back(addFader(two ? P::seq2Humanize : P::seqHumanize, "Human", [] {   // user 2026-11-29
                 return juce::String("Humanize: each step a little late (up to 15 ms) and a little louder or softer (up to 15 %), "
                                     "at random: less mechanical. 0 = exactly as written");
-            }),
-            stacked(addChoice(P::seqRate, "Rate", rates, "Step length: eighths, sixteenths, thirty-seconds, or triplets (T)"),
-                    addChoice(P::seqMode, "Mode", modes,
-                              "Free: plays as written while Run is on. Key: with Run on, holding a key plays the pattern "
-                              "from step 1, transposed by the key against C4 (the keys do not play themselves)"))};
-        seqGroup = static_cast<int>(groups.size());
-        groups.push_back({"SEQ", 3, std::move(items), {}, 14});
+            }));
+            if (!two) {
+                items.push_back(stacked(addChoice(P::seqRate, "Rate", rates, "Step length: eighths, sixteenths, thirty-seconds, or triplets (T)"),
+                                        addChoice(P::seqMode, "Mode", modes,
+                                                  "Free: plays as written while Run is on. Key: with Run on, holding a key plays the pattern(s) "
+                                                  "from step 1, transposed by the key against C4 (the keys do not play themselves)")));
+                items.push_back(addChoice(P::seqTarget, "Target", targets, targetTip));
+            } else {
+                items.push_back(stacked(addChoice(P::seq2Rate, "Rate", rates, "Step length: eighths, sixteenths, thirty-seconds, or triplets (T)"),
+                                        addChoice(P::seq2Target, "Target", targets, targetTip)));
+                items.push_back(stacked(addChoice(P::seq2On, "On", {"Off", "On"}, "SEQ 2 plays along (with SEQ 1's Run) or sits out"),
+                                        addChoice(P::seq2Chain, "Chain", {"Off", "Chain"},
+                                                  "Off: SEQ 2 runs beside SEQ 1, each looping its own pattern. Chain: SEQ 1's steps, then "
+                                                  "SEQ 2's, as one pattern (up to 32 steps), in SEQ 1's timing")));
+            }
+            (two ? seq2Group : seqGroup) = static_cast<int>(groups.size());
+            groups.push_back({two ? "SEQ 2" : "SEQ", two ? 4 : 3, std::move(items), {}, 15});
+        }
         seqRunButton.setClickingTogglesState(false);
-        seqRunButton.setTooltip("Start or stop the sequencer (Space; 9P /seq). In a DAW it also follows the host's play / stop.");
+        seqRunButton.setTooltip("Start or stop the sequencers (Space; 9P /seq). In a DAW they also follow the host's play / stop.");
         seqRunButton.onClick = [this] { toggleSeqRun(); };
         rackArea->addAndMakeVisible(seqRunButton);
     }
@@ -610,7 +628,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 {"KEYS", "LFO 1", "NOISE", "VCO 1", "VCO 2", "VCO 3"},
                 {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "LFO 2", "ENV 1", "VCA", "OUT"},
-                {"SINES", "SEQ"}};                                                                // S5.34, S5.35: a 4th row
+                {"SINES", "SEQ"},                                                                 // S5.34, S5.35: a 4th row
+                {"SEQ 2"}};                                                                       // S5.36: a 5th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
             for (std::size_t r = 0; r < order.size(); ++r)
@@ -679,6 +698,9 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         ports.push_back({static_cast<std::size_t>(seqGroup), 9, true, out(Out::SeqPitch), "Pitch"});   // Spec S5.35
         ports.push_back({static_cast<std::size_t>(seqGroup), 10, true, out(Out::SeqGate), "Gate"});
         ports.push_back({static_cast<std::size_t>(seqGroup), 11, true, out(Out::SeqAccent), "Accent"});
+        ports.push_back({static_cast<std::size_t>(seq2Group), 9, true, out(Out::Seq2Pitch), "Pitch"});   // Spec S5.36
+        ports.push_back({static_cast<std::size_t>(seq2Group), 10, true, out(Out::Seq2Gate), "Gate"});
+        ports.push_back({static_cast<std::size_t>(seq2Group), 11, true, out(Out::Seq2Accent), "Accent"});
         for (int n = 0; n < 3; ++n) {                         // FM under FM, Pitch under Tune, Out last
             const auto g = vcoPanel[static_cast<std::size_t>(n)];
             ports.push_back({g, 0, false, in(lmw::dsp::vcoFmIn(n)), "FM"});
@@ -1014,6 +1036,7 @@ void LMWSynthEditor::updateHidden(bool force) {
     const bool scopeCable = processor.currentPatch().isPatched(lmw::dsp::In::ScopeIn);
     const auto hidden = [&](std::string_view unit) {
         if (unit == "keys" || unit == "out" || unit == "seq") return false;   // S5.35: SEQ plays without cables
+        if (unit == "seq2") return processor.state().getRawParameterValue(lmw::param::seq2On)->load() < 0.5f;   // S5.36: while off
         if (unit == "scope") return !scopeCable;
         return shownUse.unit(unit) == lmw::dsp::Use::Unused;
     };
@@ -1053,6 +1076,13 @@ std::vector<juce::Component*> LMWSynthEditor::groupComponents(std::size_t i) {
         for (auto* ch : {item.choice, item.choice2, item.choice3}) if (ch) { c.push_back(&ch->box); c.push_back(&ch->label); }
     }
     for (auto* j : groupJacks[i]) c.push_back(j);
+    if (const int g = static_cast<int>(i); g == seqGroup || g == seq2Group) {   // Spec S5.35, S5.36: the steps
+        const auto qi = static_cast<std::size_t>(g == seq2Group ? 1 : 0);
+        for (auto* f : seqNoteFaders[qi]) if (f) { c.push_back(&f->slider); c.push_back(&f->label); c.push_back(&f->tag); }
+        for (auto& b : seqGateButtons[qi]) c.push_back(b.get());
+        for (auto& b : seqAccentButtons[qi]) c.push_back(b.get());
+        if (qi == 0) c.push_back(&seqRunButton);
+    }
     if (static_cast<int>(i) == outGroup) c.push_back(&outLamp);
     if (static_cast<int>(i) == scopeGroup && scopeView) { c.push_back(scopeView.get()); c.push_back(&scopeOnButton); }
     return c;
@@ -1061,7 +1091,10 @@ std::vector<juce::Component*> LMWSynthEditor::groupComponents(std::size_t i) {
 void LMWSynthEditor::showGroups() {
     for (std::size_t i = 0; i < groups.size(); ++i) {
         const bool show = currentTab == 0 && !groupHidden(i);
-        for (auto* c : groupComponents(i)) c->setVisible(show);
+        juce::Component* keep = nullptr;                   // Spec S5.36: a collapsed sequencer keeps Run / On
+        if (groups[i].collapsed) keep = static_cast<int>(i) == seqGroup ? static_cast<juce::Component*>(&seqRunButton)
+                                                                         : &groups[i].items.back().choice->box;
+        for (auto* c : groupComponents(i)) c->setVisible(show && (!groups[i].collapsed || c == keep || c == headers[i].get()));
     }
     if (cables) cables->repaint();
 }
@@ -1120,14 +1153,18 @@ void LMWSynthEditor::timerCallback() {
     processor.updateKeyboardFromMidiInput();
     if (scopeView) scopeView->update();                    // Spec S6.32: restarts after the window is shown again
     if (hideUnused) updateHidden();                        // Spec S6.33
+    updateSeqCollapse();                                   // Spec S5.36
     {                                                      // Spec S5.35: the buttons follow the parameters; the step lit
-        for (auto& b : seqGateButtons) b->refresh();
-        for (auto& b : seqAccentButtons) b->refresh();
-        const int step = processor.seqStep();
-        if (step != shownSeqStep) {
-            shownSeqStep = step;
-            for (std::size_t k = 0; k < seqGateButtons.size(); ++k)
-                seqGateButtons[k]->setToggleState(static_cast<int>(k) == step, juce::dontSendNotification);
+        for (int q = 0; q < 2; ++q) {
+            const auto qi = static_cast<std::size_t>(q);
+            for (auto& b : seqGateButtons[qi]) b->refresh();
+            for (auto& b : seqAccentButtons[qi]) b->refresh();
+            const int step = processor.seqStep(q);
+            if (step != shownSeqStep[qi]) {
+                shownSeqStep[qi] = step;
+                for (std::size_t k = 0; k < seqGateButtons[qi].size(); ++k)
+                    seqGateButtons[qi][k]->setToggleState(static_cast<int>(k) == step, juce::dontSendNotification);
+            }
         }
         const auto runText = processor.seqRunning() ? juce::String("Stop") : juce::String("Run");
         if (seqRunButton.getButtonText() != runText) seqRunButton.setButtonText(runText);
@@ -1249,6 +1286,45 @@ bool LMWSynthEditor::MenuNoteKeys::keyStateChanged(bool isKeyDown, juce::Compone
 
 bool LMWSynthEditor::isTypingText() {
     return dynamic_cast<juce::TextEditor*>(juce::Component::getCurrentlyFocusedComponent()) != nullptr;
+}
+
+// Spec S5.36: any cable from one of the sequencer's outputs.
+bool LMWSynthEditor::seqCabled(int which) const {
+    using lmw::dsp::Out;
+    const auto& patch = processor.currentPatch();
+    const Out outs[3] = {which == 1 ? Out::Seq2Pitch : Out::SeqPitch, which == 1 ? Out::Seq2Gate : Out::SeqGate,
+                         which == 1 ? Out::Seq2Accent : Out::SeqAccent};
+    for (int i = 0; i < lmw::dsp::numInputs; ++i)
+        for (int k = 0; k < patch.pinCount(static_cast<lmw::dsp::In>(i)); ++k)
+            for (const auto o : outs)
+                if (patch.pin(static_cast<lmw::dsp::In>(i), k).source == static_cast<std::int8_t>(o)) return true;
+    return false;
+}
+
+void LMWSynthEditor::updateSeqCollapse() {
+    bool changed = false;
+    for (int q = 0; q < 2; ++q) {
+        const int g = q == 0 ? seqGroup : seq2Group;
+        if (g < 0) continue;
+        const auto qi = static_cast<std::size_t>(q);
+        const bool used = (q == 0 ? processor.seqRunning()
+                                  : processor.state().getRawParameterValue(lmw::param::seq2On)->load() >= 0.5f) || seqCabled(q);
+        if (used) seqOpened[qi] = false;
+        const bool collapse = !used && !seqOpened[qi];
+        auto& grp = groups[static_cast<std::size_t>(g)];
+        if (grp.collapsed != collapse) {
+            grp.collapsed = collapse;
+            headers[static_cast<std::size_t>(g)]->setCollapsed(collapse);
+            changed = true;
+        }
+    }
+    if (changed) { resized(); showGroups(); rackArea->repaint(); }
+}
+
+void LMWSynthEditor::openSeqPanel(int group) {
+    if (group != seqGroup && group != seq2Group) return;
+    seqOpened[group == seq2Group ? 1 : 0] = true;
+    updateSeqCollapse();
 }
 
 void LMWSynthEditor::toggleSeqRun() {                  // Spec S5.35: Run, the button and Space
@@ -1766,6 +1842,7 @@ void LMWSynthEditor::PanelHeader::paint(juce::Graphics& g) {
 
 void LMWSynthEditor::PanelHeader::mouseDown(const juce::MouseEvent& e) {
     grabKeyboardFocus();
+    if (collapsed && !e.mods.isPopupMenu()) { editor.openSeqPanel(panel); return; }   // Spec S5.36
     if (e.mods.isPopupMenu()) editor.showPanelMenu(panel);
 }
 
@@ -2139,6 +2216,15 @@ void LMWSynthEditor::paintRack(juce::Graphics& g) {
         if (groupHidden(i)) continue;                        // S6.33
         const auto& b = groups[i].bounds;
         drawPanelFrame(g, b, groupJacks[i], static_cast<int>(i) == draggedPanel ? 3 : 1);   // S6.26: dashed without effect
+        if (groups[i].collapsed) {                           // S5.36: a collapsed sequencer, its hint written upwards
+            auto body = b.reduced(2).withTrimmedTop(m.header + m.boxH + 10);
+            juce::Graphics::ScopedSaveState save(g);
+            g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, body.toFloat().getCentreX(),
+                                                           body.toFloat().getCentreY()));
+            g.setFont(juce::FontOptions(m.labelFont));
+            g.drawText("click to open", body.withSizeKeepingCentre(body.getHeight(), body.getWidth()), juce::Justification::centred);
+            continue;
+        }
         if (!groupJacks[i].empty())                          // line above the patch points
             g.drawHorizontalLine(b.getBottom() - 3 - m.jackH, static_cast<float>(b.getX()), static_cast<float>(b.getRight()));
     }
@@ -2369,17 +2455,24 @@ void LMWSynthEditor::resized() {
             auto inner = grp.bounds.reduced(0, 3).withTrimmedTop(m.header);
             auto jackRow = inner.removeFromBottom(m.jackH).withTrimmedTop(2);   // Spec S6.6
             layoutJacks(groupJacks[static_cast<std::size_t>(index)], grp.columns(), jackRow);
-            if (index == seqGroup) {                          // Spec S5.35: 16 half-column steps, then the settings
+            if (index == seqGroup || index == seq2Group) {    // Spec S5.35, S5.36: 16 half-column steps, then the settings
+                const auto qi = static_cast<std::size_t>(index == seq2Group ? 1 : 0);
+                if (grp.collapsed) {                          // S5.36: one column — Run (SEQ) or On (SEQ 2) at the top
+                    auto top = inner.removeFromTop(m.boxH + 8).reduced(byW(4, 2), 3);
+                    if (qi == 0) seqRunButton.setBounds(top);
+                    else { auto* on = grp.items.back().choice; on->label.setBounds({}); on->box.setBounds(top); }
+                    continue;
+                }
                 auto steps = inner.removeFromLeft(8 * m.colW);
-                seqRunButton.setBounds(jackRow.withWidth(8 * m.colW).removeFromLeft(byW(96, 76)).reduced(byW(6, 3), 3));   // the socket row
+                if (qi == 0) seqRunButton.setBounds(jackRow.withWidth(8 * m.colW).removeFromLeft(byW(96, 76)).reduced(byW(6, 3), 3));   // the socket row
                 const int w = m.colW / 2, buttonH = byH(20, 16);
                 for (std::size_t k = 0; k < 16; ++k) {
                     auto col = steps.removeFromLeft(w).reduced(1, 0);
-                    seqAccentButtons[k]->setBounds(col.removeFromBottom(buttonH));
+                    seqAccentButtons[qi][k]->setBounds(col.removeFromBottom(buttonH));
                     col.removeFromBottom(1);
-                    seqGateButtons[k]->setBounds(col.removeFromBottom(buttonH));
+                    seqGateButtons[qi][k]->setBounds(col.removeFromBottom(buttonH));
                     col.removeFromBottom(2);
-                    auto* f = seqNoteFaders[k];
+                    auto* f = seqNoteFaders[qi][k];
                     f->slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, w - 2, m.boxH);
                     f->label.setBounds(col.removeFromTop(m.labelH));
                     f->tag.setBounds({});
@@ -3700,6 +3793,12 @@ void LMWSynthEditor::layoutPlayStrip(juce::Rectangle<int> a) {
 // ---- Spec S6.21 (Phase 38): panning the rack ----
 
 void LMWSynthEditor::RackArea::mouseDown(const juce::MouseEvent& e) {
+    if (e.eventComponent == this && !e.mods.isPopupMenu() && editor.currentTab == 0)   // Spec S5.36: a collapsed sequencer
+        for (std::size_t i = 0; i < editor.groups.size(); ++i)
+            if (editor.groups[i].collapsed && editor.groups[i].bounds.contains(e.getPosition())) {
+                editor.openSeqPanel(static_cast<int>(i));
+                return;
+            }
     // Only on the empty surface (the grey between and beside the panels): a hand that moves the view.
     panning = e.eventComponent == this && !e.mods.isPopupMenu();
     viewAtStart = editor.rackView.getViewPosition();
@@ -3869,7 +3968,8 @@ void LMWSynthEditor::applyPreset(const juce::String& module, const lmw::presets:
     for (const auto& [key, value] : preset.values) {
         auto* r = dynamic_cast<juce::RangedAudioParameter*>(processor.state().getParameter(module + "." + juce::String(key)));
         const auto text = juce::String::fromUTF8(value.c_str());
-        const auto normalised = r != nullptr ? LMWSynthProcessor::parseValue(*r, text) : std::nullopt;
+        if (r == nullptr) continue;                     // a key this panel has not (S5.36: SEQ 2 has no tempo)
+        const auto normalised = LMWSynthProcessor::parseValue(*r, text);
         if (!normalised) { bad.add(juce::String(key) + " = " + text); continue; }
         processor.rememberText(*r, value);              // reads back as in the preset (S10.10)
         LMWSynthProcessor::setNormalised(*r, *normalised);
@@ -4597,7 +4697,7 @@ std::string LMWSynthEditor::panelUnit(const std::vector<Jack*>& jacks) {
 }
 
 juce::String LMWSynthEditor::useNote(std::string_view unit) const {
-    if (unit == "seq") return {};                         // Spec S5.35: it plays notes without cables
+    if (unit == "seq" || unit == "seq2") return {};       // Spec S5.35: it plays notes without cables
     switch (shownUse.unit(unit)) {
         case lmw::dsp::Use::Unused: {
             const auto why = lmw::dsp::unusedReason(processor.currentPatch(), shownUseParams, shownUse, unit, gainName);
@@ -4631,7 +4731,7 @@ void LMWSynthEditor::updateUse(bool force) {
 // input unchanged (S6.26). 2 px when dashed, so the gaps show.
 void LMWSynthEditor::drawPanelFrame(juce::Graphics& g, juce::Rectangle<int> b, const std::vector<Jack*>& jacks, int thickness) const {
     const auto unit = panelUnit(jacks);
-    const auto use = unit == "seq" ? lmw::dsp::Use::Used : shownUse.unit(unit);   // S5.35: it plays notes without cables
+    const auto use = unit == "seq" || unit == "seq2" ? lmw::dsp::Use::Used : shownUse.unit(unit);   // S5.35: it plays notes without cables
     g.setColour(kFg);
     if (use == lmw::dsp::Use::Used) { g.drawRect(b, thickness); return; }
     const float shortDash[] = {6.0f, 5.0f}, longDash[] = {16.0f, 6.0f};

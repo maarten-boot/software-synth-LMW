@@ -103,6 +103,7 @@ inline constexpr float modWheelFmSemitones = 1.0f;
 struct GlobalSignals {
     float lfo = 0.0f, lfo2 = 0.0f, noise = 0.0f, modWheel = 0.0f, rand = 0.0f;
     float seqPitch = 0.0f, seqGate = 0.0f, seqAccent = 0.0f;   // Spec S5.35
+    float seq2Pitch = 0.0f, seq2Gate = 0.0f, seq2Accent = 0.0f;   // Spec S5.36
 };
 
 // Spec S5.25: equal-power pan, scaled so the centre is exactly 1 on both sides (today's level); a voice fully
@@ -370,6 +371,9 @@ private:
         if (src == Out::SeqPitch) return g.seqPitch;          // Spec S5.35: the sequencer, shared
         if (src == Out::SeqGate) return g.seqGate;
         if (src == Out::SeqAccent) return g.seqAccent;
+        if (src == Out::Seq2Pitch) return g.seq2Pitch;        // Spec S5.36
+        if (src == Out::Seq2Gate) return g.seq2Gate;
+        if (src == Out::Seq2Accent) return g.seq2Accent;
         return out[o(src)];                    // computed earlier this sample, or previous sample (feedback)
     }
     // Spec S5.14: the normalled source, or the sum of level x output over the input's pins.
@@ -491,7 +495,10 @@ public:
     }
     void setGain(float g) noexcept { targetGain = g; }
     // Spec S5.35: seq.pitch, seq.gate, seq.accent from now on (set between render calls at the sequencer's events).
-    void setSeqSignals(float pitch, float gate, float accent) noexcept { seqSignals = {pitch, gate, accent}; }
+    void setSeqSignals(float pitch, float gate, float accent, int part = 0) noexcept {   // S5.36: part 1 = SEQ 2
+        const auto at = static_cast<std::size_t>(part == 1 ? 3 : 0);
+        seqSignals[at] = pitch; seqSignals[at + 1] = gate; seqSignals[at + 2] = accent;
+    }
     void setModWheel(float v) noexcept { modWheel = std::clamp(v, 0.0f, 1.0f); }   // Spec S3.5
 
     // Patch (Spec S5.4, S5.14). Call on the audio thread (the processor feeds it from a lock-free queue).
@@ -547,7 +554,7 @@ public:
     float takeOutPeak() noexcept { const float p = outPeak; outPeak = 0.0f; return p; }
     // Spec S6.32: the oscilloscope's buffer while it is on (nullptr: off, nothing written). Audio thread.
     void setScope(ScopeBuffer* b) noexcept { scope = b; }
-    std::array<float, 3> seqSignals{};                   // Spec S5.35 (public: read by tests)
+    std::array<float, 6> seqSignals{};                   // Spec S5.35, S5.36 (public: read by tests)
 
     void render(float* left, float* right, int n) noexcept {
         for (int i = 0; i < n; ++i) {
@@ -566,7 +573,8 @@ public:
             if (lfo1ShapePatched) lfo.setShape(std::clamp(mod.lfoShape + readShared(In::Lfo1Shape), 0.0f, 1.0f));
             if (lfo2ShapePatched) lfo2.setShape(std::clamp(mod.lfo2Shape + readShared(In::Lfo2Shape), 0.0f, 1.0f));
             const GlobalSignals g{polarize(lfo.next(), mod.lfoPolarity[0]), polarize(lfo2.next(), mod.lfoPolarity[1]),   // S5.30
-                                  noise.next(), modWheel, random.next(), seqSignals[0], seqSignals[1], seqSignals[2]};
+                                  noise.next(), modWheel, random.next(), seqSignals[0], seqSignals[1], seqSignals[2],
+                                  seqSignals[3], seqSignals[4], seqSignals[5]};
             lastGlobal = g;
             // Spec S5.25: Pan and Spread glide (20 ms); while both are 0 and out.pan has no cable the output is
             // the mono sum on both sides, exactly as before.

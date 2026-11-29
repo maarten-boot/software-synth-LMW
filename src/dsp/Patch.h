@@ -16,6 +16,7 @@ enum class Out : std::uint8_t { KeysPitch, KeysGate, KeysVel, KeysMod, Vco1, Vco
                                 Vcf1, Vcf2, Formant, Mix2, Vca,           // Mix2: Spec S5.26
                                 Mvca1, Mvca2, Mvca3,                      // Spec S5.32: the mini VCAs
                                 SeqPitch, SeqGate, SeqAccent,             // Spec S5.35: the step sequencer
+                                Seq2Pitch, Seq2Gate, Seq2Accent,          // Spec S5.36: SEQ 2
                                 OutOut, CombOut, EnsembleOut, DelayOut, ReverbOut,   // effects (Spec S7.6, S7.8, S7.11): after OUT
                                 Count };
 enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vco2Pm, Vco3Pitch, Vco3Fm, Vco3Pm,   // PM: S5.20
@@ -49,6 +50,7 @@ inline constexpr std::array<std::string_view, numOutputs> outputNames{
     "noise.out", "noise.rand", "lfo1.out", "lfo2.out", "env1.out", "env2.out", "mix.out", "vcf1.out", "vcf2.out", "formant.out", "mix2.out", "vca.out",
     "mvca1.out", "mvca2.out", "mvca3.out",                                  // S5.32
     "seq.pitch", "seq.gate", "seq.accent",                                  // S5.35
+    "seq2.pitch", "seq2.gate", "seq2.accent",                               // S5.36
     "out.out", "comb.out", "ensemble.out", "delay.out", "reverb.out"};
 inline constexpr std::array<std::string_view, numInputs> inputNames{
     "vco1.pitch", "vco1.fm", "vco1.pm", "vco2.pitch", "vco2.fm", "vco2.pm", "vco3.pitch", "vco3.fm", "vco3.pm",
@@ -257,8 +259,8 @@ inline constexpr SignalType typeOf(In i) noexcept {
 }
 inline constexpr SignalType typeOf(Out o) noexcept {
     switch (o) {
-        case Out::KeysGate: case Out::SeqGate: return SignalType::Gate;   // S5.35: seq.gate
-        case Out::SeqPitch: case Out::SeqAccent: return SignalType::Cv;
+        case Out::KeysGate: case Out::SeqGate: case Out::Seq2Gate: return SignalType::Gate;   // S5.35, S5.36
+        case Out::SeqPitch: case Out::SeqAccent: case Out::Seq2Pitch: case Out::Seq2Accent: return SignalType::Cv;
         case Out::KeysPitch: case Out::KeysVel: case Out::KeysMod: case Out::Rand: case Out::Lfo1: case Out::Lfo2: case Out::Env1: case Out::Env2:
             return SignalType::Cv;
         default: return SignalType::Audio;
@@ -278,7 +280,8 @@ inline constexpr bool removes(float level) noexcept { return level < -1.0f; }
 
 inline constexpr bool isGlobal(Out o) noexcept {
     return o == Out::Lfo1 || o == Out::Lfo2 || o == Out::Noise || o == Out::Rand || o == Out::KeysMod
-        || o == Out::SeqPitch || o == Out::SeqGate || o == Out::SeqAccent;   // S5.35: one sequencer for all voices
+        || o == Out::SeqPitch || o == Out::SeqGate || o == Out::SeqAccent      // S5.35: one sequencer for all voices
+        || o == Out::Seq2Pitch || o == Out::Seq2Gate || o == Out::Seq2Accent;
 }
 
 // Spec S5.14 (Phase 10): a patch is a pin matrix. Every input has up to maxPins pins, each an output

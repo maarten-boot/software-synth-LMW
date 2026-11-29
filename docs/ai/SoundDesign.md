@@ -134,7 +134,9 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   wins), `seq.rate` 1/8, 1/16, 1/32, 1/8T, 1/16T, `seq.swing` 0-0.75, `seq.gatelength` 0.1-1, `seq.mode` Free /
   Key, `seq.humanize` 0-1 (random late start up to 15 ms and velocity ±15 %). It plays the sound like keys (voices, envelopes, glide, LAYER); 9P /seq takes run / stop. Acid bass:
   VCF Low 24 dB, Reso 0.7, short ENV 2, glide 0.06 with Ties. Outputs seq.pitch / seq.gate / seq.accent can be
-  patched (e.g. seq.accent into vcf1.cutoff).
+  patched (e.g. seq.accent into vcf1.cutoff). SEQ 2 (S5.36): the same `seq2.*` parameters (no tempo or mode: one
+  clock) plus `seq2.on` Off / On and `seq2.chain` Off / Chain (SEQ 1 then SEQ 2 as one pattern); `seq.target` /
+  `seq2.target` Main / Layer / Both — e.g. a bass line on the main sound and an arpeggio on the LAYER sound.
 - **Two sounds at once (LAYER, Spec S5.33)**: `set_layer` with a preset name puts a whole second sound under
   the main one, e.g. String section + layer "Choir (aah)" at layer.level 0.5, or a split: layer.mode
   "Split low", layer.split C4, layer "Sub bass" for the left hand. layer.transpose -12 an octave lower,

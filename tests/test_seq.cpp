@@ -147,6 +147,35 @@ int main() {
         const auto l2 = run(q2, s, 96000);
         for (std::size_t i = 0; i < l2.onTimes.size(); ++i) CHECK(l2.onTimes[i] - static_cast<long long>(i) * 6000 <= 360);
     }
+    {   // T-S5.36-seq2: Chain — SEQ 1 (16 steps) then SEQ 2 (12 steps) as one 28-step pattern, parts on the events; the
+        // loop comes back to SEQ 1's step 1; every note released at Stop.
+        Sequencer q; q.prepare(sr); q.start();
+        SeqSettings s; s.length = 28; s.gateLength = 0.5;
+        for (int k = 0; k < 28; ++k) s.steps[static_cast<std::size_t>(k)] = {k < 16 ? 48 : 60, SeqGate::On, false, k < 16 ? 0 : 1};
+        auto l = run(q, s, 6000LL * 30);                         // 30 steps: 28, then 2 again
+        std::vector<int> parts;
+        for (const auto& ev : l.e) if (ev.kind == SeqEvent::Kind::On) parts.push_back(ev.part);
+        CHECK(parts.size() == 30);
+        bool order = parts.size() == 30;
+        for (std::size_t i = 0; i < parts.size() && order; ++i) order = parts[i] == ((i % 28) < 16 ? 0 : 1);
+        CHECK(order);
+        bool offParts = true;                                     // a note-off carries its note's part
+        for (const auto& ev : l.e) if (ev.kind == SeqEvent::Kind::Off && ev.part != (ev.note == 60 ? 1 : 0)) offParts = false;
+        CHECK(offParts);
+        q.stop(0, l);
+        CHECK(balanced(l));
+    }
+    {   // T-S5.36-seq2: side by side on one clock — SEQ 1 at 1/16, SEQ 2 at 1/8: in 1 s 8 and 4 notes, SEQ 2's on SEQ 1's
+        // even steps; both released at Stop.
+        Sequencer a, b; a.prepare(sr); b.prepare(sr); a.start(); b.start();
+        SeqSettings s1, s2; s2.rate = SeqRate::Eighth;
+        for (auto& st : s2.steps) st.part = 1;
+        auto la = run(a, s1, 48000), lb = run(b, s2, 48000);
+        CHECK(la.onTimes.size() == 8 && lb.onTimes.size() == 4);
+        for (std::size_t i = 0; i < lb.onTimes.size(); ++i) CHECK(lb.onTimes[i] == la.onTimes[2 * i]);
+        a.stop(0, la); b.stop(0, lb);
+        CHECK(balanced(la) && balanced(lb));
+    }
     if (failures == 0) std::printf("T-S5.35-seq: all checks passed\n");
     return failures == 0 ? 0 : 1;
 }

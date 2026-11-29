@@ -639,9 +639,20 @@ A device that plays notes by itself, step by step, in time. SEQ has 16 steps, ea
 timing and loudness) set how it plays. Run (or Space) starts it; in a DAW it follows the host's tempo and play / stop. Mode Key: holding a key
 plays the pattern transposed. Its sockets seq.pitch, seq.gate and seq.accent can drive anything else.
 
+An unused sequencer (SEQ not running, SEQ 2 off, no cables) shrinks to one column; click it to open it.
+
 Where: SEQ (Synth tab, 4th row); 9P /seq.
 
 See also: [Step](#step), [Tie](#tie), [Accent](#accent), [Swing](#swing)
+
+### Chain
+SEQ 2's Chain: SEQ 1's steps, then SEQ 2's, played as one long pattern (up to 32 steps) that loops, in SEQ 1's
+timing. With Chain Off both sequencers run side by side, each looping its own pattern (each may play its own
+sound: Target Main, Layer or Both).
+
+Where: SEQ 2 › Chain (and On).
+
+See also: [Sequencer](#sequencer), [Layer](#layer)
 
 ### Step
 One position of a sequencer's pattern: a note played for a set time (the Rate: e.g. a sixteenth note).

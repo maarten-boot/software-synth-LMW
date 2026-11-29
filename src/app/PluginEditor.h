@@ -123,7 +123,8 @@ private:
         std::vector<Item> items;
         juce::Rectangle<int> bounds;
         int minColumns = 0;             // wider than its items, to give its sockets room
-        int columns() const { return std::max(static_cast<int>(items.size()), minColumns); }
+        bool collapsed = false;         // Spec S5.36 (user 2026-11-29): an unused sequencer, one column wide
+        int columns() const { return collapsed ? 1 : std::max(static_cast<int>(items.size()), minColumns); }
     };
     // Spec S7.5: the "Presets" button at the right of a panel's title bar; it opens the preset menu
     // (built-in, Default, the user's own, Save as preset...). Black text and frame on the title colour.
@@ -181,10 +182,12 @@ private:
         void focusLost(FocusChangeType) override { repaint(); }
         void resized() override;
         void setNote(const juce::String& n) { setTooltip(n.isEmpty() ? baseTip : n + "\n" + baseTip); }   // S6.26
+        void setCollapsed(bool c) { collapsed = c; if (presets) presets->setVisible(!c); repaint(); }   // S5.36
     private:
         juce::String baseTip;
         LMWSynthEditor& editor;
         int panel;
+        bool collapsed = false;
         bool dragging = false;
         std::unique_ptr<PresetButton> presets;   // Spec S7.5, for ENV, VCF and VCO panels
     };
@@ -486,8 +489,8 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 112> faders;                         // exactly the faders made (112 since S5.35: SEQ; 91 since S5.34: SINES)
-    std::array<Choice, 25> choices;                        // 23 since S5.34 (SINES Set), 25 since S5.35 (SEQ Rate, Mode)
+    std::array<Fader, 132> faders;                         // exactly the faders made (132 since S5.36: SEQ 2; 112 since S5.35: SEQ)
+    std::array<Choice, 30> choices;                        // 25 since S5.35 (SEQ Rate, Mode), 30 since S5.36 (Targets, SEQ 2 Rate, On, Chain)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -572,10 +575,18 @@ private:
     private:
         juce::StringArray texts;
     };
-    std::array<Fader*, 16> seqNoteFaders{};
-    std::vector<std::unique_ptr<StepButton>> seqGateButtons, seqAccentButtons;
+    int seq2Group = -1;                                   // Spec S5.36: SEQ 2
+    std::array<std::array<Fader*, 16>, 2> seqNoteFaders{};
+    std::array<std::vector<std::unique_ptr<StepButton>>, 2> seqGateButtons, seqAccentButtons;
     juce::TextButton seqRunButton{"Run"};
-    int shownSeqStep = -2;
+    std::array<int, 2> shownSeqStep{-2, -2};
+    // Spec S5.36 (user 2026-11-29: "collapsing the sequencers if not used to a 1 unit width"): SEQ while not running
+    // and without cables, SEQ 2 while off and without cables, shrink to one column (title, Run / On); a click opens
+    // one until it is used (then it collapses again once unused).
+    std::array<bool, 2> seqOpened{false, false};
+    void updateSeqCollapse();
+    void openSeqPanel(int group);
+    bool seqCabled(int which) const;
     void toggleSeqRun();
     std::array<Fader*, 9> sinesFaders{};
     int shownSinesSet = -1;                               // the labels follow the set

@@ -151,6 +151,13 @@ the key is let go.
 
    ![The SEQ panel running the Acid line pattern](../images/lesson4-seq.png)
 
+   A second sequencer, **SEQ 2**, sits in the 5th row: *SEQ 2 › On*, *Presets › Arp up*, *Rate* 1/8 — it runs
+   beside SEQ 1 on the same tempo. With a [layer](../Terms.md#layer) sound, set *SEQ › Target* Main and
+   *SEQ 2 › Target* Layer: a bass line and an arpeggio, two sounds at once. *SEQ 2 › Chain* plays SEQ 1's steps
+   and then SEQ 2's as one long pattern ([chain](../Terms.md#chain)).
+
+   ![SEQ 2 with Arp up at 1/8, side by side with SEQ 1](../images/lesson4-seq2.png)
+
 **Listen for:** a pluck has a fast attack and no sustain; a pad a slow attack and long release.
 **Try yourself:** ENV 1 attack 5 ms, decay 1 s, sustain 0; ENV 2 the same: a plucked string.
 

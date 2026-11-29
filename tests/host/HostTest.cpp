@@ -395,7 +395,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 173);   // 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 230);   // 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -570,6 +570,23 @@ int main(int argc, char* argv[]) {
             const auto state = read9P(sock, {"seq"});
             std::printf("seq: rms %.4f, %s", rms(played, 0, played.size()), state.c_str());
             CHECK(rms(played, 0, played.size()) > 0.01 && state.rfind("running step ", 0) == 0);
+            CHECK(state.find("\nseq2 off\n") != std::string::npos);
+            // T-S5.36-seq2: SEQ 2 side by side (on), then chained after SEQ 1 (16 + 4 steps).
+            CHECK(write9P(sock, {"params", "seq2", "on"}, "On").empty());
+            renderBlocks(12);
+            const auto both = read9P(sock, {"seq"});
+            std::printf("seq with seq2: %s", both.c_str());
+            CHECK(both.find("\nseq2 step ") != std::string::npos);
+            CHECK(write9P(sock, {"params", "seq2", "chain"}, "Chain").empty() && write9P(sock, {"params", "seq2", "length"}, "4").empty());
+            CHECK(write9P(sock, {"seq"}, "stop").empty());
+            renderBlocks(1);                                              // stopped (a block), then from step 1
+            CHECK(write9P(sock, {"seq"}, "run").empty());
+            renderBlocks(94 * 2 + 20);                                     // 2.2 s: 17.6 steps, into SEQ 2's part
+            const auto chained = read9P(sock, {"seq"});
+            std::printf("chained: %s", chained.c_str());
+            CHECK(chained.find("(chained)") != std::string::npos && chained.find("running (waiting)") != std::string::npos
+                  && chained.find("seq2 step ") != std::string::npos);   // SEQ 1 waits while SEQ 2's part plays
+            CHECK(write9P(sock, {"params", "seq2", "on"}, "Off").empty() && write9P(sock, {"params", "seq2", "chain"}, "Off").empty());
             CHECK(write9P(sock, {"seq"}, "stop").empty() && read9P(sock, {"seq"}) == "stopped\n");
             renderBlocks(2);
             const auto after = renderBlocks(94);                            // the release (0.3 s) is over
