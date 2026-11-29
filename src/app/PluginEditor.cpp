@@ -517,6 +517,29 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         seqRunButton.onClick = [this] { toggleSeqRun(); };
         rackArea->addAndMakeVisible(seqRunButton);
     }
+    {   // Spec S5.37: PLAYER — the music box, next to SEQ 2.
+        std::vector<Item> items{
+            addFader(P::playerTempo, "Tempo", [] { return juce::String("Tempo: the file's tempo x this (25 % to 200 %)"); }),
+            addFader(P::playerTranspose, "Transpose", [] { return juce::String("Every note this many semitones up or down"); }),
+            stacked(addChoice(P::playerLoop, "Loop", {"Off", "On"}, "On: starts again at the end"),
+                    addChoice(P::playerTarget, "Target", {"Main", "Layer", "Both"},
+                              "Which sound it plays: Main, Layer or Both (each note keeps its file channel, so LAYER's "
+                              "Channel 2 and Split modes work)"))};
+        playerGroup = static_cast<int>(groups.size());
+        groups.push_back({"PLAYER", 4, std::move(items), {}, 8});
+        playerInfo.setJustificationType(juce::Justification::topLeft);
+        playerInfo.setMinimumHorizontalScale(0.8f);
+        playerInfo.setTooltip("The MIDI file: its length, tracks, notes and the most notes at once (voices needed)");
+        rackArea->addAndMakeVisible(playerInfo);
+        playerLoadButton.setTooltip("Load a MIDI file (.mid) — e.g. from midiworld.com; the drums (channel 10) are left out");
+        playerLoadButton.onClick = [this] { loadPlayerFileChooser(); };
+        rackArea->addAndMakeVisible(playerLoadButton);
+        playerPlayButton.setTooltip("Play or stop the MIDI file (9P /player). In a DAW it plays while the host plays.");
+        playerPlayButton.onClick = [this] { processor.setPlayerPlaying(!processor.playerPlaying()); };
+        rackArea->addAndMakeVisible(playerPlayButton);
+        playerBar = std::make_unique<PositionBar>(*this);
+        rackArea->addAndMakeVisible(*playerBar);
+    }
     // Spec S7.4, S7.6: Effects tab: SYNTH (out.out, the synth after OUT) | COMB | REVERB | MAIN (main.in, what
     // is heard); normalled SYNTH -> COMB -> REVERB -> MAIN, cables change the order.
     effectGroups.push_back({"SYNTH", 0, {}, {}, 1});
@@ -629,7 +652,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "LFO 2", "ENV 1", "VCA", "OUT"},
                 {"SINES", "SEQ"},                                                                 // S5.34, S5.35: a 4th row
-                {"SEQ 2"}};                                                                       // S5.36: a 5th row
+                {"SEQ 2", "PLAYER"}};                                                             // S5.36, S5.37: a 5th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
             for (std::size_t r = 0; r < order.size(); ++r)
@@ -1083,6 +1106,10 @@ std::vector<juce::Component*> LMWSynthEditor::groupComponents(std::size_t i) {
         for (auto& b : seqAccentButtons[qi]) c.push_back(b.get());
         if (qi == 0) c.push_back(&seqRunButton);
     }
+    if (static_cast<int>(i) == playerGroup) {                 // Spec S5.37
+        c.push_back(&playerInfo); c.push_back(&playerLoadButton); c.push_back(&playerPlayButton);
+        if (playerBar) c.push_back(playerBar.get());
+    }
     if (static_cast<int>(i) == outGroup) c.push_back(&outLamp);
     if (static_cast<int>(i) == scopeGroup && scopeView) { c.push_back(scopeView.get()); c.push_back(&scopeOnButton); }
     return c;
@@ -1093,7 +1120,8 @@ void LMWSynthEditor::showGroups() {
         const bool show = currentTab == 0 && !groupHidden(i);
         juce::Component* keep = nullptr;                   // Spec S5.36: a collapsed sequencer keeps Run / On
         if (groups[i].collapsed) keep = static_cast<int>(i) == seqGroup ? static_cast<juce::Component*>(&seqRunButton)
-                                                                         : &groups[i].items.back().choice->box;
+                                      : static_cast<int>(i) == playerGroup ? static_cast<juce::Component*>(&playerLoadButton)
+                                                                           : &groups[i].items.back().choice->box;
         for (auto* c : groupComponents(i)) c->setVisible(show && (!groups[i].collapsed || c == keep || c == headers[i].get()));
     }
     if (cables) cables->repaint();
@@ -1165,6 +1193,27 @@ void LMWSynthEditor::timerCallback() {
                 for (std::size_t k = 0; k < seqGateButtons[qi].size(); ++k)
                     seqGateButtons[qi][k]->setToggleState(static_cast<int>(k) == step, juce::dontSendNotification);
             }
+        }
+        {                                                  // Spec S5.37: the PLAYER's info, button and bar
+            if (processor.playerVersion() != shownPlayerVersion) {
+                shownPlayerVersion = processor.playerVersion();
+                const auto* s = processor.playerSong();
+                juce::String t;
+                if (s == nullptr) t = processor.playerFilePath().isNotEmpty() ? "Not found: " + juce::File(processor.playerFilePath()).getFileName()
+                                                                                : juce::String("No MIDI file");
+                else {
+                    const int voices = juce::roundToInt(processor.state().getRawParameterValue(lmw::param::voices)->load());
+                    t << processor.playerName() << "\n" << juce::String(static_cast<int>(s->length) / 60) << ":"
+                      << juce::String(static_cast<int>(s->length) % 60).paddedLeft('0', 2) << ", " << s->tracks
+                      << (s->tracks == 1 ? " track, " : " tracks, ") << s->notes << " notes\nUp to " << s->maxAtOnce << " at once"
+                      << (s->maxAtOnce > voices ? " (more than the " + juce::String(voices) + " voices)" : juce::String());
+                }
+                playerInfo.setText(t, juce::dontSendNotification);
+            }
+            const auto playText = processor.playerPlaying() ? juce::String("Stop") : juce::String("Play");
+            if (playerPlayButton.getButtonText() != playText) playerPlayButton.setButtonText(playText);
+            playerPlayButton.setEnabled(processor.playerSong() != nullptr);
+            if (playerBar && playerBar->isShowing()) playerBar->repaint();
         }
         const auto runText = processor.seqRunning() ? juce::String("Stop") : juce::String("Run");
         if (seqRunButton.getButtonText() != runText) seqRunButton.setButtonText(runText);
@@ -1303,11 +1352,12 @@ bool LMWSynthEditor::seqCabled(int which) const {
 
 void LMWSynthEditor::updateSeqCollapse() {
     bool changed = false;
-    for (int q = 0; q < 2; ++q) {
-        const int g = q == 0 ? seqGroup : seq2Group;
+    for (int q = 0; q < 3; ++q) {
+        const int g = q == 0 ? seqGroup : q == 1 ? seq2Group : playerGroup;
         if (g < 0) continue;
         const auto qi = static_cast<std::size_t>(q);
-        const bool used = (q == 0 ? processor.seqRunning()
+        const bool used = q == 2 ? processor.playerSong() != nullptr     // S5.37: a file loaded
+                        : (q == 0 ? processor.seqRunning()
                                   : processor.state().getRawParameterValue(lmw::param::seq2On)->load() >= 0.5f) || seqCabled(q);
         if (used) seqOpened[qi] = false;
         const bool collapse = !used && !seqOpened[qi];
@@ -1322,9 +1372,46 @@ void LMWSynthEditor::updateSeqCollapse() {
 }
 
 void LMWSynthEditor::openSeqPanel(int group) {
-    if (group != seqGroup && group != seq2Group) return;
-    seqOpened[group == seq2Group ? 1 : 0] = true;
+    if (group != seqGroup && group != seq2Group && group != playerGroup) return;
+    seqOpened[group == playerGroup ? 2 : group == seq2Group ? 1 : 0] = true;
     updateSeqCollapse();
+}
+
+// Spec S5.37: the PLAYER's position bar.
+void LMWSynthEditor::PositionBar::paint(juce::Graphics& g) {
+    const auto* s = editor.processor.playerSong();
+    const auto r = getLocalBounds().toFloat();
+    g.setColour(kBg);
+    g.fillRect(r);
+    g.setColour(kFg);
+    g.drawRect(r, 1.0f);
+    if (s == nullptr || s->length <= 0.0) return;
+    const double at = std::clamp(editor.processor.playerPosition() / s->length, 0.0, 1.0);
+    g.setColour(toJuce(editor.palette.unitColour(lmw::ui::theme::Unit::Env)));   // a light colour: the text stays readable
+    g.fillRect(r.reduced(2.0f).withWidth(static_cast<float>((r.getWidth() - 4.0f) * at)));
+    g.setColour(kFg);
+    const auto mmss = [](double t) { return juce::String(static_cast<int>(t) / 60) + ":" + juce::String(static_cast<int>(t) % 60).paddedLeft('0', 2); };
+    g.setFont(lmw::app::smallFont(std::min(12.0f, r.getHeight() - 4.0f)));
+    g.drawText(mmss(editor.processor.playerPosition()) + " / " + mmss(s->length), getLocalBounds(), juce::Justification::centred);
+}
+
+void LMWSynthEditor::PositionBar::jump(const juce::MouseEvent& m) {
+    const auto* s = editor.processor.playerSong();
+    if (s == nullptr || getWidth() <= 0) return;
+    editor.processor.playerSeek(std::clamp(m.position.x / static_cast<float>(getWidth()), 0.0f, 1.0f) * s->length);
+}
+
+void LMWSynthEditor::loadPlayerFileChooser() {      // Spec S5.37: Documents/LMW-Synth MIDI
+    const auto folder = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("LMW-Synth MIDI");
+    folder.createDirectory();
+    chooser = std::make_unique<juce::FileChooser>("Load a MIDI file", folder, "*.mid;*.midi");
+    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+        [safe = juce::Component::SafePointer<LMWSynthEditor>(this)](const juce::FileChooser& fc) {
+            if (safe == nullptr || fc.getResult() == juce::File()) return;
+            juce::String error;
+            const LMWSynthProcessor::ScopedStep step(safe->processor, "MIDI file");
+            if (!safe->processor.loadPlayerFile(fc.getResult(), error)) safe->showError("Cannot use this MIDI file", error);
+        });
 }
 
 void LMWSynthEditor::toggleSeqRun() {                  // Spec S5.35: Run, the button and Space
@@ -2455,6 +2542,20 @@ void LMWSynthEditor::resized() {
             auto inner = grp.bounds.reduced(0, 3).withTrimmedTop(m.header);
             auto jackRow = inner.removeFromBottom(m.jackH).withTrimmedTop(2);   // Spec S6.6
             layoutJacks(groupJacks[static_cast<std::size_t>(index)], grp.columns(), jackRow);
+            if (index == playerGroup) {                       // Spec S5.37: info, Load / Play, the bar; then the items
+                if (grp.collapsed) { playerLoadButton.setBounds(inner.removeFromTop(m.boxH + 8).reduced(byW(4, 2), 3)); continue; }
+                auto left = inner.removeFromLeft(5 * m.colW).reduced(byW(6, 3), 2);
+                auto buttons = left.removeFromBottom(m.boxH + 6);
+                playerLoadButton.setBounds(buttons.removeFromLeft(buttons.getWidth() / 2).reduced(2, 1));
+                playerPlayButton.setBounds(buttons.reduced(2, 1));
+                left.removeFromBottom(4);
+                playerBar->setBounds(left.removeFromBottom(byH(24, 18)));
+                left.removeFromBottom(4);
+                playerInfo.setFont(juce::FontOptions(m.labelFont - 1.0f));
+                playerInfo.setBounds(left);
+                for (const auto& item : grp.items) layoutItem(item, inner.removeFromLeft(m.colW));
+                continue;
+            }
             if (index == seqGroup || index == seq2Group) {    // Spec S5.35, S5.36: 16 half-column steps, then the settings
                 const auto qi = static_cast<std::size_t>(index == seq2Group ? 1 : 0);
                 if (grp.collapsed) {                          // S5.36: one column — Run (SEQ) or On (SEQ 2) at the top

@@ -72,7 +72,7 @@ int main() {
             CHECK(lower.size() == list.size());
         }
         CHECK(perFamily["Woodwinds"] == 10 && perFamily["Brass"] == 3 && perFamily["Strings"] == 4 && perFamily["Keyboards"] == 7
-              && perFamily["Plucked & mallets"] == 9 && perFamily["Voices"] == 2 && perFamily["Synth"] == 8);
+              && perFamily["Plucked & mallets"] == 11 && perFamily["Voices"] == 2 && perFamily["Synth"] == 8);
         auto value = [&](const std::string& name, const std::string& id) {
             for (const auto& i : list) if (i.name == name) for (const auto& [k, v] : i.values) if (k == id) return v;
             return std::string();
@@ -88,7 +88,7 @@ int main() {
             CHECK(cables(n).find("vcf1.cutoff=env2.out+keys.vel@0.4") != std::string::npos);   // velocity brightens, ENV 2 kept
     }
     std::printf("%zu built-in instrument presets\n", list.size());
-    CHECK(list.size() == 43);   // + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
+    CHECK(list.size() == 45);   // + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
     {   // S7.13: the World group, 13 instruments
         int world = 0;
         for (const auto& i : list) world += i.group == "World" ? 1 : 0;

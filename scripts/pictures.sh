@@ -228,4 +228,24 @@ shot lesson4-seq2.png "SEQ 2"
 p9 write seq stop
 p9 write params/seq2/on Off
 p9 write view "scroll 0 0"
+echo "PLAYER (S5.37): a small tune written here, Music box, playing"
+mkdir -p "$work/home/Documents/LMW-Synth MIDI"
+python3 -I - "$work/home/Documents/LMW-Synth MIDI/Little tune.mid" <<'PY'
+import struct, sys
+notes = [72, 76, 79, 84, 79, 76, 72, 67, 72, 76, 79, 76, 74, 71, 67, 72]
+body = b""
+for n in notes:
+    body += b"\x00\x90" + bytes([n, 90]) + b"\x81\x70\x80" + bytes([n, 0])   # an eighth note (240 ticks)
+body += b"\x00\xff\x2f\x00"
+open(sys.argv[1], "wb").write(b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(body)) + body)
+PY
+p9 write preset "Music box"
+p9 write player "load $work/home/Documents/LMW-Synth MIDI/Little tune.mid"
+p9 write view "tab Synth"
+p9 write view "scroll 0 900"
+p9 write player play
+sleep 1.2
+shot lesson4-player.png PLAYER
+p9 write player stop
+p9 write view "scroll 0 0"
 echo "done"

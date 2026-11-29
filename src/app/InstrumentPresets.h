@@ -286,6 +286,14 @@ inline const std::vector<Instrument>& builtIn() {
             v.push_back(like("Tubular bells", "Marimba", join(join(P{{"voice.count", "12"}, {"vco1.wave", "Sines"}, {"env1.attack", "0.002"},
                 {"env1.decay", "5"}, {"env1.sustain", "0"}, {"env1.release", "2.5"}, {"vcf1.cutoff", "18000"}}, keysSpread),
                 join(sines("Bells"), reverb("Concert hall"))), {}, ""));
+            // Spec S5.37: the music box (PLAYER) — steel tines: Bell partials, a bright short ring; Kalliope: a disc box,
+            // a little Chain, a longer ring in a hall. 32 voices (a dense piece).
+            v.push_back(like("Music box", "Marimba", join(join(P{{"voice.count", "32"}, {"vco1.wave", "Sines"}, {"vco1.octave", "+1"},
+                {"env1.attack", "0.001"}, {"env1.decay", "1.2"}, {"env1.sustain", "0"}, {"env1.release", "0.8"},
+                {"vcf1.cutoff", "18000"}, {"sines.chain", "0.05"}}, keysSpread), join(sines("Bells"), reverb("Small room"))), {}, ""));
+            v.push_back(like("Kalliope", "Marimba", join(join(P{{"voice.count", "32"}, {"vco1.wave", "Sines"}, {"vco1.octave", "+1"},
+                {"env1.attack", "0.001"}, {"env1.decay", "2.5"}, {"env1.sustain", "0"}, {"env1.release", "1.5"},
+                {"vcf1.cutoff", "18000"}, {"sines.chain", "0.15"}}, keysSpread), join(sines("Bells"), reverb("Concert hall"))), {}, ""));
         }
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
@@ -293,7 +301,8 @@ inline const std::vector<Instrument>& builtIn() {
             {"Brass", {"Trumpet", "French horn", "Didgeridoo"}},
             {"Strings", {"Violin", "Violin (PM vibrato)", "String section", "Erhu"}},
             {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells"}},   // S5.34
-            {"Plucked & mallets", {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan"}},
+            {"Plucked & mallets", {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan",
+                                   "Music box", "Kalliope"}},   // S5.37
             {"Voices", {"Choir (aah)", "Male voice (ooo)"}},
             {"Synth", {"Pad (slow)", "PWM strings", "Acid bass", "Filter sine", "Hollow lead", "Ping-pong pluck", "Wobble pad", "Shimmer space"}}};
         // Spec S7.16 (choice B a, user 2026-11-27: "a is ok"): OUT Volume per instrument so each sounds as loud as the
@@ -342,7 +351,9 @@ inline const std::vector<Instrument>& builtIn() {
             {"Didgeridoo", "0.593"},
             {"Church organ", "0.993"},         // S5.34 (measured in Phase 61)
             {"Jazz organ", "0.728"},
-            {"Tubular bells", "1.980"}};
+            {"Tubular bells", "1.980"},
+            {"Music box", "1.862"},            // S5.37 (measured in Phase 63)
+            {"Kalliope", "1.995"}};
         for (auto& i : v)
             for (const auto& [name, gain] : volume) if (i.name == name) i.values.emplace_back("out.gain", std::string(gain));
         for (auto& i : v)

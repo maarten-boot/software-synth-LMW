@@ -395,7 +395,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 230);   // 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 234);   // 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -594,6 +594,56 @@ int main(int argc, char* argv[]) {
             CHECK(write9P(sock, {"seq"}, "jump").find("run, stop") != std::string::npos);
             CHECK(write9P(sock, {"params", "seq", "note1"}, "D#2").empty() && read9P(sock, {"params", "seq", "note1"}) == "D#2\n");
             CHECK(write9P(sock, {"params", "seq", "gate2"}, "Tie").empty() && read9P(sock, {"params", "seq", "gate2"}) == "Tie\n");
+        }
+
+        // 4h-1d. T-S5.37-player: /player — a small MIDI file (built here, in HOME), loaded, played without MIDI input,
+        // stopped (silent after the release), refused when not a MIDI file.
+        {
+            const auto be = [](std::uint32_t v, int n) { std::string r; for (int i = n - 1; i >= 0; --i) r += static_cast<char>((v >> (8 * i)) & 0xFF); return r; };
+            std::string body;
+            for (int k = 0; k < 8; ++k) {                                   // eight quarter notes C4 D4 ... at 120 BPM: 4 s
+                body += std::string(1, '\0') + std::string{static_cast<char>(0x90), static_cast<char>(60 + 2 * k), static_cast<char>(100)};
+                body += std::string{static_cast<char>(0x83), static_cast<char>(0x60), static_cast<char>(0x80), static_cast<char>(60 + 2 * k), static_cast<char>(0)};
+            }
+            body += std::string(1, '\0') + "\xFF\x2F" + std::string(1, '\0');
+            const auto file = juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("lmw-host-test.mid");
+            const std::string midi = std::string("MThd") + be(6, 4) + be(0, 2) + be(1, 2) + be(480, 2) + "MTrk" + be(static_cast<std::uint32_t>(body.size()), 4) + body;
+            CHECK(file.replaceWithData(midi.data(), midi.size()));
+            CHECK(read9P(sock, {"player"}) == "no file\n");
+            CHECK(write9P(sock, {"player"}, "play").find("no file") != std::string::npos);
+            CHECK(write9P(sock, {"player"}, "load " + file.getFullPathName().toStdString()).empty());
+            CHECK(read9P(sock, {"player"}) == "stopped lmw-host-test\n");
+            a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+            const auto renderPlayer = [&](int blocks) {
+                std::vector<float> out;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < blocks; ++blk) {
+                    juce::MidiBuffer none;
+                    buffer.clear();
+                    a->processBlock(buffer, none);
+                    for (int i = 0; i < blockSize; ++i) out.push_back(buffer.getSample(0, i));
+                }
+                return out;
+            };
+            CHECK(write9P(sock, {"player"}, "play").empty());
+            const auto played = renderPlayer(94);
+            const auto state = read9P(sock, {"player"});
+            std::printf("player: rms %.4f, %s", rms(played, 0, played.size()), state.c_str());
+            CHECK(rms(played, 0, played.size()) > 0.01 && state.rfind("playing 0:01 / 0:04 lmw-host-test", 0) == 0);
+            CHECK(write9P(sock, {"player"}, "stop").empty() && read9P(sock, {"player"}) == "stopped lmw-host-test\n");
+            renderPlayer(2);
+            const auto after = renderPlayer(94);
+            CHECK(rms(after, after.size() / 2, after.size()) < 1e-4);       // every note released
+            CHECK(write9P(sock, {"player"}, "loop on").empty() && read9P(sock, {"params", "player", "loop"}) == "On\n");
+            CHECK(write9P(sock, {"player"}, "loop off").empty());
+            CHECK(read9P(sock, {"patch"}).find("\nplayer_file = " + file.getFullPathName().toStdString() + "\n") != std::string::npos);
+            const auto bad = juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("lmw-host-test.txt");
+            CHECK(bad.replaceWithText("not midi"));
+            CHECK(write9P(sock, {"player"}, "load " + bad.getFullPathName().toStdString()).find("Not a MIDI file") != std::string::npos);
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = x\n\n[parameters]\n").empty()
+                  && read9P(sock, {"player"}) == "no file\n");              // a patch without a file unloads it
+            file.deleteFile();
+            bad.deleteFile();
         }
 
         // 4h-2. Spec S7.16: loudness. Each instrument loaded as a patch (missing parameters: their defaults), then C4

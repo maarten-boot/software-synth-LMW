@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-11-29: PLAYER, a music box (Synth tab, 5th row, next to SEQ 2): load a MIDI file (.mid, e.g. from midiworld.com) and play it on the synth — Tempo, Transpose, Loop, a position bar to jump; Target plays it on the main sound, the layer or both (the file's channels work with LAYER's modes). Two new presets: Music box and Kalliope. The file's place is kept with the patch. Tutorial Lesson 4.
 
 ## 1.12.0 (2026-11-29)
 - 2026-11-29: Patches and saved settings from 1.11.0 load unchanged: the new wave Sines is not used, the sequencers are stopped and SEQ 2 is off (both shown narrow until you open them). A patch saved with Sines, a sequence or SEQ 2 opens in 1.11.0 too — without them (a Sines VCO plays another wave there: Saw from a patch file, Pulse from a saved DAW state; the sequencer settings are ignored).

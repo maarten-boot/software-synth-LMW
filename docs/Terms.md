@@ -633,6 +633,24 @@ See also: [DELAY](#delay), [COMB](#comb)
 
 ## Playing
 
+### MIDI file
+A file (.mid) that holds music as notes and their times, not as sound — the synth plays it with its own
+sound. Free ones are on sites such as midiworld.com. The PLAYER reads the usual kinds (type 0 and 1) and leaves
+the drums (channel 10) out.
+
+Where: PLAYER › Load...; 9P /player.
+
+See also: [Music box](#music-box), [MIDI](#midi)
+
+### Music box
+The PLAYER: it plays a MIDI file on the synth like a mechanical music box plays its pinned cylinder or punched
+disc (as the Kalliope boxes from Leipzig did). Tempo, Transpose, Loop and a position bar; Target sends it to the
+main sound, the layer or both. The presets Music box and Kalliope give it steel-tine sounds.
+
+Where: PLAYER (Synth tab, 5th row); Presets › Plucked & mallets.
+
+See also: [MIDI file](#midi-file), [Layer](#layer)
+
 ### Sequencer
 A device that plays notes by itself, step by step, in time. SEQ has 16 steps, each with a note, a gate
 (On, Tie or a rest) and an accent; Length, Tempo, Rate (the step length), Swing, Gate length and Humanize (a little random

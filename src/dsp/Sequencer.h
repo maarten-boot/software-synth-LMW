@@ -52,6 +52,7 @@ struct SeqEvent {
     float velocity = 0.0f;
     float pitch = 0.0f, gate = 0.0f, accent = 0.0f;
     int part = 0;                                                  // Spec S5.36: whose step (its outputs, its target)
+    int channel = 0;                                               // Spec S5.37: the PLAYER's (part 2) MIDI channel
 };
 
 class Sequencer {

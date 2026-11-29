@@ -265,6 +265,11 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::seq2Chain, 1}, "Seq 2 Chain", juce::StringArray{"Off", "Chain"}, 0));
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::seqTarget, 1}, "Seq Target", targets, 2));
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::seq2Target, 1}, "Seq 2 Target", targets, 2));
+        // Spec S5.37: PLAYER (added last).
+        l.add(f(P::playerTempo, "Player Tempo", Range(0.25f, 2.0f, 0.01f), 1.0f, percent));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::playerLoop, 1}, "Player Loop", accents, 0));
+        l.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{P::playerTranspose, 1}, "Player Transpose", -24, 24, 0));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::playerTarget, 1}, "Player Target", targets, 2));
     }
     return l;
 }
@@ -345,6 +350,8 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.seq2Length = get(P::seq2Length); r.seq2Rate = get(P::seq2Rate); r.seq2Swing = get(P::seq2Swing); r.seq2GateLen = get(P::seq2GateLen);
     r.seq2Humanize = get(P::seq2Humanize); r.seq2On = get(P::seq2On); r.seq2Chain = get(P::seq2Chain);
     r.seqTarget = get(P::seqTarget); r.seq2Target = get(P::seq2Target);
+    r.playerTempo = get(P::playerTempo); r.playerLoop = get(P::playerLoop);   // S5.37
+    r.playerTranspose = get(P::playerTranspose); r.playerTarget = get(P::playerTarget);
 }
 
 LMWSynthProcessor::~LMWSynthProcessor() {
@@ -391,6 +398,7 @@ void LMWSynthProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     layerRouter.clear();
     sequencer.prepare(sampleRate);                 // Spec S5.35
     sequencer2.prepare(sampleRate);                // Spec S5.36
+    player.prepare(sampleRate);                    // Spec S5.37
     loadMeter.prepare(sampleRate);                 // Spec S6.28
     pullParameters(engine, raw, false);
     reverb.setParameters(reverbParameters());      // before setSampleRate, which makes them current (no glide)
@@ -768,6 +776,8 @@ void LMWSynthProcessor::runSequencer(int n) noexcept {
     if (auto* ph = getPlayHead()) host = ph->getPosition();
     const bool hostClock = host.hasValue() && host->getBpm().hasValue() && host->getPpqPosition().hasValue();
     seqFromHost.store(hostClock, std::memory_order_relaxed);
+    hostClockNow = hostClock;
+    hostPlayingNow = hostClock && host->getIsPlaying();
     if (hostClock) s.bpm = *host->getBpm();
     s2.bpm = s.bpm;
     const bool key = seqMode() == lmw::dsp::SeqMode::Key;
@@ -794,34 +804,102 @@ void LMWSynthProcessor::runSequencer(int n) noexcept {
     } else if (sequencer2.running()) {
         sequencer2.stop(0, emit2);
     }
-    if (seqEventCount2 > 0) {                             // merge the two (each in time order) into seqEvents
-        std::array<lmw::dsp::SeqEvent, 256> merged{};
-        int a = 0, b = 0, m = 0;
-        while ((a < seqEventCount || b < seqEventCount2) && m < static_cast<int>(merged.size())) {
-            const bool takeA = b >= seqEventCount2 || (a < seqEventCount && seqEvents[static_cast<std::size_t>(a)].offset
-                                                                             <= seqEvents2[static_cast<std::size_t>(b)].offset);
-            merged[static_cast<std::size_t>(m++)] = takeA ? seqEvents[static_cast<std::size_t>(a++)] : seqEvents2[static_cast<std::size_t>(b++)];
-        }
-        seqEvents = merged;
-        seqEventCount = m;
-    }
+    mergeSeqEvents(seqEvents2.data(), seqEventCount2);   // the two, each in time order, into seqEvents
     int shown1 = sequencer.running() ? sequencer.step() : -1, shown2 = sequencer2.running() ? sequencer2.step() : -1;
     if (chained && shown1 >= length1) { shown2 = shown1 - length1; shown1 = -1; }
     seqShownStep.store(shown1, std::memory_order_relaxed);
     seqShownStep2.store(shown2, std::memory_order_relaxed);
 }
 
+// Merges `count` events (in time order) into seqEvents (in time order); at the same sample, seqEvents' first.
+void LMWSynthProcessor::mergeSeqEvents(const lmw::dsp::SeqEvent* more, int count) noexcept {
+    if (count <= 0) return;
+    std::array<lmw::dsp::SeqEvent, 256> merged{};
+    int a = 0, b = 0, m = 0;
+    while ((a < seqEventCount || b < count) && m < static_cast<int>(merged.size())) {
+        const bool takeA = b >= count || (a < seqEventCount && seqEvents[static_cast<std::size_t>(a)].offset <= more[b].offset);
+        merged[static_cast<std::size_t>(m++)] = takeA ? seqEvents[static_cast<std::size_t>(a++)] : more[b++];
+    }
+    seqEvents = merged;
+    seqEventCount = m;
+}
+
+// Spec S5.37: the PLAYER's notes for this block (part 2, their file channel), into seqEvents. A new song starts over;
+// a jump or Stop releases the sounding notes; in a DAW it plays while the host plays.
+void LMWSynthProcessor::runPlayer(int n) noexcept {
+    const auto* s = songForAudio.load(std::memory_order_acquire);
+    int count = 0;
+    const auto emit = [&](const lmw::dsp::PlayerEvent& p) {
+        if (count >= static_cast<int>(playerEvents.size())) return;
+        lmw::dsp::SeqEvent e;
+        e.kind = p.on ? lmw::dsp::SeqEvent::Kind::On : lmw::dsp::SeqEvent::Kind::Off;
+        e.offset = p.offset;
+        e.note = p.note;
+        e.velocity = p.velocity;
+        e.part = 2;
+        e.channel = p.channel;
+        playerEvents[static_cast<std::size_t>(count++)] = e;
+    };
+    if (const auto g = playerGeneration.load(std::memory_order_acquire); g != playerSeenGeneration) {
+        playerSeenGeneration = g;
+        player.stop(nullptr, 0, emit);
+        player.seek(s, 0.0, 0, emit);
+    }
+    if (const double to = playerSeekTo.exchange(-1.0, std::memory_order_relaxed); to >= 0.0) player.seek(s, to, 0, emit);
+    const bool want = playerWanted.load(std::memory_order_relaxed) && s != nullptr && (!hostClockNow || hostPlayingNow);
+    if (want && !player.playing()) player.play();
+    if (!want && player.playing()) player.stop(s, 0, emit);
+    const bool wasPlaying = player.playing();
+    player.process(s, n, raw.playerTempo->load(), juce::roundToInt(raw.playerTranspose->load()), raw.playerLoop->load() >= 0.5f, emit);
+    if (wasPlaying && !player.playing()) playerWanted.store(false, std::memory_order_relaxed);   // the end (no loop)
+    playerPos.store(player.position(), std::memory_order_relaxed);
+    // seqEvents holds at most 256; the player's (up to 512 in a dense block) go in as far as there is room.
+    mergeSeqEvents(playerEvents.data(), count);
+}
+
+// Spec S5.37: loads a MIDI file (message thread): the song for the PLAYER, its path in the state; stopped at 0.
+bool LMWSynthProcessor::loadPlayerFile(const juce::File& f, juce::String& error) {
+    juce::MemoryBlock data;
+    if (!f.existsAsFile() || !f.loadFileAsData(data)) { error = "Cannot read " + f.getFullPathName(); return false; }
+    std::string why;
+    auto read = lmw::dsp::readMidiFile(std::string_view(static_cast<const char*>(data.getData()), data.getSize()), &why);
+    if (!read) { error = f.getFileName() + ": " + juce::String(why); return false; }
+    playerWanted.store(false, std::memory_order_relaxed);
+    retiredSong = std::move(song);
+    song = std::make_unique<lmw::dsp::MidiSong>(std::move(*read));
+    songForAudio.store(song.get(), std::memory_order_release);
+    playerGeneration.fetch_add(1, std::memory_order_acq_rel);
+    apvts.state.setProperty(playerProp, f.getFullPathName(), nullptr);
+    ++playerSerial;
+    return true;
+}
+
+void LMWSynthProcessor::unloadPlayer() {
+    playerWanted.store(false, std::memory_order_relaxed);
+    if (song) {
+        retiredSong = std::move(song);
+        songForAudio.store(nullptr, std::memory_order_release);
+        playerGeneration.fetch_add(1, std::memory_order_acq_rel);
+    }
+    apvts.state.removeProperty(playerProp, nullptr);
+    ++playerSerial;
+}
+
 // Spec S5.35: a sequencer event at its sample: the outputs, then the note (through LAYER as a key would).
 void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept {
-    engine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);   // S5.36: seq2.* for SEQ 2's steps
-    layerEngine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);
+    if (ev.part < 2) {                                   // S5.37: the PLAYER (part 2) has no outputs
+        engine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);   // S5.36: seq2.* for SEQ 2's steps
+        layerEngine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);
+    }
     if (ev.kind == lmw::dsp::SeqEvent::Kind::Cv) return;
     lmw::dsp::NoteEvent e;
-    e.channel = static_cast<unsigned char>(15 + ev.part);   // S5.36: SEQ 1 / SEQ 2 kept apart in the LAYER router
+    // S5.36: SEQ 1 / SEQ 2 kept apart in the LAYER router (channels 15, 16); S5.37: the PLAYER's notes on their file channel
+    e.channel = static_cast<unsigned char>(ev.part == 2 ? std::clamp(ev.channel, 1, 16) : 15 + ev.part);
     e.note = static_cast<unsigned char>(ev.note);
     e.kind = ev.kind == lmw::dsp::SeqEvent::Kind::On ? lmw::dsp::NoteEvent::Kind::On : lmw::dsp::NoteEvent::Kind::Off;
     e.velocity = ev.velocity;
-    const int target = std::clamp(static_cast<int>((ev.part == 1 ? raw.seq2Target : raw.seqTarget)->load() + 0.5f), 0, 2);
+    const auto* targetParam = ev.part == 2 ? raw.playerTarget : ev.part == 1 ? raw.seq2Target : raw.seqTarget;
+    const int target = std::clamp(static_cast<int>(targetParam->load() + 0.5f), 0, 2);
     applyNoteEvent(e, true, target);                      // S5.36: Main / Layer / Both
     audioToGui.push(e);                                  // the keyboard shows the sequencer's notes too
 }
@@ -936,6 +1014,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
 
     runSequencer(n);                                     // Spec S5.35: this block's steps
+    runPlayer(n);                                        // Spec S5.37: the music box
     int pos = 0;                                         // sample-accurate MIDI and sequencer events, in time order
     const auto renderTo = [&](int at) {
         engine.render(left + pos, right ? right + pos : nullptr, at - pos);
@@ -1008,18 +1087,25 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size) {
         tree.removeProperty(kPatchProp, nullptr);
         tree.removeProperty(kVersionProp, nullptr);
         const auto layerText = tree.getProperty(layerProp).toString().toStdString();   // Spec S5.33
+        const auto playerPath = tree.getProperty(playerProp).toString();               // Spec S5.37
         apvts.replaceState(tree);
         // An unreadable cable list is ignored (no cables) rather than failing the whole state.
         // Cable changes go through the message thread (single producer of the cable queue, Spec
         // S10.2); a host restoring state on another thread gets the cables a moment later.
         const auto cables = lmw::dsp::patchFromText(text).value_or(lmw::dsp::Patch{});
         auto layerSound = layerFromText(layerText);
+        const auto restorePlayer = [](LMWSynthProcessor& p, const juce::String& path) {   // S5.37: the file again (if there)
+            juce::String error;
+            if (path.isEmpty() || !p.loadPlayerFile(juce::File(path), error)) p.unloadPlayer();
+            if (path.isNotEmpty() && error.isNotEmpty()) p.apvts.state.setProperty(playerProp, path, nullptr);   // remembered
+        };
         if (juce::MessageManager::existsAndIsCurrentThread()) {
             setPatch(cables);
             setLayer(std::move(layerSound));
+            restorePlayer(*this, playerPath);
         } else {
-            juce::MessageManager::callAsync([weak = juce::WeakReference<LMWSynthProcessor>(this), cables, layerSound] {
-                if (auto* p = weak.get()) { p->setPatch(cables); p->setLayer(layerSound); }
+            juce::MessageManager::callAsync([weak = juce::WeakReference<LMWSynthProcessor>(this), cables, layerSound, playerPath, restorePlayer] {
+                if (auto* p = weak.get()) { p->setPatch(cables); p->setLayer(layerSound); restorePlayer(*p, playerPath); }
             });
         }
     }
@@ -1216,6 +1302,7 @@ juce::String LMWSynthProcessor::patchText(const juce::String& name) const {
             p.schematic.emplace_back(lmw::ui::schematic::blockId(lmw::ui::schematic::blocks()[i].name),
                                      std::to_string(static_cast<int>(at.x)) + ", " + std::to_string(static_cast<int>(at.y)));
         }
+    p.playerFile = playerFilePath().toStdString();       // Spec S5.37
     if (layer) {                                         // Spec S5.33
         p.layer.emplace();
         p.layer->name = layer->name;
@@ -1265,6 +1352,13 @@ bool LMWSynthProcessor::loadPatchText(const juce::String& text, juce::String& er
             s->cables = lmw::migration::cables(version, joinCables(p->layer->cables));
         }
         setLayer(std::move(s));
+        // Spec S5.37: the patch's MIDI file (none: unloaded); a missing file is named in the error (the rest loads).
+        juce::String playerError;
+        if (p->playerFile.empty()) unloadPlayer();
+        else if (!loadPlayerFile(juce::File(juce::String::fromUTF8(p->playerFile.c_str())), playerError)) {
+            unloadPlayer();
+            error = "The MIDI file of this patch is missing: " + juce::String::fromUTF8(p->playerFile.c_str());
+        }
     }
     return true;
 }
@@ -1324,6 +1418,7 @@ lmw::ui::History::State LMWSynthProcessor::soundState() const {
     s["name"] = patchName().toStdString();
     s["notes"] = notes().toStdString();
     s["layer"] = layerToText(layer);                      // Spec S5.33
+    s["player"] = song ? playerFilePath().toStdString() : std::string();   // Spec S5.37
     for (int i = 0; i < apvts.state.getNumProperties(); ++i) {
         const auto id = apvts.state.getPropertyName(i).toString();
         if (id.startsWith("preset_") || id.startsWith("presetValues_") || id == soundProp.toString())
@@ -1353,6 +1448,9 @@ void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes) {
             p.setNotes(juce::String::fromUTF8(text.c_str()));
         } else if (key == "layer") {                             // Spec S5.33
             p.setLayer(LMWSynthProcessor::layerFromText(text));
+        } else if (key == "player") {                            // Spec S5.37
+            juce::String error;
+            if (text.empty() || !p.loadPlayerFile(juce::File(juce::String::fromUTF8(text.c_str())), error)) p.unloadPlayer();
         } else if (key.rfind("s:", 0) == 0) {
             const juce::Identifier id(juce::String(key.substr(2)));
             if (text.empty()) p.state().state.removeProperty(id, nullptr);
@@ -1392,7 +1490,7 @@ void LMWSynthProcessor::parameterGestureChanged(int index, bool starting) {
 bool LMWSynthProcessor::layerShared(std::string_view id) {
     for (const std::string_view prefix : {"reverb.", "comb.", "delay.", "ensemble.", "effects.", "layer.", "scope."})
         if (id.substr(0, prefix.size()) == prefix) return true;
-    if (id.substr(0, 4) == "seq." || id.substr(0, 5) == "seq2.") return true;   // S5.35, S5.36: they play both
+    if (id.substr(0, 4) == "seq." || id.substr(0, 5) == "seq2." || id.substr(0, 7) == "player.") return true;   // S5.35-S5.37
     return id == lmw::param::glide || id == lmw::param::glideMode || id == lmw::param::bendRange;
 }
 

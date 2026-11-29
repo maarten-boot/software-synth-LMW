@@ -280,6 +280,40 @@ void NinePService::build() {
             const std::string copy(text);
             return withEditor([copy](LMWSynthEditor& e) { return e.applyView(copy); }, "no window open").value_or("busy");
         });
+    // Spec S5.37: /player — the music box: reads "no file", "stopped <name>" or "playing m:ss / m:ss <name>"; takes
+    // load <path>, play, stop, loop on|off (load: one undo step).
+    tree.file("player",
+        [this] {
+            return onMessageThread([](LMWSynthProcessor& p) {
+                const auto* s = p.playerSong();
+                if (s == nullptr) return std::string("no file\n");
+                const auto mmss = [](double t) {
+                    char b[16]; std::snprintf(b, sizeof b, "%d:%02d", static_cast<int>(t) / 60, static_cast<int>(t) % 60); return std::string(b);
+                };
+                const auto name = p.playerName().toStdString();
+                return p.playerPlaying() ? "playing " + mmss(p.playerPosition()) + " / " + mmss(s->length) + " " + name + "\n"
+                                         : "stopped " + name + "\n";
+            }).value_or("");
+        },
+        [this](std::string_view text) -> std::string {
+            std::string t(text);
+            while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
+            return onMessageThread([t](LMWSynthProcessor& p) -> std::string {
+                if (t == "play") { if (p.playerSong() == nullptr) return "player: no file loaded"; p.setPlayerPlaying(true); return {}; }
+                if (t == "stop") { p.setPlayerPlaying(false); return {}; }
+                if (t == "loop on" || t == "loop off") {
+                    if (auto* r = p.state().getParameter(lmw::param::playerLoop))
+                        LMWSynthProcessor::setNormalised(*dynamic_cast<juce::RangedAudioParameter*>(r), t == "loop on" ? 1.0f : 0.0f);
+                    return {};
+                }
+                if (t.rfind("load ", 0) == 0) {
+                    juce::String error;
+                    const LMWSynthProcessor::ScopedStep step(p, "MIDI file");
+                    return p.loadPlayerFile(juce::File(juce::String::fromUTF8(t.substr(5).c_str())), error) ? std::string() : error.toStdString();
+                }
+                return "player: load <path>, play, stop, loop on or loop off";
+            }).value_or("busy");
+        });
     // Spec S5.35: /seq — the sequencer: reads "running step <n>" (1-16) or "stopped"; takes run, stop (or toggle).
     tree.file("seq",
         [p = &proc] {                                     // S5.36: a second line for SEQ 2 (step, off, or "-" while waiting)

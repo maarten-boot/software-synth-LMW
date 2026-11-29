@@ -56,6 +56,7 @@ struct Patch {
         std::vector<std::pair<std::string, std::string>> cables;
     };
     std::optional<Layer> layer;                                 // none = no layer (Off)
+    std::string playerFile;                                     // Spec S5.37: the PLAYER's MIDI file (path), empty = none
     std::string notes;
 };
 
@@ -85,7 +86,9 @@ inline std::string write(const Patch& p) {
     // A name is one line; line breaks would end it early.
     std::string name;
     for (char c : p.name) name += (c == '\n' || c == '\r') ? ' ' : c;
-    out += "name = " + name + "\n\n[parameters]\n";
+    out += "name = " + name + "\n";
+    if (!p.playerFile.empty()) out += "player_file = " + p.playerFile + "\n";   // S5.37
+    out += "\n[parameters]\n";
     for (const auto& prm : p.parameters) {
         out += prm.id + " = " + prm.value;
         if (!prm.comment.empty()) out += "    # " + prm.comment;
@@ -146,6 +149,8 @@ inline std::optional<Patch> parse(std::string_view text) {
                     // The name may contain '#': take it from the raw line.
                     const auto rawEq = raw.find('=');
                     p.name = std::string(detail::trim(raw.substr(rawEq + 1)));
+                } else if (key == "player_file") {                   // S5.37 (a path may hold '#': the raw line)
+                    p.playerFile = std::string(detail::trim(raw.substr(raw.find('=') + 1)));
                 }
                 break;
             case Section::Parameters: p.parameters.push_back({key, value, {}}); break;

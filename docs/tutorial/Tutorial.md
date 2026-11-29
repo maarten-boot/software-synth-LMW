@@ -158,6 +158,13 @@ the key is let go.
 
    ![SEQ 2 with Arp up at 1/8, side by side with SEQ 1](../images/lesson4-seq2.png)
 
+   **A music box**: *Presets › Plucked & mallets › Music box*, then *PLAYER › Load...* (5th row) and choose a
+   [MIDI file](../Terms.md#midi-file) (a free one, e.g. from midiworld.com): *Play*. *Tempo* slows it down,
+   *Transpose* moves it, the bar jumps. With a layer sound and *Target* Both, the melody and its
+   accompaniment can sound different (LAYER Mode Channel 2: the file's second channel on the layer).
+
+   ![The PLAYER playing a little tune with the Music box preset](../images/lesson4-player.png)
+
 **Listen for:** a pluck has a fast attack and no sustain; a pad a slow attack and long release.
 **Try yourself:** ENV 1 attack 5 ms, decay 1 s, sustain 0; ENV 2 the same: a plucked string.
 

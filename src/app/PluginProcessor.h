@@ -17,6 +17,7 @@
 #include "dsp/MidiParse.h"
 #include "dsp/Layer.h"
 #include "dsp/Sequencer.h"
+#include "dsp/MidiFile.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -159,6 +160,11 @@ inline constexpr const char* seq2On       = "seq2.on";
 inline constexpr const char* seq2Chain    = "seq2.chain";
 inline constexpr const char* seqTarget    = "seq.target";
 inline constexpr const char* seq2Target   = "seq2.target";
+// Spec S5.37: PLAYER (added last).
+inline constexpr const char* playerTempo     = "player.tempo";
+inline constexpr const char* playerLoop      = "player.loop";
+inline constexpr const char* playerTranspose = "player.transpose";
+inline constexpr const char* playerTarget    = "player.target";
 }
 
 class LMWSynthProcessor final : public juce::AudioProcessor,
@@ -412,6 +418,17 @@ public:
     void setSeqRunning(bool on) noexcept { seqRun.store(on, std::memory_order_relaxed); }
     bool seqRunning() const noexcept { return seqRun.load(std::memory_order_relaxed); }
     int seqStep(int which = 0) const noexcept { return (which == 1 ? seqShownStep2 : seqShownStep).load(std::memory_order_relaxed); }
+    // Spec S5.37 (Phase 63): PLAYER — a MIDI file played on the synth (message thread, but the atomics).
+    bool loadPlayerFile(const juce::File& f, juce::String& error);
+    void unloadPlayer();
+    const lmw::dsp::MidiSong* playerSong() const noexcept { return song.get(); }
+    juce::String playerFilePath() const { return apvts.state.getProperty(playerProp).toString(); }
+    juce::String playerName() const { return song ? juce::File(playerFilePath()).getFileNameWithoutExtension() : juce::String(); }
+    void setPlayerPlaying(bool on) noexcept { playerWanted.store(on && song != nullptr, std::memory_order_relaxed); }
+    bool playerPlaying() const noexcept { return playerWanted.load(std::memory_order_relaxed); }
+    double playerPosition() const noexcept { return playerPos.load(std::memory_order_relaxed); }
+    void playerSeek(double seconds) noexcept { playerSeekTo.store(std::max(0.0, seconds), std::memory_order_relaxed); }
+    std::uint32_t playerVersion() const noexcept { return playerSerial; }
     bool seq2Chained() const noexcept { return raw.seq2On->load() >= 0.5f && raw.seq2Chain->load() >= 0.5f; }   // S5.36
     bool seqHostClock() const noexcept { return seqFromHost.load(std::memory_order_relaxed); }
     lmw::dsp::SeqMode seqMode() const noexcept {
@@ -433,6 +450,8 @@ private:
     void renderLayer(float* left, float* right, int n) noexcept;   // Spec S5.33: added in
     lmw::dsp::SeqSettings seqSettings(int which) const noexcept;  // Spec S5.35, S5.36 (1 = SEQ 2)
     void runSequencer(int n) noexcept;                            // fills seqEvents for this block
+    void runPlayer(int n) noexcept;                               // Spec S5.37: adds the PLAYER's notes to seqEvents
+    void mergeSeqEvents(const lmw::dsp::SeqEvent* more, int count) noexcept;
     void applyBend() noexcept;                                     // both engines (S5.33: the layer's detune)
     void pushLayerToAudio();                                       // message thread
     void handleMidi(const juce::uint8* data, int size) noexcept;
@@ -515,7 +534,8 @@ private:
             *sinesSet{}, *sinesChain{},                                                     // Spec S5.34
             *seqLength{}, *seqTempo{}, *seqRate{}, *seqSwing{}, *seqGateLen{}, *seqMode{}, *seqHumanize{},   // Spec S5.35
             *seq2Length{}, *seq2Rate{}, *seq2Swing{}, *seq2GateLen{}, *seq2Humanize{}, *seq2On{}, *seq2Chain{},   // S5.36
-            *seqTarget{}, *seq2Target{};
+            *seqTarget{}, *seq2Target{},
+            *playerTempo{}, *playerLoop{}, *playerTranspose{}, *playerTarget{};   // Spec S5.37
         std::array<std::atomic<float>*, 9> sinesLevel{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
         std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};   // Spec S5.36
@@ -551,6 +571,18 @@ private:
     lmw::dsp::Sequencer sequencer2;                   // Spec S5.36: SEQ 2 (side by side; chained, SEQ 1 plays both)
     std::array<lmw::dsp::SeqEvent, 256> seqEvents2{};
     int seqEventCount2 = 0;
+    bool hostClockNow = false, hostPlayingNow = false;    // this block (runSequencer), also for the PLAYER
+    // Spec S5.37: PLAYER. The song is owned here (message thread); the audio thread reads songForAudio. The one before
+    // is kept until the next load (the audio thread has long left it by then); playerGeneration tells it to start over.
+    std::unique_ptr<lmw::dsp::MidiSong> song, retiredSong;
+    std::atomic<const lmw::dsp::MidiSong*> songForAudio{nullptr};
+    std::atomic<std::uint32_t> playerGeneration{0};
+    std::uint32_t playerSeenGeneration = 0, playerSerial = 0;
+    lmw::dsp::MidiPlayer player;
+    std::atomic<bool> playerWanted{false};
+    std::atomic<double> playerPos{0.0}, playerSeekTo{-1.0};
+    std::array<lmw::dsp::SeqEvent, 512> playerEvents{};
+    inline static const juce::Identifier playerProp{"playerFile"};
     std::array<bool, 128> seqKeys{};                  // Key mode: the keys held (they steer, they do not play)
     int seqKeyCount = 0, seqLastKey = 60;
     bool seqKeyStarted = false;

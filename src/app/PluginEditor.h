@@ -489,8 +489,8 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 132> faders;                         // exactly the faders made (132 since S5.36: SEQ 2; 112 since S5.35: SEQ)
-    std::array<Choice, 30> choices;                        // 25 since S5.35 (SEQ Rate, Mode), 30 since S5.36 (Targets, SEQ 2 Rate, On, Chain)
+    std::array<Fader, 134> faders;                         // exactly the faders made (134 since S5.37: PLAYER; 132 since S5.36: SEQ 2)
+    std::array<Choice, 32> choices;                        // 30 since S5.36 (Targets, SEQ 2 Rate, On, Chain), 32 since S5.37 (PLAYER Loop, Target)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -583,7 +583,25 @@ private:
     // Spec S5.36 (user 2026-11-29: "collapsing the sequencers if not used to a 1 unit width"): SEQ while not running
     // and without cables, SEQ 2 while off and without cables, shrink to one column (title, Run / On); a click opens
     // one until it is used (then it collapses again once unused).
-    std::array<bool, 2> seqOpened{false, false};
+    std::array<bool, 3> seqOpened{false, false, false};   // SEQ, SEQ 2, PLAYER (S5.37: collapsed without a file)
+    // Spec S5.37: PLAYER — file info, Load..., Play / Stop, a position bar (click or drag to jump); Tempo, Transpose,
+    // Loop over Target as items.
+    int playerGroup = -1;
+    class PositionBar final : public juce::Component, public juce::SettableTooltipClient {
+    public:
+        explicit PositionBar(LMWSynthEditor& e) : editor(e) { setTooltip("Where the file is: click or drag to jump"); }
+        void paint(juce::Graphics&) override;
+        void mouseDown(const juce::MouseEvent& m) override { jump(m); }
+        void mouseDrag(const juce::MouseEvent& m) override { jump(m); }
+    private:
+        void jump(const juce::MouseEvent& m);
+        LMWSynthEditor& editor;
+    };
+    juce::Label playerInfo;
+    juce::TextButton playerLoadButton{"Load..."}, playerPlayButton{"Play"};
+    std::unique_ptr<PositionBar> playerBar;
+    std::uint32_t shownPlayerVersion = 0;
+    void loadPlayerFileChooser();
     void updateSeqCollapse();
     void openSeqPanel(int group);
     bool seqCabled(int which) const;
