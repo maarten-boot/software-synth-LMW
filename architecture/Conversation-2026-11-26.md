@@ -274,3 +274,4 @@
 - User: "add the automatic collapse to 62b, then build u24" → unused SEQ / SEQ 2 shrink to one column (Run / On, "click to open"), click opens until used; groupComponents gained the step controls (Hide unused of SEQ 2 now complete); Xvfb click test; docs; u24 build.
 - u24 build 57/57. User: "tested ok, commit; I will push" → 62b committed.
 - Pushed baa71bc. User: "pushed, do the crosscheck". Code matched S5.34–S5.36; fixed S5a.1 (230 parameters, new ids), S6.5 (rows 4–5), S6.8 (47 × 28), S9.2 (230 / 2311 measured), S10.10 (/seq), S7.5 (116), S7.7 (43); Plan header. User: "ok what is next".
+- User: "pushed; prepare release 1.12.0" → version 1.12.0, Changes 1.12.0 with the upgrade note (Sines falls back to Saw from a patch file, Pulse from a DAW state in 1.11.0), Spec S6.10, Plan 61 / 62 / 62b released, pictures retaken; 57/57.
