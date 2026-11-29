@@ -525,16 +525,16 @@ int main(int argc, char* argv[]) {
             CHECK(rms(diff, 0, diff.size()) > 0.005);              // the layer adds a sound of its own
             CHECK(write9P(sock, {"layer"}, "off").empty());
             // (Two renders of the same note are not sample-identical: the oscillators run freely. So: the loudness.)
-            const auto near = [&](const std::vector<float>& x, const std::vector<float>& ref) {
+            const auto sameLoudness = [&](const std::vector<float>& x, const std::vector<float>& ref) {
                 const double rx = rms(x, 0, x.size()), rr = rms(ref, 0, ref.size());
                 return std::fabs(rx - rr) <= 0.02 * rr;
             };
-            CHECK(near(renderNote(60), main60));                  // Off: as without a layer
+            CHECK(sameLoudness(renderNote(60), main60));                  // Off: as without a layer
             CHECK(write9P(sock, {"layer"}, "Flute").empty());
             CHECK(write9P(sock, {"layer"}, "Kazoo").find("no instrument preset") != std::string::npos);
             CHECK(write9P(sock, {"params", "layer", "mode"}, "Split low").empty() && write9P(sock, {"params", "layer", "split"}, "C4").empty());
-            CHECK(near(renderNote(72), main72));                  // above the split key: the main sound alone
-            { const auto low = renderNote(48); CHECK(!near(low, main48) && rms(low, 0, low.size()) > 0.001); }   // below: the layer alone
+            CHECK(sameLoudness(renderNote(72), main72));                  // above the split key: the main sound alone
+            { const auto low = renderNote(48); CHECK(!sameLoudness(low, main48) && rms(low, 0, low.size()) > 0.001); }   // below: the layer alone
             CHECK(write9P(sock, {"params", "layer", "mode"}, "Layer").empty());
             const auto patchText = read9P(sock, {"patch"});
             CHECK(patchText.find("\n[layer]\nname = Flute\n") != std::string::npos && patchText.find("\n[layer cables]\n") != std::string::npos);
