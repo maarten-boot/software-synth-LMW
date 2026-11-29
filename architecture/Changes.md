@@ -3,6 +3,9 @@
 Changes between releases.
 
 ## Unreleased
+
+## 1.11.0 (2026-11-29)
+- 2026-11-29: Patches and saved settings from 1.10.0 load unchanged: they have no layer (LAYER Off), the view keeps Normal or Compact, the panel gap is 5 px. A patch file saved with a layer opens in 1.10.0 too — without the layer.
 - 2026-11-29: LAYER, a second sound under the one you edit (Effects tab, after SYNTH): choose any preset, one of your own, a patch file or a copy of the main sound; set its Level, Transpose and Detune; Mode plays it on every key, below or above a split key (marked on the keyboard) or from MIDI channel 2. Swap exchanges the two sounds so you can edit the layer on the Synth tab. Patch files and saved settings keep it; older ones load without a layer. While both play it costs about as much CPU again. The Effects tab is wider: REVERB, MAIN and the effects matrix move to a second row on a 1920 px screen. Tutorial Lesson 9.
 - 2026-11-29: On the Schematic tab a right-click on a module opens its panel beside it — the same faders, boxes and Presets as on the Synth tab — so you can tune one module while you see the whole patch. Move it by its top strip, close it with × or Esc; the keys keep playing. Tutorial Lesson 8.
 - 2026-11-29: The Compact button is now a View box with five sizes: Large (everything a quarter larger), Normal, Compact H (narrower panels only), Compact V (lower rows only) and Compact (both, as before). Menu › Panel gap sets the space between the panels: 2, 5 or 10 px. Saved settings keep their Normal or Compact view. In Compact the socket names were cut off at the bottom; they show in full again. Tutorial Lesson 1.
