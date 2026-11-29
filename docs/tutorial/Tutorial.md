@@ -80,6 +80,12 @@ so a held note stays.
 6. *VCO 1 › Wave* Square, then *VCO 1 › Shape* slowly up: the square narrows to a thin pulse
    ([shape](../Terms.md#shape)). Patch *LFO 2 › Out* to *VCO 1 › Shape* (Shape at 40 %): the width moves —
    pulse-width modulation, the rich, slowly moving sound of *Presets › Synth › PWM strings*.
+7. *VCO 1 › Wave* **Sines**: the VCO now plays the 9 sines of the **SINES** panel (a 4th row, below OUT;
+   [sines](../Terms.md#sines)), like the drawbars of an organ ([drawbar](../Terms.md#drawbar)). Raise *16'*
+   and *4'* next to *8'*: a fuller organ. *SINES › Set* Bell: bell partials; *Chain* up: brighter, FM-like.
+   *SINES › Presets › Jazz 888000000*, or *Presets › Keyboards › Church organ*.
+
+   ![The SINES panel with the Church organ preset](../images/lesson2-sines.png)
 
 **Listen for:** how much character the wave alone gives — before any filter.
 **Try yourself:** VCO 1, 2 and 3 all on Saw, Tune 0, +0.1 and −0.08, mixer 100/80/60 %: a string

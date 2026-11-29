@@ -119,6 +119,11 @@ inline constexpr const char* layerTranspose = "layer.transpose";
 inline constexpr const char* layerDetune    = "layer.detune";
 inline constexpr const char* layerMode      = "layer.mode";
 inline constexpr const char* layerSplit     = "layer.split";
+// Spec S5.34: SINES (added last).
+inline constexpr std::array<const char*, 9> sinesLevel{"sines.level1", "sines.level2", "sines.level3", "sines.level4", "sines.level5",
+                                                       "sines.level6", "sines.level7", "sines.level8", "sines.level9"};
+inline constexpr const char* sinesSet   = "sines.set";
+inline constexpr const char* sinesChain = "sines.chain";
 }
 
 class LMWSynthProcessor final : public juce::AudioProcessor,
@@ -456,7 +461,9 @@ private:
             *noiseColour{}, *noiseRate{}, *noiseSmooth{},
             *combFreq{}, *combKey{}, *combFeedback{}, *combDamping{}, *combMix{},
             *delayTime{}, *delayFeedback{}, *delayDamping{}, *delaySpread{}, *delayMix{}, *ensembleDepth{}, *ensembleRate{}, *ensembleShimmer{}, *ensembleMix{}, *formantVowel{}, *formantVoice{}, *formantRes{}, *formantMix{}, *vcfRouting{}, *effectsOrder{},
-            *layerLevel{}, *layerTranspose{}, *layerDetune{}, *layerMode{}, *layerSplit{};   // Spec S5.33
+            *layerLevel{}, *layerTranspose{}, *layerDetune{}, *layerMode{}, *layerSplit{},   // Spec S5.33
+            *sinesSet{}, *sinesChain{};                                                     // Spec S5.34
+        std::array<std::atomic<float>*, 9> sinesLevel{};
         std::array<std::atomic<float>*, 2> cutoff{}, resonance{}, vcfEnv{}, vcfKey{}, vcfSlope{}, vcfType{};
         std::array<std::atomic<float>*, 3> mix2Level{}, mix2Pan{};   // Spec S5.26
         std::array<std::atomic<float>*, 3> mvcaLevel{};              // Spec S5.32

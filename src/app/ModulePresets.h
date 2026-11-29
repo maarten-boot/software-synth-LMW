@@ -24,7 +24,7 @@
 
 namespace lmw::presets {
 
-enum class Kind { Env, Vcf, Vco, Reverb, Formant, Comb, Delay, Ensemble };
+enum class Kind { Env, Vcf, Vco, Reverb, Formant, Comb, Delay, Ensemble, Sines };   // Sines: S5.34
 
 struct Preset {
     std::string name;
@@ -41,6 +41,7 @@ inline std::optional<Kind> kindOf(std::string_view module) {
     if (module == "comb") return Kind::Comb;          // S7.6
     if (module == "delay") return Kind::Delay;        // S7.8
     if (module == "ensemble") return Kind::Ensemble;  // S7.11
+    if (module == "sines") return Kind::Sines;        // S5.34
     return std::nullopt;
 }
 
@@ -54,6 +55,7 @@ inline std::string_view kindName(Kind k) {          // "module = ..." in the fil
         case Kind::Comb: return "comb";
         case Kind::Delay: return "delay";
         case Kind::Ensemble: return "ensemble";
+        case Kind::Sines: return "sines";
     }
     return "reverb";
 }
@@ -68,6 +70,7 @@ inline std::string_view folderName(Kind k) {        // Documents/LMW-Synth Prese
         case Kind::Comb: return "COMB";
         case Kind::Delay: return "DELAY";
         case Kind::Ensemble: return "ENSEMBLE";
+        case Kind::Sines: return "SINES";
     }
     return "REVERB";
 }
@@ -82,6 +85,8 @@ inline const std::vector<std::string_view>& keys(Kind k) {
     static const std::vector<std::string_view> comb{"freq", "key", "feedback", "damping", "mix"};
     static const std::vector<std::string_view> delay{"time", "feedback", "damping", "spread", "mix"};
     static const std::vector<std::string_view> ensemble{"depth", "rate", "shimmer", "mix"};   // S7.11
+    static const std::vector<std::string_view> sines{"level1", "level2", "level3", "level4", "level5", "level6", "level7",
+                                                     "level8", "level9", "set", "chain"};   // S5.34
     switch (k) {
         case Kind::Env: return env;
         case Kind::Vcf: return vcf;
@@ -91,6 +96,7 @@ inline const std::vector<std::string_view>& keys(Kind k) {
         case Kind::Comb: return comb;
         case Kind::Delay: return delay;
         case Kind::Ensemble: return ensemble;
+        case Kind::Sines: return sines;
     }
     return reverb;
 }
@@ -205,6 +211,16 @@ inline const std::vector<Preset>& builtIn(Kind k) {
         make("Wide", Kind::Ensemble, {"0.9", "0.36", "0.2", "0.6"}),
         make("Vibrato strings", Kind::Ensemble, {"0.5", "0.78", "0.9", "1"}),
     };
+    // Spec S5.34: SINES — the 9 levels (organ drawbars 16' 5 1/3' 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1', a drawbar n = n / 8),
+    // the set, Chain.
+    static const std::vector<Preset> sines{
+        make("Principal 8'", Kind::Sines, {"0", "0", "1", "0", "0", "0", "0", "0", "0", "Organ", "0"}),
+        make("Full organ", Kind::Sines, {"1", "1", "1", "1", "1", "1", "1", "1", "1", "Organ", "0"}),
+        make("Jazz 888000000", Kind::Sines, {"1", "1", "1", "0", "0", "0", "0", "0", "0", "Organ", "0"}),
+        make("Gospel 888800000", Kind::Sines, {"1", "1", "1", "1", "0", "0", "0", "0", "0", "Organ", "0"}),
+        make("Flute 8' 4'", Kind::Sines, {"0", "0", "0.75", "0.625", "0", "0", "0", "0", "0", "Organ", "0"}),
+        make("Bells", Kind::Sines, {"0.6", "1", "0.5", "0.4", "0.7", "0.3", "0.25", "0.2", "0.15", "Bell", "0.1"}),
+    };
     // Spec S5.16: every voice type with every vowel ("Bass A" .. "Child U"): vowel 0-4, voice, resonance, mix 1.
     static const std::vector<Preset> formant = [] {
         std::vector<Preset> list;
@@ -223,6 +239,7 @@ inline const std::vector<Preset>& builtIn(Kind k) {
         case Kind::Comb: return comb;
         case Kind::Delay: return delay;
         case Kind::Ensemble: return ensemble;
+        case Kind::Sines: return sines;
     }
     return reverb;
 }

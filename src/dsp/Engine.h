@@ -78,6 +78,7 @@ struct ModParams {
     std::array<float, 3> mix2Pan{};                      // mix2.pan1..3, -1 .. +1
     float glide = 0.0f;                                  // keys.glide (s, Spec S5.27): 0 = off
     GlideMode glideMode = GlideMode::Always;             // keys.glidemode
+    SineBank sines;                                      // Spec S5.34: the SINES panel
     bool mix2Panned() const noexcept {                   // a MIX 2 input off the centre: the voice is stereo
         for (std::size_t k = 0; k < 3; ++k) if (mix2Pan[k] != 0.0f && mix2Level[k] != 0.0f) return true;
         return false;
@@ -234,7 +235,7 @@ public:
             const In shapeIn = vcoShapeIn(n);
             osc[i].setShape(patch.isPatched(shapeIn) ? std::clamp(mp.vcoShape[i] + read(shapeIn, g, patch), 0.0f, 1.0f)
                                                      : mp.vcoShape[i]);
-            out[o(vcoOut(n))] = osc[i].next(pm);
+            out[o(vcoOut(n))] = osc[i].next(pm, &mp.sines);   // S5.34: Sines reads the SINES panel
         }
 
         out[o(Out::Mix)] = read(In::MixIn1, g, patch) * mp.mixVco[0] + read(In::MixIn2, g, patch) * mp.mixVco[1]

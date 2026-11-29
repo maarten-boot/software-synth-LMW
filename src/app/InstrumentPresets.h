@@ -276,12 +276,23 @@ inline const std::vector<Instrument>& builtIn() {
             {"vcf1.res", "0.4"}, {"formant.voice", "Bass"}, {"formant.vowel", "3"}, {"formant.mix", "0.8"}, {"lfo2.rate", "1.5"},
             {"mix.noise", "0.05"}, {"noise.colour", "Brown"}, {"env1.attack", "0.08"}, {"env1.sustain", "1"}, {"env1.release", "0.3"}},
             reverb("Small room")), "formant.vowel=lfo2.out@0.3"));
+        // Spec S5.34 (Phase 61): the Sines VCO — two organs and tubular bells (SINES module presets).
+        {
+            const auto sines = [](std::string_view preset) { Instrument i; detail::addModule(i, "sines", presets::Kind::Sines, preset); return i.values; };
+            v.push_back(like("Church organ", "Organ", join(join(P{{"voice.count", "16"}, {"vco1.wave", "Sines"}, {"env1.attack", "0.03"},
+                {"env1.release", "0.4"}}, keysSpread), join(sines("Full organ"), reverb("Cathedral"))), {}, ""));
+            v.push_back(like("Jazz organ", "Organ", join(join(P{{"voice.count", "16"}, {"vco1.wave", "Sines"}, {"lfo2.rate", "6.5"},
+                {"vca.tremolo", "0.12"}}, keysSpread), join(sines("Jazz 888000000"), join(ensemble("Subtle chorus"), reverb("Small room")))), {}, ""));
+            v.push_back(like("Tubular bells", "Marimba", join(join(P{{"voice.count", "12"}, {"vco1.wave", "Sines"}, {"env1.attack", "0.002"},
+                {"env1.decay", "5"}, {"env1.sustain", "0"}, {"env1.release", "2.5"}, {"vcf1.cutoff", "18000"}}, keysSpread),
+                join(sines("Bells"), reverb("Concert hall"))), {}, ""));
+        }
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
             {"Woodwinds", {"Flute", "Recorder", "Oboe", "Clarinet", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk"}},
             {"Brass", {"Trumpet", "French horn", "Didgeridoo"}},
             {"Strings", {"Violin", "Violin (PM vibrato)", "String section", "Erhu"}},
-            {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)"}},
+            {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells"}},   // S5.34
             {"Plucked & mallets", {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan"}},
             {"Voices", {"Choir (aah)", "Male voice (ooo)"}},
             {"Synth", {"Pad (slow)", "PWM strings", "Acid bass", "Filter sine", "Hollow lead", "Ping-pong pluck", "Wobble pad", "Shimmer space"}}};
@@ -328,7 +339,10 @@ inline const std::vector<Instrument>& builtIn() {
             {"Kalimba", "0.643"},
             {"Gamelan", "0.962"},
             {"Steel pan", "0.580"},
-            {"Didgeridoo", "0.593"}};
+            {"Didgeridoo", "0.593"},
+            {"Church organ", "0.993"},         // S5.34 (measured in Phase 61)
+            {"Jazz organ", "0.728"},
+            {"Tubular bells", "1.980"}};
         for (auto& i : v)
             for (const auto& [name, gain] : volume) if (i.name == name) i.values.emplace_back("out.gain", std::string(gain));
         for (auto& i : v)

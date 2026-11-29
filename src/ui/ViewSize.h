@@ -98,9 +98,9 @@ inline ViewSize viewSizeFromState(int v) {
     return v >= 0 && v <= 4 ? static_cast<ViewSize>(v) : ViewSize::Normal;
 }
 
-// Panel gap (choice F a, Plan L43): 2 / 5 / 10 px, default 5.
-inline constexpr std::array<int, 3> panelGaps{2, 5, 10};
+// Panel gap (choice F a, Plan L43): 2 / 5 / 10 px, default 5; 0 since 2026-11-29 (user: "allow the panel gap to go to 0").
+inline constexpr std::array<int, 4> panelGaps{0, 2, 5, 10};
 inline constexpr int defaultPanelGap = 5;
-constexpr bool validPanelGap(int px) { return px == 2 || px == 5 || px == 10; }
+constexpr bool validPanelGap(int px) { return px == 0 || px == 2 || px == 5 || px == 10; }
 
 } // namespace lmw::ui

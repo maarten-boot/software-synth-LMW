@@ -56,12 +56,12 @@ int main() {
               && viewSizeFromState(-1) == ViewSize::Normal);
         CHECK(viewSizes.front() == ViewSize::Large && viewSizes[1] == ViewSize::Normal && viewSizes.back() == ViewSize::Compact);
     }
-    {   // Config: compact = large | no | h | v | yes, old true / false; gap 2 | 5 | 10.
+    {   // Config: compact = large | no | h | v | yes, old true / false; gap 0 | 2 | 5 | 10.
         CHECK(parseConfig("compact = h").compact == ViewSize::CompactH && parseConfig("compact=V").compact == ViewSize::CompactV
               && parseConfig("compact = Large").compact == ViewSize::Large && parseConfig("compact = true").compact == ViewSize::Compact
               && parseConfig("compact = false").compact == ViewSize::Normal && !parseConfig("compact = x").compact);
         CHECK(parseConfig("").gap == 5 && parseConfig("gap = 2").gap == 2 && parseConfig("gap=10").gap == 10
-              && parseConfig("gap = 7").gap == 5 && parseConfig("gap = x").gap == 5);
+              && parseConfig("gap = 0").gap == 0 && parseConfig("gap = 7").gap == 5 && parseConfig("gap = x").gap == 5);
         for (const auto s : viewSizes) {
             Settings w; w.compact = s; w.gap = 10;
             const auto r = parseConfig(writeConfig(w));

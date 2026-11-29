@@ -90,7 +90,7 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         const juce::String name = "VCO " + juce::String(static_cast<int>(n) + 1);
         Range tune(-7.0f, 7.0f, 0.01f);
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::vcoWave[n], 1}, name + " Wave",
-                  juce::StringArray{"Sine", "Saw", "Square", "Triangle", "Pulse"}, 1),   // Pulse: S5.18
+                  juce::StringArray{"Sine", "Saw", "Square", "Triangle", "Pulse", "Sines"}, 1),   // Pulse: S5.18, Sines: S5.34
               std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::vcoOctave[n], 1}, name + " Octave",
                   juce::StringArray{"-2", "-1", "0", "+1", "+2"}, 2),
               f(P::vcoTune[n], (name + " Tune").toRawUTF8(), tune, 0.0f, semis),
@@ -217,6 +217,15 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::layerSplit, 1}, "Layer Split Key", keys,
                                                            lmw::dsp::layerSplitDefault - lmw::dsp::layerSplitLowest));
     }
+    {                                                                        // Spec S5.34: SINES (added last)
+        for (std::size_t k = 0; k < 9; ++k)
+            l.add(f(P::sinesLevel[k], ("Sines " + juce::String(lmw::dsp::organFootages[k]) + " Level").toRawUTF8(),
+                    Range(0.0f, 1.0f), k == 2 ? 1.0f : 0.0f, percent));
+        juce::StringArray sets;
+        for (const auto* s : lmw::dsp::sinesSetNames) sets.add(s);
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::sinesSet, 1}, "Sines Set", sets, 0));
+        l.add(f(P::sinesChain, "Sines Chain", Range(0.0f, 1.0f), 0.0f, percent));
+    }
     return l;
 }
 
@@ -287,6 +296,8 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     }
     r.layerLevel = get(P::layerLevel); r.layerTranspose = get(P::layerTranspose); r.layerDetune = get(P::layerDetune);   // S5.33
     r.layerMode = get(P::layerMode); r.layerSplit = get(P::layerSplit);
+    for (std::size_t k = 0; k < 9; ++k) r.sinesLevel[k] = get(P::sinesLevel[k]);   // S5.34
+    r.sinesSet = get(P::sinesSet); r.sinesChain = get(P::sinesChain);
 }
 
 LMWSynthProcessor::~LMWSynthProcessor() {
@@ -617,6 +628,9 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     m.glideMode   = static_cast<lmw::dsp::GlideMode>(static_cast<int>((isLayer ? raw : r).glideMode->load()));
     for (std::size_t k = 0; k < 3; ++k) { m.mix2Level[k] = r.mix2Level[k]->load(); m.mix2Pan[k] = r.mix2Pan[k]->load(); }   // S5.26
     for (std::size_t k = 0; k < 3; ++k) m.mvcaLevel[k] = r.mvcaLevel[k]->load();   // S5.32
+    for (std::size_t k = 0; k < 9; ++k) m.sines.level[k] = r.sinesLevel[k]->load();   // S5.34
+    m.sines.set = static_cast<lmw::dsp::SinesSet>(std::clamp(static_cast<int>(r.sinesSet->load() + 0.5f), 0, 3));
+    m.sines.chain = r.sinesChain->load();
     m.tremolo     = r.tremolo->load();
     m.vcaVelocity = r.vcaVelocity->load();
     m.noiseColour = static_cast<lmw::dsp::NoiseColour>(static_cast<int>(r.noiseColour->load()));

@@ -198,4 +198,10 @@ p9 write view "unused show"
 echo "View size (S6.34), Lesson 1: Compact H"
 p9 write view "compact h";     shot lesson1-compact-h.png
 p9 write view "compact off"
+echo "SINES (S5.34), Lesson 2: Church organ"
+p9 write preset "Church organ"
+p9 write view "tab Synth"
+p9 write view "scroll 0 600"                           # the 4th row
+shot lesson2-sines.png SINES
+p9 write view "scroll 0 0"
 echo "done"

@@ -90,6 +90,23 @@ See also: [Instrument preset](#instrument-preset), [Module preset](#module-prese
 
 ## Sound sources
 
+### Drawbar
+On an organ, a slider that sets how loud one pitch (one "foot" length: 16', 8', 4' ...) sounds; pulling several
+together builds the tone. The SINES panel's 9 Level faders work the same way.
+
+Where: SINES (Synth tab, 4th row).
+
+See also: [Sines](#sines), [VCO](#vco)
+
+### Sines
+A VCO wave made of 9 sines at set ratios to the note (Organ: the drawbar pitches; Harmonic; Odd; Bell), each
+with its own level on the SINES panel; Shape tilts towards the high ones, Chain lets each sine bend the next
+(brighter, FM-like). Used for organs and bells.
+
+Where: VCO 1–3 › Wave › Sines; the SINES panel.
+
+See also: [Drawbar](#drawbar), [Waveform](#waveform), [PM](#pm)
+
 ### VCO
 Voltage-controlled oscillator: makes the raw tone, a wave repeating at the note's pitch. LMW-Synth
 has three per voice (VCO 1–3), mixed in the MIXER.
@@ -789,7 +806,7 @@ A smaller view: narrower panels, shorter faders, a smaller Schematic; the window
 *Compact H* makes only the columns narrower (the rows keep their height), *Compact V* only the rows
 shorter, *Compact* both. *Large* is the other way: everything a quarter larger, for a big screen or
 easier reading (on a small screen the rack scrolls). The space between the panels is *Menu › Panel gap*
-(2, 5 or 10 px).
+(0, 2, 5 or 10 px).
 
 Where: header › View box; Menu › View size; Menu › Panel gap.
 

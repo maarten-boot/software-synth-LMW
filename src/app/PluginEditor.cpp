@@ -261,8 +261,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                       "Shape of the wave: Square narrows to a pulse (PWM), Triangle leans to a saw, Saw doubles\n"
                       "(an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave.\n"
                       "Shape input: added to the fader (an LFO here gives pulse-width modulation)")),
-             stacked(addChoice(P::vcoWave[i], "Wave", {"Sine", "Saw", "Square", "Triangle", "Pulse"},
-                               "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT"),
+             stacked(addChoice(P::vcoWave[i], "Wave", {"Sine", "Saw", "Square", "Triangle", "Pulse", "Sines"},
+                               "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells)"),
                      addChoice(P::vcoOctave[i], "Oct", {"-2", "-1", "0", "+1", "+2"}, "Octave"))}, {}});
     }
     // Spec S5.15: NOISE — colour, and the sample & hold random source (Rate, Smooth); both shared.
@@ -434,6 +434,28 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             "Time: how long the screen shows, from left to right. A steady tone stands still: the trace starts where "
             "the wave rises through 0.")}, {}, 2});
     }
+    {   // Spec S5.34: SINES — the 9 levels of the wave Sines (any VCO), Set and Chain; a 4th row by default.
+        std::vector<Item> items;
+        for (std::size_t k = 0; k < 9; ++k) {
+            items.push_back(addFader(P::sinesLevel[k], lmw::dsp::organFootages[k], [this, k] {
+                const auto set = static_cast<std::size_t>(std::clamp(juce::roundToInt(
+                    processor.state().getRawParameterValue(P::sinesSet)->load()), 0, 3));
+                return "Sine " + juce::String(static_cast<int>(k) + 1) + " at " + juce::String(lmw::dsp::sinesRatios[set][k], 2)
+                     + " x the VCO's pitch: its level in every VCO set to the wave Sines (like an organ drawbar)";
+            }));
+            sinesFaders[k] = items.back().fader;
+        }
+        juce::StringArray sets;
+        for (const auto* s : lmw::dsp::sinesSetNames) sets.add(s);
+        items.push_back(addChoice(P::sinesSet, "Set", sets,
+            "The sines' pitches. Organ: the drawbars 16' to 1'. Harmonic: 1 to 9 times the pitch. Odd: odd harmonics "
+            "(hollow, clarinet-like). Bell: the partials of a bell (not harmonic)"));
+        items.push_back(addFader(P::sinesChain, "Chain", [] {
+            return juce::String("Each sine bends the phase of the next one: 0 = pure sines, more = brighter, FM-like");
+        }));
+        sinesGroup = static_cast<int>(groups.size());
+        groups.push_back({"SINES", 3, std::move(items), {}});
+    }
     // Spec S7.4, S7.6: Effects tab: SYNTH (out.out, the synth after OUT) | COMB | REVERB | MAIN (main.in, what
     // is heard); normalled SYNTH -> COMB -> REVERB -> MAIN, cables change the order.
     effectGroups.push_back({"SYNTH", 0, {}, {}, 1});
@@ -544,7 +566,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             const std::vector<std::vector<juce::String>> order{
                 {"KEYS", "LFO 1", "NOISE", "VCO 1", "VCO 2", "VCO 3"},
                 {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
-                {"MIX 2", "ENV 2", "LFO 2", "ENV 1", "VCA", "OUT"}};
+                {"MIX 2", "ENV 2", "LFO 2", "ENV 1", "VCA", "OUT"},
+                {"SINES"}};                                                                       // S5.34: a 4th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
             for (std::size_t r = 0; r < order.size(); ++r)
@@ -950,8 +973,15 @@ void LMWSynthEditor::updateHidden(bool force) {
     };
     std::vector<bool> g(groups.size()), b(sc::blocks().size());
     juce::StringArray names;
+    // Spec S5.34: SINES has no sockets: it has an effect while a VCO in use is set to the wave Sines.
+    const auto sinesUsed = [&] {
+        for (std::size_t n = 0; n < 3; ++n)
+            if (juce::roundToInt(processor.state().getRawParameterValue(lmw::param::vcoWave[n])->load()) == static_cast<int>(lmw::dsp::Waveform::Sines)
+                && shownUse.unit("vco" + std::to_string(n + 1)) != lmw::dsp::Use::Unused) return true;
+        return false;
+    }();
     for (std::size_t i = 0; i < groups.size(); ++i)
-        if ((g[i] = hidden(panelUnit(groupJacks[i])))) names.add(groups[i].title);
+        if ((g[i] = static_cast<int>(i) == sinesGroup ? !sinesUsed : hidden(panelUnit(groupJacks[i])))) names.add(groups[i].title);
     for (std::size_t i = 0; i < b.size(); ++i) {
         const auto& blk = sc::blocks()[i];
         if (blk.page != sc::Page::Synth) continue;
@@ -1044,6 +1074,16 @@ void LMWSynthEditor::timerCallback() {
     processor.updateKeyboardFromMidiInput();
     if (scopeView) scopeView->update();                    // Spec S6.32: restarts after the window is shown again
     if (hideUnused) updateHidden();                        // Spec S6.33
+    if (const int set = std::clamp(juce::roundToInt(processor.state().getRawParameterValue(lmw::param::sinesSet)->load()), 0, 3);
+        set != shownSinesSet) {                            // Spec S5.34: the SINES faders named by the set
+        shownSinesSet = set;
+        for (std::size_t k = 0; k < sinesFaders.size(); ++k)
+            if (sinesFaders[k] != nullptr)
+                sinesFaders[k]->label.setText(set == 0 ? juce::String(lmw::dsp::organFootages[k])
+                                                       : juce::String(lmw::dsp::sinesRatios[static_cast<std::size_t>(set)][k], 2)
+                                                             .trimCharactersAtEnd("0").trimCharactersAtEnd(".") + "x",
+                                              juce::dontSendNotification);
+    }
     if (processor.layerVersion() != shownLayerVersion) {   // Spec S5.33: the layer's name in its title
         shownLayerVersion = processor.layerVersion();
         layerSwapButton.setEnabled(processor.layerSound().has_value());
@@ -3119,7 +3159,7 @@ void LMWSynthEditor::handleMenuItem(int id) {
         case 23: settings.socketRings = !settings.socketRings; saveConfig(); applyAids(); break;
         case 24: setScope(!settings.scope); break;                                               // Spec S6.32
         case 25: setHideUnused(!hideUnused); break;                                              // Spec S6.33
-        case 26: case 27: case 28: setPanelGap(lmw::ui::panelGaps[static_cast<std::size_t>(id - menuFirstId - 26)]); break;   // S6.34
+        case 26: case 27: case 28: case 29: setPanelGap(lmw::ui::panelGaps[static_cast<std::size_t>(id - menuFirstId - 26)]); break;   // S6.34
         case 71: case 72: case 73: case 74: case 75:                                             // Spec S6.34: View size
             viewBox.setSelectedId(id - menuFirstId - 71 + 1, juce::sendNotificationSync);
             break;
@@ -4391,7 +4431,7 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             viewBox.setSelectedId(static_cast<int>(*v) + 1, juce::sendNotificationSync);
         } else if (key == "gap") {                                // Spec S6.34 (also saved to config.ini)
             int px = 0;
-            if (std::sscanf(value.c_str(), "%d", &px) != 1 || !lmw::ui::validPanelGap(px)) return "bad gap: " + value + " (2, 5 or 10)";
+            if (std::sscanf(value.c_str(), "%d", &px) != 1 || !lmw::ui::validPanelGap(px)) return "bad gap: " + value + " (0, 2, 5 or 10)";
             setPanelGap(px);
         } else if (key == "keyboard") {
             if (value != "on" && value != "off") return "bad " + key + ": " + value + " (on or off)";

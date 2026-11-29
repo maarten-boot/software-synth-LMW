@@ -346,7 +346,7 @@ private:
     static constexpr Metrics normalMetrics = lmw::ui::normalViewMetrics;
     static constexpr Metrics compactMetrics = lmw::ui::compactViewMetrics;
     // The space between panels and between rack rows, both views (user 2026-11-29: "make that 5px on both views";
-    // was m.gap, 10 / 6 px; since S6.34 Menu > Panel gap 2 / 5 / 10). m.gap still spaces the header and the controls.
+    // was m.gap, 10 / 6 px; since S6.34 Menu > Panel gap 0 / 2 / 5 / 10). m.gap still spaces the header and the controls.
     int panelGap = lmw::ui::defaultPanelGap;
     // Spec S6.34: a size given for Normal and for compact, by width (sx), by height (sy) or the smaller of both;
     // Large scales the Normal one.
@@ -486,8 +486,8 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 81> faders;                          // exactly the faders made (81 since S5.33: LAYER; 78 since S5.32: the MVCA Levels)
-    std::array<Choice, 22> choices;                        // 20 since S6.32 (scope Time), 22 since S5.33 (LAYER Mode, Split)
+    std::array<Fader, 91> faders;                          // exactly the faders made (91 since S5.34: SINES; 81 since S5.33: LAYER)
+    std::array<Choice, 23> choices;                        // 22 since S5.33 (LAYER Mode, Split), 23 since S5.34 (SINES Set)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -550,6 +550,9 @@ private:
     std::unique_ptr<ScopeView> scopeView;                 // Spec S6.32: the oscilloscope's screen in the SCOPE panel
     juce::ToggleButton scopeOnButton{"On"};               // Spec S6.32: its on / off (as Menu > Scope)
     int scopeGroup = -1;                                  // the SCOPE panel's group
+    int sinesGroup = -1;                                  // Spec S5.34: SINES
+    std::array<Fader*, 9> sinesFaders{};
+    int shownSinesSet = -1;                               // the labels follow the set
     void setScope(bool on);
     std::unique_ptr<class AssistantView> assistant;       // Spec S12: the Assistant tab (standalone only)
     juce::TextButton assistantTab{"Assistant"};

@@ -5,7 +5,7 @@
 //   contrast_ratio = 4.5 .. 21          (used with Custom)
 //   compact        = large | no | h | v | yes   (Spec S6.34: view size for a new window; a saved state overrides it;
 //                                       the old true / false read as yes / no)
-//   gap            = 2 | 5 | 10         (Spec S6.34: space between panels and rack rows, px; default 5)
+//   gap            = 0 | 2 | 5 | 10        (Spec S6.34: space between panels and rack rows, px; default 5)
 //   ninep_tcp      = [host:]port        (also serve 9P over TCP; empty = off; host default 127.0.0.1)
 //   keyboard       = shown | hidden     (on-screen keyboard for a new window, Spec S6.12; a saved state overrides it)
 //   show_scales    = yes | no           (Spec S6.20: fader tick lines, numbers and lin / log / ± / curve tags; default yes)
@@ -222,7 +222,7 @@ inline std::string writeConfig(const Settings& s) {
     out += "ninep_tcp = " + s.ninepTcp + "\n";
     if (s.compact) out += std::string("# compact: view size for a new window, large, no, h, v or yes (a saved state overrides it)\ncompact = ")
                         + viewSizeConfigName(*s.compact) + "\n";
-    out += "# gap: space between panels and rack rows in px, 2, 5 or 10 (Menu > Panel gap)\n";
+    out += "# gap: space between panels and rack rows in px, 0, 2, 5 or 10 (Menu > Panel gap)\n";
     out += "gap = " + std::to_string(s.gap) + "\n";
     if (s.keyboard) out += std::string("# keyboard: on-screen keyboard shown or hidden in a new window (a saved state overrides it)\nkeyboard = ")
                          + (*s.keyboard ? "shown" : "hidden") + "\n";

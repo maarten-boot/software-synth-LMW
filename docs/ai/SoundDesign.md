@@ -46,7 +46,7 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
 ## Modules and the parameters that matter
 
 - **voice.count** 1-32 [8]: 1 for solo instruments (winds, brass, a lead), 6-16 for chords and pads.
-- **VCO 1-3** (`vcoN.wave` Sine / Saw / Square / Triangle / Pulse; `vcoN.octave` -2..+2; `vcoN.tune` ±7
+- **VCO 1-3** (`vcoN.wave` Sine / Saw / Square / Triangle / Pulse / Sines; `vcoN.octave` -2..+2; `vcoN.tune` ±7
   semitones; `vcoN.fm` 0-12 st vibrato depth from LFO 1; `vcoN.pm` 0-10 phase-modulation index):
   Saw = bright, strings and brass; Square = hollow, clarinet; Triangle = soft, recorder; Sine = pure,
   flute and organ; Pulse = narrow and nasal, oboe, good under FORMANT. Detune VCO 2/3 by 0.05-0.15 st
@@ -54,6 +54,12 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   `vcoN.shape` 0-1 bends the wave (0 = plain): Square narrows to a pulse, Triangle leans to a saw, Saw doubles
   (an octave up at 1), Sine brightens. PWM: Square at shape 0.3-0.5 and a cable `vcoN.shape=lfo2.out@0.3`
   with lfo2.rate 0.2-0.5 (preset "PWM strings"). `lfoN.shape` does the same to an LFO's wave.
+- **SINES** (Spec S5.34; for every VCO set to the wave Sines): `sines.level1`-`sines.level9` 0-1, the organ
+  drawbars 16', 5 1/3', 8', 4', 2 2/3', 2', 1 3/5', 1 1/3', 1' (a drawbar n = n/8; default 8' only);
+  `sines.set` Organ / Harmonic (1-9 x) / Odd (1, 3 ... 17 x) / Bell (bell partials); `sines.chain` 0-1 each sine
+  bends the next (brighter, FM-like). With Sines, `vcoN.shape` tilts towards the high sines. Jazz organ
+  888000000 = level1-3 at 1; Gospel 888800000; church organ: all up, reverb Cathedral (presets "Church
+  organ", "Jazz organ", "Tubular bells": set Bell). Costs more CPU than the other waves (9 sines per VCO).
 - **MIXER** (`mix.vco1..3`, `mix.noise` 0-1): VCO 1 at 1, the others 0 by default; noise 0.03-0.08 adds
   breath. **NOISE** `noise.colour` White / Pink / Brown; `noise.rand` output: random steps at
   `noise.rate` Hz (sample & hold), smoothed by `noise.smooth`.

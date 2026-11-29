@@ -3,6 +3,8 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-11-29: A new wave, Sines, on VCO 1–3: the VCO plays 9 sines whose levels you set on the new SINES panel (a 4th row, below OUT), like the drawbars of an organ. Set changes their pitches (Organ, Harmonic, Odd, Bell), Chain lets each sine brighten the next, Shape tilts towards the high ones. SINES presets (Principal 8', Full organ, Jazz, Gospel, Flute, Bells) and three instruments: Church organ, Jazz organ, Tubular bells. The window is taller than a 1920 × 1080 screen at Normal size: the rack scrolls (or use Compact V). Tutorial Lesson 2.
+- 2026-11-29: Menu › Panel gap also offers 0 px: the panels touch.
 
 ## 1.11.0 (2026-11-29)
 - 2026-11-29: Patches and saved settings from 1.10.0 load unchanged: they have no layer (LAYER Off), the view keeps Normal or Compact, the panel gap is 5 px. A patch file saved with a layer opens in 1.10.0 too — without the layer.
