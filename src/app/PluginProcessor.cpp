@@ -226,6 +226,28 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::sinesSet, 1}, "Sines Set", sets, 0));
         l.add(f(P::sinesChain, "Sines Chain", Range(0.0f, 1.0f), 0.0f, percent));
     }
+    {                                                                        // Spec S5.35: SEQ (added last)
+        juce::StringArray notes, gates, accents{"Off", "On"}, rates, modes;
+        for (int k = lmw::dsp::seqNoteLowest; k <= lmw::dsp::seqNoteHighest; ++k) notes.add(lmw::dsp::noteName(k));
+        for (const auto* g : lmw::dsp::seqGateNames) gates.add(g);
+        for (const auto* r : lmw::dsp::seqRateNames) rates.add(r);
+        for (const auto* m : lmw::dsp::seqModeNames) modes.add(m);
+        for (std::size_t k = 0; k < 16; ++k) {
+            const juce::String step = "Seq Step " + juce::String(static_cast<int>(k) + 1);
+            l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::seqNote[k], 1}, step + " Note", notes,
+                                                               48 - lmw::dsp::seqNoteLowest),
+                  std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::seqGate[k], 1}, step + " Gate", gates, 0),
+                  std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::seqAccent[k], 1}, step + " Accent", accents, 0));
+        }
+        const auto bpm = attr([](float v) { return tx::printf1("%.0f BPM", std::round(v)); }, tx::parseNumber, "BPM");
+        l.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{P::seqLength, 1}, "Seq Length", 1, 16, 16));
+        l.add(f(P::seqTempo, "Seq Tempo", Range(40.0f, 240.0f, 1.0f), 120.0f, bpm));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::seqRate, 1}, "Seq Rate", rates, 1));
+        l.add(f(P::seqSwing, "Seq Swing", Range(0.0f, 0.75f), 0.0f, percent));
+        l.add(f(P::seqGateLen, "Seq Gate Length", Range(0.1f, 1.0f), 0.5f, percent));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::seqMode, 1}, "Seq Mode", modes, 0));
+        l.add(f(P::seqHumanize, "Seq Humanize", Range(0.0f, 1.0f), 0.0f, percent));   // user 2026-11-29
+    }
     return l;
 }
 
@@ -298,6 +320,9 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.layerMode = get(P::layerMode); r.layerSplit = get(P::layerSplit);
     for (std::size_t k = 0; k < 9; ++k) r.sinesLevel[k] = get(P::sinesLevel[k]);   // S5.34
     r.sinesSet = get(P::sinesSet); r.sinesChain = get(P::sinesChain);
+    for (std::size_t k = 0; k < 16; ++k) { r.seqNote[k] = get(P::seqNote[k]); r.seqGate[k] = get(P::seqGate[k]); r.seqAccent[k] = get(P::seqAccent[k]); }   // S5.35
+    r.seqLength = get(P::seqLength); r.seqTempo = get(P::seqTempo); r.seqRate = get(P::seqRate);
+    r.seqSwing = get(P::seqSwing); r.seqGateLen = get(P::seqGateLen); r.seqMode = get(P::seqMode); r.seqHumanize = get(P::seqHumanize);
 }
 
 LMWSynthProcessor::~LMWSynthProcessor() {
@@ -342,6 +367,7 @@ void LMWSynthProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     layerLevelSmooth.reset(sampleRate, 0.02);
     layerLevelSmooth.setCurrentAndTargetValue(raw.layerLevel->load());
     layerRouter.clear();
+    sequencer.prepare(sampleRate);                 // Spec S5.35
     loadMeter.prepare(sampleRate);                 // Spec S6.28
     pullParameters(engine, raw, false);
     reverb.setParameters(reverbParameters());      // before setSampleRate, which makes them current (no glide)
@@ -643,8 +669,16 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
 }
 
 // Spec S5.33: each note to the main sound, the layer or both (by the layer's mode); a note-off where its note-on went.
-void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e) noexcept {
+// Spec S5.35: in Key mode with Run on, the keys steer SEQ (transpose, start, stop) instead of playing; its own notes
+// come with fromSeq.
+void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSeq) noexcept {
     using K = lmw::dsp::NoteEvent::Kind;
+    if (!fromSeq && seqRunning() && seqMode() == lmw::dsp::SeqMode::Key && e.kind != K::AllOff) {
+        const auto n = static_cast<std::size_t>(std::clamp(static_cast<int>(e.note), 0, 127));
+        if (e.kind == K::On && !seqKeys[n]) { seqKeys[n] = true; ++seqKeyCount; seqLastKey = e.note; }
+        else if (e.kind == K::Off && seqKeys[n]) { seqKeys[n] = false; --seqKeyCount; }
+        return;
+    }
     if (e.kind == K::On) {
         const auto r = layerRouter.on(layerMode(), layerOn.load(std::memory_order_relaxed), e.note, e.channel,
                                       layerSplitNote(), juce::roundToInt(raw.layerTranspose->load()));
@@ -658,7 +692,70 @@ void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e) noexcept {
         engine.allNotesOff();
         layerEngine.allNotesOff();
         layerRouter.clear();
+        seqKeys.fill(false);
+        seqKeyCount = 0;
     }
+}
+
+// Spec S5.35: the sequencer's settings from the parameters.
+lmw::dsp::SeqSettings LMWSynthProcessor::seqSettings() const noexcept {
+    lmw::dsp::SeqSettings s;
+    const auto index = [](std::atomic<float>* p) { return static_cast<int>(p->load() + 0.5f); };
+    for (std::size_t k = 0; k < 16; ++k) {
+        s.steps[k].note = lmw::dsp::seqNoteLowest + index(raw.seqNote[k]);
+        s.steps[k].gate = static_cast<lmw::dsp::SeqGate>(std::clamp(index(raw.seqGate[k]), 0, 2));
+        s.steps[k].accent = index(raw.seqAccent[k]) == 1;
+    }
+    s.length = std::clamp(index(raw.seqLength), 1, 16);
+    s.bpm = raw.seqTempo->load();
+    s.rate = static_cast<lmw::dsp::SeqRate>(std::clamp(index(raw.seqRate), 0, 4));
+    s.swing = raw.seqSwing->load();
+    s.gateLength = raw.seqGateLen->load();
+    s.humanize = raw.seqHumanize->load();
+    return s;
+}
+
+// Spec S5.35: this block's sequencer events (seqEvents). Free: runs while Run is on (in a DAW also only while the host
+// plays, at its tempo and position); Key: while Run is on and a key is held, from step 1 at the first key, transposed
+// by the last key against C4. Key changes take effect at the next block.
+void LMWSynthProcessor::runSequencer(int n) noexcept {
+    seqEventCount = 0;
+    const auto emit = [this](const lmw::dsp::SeqEvent& ev) {
+        if (seqEventCount < static_cast<int>(seqEvents.size())) seqEvents[static_cast<std::size_t>(seqEventCount++)] = ev;
+    };
+    auto s = seqSettings();
+    juce::Optional<juce::AudioPlayHead::PositionInfo> host;
+    if (auto* ph = getPlayHead()) host = ph->getPosition();
+    const bool hostClock = host.hasValue() && host->getBpm().hasValue() && host->getPpqPosition().hasValue();
+    seqFromHost.store(hostClock, std::memory_order_relaxed);
+    if (hostClock) s.bpm = *host->getBpm();
+    const bool key = seqMode() == lmw::dsp::SeqMode::Key;
+    bool want = seqRunning();
+    if (key) want = want && seqKeyCount > 0;
+    else if (hostClock) want = want && host->getIsPlaying();
+    if (!want) {
+        if (sequencer.running()) sequencer.stop(0, emit);
+        seqKeyStarted = false;
+    } else {
+        if (!sequencer.running()) sequencer.start(!key && hostClock ? *host->getPpqPosition() : 0.0);
+        else if (!key && hostClock) sequencer.setBeat(*host->getPpqPosition());   // follow the host's position
+        sequencer.process(n, s, key ? seqLastKey - lmw::dsp::seqKeyCentre : 0, emit);
+    }
+    seqShownStep.store(sequencer.running() ? sequencer.step() : -1, std::memory_order_relaxed);
+}
+
+// Spec S5.35: a sequencer event at its sample: the outputs, then the note (through LAYER as a key would).
+void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept {
+    engine.setSeqSignals(ev.pitch, ev.gate, ev.accent);
+    layerEngine.setSeqSignals(ev.pitch, ev.gate, ev.accent);
+    if (ev.kind == lmw::dsp::SeqEvent::Kind::Cv) return;
+    lmw::dsp::NoteEvent e;
+    e.channel = 1;
+    e.note = static_cast<unsigned char>(ev.note);
+    e.kind = ev.kind == lmw::dsp::SeqEvent::Kind::On ? lmw::dsp::NoteEvent::Kind::On : lmw::dsp::NoteEvent::Kind::Off;
+    e.velocity = ev.velocity;
+    applyNoteEvent(e, true);
+    audioToGui.push(e);                                  // the keyboard shows the sequencer's notes too
 }
 
 // Spec S3.4, S5.33: the bend (wheel x range) in both engines; the layer also its Detune (cents).
@@ -770,16 +867,28 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     float* left  = buffer.getWritePointer(0);
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
 
-    int pos = 0;                                         // sample-accurate MIDI
-    for (const auto meta : midi) {
-        const int at = juce::jlimit(pos, n, meta.samplePosition);
+    runSequencer(n);                                     // Spec S5.35: this block's steps
+    int pos = 0;                                         // sample-accurate MIDI and sequencer events, in time order
+    const auto renderTo = [&](int at) {
         engine.render(left + pos, right ? right + pos : nullptr, at - pos);
         if (layerNow) renderLayer(left + pos, right ? right + pos : nullptr, at - pos);
         pos = at;
+    };
+    int si = 0;
+    for (const auto meta : midi) {
+        const int at = juce::jlimit(pos, n, meta.samplePosition);
+        for (; si < seqEventCount && seqEvents[static_cast<std::size_t>(si)].offset <= at; ++si) {
+            renderTo(std::max(pos, std::min(n, seqEvents[static_cast<std::size_t>(si)].offset)));
+            applySeqEvent(seqEvents[static_cast<std::size_t>(si)]);
+        }
+        renderTo(at);
         handleMidi(meta.data, meta.numBytes);
     }
-    engine.render(left + pos, right ? right + pos : nullptr, n - pos);
-    if (layerNow) renderLayer(left + pos, right ? right + pos : nullptr, n - pos);
+    for (; si < seqEventCount; ++si) {
+        renderTo(std::max(pos, std::min(n, seqEvents[static_cast<std::size_t>(si)].offset)));
+        applySeqEvent(seqEvents[static_cast<std::size_t>(si)]);
+    }
+    renderTo(n);
     processEffects(left, right, n);                      // Spec S7.4, S7.6
     {                                                    // Spec S5.31: the limiter lamps
         const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
@@ -1215,6 +1324,7 @@ void LMWSynthProcessor::parameterGestureChanged(int index, bool starting) {
 bool LMWSynthProcessor::layerShared(std::string_view id) {
     for (const std::string_view prefix : {"reverb.", "comb.", "delay.", "ensemble.", "effects.", "layer.", "scope."})
         if (id.substr(0, prefix.size()) == prefix) return true;
+    if (id.substr(0, 4) == "seq.") return true;                 // S5.35: one sequencer, it plays both
     return id == lmw::param::glide || id == lmw::param::glideMode || id == lmw::param::bendRange;
 }
 

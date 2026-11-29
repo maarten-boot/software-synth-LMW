@@ -280,6 +280,22 @@ void NinePService::build() {
             const std::string copy(text);
             return withEditor([copy](LMWSynthEditor& e) { return e.applyView(copy); }, "no window open").value_or("busy");
         });
+    // Spec S5.35: /seq — the sequencer: reads "running step <n>" (1-16) or "stopped"; takes run, stop (or toggle).
+    tree.file("seq",
+        [p = &proc] {
+            if (!p->seqRunning()) return std::string("stopped\n");
+            const int step = p->seqStep();
+            return step < 0 ? std::string("running (waiting)\n") : "running step " + std::to_string(step + 1) + "\n";
+        },
+        [p = &proc](std::string_view text) -> std::string {
+            std::string t(text);
+            while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
+            if (t == "run") p->setSeqRunning(true);
+            else if (t == "stop") p->setSeqRunning(false);
+            else if (t == "toggle") p->setSeqRunning(!p->seqRunning());
+            else return "seq: run, stop or toggle";
+            return std::string();
+        });
     // Spec S5.33: /layer — the LAYER's sound: reads its name ("off" without one); takes a preset name (built-in or own),
     // "copy" (the main sound), "swap" or "off". Each write is one undo step.
     tree.file("layer",

@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-11-29: SEQ, a classic 16-step sequencer (Synth tab, 4th row): each step a note, On / Tie / rest and an accent; Length, Tempo, Rate (1/8 to 1/32, triplets), Swing, Gate length and Humanize (a little random timing and loudness, less mechanical); Run (or Space) starts it, in a DAW it follows the host's tempo and play / stop. Mode Key plays the pattern from the key you hold. It plays the sound like your keys (also the layer); its Pitch, Gate and Accent sockets can drive anything. Presets: Bass line, Arp up, Arp up-down, Octaves, Berlin school, Acid line. Tutorial Lesson 4.
 - 2026-11-29: A new wave, Sines, on VCO 1–3: the VCO plays 9 sines whose levels you set on the new SINES panel (a 4th row, below OUT), like the drawbars of an organ. Set changes their pitches (Organ, Harmonic, Odd, Bell), Chain lets each sine brighten the next, Shape tilts towards the high ones. SINES presets (Principal 8', Full organ, Jazz, Gospel, Flute, Bells) and three instruments: Church organ, Jazz organ, Tubular bells. The window is taller than a 1920 × 1080 screen at Normal size: the rack scrolls (or use Compact V). Tutorial Lesson 2.
 - 2026-11-29: Menu › Panel gap also offers 0 px: the panels touch.
 

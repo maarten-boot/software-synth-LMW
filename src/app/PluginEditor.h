@@ -486,8 +486,8 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 91> faders;                          // exactly the faders made (91 since S5.34: SINES; 81 since S5.33: LAYER)
-    std::array<Choice, 23> choices;                        // 22 since S5.33 (LAYER Mode, Split), 23 since S5.34 (SINES Set)
+    std::array<Fader, 112> faders;                         // exactly the faders made (112 since S5.35: SEQ; 91 since S5.34: SINES)
+    std::array<Choice, 25> choices;                        // 23 since S5.34 (SINES Set), 25 since S5.35 (SEQ Rate, Mode)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -551,6 +551,32 @@ private:
     juce::ToggleButton scopeOnButton{"On"};               // Spec S6.32: its on / off (as Menu > Scope)
     int scopeGroup = -1;                                  // the SCOPE panel's group
     int sinesGroup = -1;                                  // Spec S5.34: SINES
+    // Spec S5.35: SEQ — 16 note faders (half a column each) with a Gate (On / Tie / Off) and an Accent button under
+    // each, the settings on the right, Run in the title bar; the playing step's Gate button lit.
+    int seqGroup = -1;
+    class StepButton final : public juce::TextButton {
+    public:
+        StepButton(juce::RangedAudioParameter& p, juce::StringArray shown) : param(p), texts(std::move(shown)) {
+            setClickingTogglesState(false);
+            onClick = [this] {
+                const int count = texts.size(), now = index();
+                param.beginChangeGesture();
+                param.setValueNotifyingHost(param.convertTo0to1(static_cast<float>((now + 1) % count)));
+                param.endChangeGesture();
+                refresh();
+            };
+        }
+        int index() const { return juce::roundToInt(param.convertFrom0to1(param.getValue())); }
+        void refresh() { if (const auto t = texts[index()]; t != getButtonText()) setButtonText(t); }
+        juce::RangedAudioParameter& param;
+    private:
+        juce::StringArray texts;
+    };
+    std::array<Fader*, 16> seqNoteFaders{};
+    std::vector<std::unique_ptr<StepButton>> seqGateButtons, seqAccentButtons;
+    juce::TextButton seqRunButton{"Run"};
+    int shownSeqStep = -2;
+    void toggleSeqRun();
     std::array<Fader*, 9> sinesFaders{};
     int shownSinesSet = -1;                               // the labels follow the set
     void setScope(bool on);

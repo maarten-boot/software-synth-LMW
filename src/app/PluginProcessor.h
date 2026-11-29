@@ -16,6 +16,7 @@
 #include "dsp/SpscQueue.h"
 #include "dsp/MidiParse.h"
 #include "dsp/Layer.h"
+#include "dsp/Sequencer.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -124,6 +125,21 @@ inline constexpr std::array<const char*, 9> sinesLevel{"sines.level1", "sines.le
                                                        "sines.level6", "sines.level7", "sines.level8", "sines.level9"};
 inline constexpr const char* sinesSet   = "sines.set";
 inline constexpr const char* sinesChain = "sines.chain";
+// Spec S5.35: SEQ (added last): per step note, gate, accent; then the settings.
+inline constexpr std::array<const char*, 16> seqNote{"seq.note1", "seq.note2", "seq.note3", "seq.note4", "seq.note5", "seq.note6",
+    "seq.note7", "seq.note8", "seq.note9", "seq.note10", "seq.note11", "seq.note12", "seq.note13", "seq.note14", "seq.note15", "seq.note16"};
+inline constexpr std::array<const char*, 16> seqGate{"seq.gate1", "seq.gate2", "seq.gate3", "seq.gate4", "seq.gate5", "seq.gate6",
+    "seq.gate7", "seq.gate8", "seq.gate9", "seq.gate10", "seq.gate11", "seq.gate12", "seq.gate13", "seq.gate14", "seq.gate15", "seq.gate16"};
+inline constexpr std::array<const char*, 16> seqAccent{"seq.accent1", "seq.accent2", "seq.accent3", "seq.accent4", "seq.accent5",
+    "seq.accent6", "seq.accent7", "seq.accent8", "seq.accent9", "seq.accent10", "seq.accent11", "seq.accent12", "seq.accent13",
+    "seq.accent14", "seq.accent15", "seq.accent16"};
+inline constexpr const char* seqLength  = "seq.length";
+inline constexpr const char* seqTempo   = "seq.tempo";
+inline constexpr const char* seqRate    = "seq.rate";
+inline constexpr const char* seqSwing   = "seq.swing";
+inline constexpr const char* seqGateLen = "seq.gatelength";
+inline constexpr const char* seqMode    = "seq.mode";
+inline constexpr const char* seqHumanize = "seq.humanize";   // user 2026-11-29
 }
 
 class LMWSynthProcessor final : public juce::AudioProcessor,
@@ -372,6 +388,16 @@ public:
     int layerSplitNote() const noexcept { return lmw::dsp::layerSplitLowest + static_cast<int>(raw.layerSplit->load() + 0.5f); }
     std::uint32_t layerVersion() const noexcept { return layerSerial; }   // changes with every new layer sound
 
+    // Spec S5.35 (Phase 62): SEQ transport (any thread): Run on / off; the step playing (-1 stopped); the tempo it
+    // runs at (the host's in a DAW, else seq.tempo).
+    void setSeqRunning(bool on) noexcept { seqRun.store(on, std::memory_order_relaxed); }
+    bool seqRunning() const noexcept { return seqRun.load(std::memory_order_relaxed); }
+    int seqStep() const noexcept { return seqShownStep.load(std::memory_order_relaxed); }
+    bool seqHostClock() const noexcept { return seqFromHost.load(std::memory_order_relaxed); }
+    lmw::dsp::SeqMode seqMode() const noexcept {
+        return raw.seqMode->load() >= 0.5f ? lmw::dsp::SeqMode::Key : lmw::dsp::SeqMode::Free;
+    }
+
 private:
     // What a float's NormalisableRange does not keep (for /info): the unit its text shows ("%" = value x 100,
     // "dB" = 20 log10 value, otherwise the value itself), the default as given, and the skew centre.
@@ -385,10 +411,13 @@ private:
     void pullParameters(lmw::dsp::Engine& e, const RawParams& r, bool isLayer) noexcept;
     static void bindRaw(RawParams& r, const std::function<std::atomic<float>*(const char*)>& get);
     void renderLayer(float* left, float* right, int n) noexcept;   // Spec S5.33: added in
+    lmw::dsp::SeqSettings seqSettings() const noexcept;           // Spec S5.35
+    void runSequencer(int n) noexcept;                            // fills seqEvents for this block
     void applyBend() noexcept;                                     // both engines (S5.33: the layer's detune)
     void pushLayerToAudio();                                       // message thread
     void handleMidi(const juce::uint8* data, int size) noexcept;
-    void applyNoteEvent(const lmw::dsp::NoteEvent&) noexcept;
+    void applyNoteEvent(const lmw::dsp::NoteEvent&, bool fromSeq = false) noexcept;
+    void applySeqEvent(const lmw::dsp::SeqEvent&) noexcept;       // Spec S5.35
     // Spec S7.4, S7.6: the effects after the synth (in place on the output), per sample in the order
     // COMB, REVERB, main; their inputs follow the patch (effect ports). Audio thread.
     void processEffects(float* left, float* right, int n) noexcept;
@@ -462,8 +491,10 @@ private:
             *combFreq{}, *combKey{}, *combFeedback{}, *combDamping{}, *combMix{},
             *delayTime{}, *delayFeedback{}, *delayDamping{}, *delaySpread{}, *delayMix{}, *ensembleDepth{}, *ensembleRate{}, *ensembleShimmer{}, *ensembleMix{}, *formantVowel{}, *formantVoice{}, *formantRes{}, *formantMix{}, *vcfRouting{}, *effectsOrder{},
             *layerLevel{}, *layerTranspose{}, *layerDetune{}, *layerMode{}, *layerSplit{},   // Spec S5.33
-            *sinesSet{}, *sinesChain{};                                                     // Spec S5.34
+            *sinesSet{}, *sinesChain{},                                                     // Spec S5.34
+            *seqLength{}, *seqTempo{}, *seqRate{}, *seqSwing{}, *seqGateLen{}, *seqMode{}, *seqHumanize{};   // Spec S5.35
         std::array<std::atomic<float>*, 9> sinesLevel{};
+        std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
         std::array<std::atomic<float>*, 2> cutoff{}, resonance{}, vcfEnv{}, vcfKey{}, vcfSlope{}, vcfType{};
         std::array<std::atomic<float>*, 3> mix2Level{}, mix2Pan{};   // Spec S5.26
         std::array<std::atomic<float>*, 3> mvcaLevel{};              // Spec S5.32
@@ -486,6 +517,16 @@ private:
     lmw::dsp::LayerRouter layerRouter;                // audio thread
     std::vector<float> layerBufL, layerBufR;          // sized in prepareToPlay
     juce::SmoothedValue<float> layerLevelSmooth;
+
+    // Spec S5.35: SEQ (audio thread, but the atomics). Its events for the block, merged with the MIDI in processBlock.
+    lmw::dsp::Sequencer sequencer;
+    std::array<lmw::dsp::SeqEvent, 256> seqEvents{};
+    int seqEventCount = 0;
+    std::atomic<bool> seqRun{false}, seqFromHost{false};
+    std::atomic<int> seqShownStep{-1};
+    std::array<bool, 128> seqKeys{};                  // Key mode: the keys held (they steer, they do not play)
+    int seqKeyCount = 0, seqLastKey = 60;
+    bool seqKeyStarted = false;
 
     // Spec S7.4: reverb (JUCE's Freeverb), wet only, mixed in with our own 20 ms Mix smoothing. While Mix
     // is 0 it is not run at all, so the output is exactly the synth's. Buffers sized in prepareToPlay.

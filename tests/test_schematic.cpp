@@ -37,7 +37,7 @@ int main() {
                 if (ra.intersects(rb)) std::printf("overlap: %s / %s\n", blocks[a].name.data(), blocks[b].name.data());
                 CHECK(!ra.intersects(rb));
             }
-        CHECK(blocks.size() == 27);   // + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
+        CHECK(blocks.size() == 28);   // + SEQ since S5.35; + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
     }
     {   // Ports: inputs on the left edge, outputs on the right edge (a triangle's output at its tip); distinct.
         for (const auto& b : blocks) {
@@ -56,7 +56,7 @@ int main() {
             const std::string_view n = b.name;
             const auto want = n.starts_with("ENV") ? sc::Shape::Adsr : n == "KEYS" ? sc::Shape::Keys
                             : n == "NOISE" ? sc::Shape::Noise : n == "MAIN" ? sc::Shape::Out
-                            : n == "EFFECTS" ? sc::Shape::Effects : n == "SCOPE" ? sc::Shape::Box
+                            : n == "EFFECTS" ? sc::Shape::Effects : (n == "SCOPE" || n == "SEQ") ? sc::Shape::Box
                             : sc::Shape::Triangle;   // S7.6: MAIN line-out; S6.31; S6.32: SCOPE a box
             CHECK(b.shape == want);
         }
@@ -325,8 +325,8 @@ int main() {
             if (order[j].input && order[j].index == static_cast<int>(lmw::dsp::In::MixIn3)) mix3 = j;
         CHECK(order[sc::blockJump(mix3, 1)].input && order[sc::blockJump(mix3, 1)].index == static_cast<int>(lmw::dsp::In::Vcf1In));
         CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(mix3, -1)])].name == std::string("NOISE"));
-        CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(0, -1)])].name == std::string("SCOPE"));   // LFO 1 up: SCOPE (the last; S6.32)
-        CHECK(order.size() - sc::blockJump(0, -1) == 1);             // its in
+        CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(0, -1)])].name == std::string("SEQ"));     // LFO 1 up: SEQ (the last; S5.35; SCOPE before)
+        CHECK(order.size() - sc::blockJump(0, -1) == 3);             // its three outputs
     }
     {   // T-S6.31-fxschematic: the two pages.
         using sc::Page;
@@ -392,7 +392,7 @@ int main() {
             if (b.page == sc::Page::Effects || b.name == "EFFECTS") CHECK(p.empty());
             else { CHECK(!p.empty()); ++withPanel; }
         }
-        CHECK(withPanel == 20);                              // the 20 Synth tab panels
+        CHECK(withPanel == 21);                              // the 21 Synth tab panels with a block (SEQ since S5.35)
         CHECK(sc::panelOfBlock("MIX") == "MIXER" && sc::panelOfBlock("VCF 1") == "VCF 1" && sc::panelOfBlock("SCOPE") == "SCOPE");
         CHECK(sc::panelOfBlock("ENV 1") == "ENV 1 \xe2\x86\x92 VCA" && sc::panelOfBlock("ENV 2") == "ENV 2 \xe2\x86\x92 VCF");
         CHECK(sc::panelOfBlock("COMB").empty() && sc::panelOfBlock("nope").empty());

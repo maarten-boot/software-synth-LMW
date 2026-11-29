@@ -129,6 +129,12 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
 - **Bell / electric piano**: VCO 1 and 2 Sine, cable `vco1.pm=vco2.out`, vco1.pm 1-3, VCO 2 octave +1 or
   tune 7 st for a metallic ratio, decaying envelope (preset "Electric piano (FM)").
 - **Pad**: two or three detuned Saws, cutoff 1200, res 0.3, attack 1.5, release 3, slow LFO, reverb 0.3.
+- **SEQ, a 16-step sequencer (Spec S5.35)**: `seq.note1`-`seq.note16` (C1-C7, e.g. "D#2"), `seq.gate1`-16
+  (On / Tie / Off), `seq.accent1`-16 (On / Off), `seq.length` 1-16, `seq.tempo` 40-240 BPM (a DAW's own tempo
+  wins), `seq.rate` 1/8, 1/16, 1/32, 1/8T, 1/16T, `seq.swing` 0-0.75, `seq.gatelength` 0.1-1, `seq.mode` Free /
+  Key, `seq.humanize` 0-1 (random late start up to 15 ms and velocity ±15 %). It plays the sound like keys (voices, envelopes, glide, LAYER); 9P /seq takes run / stop. Acid bass:
+  VCF Low 24 dB, Reso 0.7, short ENV 2, glide 0.06 with Ties. Outputs seq.pitch / seq.gate / seq.accent can be
+  patched (e.g. seq.accent into vcf1.cutoff).
 - **Two sounds at once (LAYER, Spec S5.33)**: `set_layer` with a preset name puts a whole second sound under
   the main one, e.g. String section + layer "Choir (aah)" at layer.level 0.5, or a split: layer.mode
   "Split low", layer.split C4, layer "Sub bass" for the left hand. layer.transpose -12 an octave lower,

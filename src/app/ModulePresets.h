@@ -24,7 +24,7 @@
 
 namespace lmw::presets {
 
-enum class Kind { Env, Vcf, Vco, Reverb, Formant, Comb, Delay, Ensemble, Sines };   // Sines: S5.34
+enum class Kind { Env, Vcf, Vco, Reverb, Formant, Comb, Delay, Ensemble, Sines, Seq };   // Sines: S5.34, Seq: S5.35
 
 struct Preset {
     std::string name;
@@ -42,6 +42,7 @@ inline std::optional<Kind> kindOf(std::string_view module) {
     if (module == "delay") return Kind::Delay;        // S7.8
     if (module == "ensemble") return Kind::Ensemble;  // S7.11
     if (module == "sines") return Kind::Sines;        // S5.34
+    if (module == "seq") return Kind::Seq;            // S5.35
     return std::nullopt;
 }
 
@@ -56,6 +57,7 @@ inline std::string_view kindName(Kind k) {          // "module = ..." in the fil
         case Kind::Delay: return "delay";
         case Kind::Ensemble: return "ensemble";
         case Kind::Sines: return "sines";
+        case Kind::Seq: return "seq";
     }
     return "reverb";
 }
@@ -71,6 +73,7 @@ inline std::string_view folderName(Kind k) {        // Documents/LMW-Synth Prese
         case Kind::Delay: return "DELAY";
         case Kind::Ensemble: return "ENSEMBLE";
         case Kind::Sines: return "SINES";
+        case Kind::Seq: return "SEQ";
     }
     return "REVERB";
 }
@@ -87,6 +90,15 @@ inline const std::vector<std::string_view>& keys(Kind k) {
     static const std::vector<std::string_view> ensemble{"depth", "rate", "shimmer", "mix"};   // S7.11
     static const std::vector<std::string_view> sines{"level1", "level2", "level3", "level4", "level5", "level6", "level7",
                                                      "level8", "level9", "set", "chain"};   // S5.34
+    static const std::vector<std::string_view> seq = [] {               // S5.35: note1..16, gate1..16, accent1..16, settings
+        static std::vector<std::string> names;
+        for (const char* kind : {"note", "gate", "accent"})
+            for (int k = 1; k <= 16; ++k) names.push_back(std::string(kind) + std::to_string(k));
+        for (const char* n : {"length", "tempo", "rate", "swing", "gatelength"}) names.emplace_back(n);
+        std::vector<std::string_view> v;
+        for (const auto& n : names) v.emplace_back(n);
+        return v;
+    }();
     switch (k) {
         case Kind::Env: return env;
         case Kind::Vcf: return vcf;
@@ -97,6 +109,7 @@ inline const std::vector<std::string_view>& keys(Kind k) {
         case Kind::Delay: return delay;
         case Kind::Ensemble: return ensemble;
         case Kind::Sines: return sines;
+        case Kind::Seq: return seq;
     }
     return reverb;
 }
@@ -221,6 +234,30 @@ inline const std::vector<Preset>& builtIn(Kind k) {
         make("Flute 8' 4'", Kind::Sines, {"0", "0", "0.75", "0.625", "0", "0", "0", "0", "0", "Organ", "0"}),
         make("Bells", Kind::Sines, {"0.6", "1", "0.5", "0.4", "0.7", "0.3", "0.25", "0.2", "0.15", "Bell", "0.1"}),
     };
+    // Spec S5.35: SEQ — 16 notes, 16 gates (On, Tie, Off), 16 accents (On, Off), length, tempo, rate, swing, gate length.
+    static const std::vector<Preset> seq = [] {
+        const auto pattern = [](std::string name, std::vector<std::string> notes, std::string gates, std::string accents,
+                                std::vector<std::string> settings) {
+            std::vector<std::string> v;
+            for (std::size_t k = 0; k < 16; ++k) v.push_back(notes[k % notes.size()]);
+            for (std::size_t k = 0; k < 16; ++k) v.push_back(gates[k] == 'o' ? "On" : gates[k] == 't' ? "Tie" : "Off");
+            for (std::size_t k = 0; k < 16; ++k) v.push_back(accents[k] == 'a' ? "On" : "Off");
+            for (auto& s : settings) v.push_back(s);
+            return make(std::move(name), Kind::Seq, v);
+        };
+        return std::vector<Preset>{
+            pattern("Bass line", {"C2", "C2", "C3", "C2", "D#2", "C2", "G2", "A#2"}, "oooooooooooooooo", "a...a...a...a...",
+                    {"16", "120", "1/16", "0.1", "0.5"}),
+            pattern("Arp up", {"C3", "D#3", "G3", "C4"}, "oooooooooooooooo", "a...a...a...a...", {"16", "120", "1/16", "0", "0.6"}),
+            pattern("Arp up-down", {"C3", "D#3", "G3", "C4", "G3", "D#3"}, "oooooooooooooooo", "a.....a.....a...",
+                    {"12", "120", "1/16", "0", "0.6"}),
+            pattern("Octaves", {"C2", "C3"}, "oooooooooooooooo", "a.a.a.a.a.a.a.a.", {"16", "120", "1/16", "0.2", "0.4"}),
+            pattern("Berlin school", {"C2", "G2", "C3", "D#3", "G2", "C3", "D#3", "G3"}, "oooooooooooooooo", "a.......a.......",
+                    {"16", "128", "1/16", "0", "0.7"}),
+            pattern("Acid line", {"C2", "C2", "C3", "C2", "D#3", "C2", "F2", "G2", "C2", "C3", "A#2", "C2", "G2", "C2", "D#2", "C3"},
+                    "otoo.oto.ootoo.o", "a..a...a..a....a", {"16", "130", "1/16", "0.15", "0.5"}),
+        };
+    }();
     // Spec S5.16: every voice type with every vowel ("Bass A" .. "Child U"): vowel 0-4, voice, resonance, mix 1.
     static const std::vector<Preset> formant = [] {
         std::vector<Preset> list;
@@ -240,6 +277,7 @@ inline const std::vector<Preset>& builtIn(Kind k) {
         case Kind::Delay: return delay;
         case Kind::Ensemble: return ensemble;
         case Kind::Sines: return sines;
+        case Kind::Seq: return seq;
     }
     return reverb;
 }

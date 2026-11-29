@@ -204,4 +204,14 @@ p9 write view "tab Synth"
 p9 write view "scroll 0 600"                           # the 4th row
 shot lesson2-sines.png SINES
 p9 write view "scroll 0 0"
+echo "SEQ (S5.35): the Acid line pattern, running"
+p9 write preset "Default"
+p9 write preset "seq Acid line"
+p9 write view "tab Synth"
+p9 write view "scroll 0 600"
+p9 write seq run
+sleep 0.6
+shot lesson4-seq.png SEQ
+p9 write seq stop
+p9 write view "scroll 0 0"
 echo "done"

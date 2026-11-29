@@ -141,6 +141,15 @@ the key is let go.
    shape change. Remove the cable and switch the scope off when you are done.
 
    ![The SCOPE panel: ENV 1 at Time 1 s, a note held 0.3 s](../images/lesson4-scope.png)
+6. **Let it play itself** ([sequencer](../Terms.md#sequencer)): the **SEQ** panel (4th row) holds 16
+   [steps](../Terms.md#step). *SEQ › Presets › Bass line*, then *Run* (or Space): the steps play the sound
+   you are shaping. Now move *ENV 1 › Decay* and *VCF 1 › Cutoff* while it runs. Each step has a note
+   fader, a gate button (On, [Tie](../Terms.md#tie): held into the next step, — : a rest) and an
+   [accent](../Terms.md#accent) button (A: louder). *Swing* moves every second step later
+   ([swing](../Terms.md#swing)); *Human* adds a little random timing and loudness, less mechanical. *Mode* Key: with Run on, hold a key — the pattern starts from step 1,
+   transposed by the key.
+
+   ![The SEQ panel running the Acid line pattern](../images/lesson4-seq.png)
 
 **Listen for:** a pluck has a fast attack and no sustain; a pad a slow attack and long release.
 **Try yourself:** ENV 1 attack 5 ms, decay 1 s, sustain 0; ENV 2 the same: a plucked string.

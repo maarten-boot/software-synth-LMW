@@ -633,6 +633,46 @@ See also: [DELAY](#delay), [COMB](#comb)
 
 ## Playing
 
+### Sequencer
+A device that plays notes by itself, step by step, in time. SEQ has 16 steps, each with a note, a gate
+(On, Tie or a rest) and an accent; Length, Tempo, Rate (the step length), Swing, Gate length and Humanize (a little random
+timing and loudness) set how it plays. Run (or Space) starts it; in a DAW it follows the host's tempo and play / stop. Mode Key: holding a key
+plays the pattern transposed. Its sockets seq.pitch, seq.gate and seq.accent can drive anything else.
+
+Where: SEQ (Synth tab, 4th row); 9P /seq.
+
+See also: [Step](#step), [Tie](#tie), [Accent](#accent), [Swing](#swing)
+
+### Step
+One position of a sequencer's pattern: a note played for a set time (the Rate: e.g. a sixteenth note).
+
+Where: SEQ.
+
+See also: [Sequencer](#sequencer)
+
+### Tie
+A step that holds its note into the next one instead of ending it: the notes join without a new attack
+(legato), and glide (if on) slides between them.
+
+Where: SEQ, the gate button of a step.
+
+See also: [Sequencer](#sequencer), [Glide](#glide)
+
+### Accent
+A step played louder (velocity 127 instead of 80); with velocity on the VCA or the filter it also sounds
+brighter or harder. seq.accent gives it as a signal.
+
+Where: SEQ, the A button of a step.
+
+See also: [Sequencer](#sequencer), [Velocity](#velocity)
+
+### Swing
+Every second step a little later, for a shuffling, less mechanical rhythm: 0 straight, 50 % a triplet feel.
+
+Where: SEQ › Swing.
+
+See also: [Sequencer](#sequencer)
+
 ### Layer
 A second sound playing together with the one you edit: a whole sound (a preset, your own preset, a patch
 file, or a copy of the main sound), added before the effects. Level, Transpose and Detune set how it sits

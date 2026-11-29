@@ -395,7 +395,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 118);   // 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 173);   // 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -545,6 +545,38 @@ int main(int argc, char* argv[]) {
             CHECK(write9P(sock, {"layer"}, "off").empty() && read9P(sock, {"layer"}) == "off\n");
             CHECK(write9P(sock, {"patch"}, patchText).empty() && read9P(sock, {"layer"}) == "Flute\n");   // from a patch file
             CHECK(write9P(sock, {"layer"}, "off").empty());
+        }
+
+        // 4h-1c. T-S5.35-seq: SEQ over 9P — Run plays the pattern with no MIDI (the plugin's own clock: this host has
+        // no transport), /seq names the step; Stop releases the note (silent after the release); presets apply.
+        {
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Seq\n\n[parameters]\n").empty());
+            CHECK(read9P(sock, {"seq"}) == "stopped\n");
+            const auto renderBlocks = [&](int blocks) {
+                std::vector<float> out;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < blocks; ++blk) {
+                    juce::MidiBuffer none;
+                    buffer.clear();
+                    a->processBlock(buffer, none);
+                    for (int i = 0; i < blockSize; ++i) out.push_back(buffer.getSample(0, i));
+                }
+                return out;
+            };
+            a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+            CHECK(rms(renderBlocks(20), 0, 20 * blockSize) < 1e-6);         // nothing without Run
+            CHECK(write9P(sock, {"seq"}, "run").empty());
+            const auto played = renderBlocks(94);                           // 1 s: 8 steps at 120 BPM, 1/16
+            const auto state = read9P(sock, {"seq"});
+            std::printf("seq: rms %.4f, %s", rms(played, 0, played.size()), state.c_str());
+            CHECK(rms(played, 0, played.size()) > 0.01 && state.rfind("running step ", 0) == 0);
+            CHECK(write9P(sock, {"seq"}, "stop").empty() && read9P(sock, {"seq"}) == "stopped\n");
+            renderBlocks(2);
+            const auto after = renderBlocks(94);                            // the release (0.3 s) is over
+            CHECK(rms(after, after.size() / 2, after.size()) < 1e-4);       // no note left hanging
+            CHECK(write9P(sock, {"seq"}, "jump").find("run, stop") != std::string::npos);
+            CHECK(write9P(sock, {"params", "seq", "note1"}, "D#2").empty() && read9P(sock, {"params", "seq", "note1"}) == "D#2\n");
+            CHECK(write9P(sock, {"params", "seq", "gate2"}, "Tie").empty() && read9P(sock, {"params", "seq", "gate2"}) == "Tie\n");
         }
 
         // 4h-2. Spec S7.16: loudness. Each instrument loaded as a patch (missing parameters: their defaults), then C4
