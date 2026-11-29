@@ -280,3 +280,4 @@
 - u24 build 58/58. User: "tested ok, commit; I will push" → 63 committed.
 - Pushed 72b6849. User: "ok lets go for crosschek and release;" (typo: crosscheck) → crosscheck after 63 (S5a.1 234, S6.5, S7.7 45, S9.2 234 / 2315 measured, S10.10 /player), release 1.13.0 prepared.
 - Release 1.13.0: version, Changes with the upgrade note, Spec S6.10, Plan 63 released, pictures retaken.
+- Pushed and tagged v1.13.0; release published (46311541226, 46311544586). User: "deleted 1.11.0; start the resonator spec" → S5.38 A–I. User: "all recommended; commit the spec and start 64".
