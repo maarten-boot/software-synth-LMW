@@ -15,6 +15,7 @@
 #include <map>
 #include "ui/RackLayout.h"
 #include "ui/Config.h"
+#include "ui/ViewSize.h"
 #include "ui/Theme.h"
 #include "ui/FaderScale.h"
 
@@ -303,23 +304,28 @@ private:
         juce::Rectangle<int> marker;
     };
 
-    // Layout sizes; Spec S6.4: normal or compact view.
-    struct Metrics {
-        int colW, gap, header, rowH, labelH, boxW, boxH, keysH, titleH, jackH;
-        float labelFont, titleFont;
-    };
-    static constexpr Metrics normalMetrics {80, 10, 28, 222, 22, 72, 26, 90, 36, 36, 15.0f, 15.0f};
-    static constexpr Metrics compactMetrics{60,  6, 22, 170, 17, 56, 20, 70, 30, 30, 13.0f, 13.0f};
+    // Layout sizes; Spec S6.4, S6.34: per view size (src/ui/ViewSize.h).
+    using Metrics = lmw::ui::ViewMetrics;
+    static constexpr Metrics normalMetrics = lmw::ui::normalViewMetrics;
+    static constexpr Metrics compactMetrics = lmw::ui::compactViewMetrics;
     // The space between panels and between rack rows, both views (user 2026-11-29: "make that 5px on both views";
-    // was m.gap, 10 / 6 px). m.gap still spaces the header and the controls.
-    static constexpr int kPanelGap = 5;
+    // was m.gap, 10 / 6 px; since S6.34 Menu > Panel gap 2 / 5 / 10). m.gap still spaces the header and the controls.
+    int panelGap = lmw::ui::defaultPanelGap;
+    // Spec S6.34: a size given for Normal and for compact, by width (sx), by height (sy) or the smaller of both;
+    // Large scales the Normal one.
+    int byW(int normal, int compact) const { return juce::roundToInt(lmw::ui::viewScaled(float(normal), float(compact), m.sx)); }
+    int byH(int normal, int compact) const { return juce::roundToInt(lmw::ui::viewScaled(float(normal), float(compact), m.sy)); }
+    float byWf(float normal, float compact) const { return lmw::ui::viewScaled(normal, compact, m.sx); }
+    float byHf(float normal, float compact) const { return lmw::ui::viewScaled(normal, compact, m.sy); }
+    float byMinf(float normal, float compact) const { return lmw::ui::viewScaled(normal, compact, std::min(m.sx, m.sy)); }
+    bool wideCols() const { return m.sx >= 1.0f; }                 // not Compact H / Compact
 
     Item addFader(const char* paramId, const juce::String& text, std::function<juce::String()> tip = {});
     Item addChoice(const char* paramId, const juce::String& text, const juce::StringArray& options,
                    const juce::String& tip = {});
     void layoutItem(const Item&, juce::Rectangle<int> column) const;
-    int tagH() const { return m.colW >= 80 ? 11 : 9; }
-    int lampWidth() const { return m.colW >= 80 ? 46 : 38; }   // Spec S5.31: "limit" and its dot    // Spec S6.17: the scale tag under a fader's name
+    int tagH() const { return byH(11, 9); }
+    int lampWidth() const { return byW(46, 38); }   // Spec S5.31: "limit" and its dot    // Spec S6.17: the scale tag under a fader's name
     void layoutJacks(const std::vector<Jack*>& js, int columns, juce::Rectangle<int> jackRow) const;
 public:
     // Spec S6.11: the menu's items (About, Contrast, ...), also appended to the standalone window's Options
@@ -359,10 +365,12 @@ private:
     std::string assistantKey();
     void showAssistantSettings();
     void showLesson(int number);
-    int keyStripH() const { return m.colW >= 80 ? 20 : 17; }   // the strip with the keyboard button
+    int keyStripH() const { return byH(20, 17); }   // the strip with the keyboard button
     static juce::Component::SafePointer<juce::Component> focusNow();   // around popup menus (S3.2)
     void restoreFocus(juce::Component::SafePointer<juce::Component> c);
-    void setCompact(bool compact);
+    void setViewSize(lmw::ui::ViewSize v);               // Spec S6.34 (S6.4: setCompact)
+    void setPanelGap(int px);                            // Spec S6.34: Menu > Panel gap
+    lmw::ui::ViewSize viewSize = lmw::ui::ViewSize::Normal;
     // Window size from metrics and row count (Spec S6.16): the minimum the rack needs; the window grows to it,
     // and with `shrink` (the plugin's Compact / keyboard toggles) is set to it.
     void updateSize(bool shrink = false);
@@ -489,7 +497,7 @@ private:
     lmw::dsp::VcfRouting shownRouting = lmw::dsp::VcfRouting::Serial;   // Spec S5.17: redraw on change
     std::uint32_t shownPatchVersion = 0;
     std::unique_ptr<CableLayer> cables;                   // added last: on top of everything
-    juce::TextButton compactButton{"Compact"};
+    juce::ComboBox viewBox;                               // Spec S6.34: View — Large / Normal / Compact H / V / Compact
     // Spec S6.3: contrast preset (AA / AAA / Max / Custom), kept in the user config file.
     lmw::ui::Settings settings;
     lmw::ui::theme::Palette palette;

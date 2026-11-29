@@ -184,4 +184,8 @@ echo "Hide unused (S6.33), Lesson 1: the Lesson 1 sound"
 p9 write preset "Tutorial 1"
 p9 write view "unused hide";   shot lesson1-hide.png
 p9 write view "unused show"
+
+echo "View size (S6.34), Lesson 1: Compact H"
+p9 write view "compact h";     shot lesson1-compact-h.png
+p9 write view "compact off"
 echo "done"

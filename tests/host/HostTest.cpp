@@ -18,6 +18,7 @@
  #include <unistd.h>
 #endif
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cctype>
 #include <chrono>
@@ -30,6 +31,7 @@
 #include <map>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -958,6 +960,41 @@ int main(int argc, char* argv[]) {
                     CHECK(read9P(sockA, {"view"}).find(" VCO 2\n") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "unused maybe").find("bad unused") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "unused show").empty() && read9P(sockA, {"view"}).find(" LFO 2\n") != std::string::npos);
+                }
+                {   // T-S6.34-view: the view size per direction and the panel gap (HOME is a scratch one: config writes are safe).
+                    const auto panel = [&](const std::string& v, const std::string& title) {
+                        const auto at = v.find(" " + title + "\n");
+                        std::array<int, 4> r{-1, -1, -1, -1};
+                        if (at == std::string::npos) return r;
+                        const auto start = v.rfind("panel ", at);
+                        std::sscanf(v.c_str() + start, "panel %d %d %d %d", &r[0], &r[1], &r[2], &r[3]);
+                        return r;
+                    };
+                    CHECK(write9P(sockA, {"view"}, "tab synth").empty());
+                    const auto n0 = read9P(sockA, {"view"});
+                    CHECK(n0.find("\ncompact off\n") != std::string::npos && n0.find("\ngap 5\n") != std::string::npos);
+                    const auto vcf = panel(n0, "VCF 1"), vcf2 = panel(n0, "VCF 2");
+                    std::printf("normal: VCF 1 %d x %d, VCF 2 at %d\n", vcf[2], vcf[3], vcf2[0]);
+                    CHECK(vcf[2] > 0 && vcf2[0] - (vcf[0] + vcf[2]) == 5);         // the gap between them
+                    const int cols = vcf[2] / 80;
+                    CHECK(vcf[2] == cols * 80 && vcf[3] == 222);
+                    for (const auto& [mode, w, h] : {std::tuple{"h", 60, 222}, {"v", 80, 170}, {"on", 60, 170}, {"large", 100, 278}}) {
+                        CHECK(write9P(sockA, {"view"}, std::string("compact ") + mode).empty());
+                        const auto v = read9P(sockA, {"view"});
+                        const auto p = panel(v, "VCF 1");
+                        std::printf("compact %s: VCF 1 %d x %d\n", mode, p[2], p[3]);
+                        CHECK(v.find(std::string("\ncompact ") + mode + "\n") != std::string::npos);
+                        CHECK(p[2] == cols * w && p[3] == h);
+                    }
+                    CHECK(write9P(sockA, {"view"}, "compact maybe").find("bad compact") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "compact off\ngap 10").empty());
+                    {
+                        const auto v = read9P(sockA, {"view"});
+                        const auto a1 = panel(v, "VCF 1"), a2 = panel(v, "VCF 2");
+                        CHECK(v.find("\ngap 10\n") != std::string::npos && a2[0] - (a1[0] + a1[2]) == 10 && a1[3] == 222);
+                    }
+                    CHECK(write9P(sockA, {"view"}, "gap 7").find("bad gap") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "gap 5").empty() && read9P(sockA, {"view"}).find("\ngap 5\n") != std::string::npos);
                 }
                 const auto png = read9P(sockA, {"snapshot"});
                 CHECK(png.size() > 1000 && png.compare(0, 8, "\x89PNG\r\n\x1a\n") == 0);

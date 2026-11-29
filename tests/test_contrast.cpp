@@ -190,7 +190,7 @@ int main() {
     // T-S6.3b: config file.
     {
         const auto s = parseConfig("# comment\ncontrast = aaa\ncontrast_ratio = 9.5  # ignored for AAA\ncompact=yes\nfoo = bar\n");
-        CHECK(s.contrast == ContrastPreset::AAA && near(s.customRatio, 9.5) && s.compact == true);
+        CHECK(s.contrast == ContrastPreset::AAA && near(s.customRatio, 9.5) && s.compact == ViewSize::Compact);
         CHECK(near(s.minRatio(), 7.0));
         const auto c = parseConfig("contrast = Custom\ncontrast_ratio = 12");
         CHECK(near(c.minRatio(), 12.0) && !c.compact.has_value());
@@ -199,9 +199,9 @@ int main() {
         CHECK(near(parseConfig("contrast=custom\ncontrast_ratio=2").minRatio(), 4.5));   // floor AA
         const auto round = parseConfig(writeConfig(c));
         CHECK(round.contrast == c.contrast && near(round.customRatio, c.customRatio) && round.compact == c.compact);
-        Settings w; w.contrast = ContrastPreset::Max; w.compact = false;
+        Settings w; w.contrast = ContrastPreset::Max; w.compact = ViewSize::Normal;
         const auto r2 = parseConfig(writeConfig(w));
-        CHECK(r2.contrast == ContrastPreset::Max && r2.compact == false);
+        CHECK(r2.contrast == ContrastPreset::Max && r2.compact == ViewSize::Normal);
         // Spec S6.12: keyboard shown / hidden (unset by default; shown|hidden and yes/no forms).
         CHECK(!parseConfig("").keyboard && parseConfig("keyboard = hidden").keyboard == false
               && parseConfig("keyboard=Shown").keyboard == true && !parseConfig("keyboard = maybe").keyboard);

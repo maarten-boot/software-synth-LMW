@@ -75,7 +75,9 @@ public:
     // Spec S6.22 (Phase 39): drawn at the Synth tab's text size — names and port labels 15 px (compact 13 px) at
     // zoom 100 % — instead of filling the tab; zoom steps 75 / 100 / 125 / 150 % (Ctrl + wheel, Ctrl + / − / 0).
     // The editor shows it in a view: centred when smaller, scrolling when larger (drawingSize()).
-    void setCompact(bool compact) { textPx = compact ? 13.0f : 15.0f; if (onSizeChange) onSizeChange(); updatePage(); repaint(); }
+    void setCompact(bool compact) { setTextSize(compact ? 13.0f : 15.0f); }
+    // Spec S6.34: 13 px in every compact mode, 15 Normal, 19 Large.
+    void setTextSize(float px) { textPx = px; if (onSizeChange) onSizeChange(); updatePage(); repaint(); }
     static constexpr std::array<float, 4> zoomSteps{0.75f, 1.0f, 1.25f, 1.5f};
     void setZoom(int step) { zoomStep = std::clamp(step, 0, static_cast<int>(zoomSteps.size()) - 1); if (onSizeChange) onSizeChange(); updatePage(); repaint(); }
     int zoomIndex() const noexcept { return zoomStep; }

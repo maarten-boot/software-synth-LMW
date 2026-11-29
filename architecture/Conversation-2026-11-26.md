@@ -248,3 +248,6 @@
 - u24 build 53/53. User: "tested ok, commit; I will push" → 57 committed.
 - Pushed 3a2997a; CI 46248175656 green on all four. db03d49 run turned green too (no re-run needed).
 - User: what is next? Proposed L41 + L43. User: start the compact spec. Proposed S6.34 A–H. User: "all recommended; could we add one extra Large setting ?" → proposed I (× 1.25, cut off until L28). User: "all recommended; commit the spec and start 58".
+- Spec S6.34 committed (b59d744). 58 built: src/ui/ViewSize.h (modes, metrics, names, gaps), View box in the header, Menu › View size and Panel gap, config compact / gap, state uiView (old uiCompact bool read), /view compact / gap; Schematic text per mode. Found: Large squeezed the playing controls (keyboard now leaves their room and scrolls); Compact socket names cut at the bottom since S6.19 (Compact socket row 34 px). Large on 1920 × 1080 scrolls (S6.21), not cut off. Unit test_viewsize, host T-S6.34 (sizes per mode, gap), pictures (lesson1-compact-h.png).
+- User (during 58): "how difficult would it be to allow a right click on a module in the schematic view to show the synth panel view, so the user can tune the settings also there, one compnent at a time?" (typo: component) → answered a jump / b pop-up copy (recommended) / c move the real panel; Plan L44 noted.
+- User: "tested ok, commit; I will push" → 58 committed.

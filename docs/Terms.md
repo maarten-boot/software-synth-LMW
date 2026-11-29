@@ -766,8 +766,12 @@ See also: [Theme](#theme)
 
 ### Compact
 A smaller view: narrower panels, shorter faders, a smaller Schematic; the window keeps its size.
+*Compact H* makes only the columns narrower (the rows keep their height), *Compact V* only the rows
+shorter, *Compact* both. *Large* is the other way: everything a quarter larger, for a big screen or
+easier reading (on a small screen the rack scrolls). The space between the panels is *Menu › Panel gap*
+(2, 5 or 10 px).
 
-Where: header › Compact.
+Where: header › View box; Menu › View size; Menu › Panel gap.
 
 See also: [Rack](#rack)
 

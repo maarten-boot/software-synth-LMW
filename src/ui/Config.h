@@ -3,7 +3,9 @@
 // before a space ("# note"), so a colour "#RRGGBB" is a value.
 //   contrast       = AA | AAA | Max | Custom
 //   contrast_ratio = 4.5 .. 21          (used with Custom)
-//   compact        = true | false       (default view for a new window; a saved state overrides it)
+//   compact        = large | no | h | v | yes   (Spec S6.34: view size for a new window; a saved state overrides it;
+//                                       the old true / false read as yes / no)
+//   gap            = 2 | 5 | 10         (Spec S6.34: space between panels and rack rows, px; default 5)
 //   ninep_tcp      = [host:]port        (also serve 9P over TCP; empty = off; host default 127.0.0.1)
 //   keyboard       = shown | hidden     (on-screen keyboard for a new window, Spec S6.12; a saved state overrides it)
 //   show_scales    = yes | no           (Spec S6.20: fader tick lines, numbers and lin / log / ± / curve tags; default yes)
@@ -17,6 +19,7 @@
 #pragma once
 #include "ui/Contrast.h"
 #include "ui/Theme.h"
+#include "ui/ViewSize.h"
 #include <array>
 #include <algorithm>
 #include <cctype>
@@ -34,7 +37,8 @@ namespace lmw::ui {
 struct Settings {
     ContrastPreset contrast = ContrastPreset::AA;
     double customRatio = 7.0;
-    std::optional<bool> compact;
+    std::optional<ViewSize> compact;           // Spec S6.34: the view size (S6.4: Compact)
+    int gap = defaultPanelGap;                 // Spec S6.34: panel gap, px (2, 5, 10)
     std::optional<bool> keyboard;              // Spec S6.12: shown (true) / hidden
     bool showScales = true;                    // Spec S6.20: fader scale marks (S6.17)
     bool socketRings = true;                   // Spec S6.20: socket type rings (S6.19)
@@ -150,9 +154,11 @@ inline Settings parseConfig(std::string_view text) {
         } else if (key == "ninep_tcp") {
             s.ninepTcp = std::string(value);
         } else if (key == "compact") {
-            const auto v = detail::lower(value);
-            if (v == "true" || v == "yes" || v == "1") s.compact = true;
-            else if (v == "false" || v == "no" || v == "0") s.compact = false;
+            if (auto v = parseViewSize(detail::lower(value))) s.compact = *v;
+        } else if (key == "gap") {
+            const std::string v(value);
+            int px = 0;
+            if (std::sscanf(v.c_str(), "%d", &px) == 1 && validPanelGap(px)) s.gap = px;
         } else if (key == "theme") {
             if (auto t = theme::parseTheme(value)) s.theme = *t;
         } else if (key.rfind("color_", 0) == 0 || key.rfind("colour_", 0) == 0) {
@@ -214,8 +220,10 @@ inline std::string writeConfig(const Settings& s) {
     out += "contrast_ratio = " + std::string(ratio) + "\n";
     out += "# ninep_tcp: also serve 9P over TCP, e.g. 5640 or 127.0.0.1:5640 (no authentication: keep it local)\n";
     out += "ninep_tcp = " + s.ninepTcp + "\n";
-    if (s.compact) out += std::string("# compact: default view for a new window (a saved state overrides it)\ncompact = ")
-                        + (*s.compact ? "true" : "false") + "\n";
+    if (s.compact) out += std::string("# compact: view size for a new window, large, no, h, v or yes (a saved state overrides it)\ncompact = ")
+                        + viewSizeConfigName(*s.compact) + "\n";
+    out += "# gap: space between panels and rack rows in px, 2, 5 or 10 (Menu > Panel gap)\n";
+    out += "gap = " + std::to_string(s.gap) + "\n";
     if (s.keyboard) out += std::string("# keyboard: on-screen keyboard shown or hidden in a new window (a saved state overrides it)\nkeyboard = ")
                          + (*s.keyboard ? "shown" : "hidden") + "\n";
     out += "# show_scales, socket_rings: the beginner aids (fader scale marks, socket type rings), yes or no\n";

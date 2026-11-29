@@ -45,7 +45,9 @@ The keys work whichever control you used last, except while you type a value.
 ![The Schematic tab: the sound flows from the keys and oscillators on the left to OUT and the EFFECTS box on the right](../images/lesson1-schematic.png)
 
 **Listen for:** the difference between one and eight voices.
-**Try yourself:** hold a note and click *Compact* (top right): the same synthesizer, smaller. Then
+**Try yourself:** hold a note and pick *Compact* in the View box (top right): the same synthesizer,
+smaller. *Compact H* makes only the panels narrower, *Compact V* only the rows lower, *Large* everything
+larger. Then
 *Menu › Theme*: *Dark* for a dark screen, and *Panel gradient* for panels that fade from their unit
 colour to the page.
 
@@ -57,6 +59,8 @@ raise a fader and the module it brings in appears. Panels cannot be moved meanwh
 layout*) brings everything back.
 
 ![Hide unused with the Lesson 1 sound: only the modules that make it](../images/lesson1-hide.png)
+
+![Compact H: narrower panels, the rows as high as before — all of row 2 fits the screen](../images/lesson1-compact-h.png)
 
 ---
 
