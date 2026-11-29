@@ -287,6 +287,14 @@ that you hear new overtones instead of vibrato.
 5. The PM violin: *lfo1.out* into all three PM inputs, PM 0.6 on VCO 1 and 2, Saw waves — see
    *Presets › Strings › Violin (PM vibrato)*.
 
+6. **Struck instead of played**: *Presets › Percussion › Marimba (resonator)*. The **RESONATOR** (4th row)
+   is a struck object ([resonator](../Terms.md#resonator)): a strike ([exciter](../Terms.md#exciter)) sets
+   its [modes](../Terms.md#mode) ringing. *Model* Membrane, *Key* 0: a drum at every key; *Bell*: a gong.
+   *Strike* Click is sharp, Mallet softer (*Hardness*). It sounds through *MIX 2 › Level 2*; a cable from
+   *NOISE › Out* to *RESONATOR › In* lets the noise excite it instead.
+
+   ![The RESONATOR with the Marimba (resonator) preset](../images/lesson8-resonator.png)
+
 **Listen for:** FM gives brightness without a filter; index and ratio change the character a lot.
 **Try yourself:** *Presets › Keyboards › Electric piano (FM)* and raise *VCO 1 › PM* step by step.
 

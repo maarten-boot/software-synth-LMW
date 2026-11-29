@@ -17,6 +17,7 @@ enum class Out : std::uint8_t { KeysPitch, KeysGate, KeysVel, KeysMod, Vco1, Vco
                                 Mvca1, Mvca2, Mvca3,                      // Spec S5.32: the mini VCAs
                                 SeqPitch, SeqGate, SeqAccent,             // Spec S5.35: the step sequencer
                                 Seq2Pitch, Seq2Gate, Seq2Accent,          // Spec S5.36: SEQ 2
+                                Res,                                      // Spec S5.38: RESONATOR
                                 OutOut, CombOut, EnsembleOut, DelayOut, ReverbOut,   // effects (Spec S7.6, S7.8, S7.11): after OUT
                                 Count };
 enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vco2Pm, Vco3Pitch, Vco3Fm, Vco3Pm,   // PM: S5.20
@@ -30,6 +31,7 @@ enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vc
                                 FormantRes,                              // Spec S5.29
                                 Mvca1In, Mvca1Cv, Mvca2In, Mvca2Cv, Mvca3In, Mvca3Cv,   // Spec S5.32
                                 ScopeIn,                                 // Spec S6.32: the oscilloscope
+                                ResIn,                                   // Spec S5.38: RESONATOR (any audio excites it)
                                 CombIn, EnsembleIn, DelayIn, ReverbIn, MainIn,   // effects (Spec S7.6, S7.8, S7.11)
                                 Count };
 
@@ -51,6 +53,7 @@ inline constexpr std::array<std::string_view, numOutputs> outputNames{
     "mvca1.out", "mvca2.out", "mvca3.out",                                  // S5.32
     "seq.pitch", "seq.gate", "seq.accent",                                  // S5.35
     "seq2.pitch", "seq2.gate", "seq2.accent",                               // S5.36
+    "res.out",                                                              // S5.38
     "out.out", "comb.out", "ensemble.out", "delay.out", "reverb.out"};
 inline constexpr std::array<std::string_view, numInputs> inputNames{
     "vco1.pitch", "vco1.fm", "vco1.pm", "vco2.pitch", "vco2.fm", "vco2.pm", "vco3.pitch", "vco3.fm", "vco3.pm",
@@ -62,6 +65,7 @@ inline constexpr std::array<std::string_view, numInputs> inputNames{
     "formant.res",                                                          // S5.29
     "mvca1.in", "mvca1.cv", "mvca2.in", "mvca2.cv", "mvca3.in", "mvca3.cv",   // S5.32
     "scope.in",                                                             // S6.32
+    "res.in",                                                               // S5.38
     "comb.in", "ensemble.in", "delay.in", "reverb.in", "main.in"};
 
 // An input without a normalled source reads 0 until a cable is plugged in (Spec S5.13: vcfN.res).
@@ -73,7 +77,7 @@ inline constexpr std::array<Out, numInputs> normalled{
     Out::KeysPitch, Out::Lfo1, noSource, Out::KeysPitch, Out::Lfo1, noSource, Out::KeysPitch, Out::Lfo1, noSource,
     Out::KeysGate, Out::KeysGate,
     Out::Vco1, Out::Vco2, Out::Vco3, Out::Noise, Out::Mix, Out::Env2, noSource, Out::Vcf1, Out::Env2, noSource,
-    Out::Vcf2, noSource, Out::Formant, noSource, noSource,       // S5.26: FORMANT -> MIX 2 in 1
+    Out::Vcf2, noSource, Out::Formant, Out::Res, noSource,       // S5.26: FORMANT -> MIX 2 in 1; S5.38: RESONATOR -> in 2
     Out::Mix2, Out::Env1, Out::Lfo2,                              // S5.26: MIX 2 -> VCA (was FORMANT -> VCA)
     Out::KeysVel,                                                 // S5.22: velocity -> VCA, as before but patchable
     Out::Vca, noSource, noSource,
@@ -82,6 +86,7 @@ inline constexpr std::array<Out, numInputs> normalled{
     noSource,                                                     // S5.29: formant.res, no normalled source
     noSource, noSource, noSource, noSource, noSource, noSource,   // S5.32: the mini VCAs, nothing until patched
     noSource,                                                     // S6.32: scope.in, a free socket
+    noSource,                                                     // S5.38: res.in (its own strike while free)
     Out::OutOut, Out::CombOut, Out::EnsembleOut, Out::DelayOut, Out::ReverbOut};   // S7.6, S7.8, S7.11: out.out -> COMB -> ENSEMBLE -> DELAY -> REVERB -> main.in
 
 // Name of an output, or "none" for noSource (hover texts, 9P /ports).
@@ -422,6 +427,7 @@ inline constexpr bool audioInput(In i) noexcept {
         case In::Vcf1In: case In::Vcf2In: case In::MixIn1: case In::MixIn2: case In::MixIn3: case In::MixIn4:
         case In::FormantIn: case In::Mix2In1: case In::Mix2In2: case In::Mix2In3: case In::VcaIn: case In::OutIn:
         case In::Mvca1In: case In::Mvca2In: case In::Mvca3In:   // S5.32
+        case In::ResIn:                                           // S5.38
         case In::CombIn: case In::EnsembleIn: case In::DelayIn: case In::ReverbIn: case In::MainIn:
             return true;
         default:

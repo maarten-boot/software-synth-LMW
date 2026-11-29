@@ -248,4 +248,10 @@ sleep 1.2
 shot lesson4-player.png PLAYER
 p9 write player stop
 p9 write view "scroll 0 0"
+echo "RESONATOR (S5.38): Marimba (resonator)"
+p9 write preset "Marimba (resonator)"
+p9 write view "tab Synth"
+p9 write view "scroll 0 600"
+shot lesson8-resonator.png RESONATOR
+p9 write view "scroll 0 0"
 echo "done"

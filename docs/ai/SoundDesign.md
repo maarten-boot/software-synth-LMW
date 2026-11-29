@@ -137,6 +137,12 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   patched (e.g. seq.accent into vcf1.cutoff). SEQ 2 (S5.36): the same `seq2.*` parameters (no tempo or mode: one
   clock) plus `seq2.on` Off / On and `seq2.chain` Off / Chain (SEQ 1 then SEQ 2 as one pattern); `seq.target` /
   `seq2.target` Main / Layer / Both — e.g. a bass line on the main sound and an arpeggio on the LAYER sound.
+- **RESONATOR (Spec S5.38)**: a struck object per voice, heard through MIX 2 In 2 (`mix2.level2` 1; `mix2.level1` 0
+  to hear it alone): `res.model` Membrane / Bar / Bell / Tube / String, `res.tune` 20-2000 Hz (the pitch at C4),
+  `res.key` 0-1 (0 every key the same: drums; 1 tracked: marimba), `res.decay` 0.05-8 s, `res.damping`, `res.spread`
+  (0.5 = the model), `res.position`, `res.strike` Click / Mallet / Noise, `res.hardness`, `res.level`. ENV 1 should
+  hold (sustain 1) so the ring is not cut. Presets in Percussion: Hand drum, Tabla, Marimba (resonator),
+  Glockenspiel, Gamelan gong, Wood block; module presets Kick, Tom, Snare body, Conga, Cowbell, Gong, Triangle …
 - **PLAYER, a music box (Spec S5.37)**: plays a MIDI file (9P /player: load <path>, play, stop, loop on|off; no
   tool for it yet) on the sound: `player.tempo` 0.25-2, `player.transpose`, `player.loop`, `player.target` Main /
   Layer / Both. Presets "Music box" and "Kalliope" (Sines Bell set, short ring, 32 voices).

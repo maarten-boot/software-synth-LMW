@@ -489,8 +489,8 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 134> faders;                         // exactly the faders made (134 since S5.37: PLAYER; 132 since S5.36: SEQ 2)
-    std::array<Choice, 32> choices;                        // 30 since S5.36 (Targets, SEQ 2 Rate, On, Chain), 32 since S5.37 (PLAYER Loop, Target)
+    std::array<Fader, 142> faders;                         // exactly the faders made (142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
+    std::array<Choice, 34> choices;                        // 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -587,6 +587,7 @@ private:
     // Spec S5.37: PLAYER — file info, Load..., Play / Stop, a position bar (click or drag to jump); Tempo, Transpose,
     // Loop over Target as items.
     int playerGroup = -1;
+    int resGroup = -1;                                    // Spec S5.38: RESONATOR
     class PositionBar final : public juce::Component, public juce::SettableTooltipClient {
     public:
         explicit PositionBar(LMWSynthEditor& e) : editor(e) { setTooltip("Where the file is: click or drag to jump"); }

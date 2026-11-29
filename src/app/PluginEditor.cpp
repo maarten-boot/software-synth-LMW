@@ -517,6 +517,29 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         seqRunButton.onClick = [this] { toggleSeqRun(); };
         rackArea->addAndMakeVisible(seqRunButton);
     }
+    {   // Spec S5.38: RESONATOR — a struck object per voice, after SEQ in the 4th row.
+        juce::StringArray models, strikes;
+        for (const auto* md : lmw::dsp::resModelNames) models.add(md);
+        for (const auto* sk : lmw::dsp::resStrikeNames) strikes.add(sk);
+        resGroup = static_cast<int>(groups.size());
+        groups.push_back({"RESONATOR", 3, {
+            stacked(addChoice(P::resModel, "Model", models,
+                              "What is struck: Membrane (drums), Bar (marimba, glockenspiel), Bell (gong, bells), Tube (wood, "
+                              "bamboo) or String"),
+                    addChoice(P::resStrike, "Strike", strikes,
+                              "How it is struck at each note: Click (sharp), Mallet (softer; Hardness), Noise (a short burst). "
+                              "A cable into In excites it with that sound instead")),
+            addFader(P::resTune, "Tune", [] { return juce::String("Its pitch at C4 (with Key 0: at every key)"); }),
+            addFader(P::resKey, "Key", [] { return juce::String("0: every key the same pitch (a drum); 100 %: follows the keys (a marimba)"); }),
+            addFader(P::resDecay, "Decay", [] { return juce::String("How long it rings"); }),
+            addFader(P::resDamping, "Damping", [] { return juce::String("The high modes die faster: darker, softer"); }),
+            addFader(P::resSpread, "Spread", [] { return juce::String("Stretches the modes: 50 % = the model; more or less = more metallic"); }),
+            addFader(P::resPosition, "Position", [] { return juce::String("Where it is struck: which modes sound most"); }),
+            addFader(P::resHardness, "Hardness", [] { return juce::String("Mallet: harder = brighter; Noise: shorter burst"); }),
+            addFader(P::resLevel, "Level", [] {
+                return juce::String("Its level; it sounds through MIX 2 In 2 (raise MIX 2 Level 2) or a cable from Out");
+            })}, {}});
+    }
     {   // Spec S5.37: PLAYER — the music box, next to SEQ 2.
         std::vector<Item> items{
             addFader(P::playerTempo, "Tempo", [] { return juce::String("Tempo: the file's tempo x this (25 % to 200 %)"); }),
@@ -651,7 +674,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 {"KEYS", "LFO 1", "NOISE", "VCO 1", "VCO 2", "VCO 3"},
                 {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "LFO 2", "ENV 1", "VCA", "OUT"},
-                {"SINES", "SEQ"},                                                                 // S5.34, S5.35: a 4th row
+                {"SINES", "SEQ", "RESONATOR"},                                                    // S5.34, S5.35, S5.38: a 4th row
                 {"SEQ 2", "PLAYER"}};                                                             // S5.36, S5.37: a 5th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
@@ -721,6 +744,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         ports.push_back({static_cast<std::size_t>(seqGroup), 9, true, out(Out::SeqPitch), "Pitch"});   // Spec S5.35
         ports.push_back({static_cast<std::size_t>(seqGroup), 10, true, out(Out::SeqGate), "Gate"});
         ports.push_back({static_cast<std::size_t>(seqGroup), 11, true, out(Out::SeqAccent), "Accent"});
+        ports.push_back({static_cast<std::size_t>(resGroup), 0, false, in(In::ResIn), "In"});    // Spec S5.38
+        ports.push_back({static_cast<std::size_t>(resGroup), 8, true, out(Out::Res), "Out"});
         ports.push_back({static_cast<std::size_t>(seq2Group), 9, true, out(Out::Seq2Pitch), "Pitch"});   // Spec S5.36
         ports.push_back({static_cast<std::size_t>(seq2Group), 10, true, out(Out::Seq2Gate), "Gate"});
         ports.push_back({static_cast<std::size_t>(seq2Group), 11, true, out(Out::Seq2Accent), "Accent"});
@@ -3994,7 +4019,8 @@ juce::String LMWSynthEditor::presetModuleOf(const juce::String& panelTitle) {
     const auto words = juce::StringArray::fromTokens(panelTitle, " ", "");
     if (words.isEmpty()) return {};
     const auto first = words[0].toLowerCase();
-    const auto module = words.size() > 1 && words[1].containsOnly("0123456789") ? first + words[1] : first;
+    const auto module = first == "resonator" ? juce::String("res")   // S5.38: its parameters are res.*
+                      : words.size() > 1 && words[1].containsOnly("0123456789") ? first + words[1] : first;
     return lmw::presets::kindOf(module.toStdString()) ? module : juce::String();
 }
 

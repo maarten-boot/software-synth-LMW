@@ -165,6 +165,17 @@ inline constexpr const char* playerTempo     = "player.tempo";
 inline constexpr const char* playerLoop      = "player.loop";
 inline constexpr const char* playerTranspose = "player.transpose";
 inline constexpr const char* playerTarget    = "player.target";
+// Spec S5.38: RESONATOR (added last).
+inline constexpr const char* resModel    = "res.model";
+inline constexpr const char* resTune     = "res.tune";
+inline constexpr const char* resKey      = "res.key";
+inline constexpr const char* resDecay    = "res.decay";
+inline constexpr const char* resDamping  = "res.damping";
+inline constexpr const char* resSpread   = "res.spread";
+inline constexpr const char* resPosition = "res.position";
+inline constexpr const char* resStrike   = "res.strike";
+inline constexpr const char* resHardness = "res.hardness";
+inline constexpr const char* resLevel    = "res.level";
 }
 
 class LMWSynthProcessor final : public juce::AudioProcessor,
@@ -535,7 +546,9 @@ private:
             *seqLength{}, *seqTempo{}, *seqRate{}, *seqSwing{}, *seqGateLen{}, *seqMode{}, *seqHumanize{},   // Spec S5.35
             *seq2Length{}, *seq2Rate{}, *seq2Swing{}, *seq2GateLen{}, *seq2Humanize{}, *seq2On{}, *seq2Chain{},   // S5.36
             *seqTarget{}, *seq2Target{},
-            *playerTempo{}, *playerLoop{}, *playerTranspose{}, *playerTarget{};   // Spec S5.37
+            *playerTempo{}, *playerLoop{}, *playerTranspose{}, *playerTarget{},   // Spec S5.37
+            *resModel{}, *resTune{}, *resKey{}, *resDecay{}, *resDamping{}, *resSpread{}, *resPosition{}, *resStrike{},
+            *resHardness{}, *resLevel{};                                       // Spec S5.38
         std::array<std::atomic<float>*, 9> sinesLevel{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
         std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};   // Spec S5.36

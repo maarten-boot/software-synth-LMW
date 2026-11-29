@@ -21,7 +21,7 @@ int main() {
     // Every built-in preset sets every parameter of its module, in panel order; names are unique; the
     // instruments the user asked for are there (flute, recorder, oboe, clarinet).
     int count = 0;
-    for (Kind k : {Kind::Env, Kind::Vcf, Kind::Vco, Kind::Reverb, Kind::Formant, Kind::Comb, Kind::Delay, Kind::Ensemble, Kind::Sines, Kind::Seq}) {
+    for (Kind k : {Kind::Env, Kind::Vcf, Kind::Vco, Kind::Reverb, Kind::Formant, Kind::Comb, Kind::Delay, Kind::Ensemble, Kind::Sines, Kind::Seq, Kind::Res}) {
         std::set<std::string> names;
         for (const auto& p : builtIn(k)) {
             ++count;
@@ -37,12 +37,12 @@ int main() {
         }
         if (k == Kind::Comb)
             for (const char* n : {"Flute", "Oboe", "Clarinet", "Bassoon", "Guitar (plucked)"}) CHECK(names.count(n) == 1);
-        if (k != Kind::Reverb && k != Kind::Formant && k != Kind::Delay && k != Kind::Comb && k != Kind::Ensemble && k != Kind::Sines && k != Kind::Seq)
+        if (k != Kind::Reverb && k != Kind::Formant && k != Kind::Delay && k != Kind::Comb && k != Kind::Ensemble && k != Kind::Sines && k != Kind::Seq && k != Kind::Res)
             for (const char* n : {"Flute", "Recorder", "Oboe", "Clarinet"}) CHECK(names.count(n) == 1);
         CHECK(names.size() >= (k == Kind::Ensemble ? 4u : 6u));
     }
     std::printf("%d built-in presets\n", count);
-    CHECK(count == 116);                                       // + 6 SEQ (S5.35); + 6 SINES (S5.34); + PWM (S5.28); 53 + 30 FORMANT (S5.16) + 9 COMB + 7 DELAY + 4 ENSEMBLE
+    CHECK(count == 128);                                       // + 12 RESONATOR (S5.38); + 6 SEQ (S5.35); + 6 SINES (S5.34); + PWM (S5.28); 53 + 30 FORMANT (S5.16) + 9 COMB + 7 DELAY + 4 ENSEMBLE
     CHECK(builtIn(Kind::Formant).size() == 30 && builtIn(Kind::Formant).front().name == "Bass A"
           && builtIn(Kind::Formant).back().name == "Child U");
 

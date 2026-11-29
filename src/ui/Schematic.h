@@ -70,7 +70,7 @@ inline std::string panelOfBlock(std::string_view block) {
     if (block == "ENV 1") return "ENV 1 \xe2\x86\x92 VCA";
     if (block == "ENV 2") return "ENV 2 \xe2\x86\x92 VCF";
     for (const auto* name : {"KEYS", "LFO 1", "LFO 2", "VCO 1", "VCO 2", "VCO 3", "NOISE", "VCF 1", "VCF 2", "FORMANT",
-                             "MIX 2", "VCA", "OUT", "MVCA 1", "MVCA 2", "MVCA 3", "SCOPE", "SEQ", "SEQ 2"})
+                             "MIX 2", "VCA", "OUT", "MVCA 1", "MVCA 2", "MVCA 3", "SCOPE", "SEQ", "SEQ 2", "RESONATOR"})
         if (block == name) return std::string(block);
     return {};
 }
@@ -102,6 +102,7 @@ inline const std::vector<Block>& blocks() {
         {"SCOPE",  Shape::Box,      {136, 48, 12, 7}, {In::ScopeIn}, {}},   // Spec S6.32: the oscilloscope, one input
         {"SEQ",    Shape::Box,      {14, 56, 10, 10}, {}, {Out::SeqPitch, Out::SeqGate, Out::SeqAccent}},   // Spec S5.35
         {"SEQ 2",  Shape::Box,      {14, 42, 10, 10}, {}, {Out::Seq2Pitch, Out::Seq2Gate, Out::Seq2Accent}},   // Spec S5.36
+        {"RESONATOR", Shape::Triangle, {68, 46, 12, 10}, {In::ResIn}, {Out::Res}},   // Spec S5.38: into MIX 2 in 2
         // Spec S7.6: the effects rack; MAIN (what is heard) has the line-out symbol OUT had before. Since S6.31 on
         // the Effects tab's page, from SYNTH (out.out, as the Effects tab's SYNTH panel); before at the bottom of the
         // synth page (y 70, user 2026-11-26; y 40 before that).

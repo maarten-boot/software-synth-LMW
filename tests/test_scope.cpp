@@ -108,7 +108,7 @@ int main() {
         CHECK(inputNames[static_cast<std::size_t>(In::ScopeIn)] == "scope.in");
         CHECK(!isEffectIn(In::ScopeIn) && canConnect(In::ScopeIn, Out::Vco1) && !canConnect(In::ScopeIn, Out::ReverbOut));
         CHECK(normalled[static_cast<std::size_t>(In::ScopeIn)] == noSource && bipolar(In::ScopeIn) && !audioInput(In::ScopeIn));
-        CHECK(synthMatrixInputs().back() == static_cast<int>(In::ScopeIn));
+        CHECK(synthMatrixInputs().back() == static_cast<int>(In::ResIn));
         Patch p; CHECK(p.connect(In::ScopeIn, Out::Vca));
         CHECK(unitUse(p, UseParams{}).unit("scope") == Use::Used);   // a display: never "no effect"
     }

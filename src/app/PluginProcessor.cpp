@@ -271,6 +271,21 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         l.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{P::playerTranspose, 1}, "Player Transpose", -24, 24, 0));
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::playerTarget, 1}, "Player Target", targets, 2));
     }
+    {                                                                        // Spec S5.38: RESONATOR (added last)
+        juce::StringArray models, strikes;
+        for (const auto* m : lmw::dsp::resModelNames) models.add(m);
+        for (const auto* s : lmw::dsp::resStrikeNames) strikes.add(s);
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::resModel, 1}, "Resonator Model", models, 0));
+        l.add(f(P::resTune, "Resonator Tune", logRange(20.0f, 2000.0f, 200.0f), 200.0f, hertz));
+        l.add(f(P::resKey, "Resonator Key", Range(0.0f, 1.0f), 0.0f, percent));
+        l.add(f(P::resDecay, "Resonator Decay", skewed(0.05f, 8.0f, 0.8f), 0.6f, seconds));
+        l.add(f(P::resDamping, "Resonator Damping", Range(0.0f, 1.0f), 0.3f, percent));
+        l.add(f(P::resSpread, "Resonator Spread", Range(0.0f, 1.0f), 0.5f, percent));
+        l.add(f(P::resPosition, "Resonator Position", Range(0.0f, 1.0f), 0.3f, percent));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::resStrike, 1}, "Resonator Strike", strikes, 1));
+        l.add(f(P::resHardness, "Resonator Hardness", Range(0.0f, 1.0f), 0.5f, percent));
+        l.add(f(P::resLevel, "Resonator Level", Range(0.0f, 1.0f), 1.0f, percent));
+    }
     return l;
 }
 
@@ -352,6 +367,9 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.seqTarget = get(P::seqTarget); r.seq2Target = get(P::seq2Target);
     r.playerTempo = get(P::playerTempo); r.playerLoop = get(P::playerLoop);   // S5.37
     r.playerTranspose = get(P::playerTranspose); r.playerTarget = get(P::playerTarget);
+    r.resModel = get(P::resModel); r.resTune = get(P::resTune); r.resKey = get(P::resKey); r.resDecay = get(P::resDecay);   // S5.38
+    r.resDamping = get(P::resDamping); r.resSpread = get(P::resSpread); r.resPosition = get(P::resPosition);
+    r.resStrike = get(P::resStrike); r.resHardness = get(P::resHardness); r.resLevel = get(P::resLevel);
 }
 
 LMWSynthProcessor::~LMWSynthProcessor() {
@@ -688,6 +706,11 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     for (std::size_t k = 0; k < 9; ++k) m.sines.level[k] = r.sinesLevel[k]->load();   // S5.34
     m.sines.set = static_cast<lmw::dsp::SinesSet>(std::clamp(static_cast<int>(r.sinesSet->load() + 0.5f), 0, 3));
     m.sines.chain = r.sinesChain->load();
+    m.res.model = static_cast<lmw::dsp::ResModel>(std::clamp(static_cast<int>(r.resModel->load() + 0.5f), 0, 4));   // S5.38
+    m.res.tune = r.resTune->load(); m.res.key = r.resKey->load(); m.res.decay = r.resDecay->load();
+    m.res.damping = r.resDamping->load(); m.res.spread = r.resSpread->load(); m.res.position = r.resPosition->load();
+    m.res.strike = static_cast<lmw::dsp::ResStrike>(std::clamp(static_cast<int>(r.resStrike->load() + 0.5f), 0, 2));
+    m.res.hardness = r.resHardness->load(); m.res.level = r.resLevel->load();
     m.tremolo     = r.tremolo->load();
     m.vcaVelocity = r.vcaVelocity->load();
     m.noiseColour = static_cast<lmw::dsp::NoiseColour>(static_cast<int>(r.noiseColour->load()));

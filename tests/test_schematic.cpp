@@ -37,7 +37,7 @@ int main() {
                 if (ra.intersects(rb)) std::printf("overlap: %s / %s\n", blocks[a].name.data(), blocks[b].name.data());
                 CHECK(!ra.intersects(rb));
             }
-        CHECK(blocks.size() == 29);   // + SEQ 2 since S5.36; + SEQ since S5.35; + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
+        CHECK(blocks.size() == 30);   // + RESONATOR since S5.38; + SEQ 2 since S5.36; + SEQ since S5.35; + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
     }
     {   // Ports: inputs on the left edge, outputs on the right edge (a triangle's output at its tip); distinct.
         for (const auto& b : blocks) {
@@ -77,7 +77,7 @@ int main() {
     {   // Default patch: the 21 normalled connections (24 inputs; vcf1.res, vcf2.res and formant.vowel have none).
         lmw::dsp::Patch p;
         const auto c = sc::connections(p);
-        CHECK(c.size() == 28);   // + mix2.in1 (S5.26)
+        CHECK(c.size() == 29);   // + res.out -> mix2.in2 (S5.38); + mix2.in1 (S5.26)
         // (was 27)   // + comb.in, delay.in, reverb.in, main.in (S7.6, S7.8), vca.vel (S5.22), ensemble.in (S7.11)
         for (const auto& x : c) CHECK(x.normalled && x.level == 1.0f);
         CHECK(sc::describeInput(p, In::Vcf1Cutoff) == "env2.out → vcf1.cutoff (normalled)");
@@ -89,7 +89,7 @@ int main() {
         lmw::dsp::Patch p;
         p.setRouting(lmw::dsp::VcfRouting::Parallel);
         const auto c = sc::connections(p);
-        CHECK(c.size() == 29);
+        CHECK(c.size() == 30);
         int toFormant = 0;
         for (const auto& x : c) {
             if (x.to == In::FormantIn) { ++toFormant; CHECK(x.level == 0.5f && x.normalled); }
@@ -105,7 +105,7 @@ int main() {
         CHECK(p.connect(In::Vcf1Cutoff, Out::Env2));
         CHECK(p.connect(In::Vcf1Res, Out::KeysVel));
         const auto c = sc::connections(p);
-        CHECK(c.size() == 30);   // 27 normalled + 3 cables
+        CHECK(c.size() == 31);   // 28 normalled + 3 cables
         int cables = 0;
         for (const auto& x : c)
             if (!x.normalled) {
@@ -325,8 +325,8 @@ int main() {
             if (order[j].input && order[j].index == static_cast<int>(lmw::dsp::In::MixIn3)) mix3 = j;
         CHECK(order[sc::blockJump(mix3, 1)].input && order[sc::blockJump(mix3, 1)].index == static_cast<int>(lmw::dsp::In::Vcf1In));
         CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(mix3, -1)])].name == std::string("NOISE"));
-        CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(0, -1)])].name == std::string("SEQ 2"));   // LFO 1 up: SEQ 2 (the last; S5.36)
-        CHECK(order.size() - sc::blockJump(0, -1) == 3);             // its three outputs
+        CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(0, -1)])].name == std::string("RESONATOR"));   // LFO 1 up: RESONATOR (the last; S5.38)
+        CHECK(order.size() - sc::blockJump(0, -1) == 2);             // its in and out
     }
     {   // T-S6.31-fxschematic: the two pages.
         using sc::Page;
@@ -392,7 +392,7 @@ int main() {
             if (b.page == sc::Page::Effects || b.name == "EFFECTS") CHECK(p.empty());
             else { CHECK(!p.empty()); ++withPanel; }
         }
-        CHECK(withPanel == 22);                              // the 21 Synth tab panels with a block (SEQ since S5.35)
+        CHECK(withPanel == 23);                              // the 21 Synth tab panels with a block (SEQ since S5.35)
         CHECK(sc::panelOfBlock("MIX") == "MIXER" && sc::panelOfBlock("VCF 1") == "VCF 1" && sc::panelOfBlock("SCOPE") == "SCOPE");
         CHECK(sc::panelOfBlock("ENV 1") == "ENV 1 \xe2\x86\x92 VCA" && sc::panelOfBlock("ENV 2") == "ENV 2 \xe2\x86\x92 VCF");
         CHECK(sc::panelOfBlock("COMB").empty() && sc::panelOfBlock("nope").empty());

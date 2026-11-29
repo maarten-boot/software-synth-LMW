@@ -23,8 +23,8 @@ struct Instrument {
     std::string family = {};                                    // S7.16: Presets > <family> (world ones there too)
 };
 // Spec S7.16: the families of the Presets menu, in menu order (World is its own submenu after them).
-inline constexpr std::array<std::string_view, 7> families{"Woodwinds", "Brass", "Strings", "Keyboards", "Plucked & mallets",
-                                                          "Voices", "Synth"};
+inline constexpr std::array<std::string_view, 8> families{"Woodwinds", "Brass", "Strings", "Keyboards", "Plucked & mallets",
+                                                          "Percussion", "Voices", "Synth"};   // Percussion: S5.38
 
 namespace detail {
 // The values of module preset `preset` of `kind`, for the module `prefix` ("env1", "vcf1", ...).
@@ -295,6 +295,19 @@ inline const std::vector<Instrument>& builtIn() {
                 {"env1.attack", "0.001"}, {"env1.decay", "2.5"}, {"env1.sustain", "0"}, {"env1.release", "1.5"},
                 {"vcf1.cutoff", "18000"}, {"sines.chain", "0.15"}}, keysSpread), join(sines("Bells"), reverb("Concert hall"))), {}, ""));
         }
+        // Spec S5.38 (Phase 64): RESONATOR instruments — only MIX 2 In 2 (the resonator) sounds; ENV 1 holds while the
+        // resonator rings out by itself.
+        {
+            const auto res = [](std::string_view preset) { Instrument i; detail::addModule(i, "res", presets::Kind::Res, preset); return i.values; };
+            const P strike{{"mix2.level1", "0"}, {"mix2.level2", "1"}, {"voice.count", "8"}, {"env1.attack", "0.001"},
+                           {"env1.decay", "5"}, {"env1.sustain", "1"}, {"env1.release", "4"}, {"out.spread", "0.3"}, byKeys};
+            v.push_back(like("Hand drum", "Default", join(join(strike, res("Conga")), reverb("Small room")), {}, ""));
+            v.push_back(like("Tabla", "Default", join(join(strike, res("Tabla")), reverb("Small room")), {}, ""));
+            v.push_back(like("Marimba (resonator)", "Default", join(join(strike, res("Marimba bar")), reverb("Chamber")), {}, ""));
+            v.push_back(like("Glockenspiel", "Default", join(join(strike, res("Glockenspiel")), reverb("Concert hall")), {}, ""));
+            v.push_back(like("Gamelan gong", "Default", join(join(strike, res("Gong")), reverb("Concert hall")), {}, ""));
+            v.push_back(like("Wood block", "Default", join(join(strike, res("Woodblock")), reverb("Small room")), {}, ""));
+        }
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
             {"Woodwinds", {"Flute", "Recorder", "Oboe", "Clarinet", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk"}},
@@ -303,6 +316,7 @@ inline const std::vector<Instrument>& builtIn() {
             {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells"}},   // S5.34
             {"Plucked & mallets", {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan",
                                    "Music box", "Kalliope"}},   // S5.37
+            {"Percussion", {"Hand drum", "Tabla", "Marimba (resonator)", "Glockenspiel", "Gamelan gong", "Wood block"}},   // S5.38
             {"Voices", {"Choir (aah)", "Male voice (ooo)"}},
             {"Synth", {"Pad (slow)", "PWM strings", "Acid bass", "Filter sine", "Hollow lead", "Ping-pong pluck", "Wobble pad", "Shimmer space"}}};
         // Spec S7.16 (choice B a, user 2026-11-27: "a is ok"): OUT Volume per instrument so each sounds as loud as the
@@ -353,7 +367,13 @@ inline const std::vector<Instrument>& builtIn() {
             {"Jazz organ", "0.728"},
             {"Tubular bells", "1.980"},
             {"Music box", "1.862"},            // S5.37 (measured in Phase 63)
-            {"Kalliope", "1.995"}};
+            {"Kalliope", "1.995"},
+            {"Hand drum", "2.160"},            // S5.38 (measured in Phase 64)
+            {"Tabla", "0.794"},
+            {"Marimba (resonator)", "2.660"},
+            {"Glockenspiel", "0.851"},
+            {"Gamelan gong", "0.881"},
+            {"Wood block", "3.020"}};
         for (auto& i : v)
             for (const auto& [name, gain] : volume) if (i.name == name) i.values.emplace_back("out.gain", std::string(gain));
         for (auto& i : v)

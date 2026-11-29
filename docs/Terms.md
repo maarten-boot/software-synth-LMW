@@ -651,6 +651,32 @@ Where: PLAYER (Synth tab, 5th row); Presets › Plucked & mallets.
 
 See also: [MIDI file](#midi-file), [Layer](#layer)
 
+### Resonator
+An object that rings when struck: a drum skin, a bar, a bell, a tube or a string, made of several tuned
+modes. RESONATOR (per voice) is struck at every note (or excited by any sound at its In) and rings by
+itself; Model sets the object, Tune and Key the pitch, Decay how long it rings. Used for drums and
+percussion (Presets › Percussion).
+
+Where: RESONATOR (Synth tab, 4th row); MIX 2 › Level 2 lets it sound.
+
+See also: [Exciter](#exciter), [Mode](#mode)
+
+### Exciter
+What sets a resonator ringing: a strike (Click, a soft Mallet, a burst of noise) at each note, louder with a
+harder key (velocity), or any sound cabled into RESONATOR › In.
+
+Where: RESONATOR › Strike, Hardness, In.
+
+See also: [Resonator](#resonator)
+
+### Mode
+One way an object vibrates: a pitch it rings at. A string's modes are harmonic (1, 2, 3 × …), a drum's and a
+bar's are not — that is what makes them sound like a drum or a bar. RESONATOR has 8.
+
+Where: RESONATOR › Model, Spread, Position.
+
+See also: [Resonator](#resonator)
+
 ### Sequencer
 A device that plays notes by itself, step by step, in time. SEQ has 16 steps, each with a note, a gate
 (On, Tie or a rest) and an accent; Length, Tempo, Rate (the step length), Swing, Gate length and Humanize (a little random

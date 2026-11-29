@@ -10,6 +10,7 @@
 #include "dsp/Lfo.h"
 #include "dsp/Noise.h"
 #include "dsp/Oscillator.h"
+#include "dsp/Resonator.h"
 #include "dsp/Patch.h"
 #include "dsp/Random.h"
 #include "dsp/Scope.h"
@@ -79,6 +80,8 @@ struct ModParams {
     float glide = 0.0f;                                  // keys.glide (s, Spec S5.27): 0 = off
     GlideMode glideMode = GlideMode::Always;             // keys.glidemode
     SineBank sines;                                      // Spec S5.34: the SINES panel
+    ResParams res;                                       // Spec S5.38: RESONATOR
+    bool resUsed = false;                                // set by the engine: MIX 2 Level 2 above 0 or res.out patched
     bool mix2Panned() const noexcept {                   // a MIX 2 input off the centre: the voice is stereo
         for (std::size_t k = 0; k < 3; ++k) if (mix2Pan[k] != 0.0f && mix2Level[k] != 0.0f) return true;
         return false;
@@ -126,6 +129,7 @@ public:
         env1.setSampleRate(sr); env2.setSampleRate(sr); vcf.setSampleRate(sr); vcf2.setSampleRate(sr);
         formant.setSampleRate(sr);
         env1.reset(); env2.reset(); vcf.reset(); vcf2.reset(); formant.reset(); out.fill(0.0f);
+        resonator.prepare(sr);                           // Spec S5.38
         vcf2Wet = 0.0f; vcf2WetStep = static_cast<float>(1.0 / (0.02 * sr));
         formantWet = 0.0f; formantActive = false;
         gate = keyDown = false; played = false; lastPitch.fill(1e9);
@@ -286,6 +290,14 @@ public:
             out[o(Out::Formant)] = formantWet >= 1.0f ? wet : inF + (wet - inF) * formantWet;
         }
 
+        // Spec S5.38: RESONATOR, only while in use (else res.out stays 0 and nothing is computed).
+        if (mp.resUsed) {
+            const bool external = patch.isPatched(In::ResIn);
+            out[o(Out::Res)] = resonator.process(external ? read(In::ResIn, g, patch) : 0.0f, external);
+        } else {
+            out[o(Out::Res)] = 0.0f;
+        }
+
         // MIX 2 (Spec S5.26): three inputs with a level each; while one with a level is panned off the centre the
         // voice is stereo from here (a left and a right sum, equal power, centre = 1 on both sides); mix2.out is
         // their average. With the defaults (In 1 100 %, the others 0 %) it is exactly formant.out, as before.
@@ -337,6 +349,9 @@ public:
     bool isKeyDown() const noexcept { return keyDown && env1.isActive(); }
     bool hasPlayed() const noexcept { return played; }
     int getNote() const noexcept { return note; }
+    // Spec S5.38: the resonator's tuning for this voice's note, and its strike at the note-on.
+    void retuneResonator(const ResParams& p) noexcept { resonator.tune(p, note); }
+    void strikeResonator(const ResParams& p, float velocity) noexcept { resonator.tune(p, note); resonator.strike(p, velocity); }
     const Adsr& envelope() const noexcept { return env1; }
     float output(Out which) const noexcept { return out[o(which)]; }
 
@@ -410,6 +425,7 @@ private:
     Ladder vcf, vcf2;
     float vcf2Wet = 0.0f, vcf2WetStep = 1.0f / 960.0f;   // 0 = VCF 2 bypassed (open)
     FormantFilter formant;                     // Spec S5.16
+    Resonator resonator;                       // Spec S5.38
     float formantWet = 0.0f;                   // smoothed formant.mix; 0 = bypassed
     bool formantActive = false;
     static inline const double maxCutoffLog2 = std::log2(Ladder::maxCutoff);
@@ -488,6 +504,7 @@ public:
         if (!patch.isPatched(In::Lfo2Shape)) lfo2.setShape(p.lfo2Shape);
         noise.setColour(p.noiseColour);
         random.setRate(p.randRate); random.setSmooth(p.randSmooth);
+        for (auto& v : voices) if (mod.resUsed) v.retuneResonator(p.res);   // Spec S5.38: a change while it rings
         for (auto& v : voices) {
             v.setResonance(p.resonance, p.vcf2Resonance);
             v.setFilterMode(p.vcfSlope, p.vcfType, p.vcf2Slope, p.vcf2Type);
@@ -530,6 +547,7 @@ public:
         }
         const int i = allocate(note);
         voices[static_cast<std::size_t>(i)].noteOn(note, velocity, patch, from, static_cast<double>(mod.glide));
+        if (mod.resUsed) voices[static_cast<std::size_t>(i)].strikeResonator(mod.res, velocity);   // Spec S5.38
         lastNote = static_cast<double>(note - keysPitchZeroNote);   // the next note glides from here
         order[static_cast<std::size_t>(i)] = ++counter;
         newestVoice = i;                                // Spec S5.19: per-voice sources of the LFO rate inputs
@@ -643,6 +661,13 @@ private:
         lfo2ShapePatched = patch.isPatched(In::Lfo2Shape);
         if (!lfo1ShapePatched) lfo.setShape(mod.lfoShape);
         if (!lfo2ShapePatched) lfo2.setShape(mod.lfo2Shape);
+        {                                                    // Spec S5.38: RESONATOR in use?
+            bool used = mod.mix2Level[1] > 0.0f && patch.onlySource(In::Mix2In2, Out::Res);
+            for (int i = 0; i < numInputs && !used; ++i)
+                for (int k = 0; k < patch.pinCount(static_cast<In>(i)); ++k)
+                    if (patch.pin(static_cast<In>(i), k).source == static_cast<std::int8_t>(Out::Res)) { used = true; break; }
+            mod.resUsed = used;
+        }
         globalOnOut = false;
         for (int k = 0; k < patch.pinCount(In::OutIn); ++k)
             globalOnOut = globalOnOut || isGlobal(static_cast<Out>(patch.pin(In::OutIn, k).source));

@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-11-29: RESONATOR (Synth tab, 4th row): a struck object in every voice — a drum skin, a bar, a bell, a tube or a string — struck at each note (Click, Mallet or a noise burst; velocity), or excited by any sound at its In. Tune and Key (a drum at every key, or following the keys like a marimba), Decay, Damping, Spread, Position. It sounds through MIX 2's second input. Presets: twelve on the panel (Kick, Tom, Snare body, Conga, Tabla, Woodblock, Marimba bar, Glockenspiel, Cowbell, Gong, Triangle, Steel drum) and a new Percussion family (Hand drum, Tabla, Marimba (resonator), Glockenspiel, Gamelan gong, Wood block). Tutorial Lesson 8.
 
 ## 1.13.0 (2026-11-29)
 - 2026-11-29: Patches and saved settings from 1.12.0 load unchanged: they have no MIDI file, so the PLAYER is empty and shown narrow. A patch saved with a MIDI file opens in 1.12.0 too — without the file (its player_file line is ignored).
