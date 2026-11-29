@@ -243,3 +243,6 @@
 
 - User: pushed, do the crosscheck. CI 46203522258 (db03d49) watched. Crosscheck: code matched the Spec; fixed Spec S6.25 Matrix 47 × 22, S6.11 Menu › Scope, /view scope line, S6.5 movable panels list, Tests T-S5.32-mvca superseded note, Plan header.
 - Pushed 1dad5a8. User: start the hide unused spec. Proposed S6.33 A–H. User: "all recommended; commit the spec and start 57; F.a .Reset could simply restore the full editable view" → Reset layout while hiding switches Hide unused off (the layout is not reset).
+- 57 built: header Hide unused / Show all (N hidden), hidden set from the unit use (KEYS, OUT kept; SCOPE while unpatched), Synth panels close up (layout unchanged), Schematic blocks / ports / lines hidden and locked, drag / move / panel menu refuse, Reset layout shows all (user F amendment), Menu item, /view unused. Found: a dangling `else` painted the Effects panels behind row 1 (fixed); the Schematic keyboard cursor on a hidden port (moved). Host test (default patch, live update), Xvfb + xdotool (mouse-up delay, drag, Reset). Terms Hide unused (93), Lesson 1 picture.
+- One native run failed once (not reproduced in 3 runs; test_scope cost spread up to +9 % under load): its bound loosened from 1.25x to 2x, best of 5.
+- u24 build 53/53. User: "tested ok, commit; I will push" → 57 committed.

@@ -275,7 +275,7 @@ void SchematicView::paint(juce::Graphics& g) {
     const auto page = layout.page();
     auto conns = sc::connections(p);                       // S6.31: only those with both ends on this page
     conns.erase(std::remove_if(conns.begin(), conns.end(), [&](const sc::Connection& c) {
-        return !sc::onPage(c.from, page) || !sc::onPage(c.to, page); }), conns.end());
+        return !sc::portShown(c.from, layout) || !sc::portShown(c.to, layout); }), conns.end());   // S6.33: not hidden
 
     // Normalled connections first, so the blocks cover where they pass behind them; cables on top of the
     // blocks, black with a white edge (as on the Synth tab), so a cable crossing a block is seen to cross it.
@@ -316,7 +316,7 @@ void SchematicView::paint(juce::Graphics& g) {
     const float dot[] = {0.25f * s, 0.55f * s};
     for (const auto& l : internal) {
         const auto bi = sc::findBlock(l.block);
-        if (!bi) continue;
+        if (!bi || !layout.shows(*bi) || !sc::portShown(l.from, layout)) continue;   // S6.33: not to a hidden block
         const auto cv = sc::internalCurve(sc::outputPoint(l.from, layout), sc::internalTarget(*bi, layout));
         juce::Path path, dotted;
         path.startNewSubPath(toScreen(cv[0]));
@@ -340,13 +340,13 @@ void SchematicView::paint(juce::Graphics& g) {
             g.drawRect(r, std::max(edgeOnly ? 3.0f : 2.0f, 0.2f * s));
         }
     }
-    for (std::size_t i = 0; i < sc::blocks().size(); ++i) if (sc::Layout::onPage(i, page)) drawBlock(g, i);
+    for (std::size_t i = 0; i < sc::blocks().size(); ++i) if (layout.shows(i)) drawBlock(g, i);   // S6.33
     // Cables grey at rest; black, thicker and on top for the port under the mouse or the keyboard cursor
     // (user 2026-11-22, as on the Synth tab).
     std::optional<PortRef> cursorPort;
     if (hasKeyboardFocus(false)) {
         const auto order = sc::portOrder(page);
-        if (cursor < order.size()) cursorPort = PortRef{!order[cursor].input, order[cursor].index};
+        if (cursor < order.size() && portShown(order[cursor])) cursorPort = PortRef{!order[cursor].input, order[cursor].index};
     }
     auto hotEnd = [&](const sc::Connection& c) {
         for (const auto& h : {hover, cursorPort})
@@ -426,7 +426,7 @@ void SchematicView::paint(juce::Graphics& g) {
     }
     for (int i = 0; i < lmw::dsp::numInputs; ++i) {
         const auto in = static_cast<lmw::dsp::In>(i);
-        if (!sc::onPage(in, page)) continue;
+        if (!sc::portShown(in, layout)) continue;
         const auto c = toScreen(sc::inputPoint(in, layout));
         g.setColour(kBg);
         g.fillEllipse(c.x - pr, c.y - pr, 2 * pr, 2 * pr);
@@ -435,7 +435,7 @@ void SchematicView::paint(juce::Graphics& g) {
         if (p.isPatched(in)) g.fillEllipse(c.x - pr * 0.45f, c.y - pr * 0.45f, pr * 0.9f, pr * 0.9f);   // cable plugged in
     }
     for (int o = 0; o < lmw::dsp::numOutputs; ++o) {
-        if (!sc::onPage(static_cast<lmw::dsp::Out>(o), page)) continue;
+        if (!sc::portShown(static_cast<lmw::dsp::Out>(o), layout)) continue;
         const auto c = toScreen(sc::outputPoint(static_cast<lmw::dsp::Out>(o), layout));
         g.fillEllipse(c.x - pr, c.y - pr, 2 * pr, 2 * pr);
     }
@@ -443,13 +443,13 @@ void SchematicView::paint(juce::Graphics& g) {
         const float rr = pr + std::max(2.0f, 0.3f * s), rw = std::max(1.5f, 0.2f * s);
         for (int i = 0; i < lmw::dsp::numInputs; ++i) {
             const auto in = static_cast<lmw::dsp::In>(i);
-            if (!sc::onPage(in, page)) continue;
+            if (!sc::portShown(in, layout)) continue;
             const auto t = lmw::dsp::typeOf(in);
             lmw::ui::drawTypeRing(g, toScreen(sc::inputPoint(in, layout)), rr, rw, t, colour(palette.socket[static_cast<std::size_t>(t)]));
         }
         for (int o = 0; o < lmw::dsp::numOutputs; ++o) {
             const auto out = static_cast<lmw::dsp::Out>(o);
-            if (!sc::onPage(out, page)) continue;
+            if (!sc::portShown(out, layout)) continue;
             const auto t = lmw::dsp::typeOf(out);
             lmw::ui::drawTypeRing(g, toScreen(sc::outputPoint(out, layout)), rr, rw, t, colour(palette.socket[static_cast<std::size_t>(t)]));
         }
@@ -573,7 +573,7 @@ void SchematicView::paint(juce::Graphics& g) {
 std::vector<std::pair<std::string, juce::Rectangle<int>>> SchematicView::blockAreas() const {
     std::vector<std::pair<std::string, juce::Rectangle<int>>> out;
     for (std::size_t i = 0; i < sc::blocks().size(); ++i)
-        if (sc::Layout::onPage(i, layout.page()))          // S6.31: this view's page
+        if (layout.shows(i))                               // S6.31: this view's page; S6.33: not hidden
             out.emplace_back(std::string(sc::blocks()[i].name), toScreen(layout.box(i)).getSmallestIntegerContainer());
     return out;
 }
@@ -649,6 +649,7 @@ void SchematicView::mouseDown(const juce::MouseEvent& e) {
     band.reset();
     if (!pressed) {                                        // Phase 12c: on a symbol's body: move it (S6.23: its group)
         if (e.mods.isPopupMenu()) return;
+        if (locked()) return;                              // S6.33: Hide unused: no moving, no selecting
         const bool adding = e.mods.isCommandDown() || e.mods.isCtrlDown() || e.mods.isShiftDown();
         if (const auto bi = sc::blockAt(toCanvas(e.position), layout)) {
             if (adding) {                                  // S6.23: Ctrl / Shift-click adds or takes out
@@ -744,7 +745,8 @@ bool SchematicView::keyPressed(const juce::KeyPress& key) {
         if (c == '0' || code == juce::KeyPress::numberPad0) { setZoom(1); return true; }
         if (c == 'a' || c == 'A' || code == 'a' || code == 'A') {   // S6.23: Ctrl + A selects every block
             selected.clear();
-            for (std::size_t i = 0; i < sc::blocks().size(); ++i) if (sc::Layout::onPage(i, layout.page())) selected.push_back(i);
+            if (locked()) return true;                     // S6.33: nothing to move while hiding
+            for (std::size_t i = 0; i < sc::blocks().size(); ++i) if (layout.shows(i)) selected.push_back(i);
             repaint();
             return true;
         }
@@ -756,6 +758,7 @@ bool SchematicView::keyPressed(const juce::KeyPress& key) {
     if (mods.isShiftDown() && (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey
                                || code == juce::KeyPress::upKey || code == juce::KeyPress::downKey)) {
         // Phase 12c: Shift+arrow moves the block that holds the port cursor one grid step (if it fits).
+        if (locked()) return true;                         // S6.33: not while hiding
         const auto bi = sc::blockOf(order[cursor], layout.page());
         const sc::Point d{code == juce::KeyPress::leftKey ? -1.0f : code == juce::KeyPress::rightKey ? 1.0f : 0.0f,
                           code == juce::KeyPress::upKey ? -1.0f : code == juce::KeyPress::downKey ? 1.0f : 0.0f};
@@ -765,13 +768,24 @@ bool SchematicView::keyPressed(const juce::KeyPress& key) {
         repaint();
         return true;
     }
+    // S6.33: the cursor skips the ports of hidden blocks.
+    const auto shownAt = [&](std::size_t k) {
+        return order[k].input ? sc::portShown(static_cast<lmw::dsp::In>(order[k].index), layout)
+                              : sc::portShown(static_cast<lmw::dsp::Out>(order[k].index), layout);
+    };
     if (code == juce::KeyPress::rightKey || code == juce::KeyPress::leftKey) {      // next / previous port
-        cursor = code == juce::KeyPress::rightKey ? (cursor + 1) % order.size() : (cursor + order.size() - 1) % order.size();
+        for (std::size_t n = 0; n < order.size(); ++n) {
+            cursor = code == juce::KeyPress::rightKey ? (cursor + 1) % order.size() : (cursor + order.size() - 1) % order.size();
+            if (shownAt(cursor)) break;
+        }
         repaint();
         return true;
     }
     if (code == juce::KeyPress::downKey || code == juce::KeyPress::upKey) {        // first port of next / previous symbol
-        cursor = sc::blockJump(cursor, code == juce::KeyPress::downKey ? 1 : -1, layout.page());
+        for (std::size_t n = 0; n < order.size(); ++n) {
+            cursor = sc::blockJump(cursor, code == juce::KeyPress::downKey ? 1 : -1, layout.page());
+            if (shownAt(cursor)) break;
+        }
         repaint();
         return true;
     }

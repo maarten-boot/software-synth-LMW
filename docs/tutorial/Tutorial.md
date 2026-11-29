@@ -51,6 +51,13 @@ colour to the page.
 
 ![Panel gradient on: each coloured panel fades from its title colour down to the page](../images/lesson1-gradient.png)
 
+*Hide unused* (top right, on the Synth and Schematic tabs) leaves only the modules that make this sound —
+the others ([no effect](../Terms.md#no-effect), dashed) step aside, and the rest closes up. Patch a cable or
+raise a fader and the module it brings in appears. Panels cannot be moved meanwhile; *Show all* (or *Reset
+layout*) brings everything back.
+
+![Hide unused with the Lesson 1 sound: only the modules that make it](../images/lesson1-hide.png)
+
 ---
 
 ## Lesson 2 — Oscillators: the raw sound

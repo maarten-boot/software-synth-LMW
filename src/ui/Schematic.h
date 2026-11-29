@@ -121,6 +121,11 @@ public:
     void setShown(Page p) noexcept { shown = p; setPage(pageW, pageH); }
     Page page() const noexcept { return shown; }
     static bool onPage(std::size_t i, Page p) { return i < blocks().size() && blocks()[i].page == p; }
+    // Spec S6.33: blocks hidden by Hide unused (not drawn, not hit; their places kept). Not part of the stored text.
+    void setHidden(std::vector<bool> h) { hidden = std::move(h); }
+    bool isHidden(std::size_t i) const noexcept { return i < hidden.size() && hidden[i]; }
+    bool anyHidden() const noexcept { return std::find(hidden.begin(), hidden.end(), true) != hidden.end(); }
+    bool shows(std::size_t i) const noexcept { return onPage(i, shown) && !isHidden(i); }
     // The blocks of page `p` back in their default places (Reset layout on that page).
     void resetPage(Page p) { for (std::size_t i = 0; i < pos.size(); ++i) if (onPage(i, p)) pos[i] = {blocks()[i].box.x, blocks()[i].box.y}; }
     // The places of page `p` taken from `o` (the editor merges a page changed in one view into the stored layout).
@@ -179,7 +184,7 @@ public:
     std::vector<std::size_t> blocksIn(Point a, Point b) const {
         const Rect r{std::min(a.x, b.x), std::min(a.y, b.y), std::fabs(b.x - a.x), std::fabs(b.y - a.y)};
         std::vector<std::size_t> out;
-        for (std::size_t i = 0; i < pos.size(); ++i) if (onPage(i, shown) && r.intersects(box(i))) out.push_back(i);
+        for (std::size_t i = 0; i < pos.size(); ++i) if (shows(i) && r.intersects(box(i))) out.push_back(i);
         return out;
     }
     // S6.22 (39b): the page the blocks may use (canvas units), at least the canvas; and how far the blocks reach.
@@ -300,6 +305,7 @@ private:
     std::vector<Point> pos;
     float pageW = canvasWidth, pageH = canvasHeight;
     Page shown = Page::Synth;                       // Spec S6.31
+    std::vector<bool> hidden;                       // Spec S6.33
 };
 
 inline const Layout& defaultLayout() {
@@ -343,7 +349,7 @@ inline Point outputPoint(Out out, const Layout& l = defaultLayout()) {
 // The block under a canvas point.
 inline std::optional<std::size_t> blockAt(Point p, const Layout& l = defaultLayout()) {
     for (std::size_t i = 0; i < blocks().size(); ++i)
-        if (Layout::onPage(i, l.page()) && l.box(i).contains(p)) return i;
+        if (l.shows(i) && l.box(i).contains(p)) return i;   // S6.33: not a hidden block
     return std::nullopt;
 }
 
@@ -355,6 +361,20 @@ inline bool onPage(In in, Page p) {
 }
 inline bool onPage(Out out, Page p) {
     for (const auto& b : blocks()) if (b.page == p && std::find(b.outputs.begin(), b.outputs.end(), out) != b.outputs.end()) return true;
+    return false;
+}
+
+// Spec S6.33: whether a port is drawn in this layout: on its page and its block not hidden.
+inline bool portShown(In in, const Layout& l) {
+    const auto& bs = blocks();
+    for (std::size_t i = 0; i < bs.size(); ++i)
+        if (l.shows(i) && std::find(bs[i].inputs.begin(), bs[i].inputs.end(), in) != bs[i].inputs.end()) return true;
+    return false;
+}
+inline bool portShown(Out out, const Layout& l) {
+    const auto& bs = blocks();
+    for (std::size_t i = 0; i < bs.size(); ++i)
+        if (l.shows(i) && std::find(bs[i].outputs.begin(), bs[i].outputs.end(), out) != bs[i].outputs.end()) return true;
     return false;
 }
 
@@ -531,10 +551,10 @@ inline std::optional<PortHit> portAt(Point p, float radius, std::optional<bool> 
     auto near = [&](Point q) { return std::hypot(q.x - p.x, q.y - p.y) <= radius; };
     if (wantInput.value_or(true))
         for (int i = 0; i < lmw::dsp::numInputs; ++i)
-            if (onPage(static_cast<In>(i), l.page()) && near(inputPoint(static_cast<In>(i), l))) return PortHit{true, i};
+            if (portShown(static_cast<In>(i), l) && near(inputPoint(static_cast<In>(i), l))) return PortHit{true, i};
     if (!wantInput.value_or(false))
         for (int o = 0; o < lmw::dsp::numOutputs; ++o)
-            if (onPage(static_cast<Out>(o), l.page()) && near(outputPoint(static_cast<Out>(o), l))) return PortHit{false, o};
+            if (portShown(static_cast<Out>(o), l) && near(outputPoint(static_cast<Out>(o), l))) return PortHit{false, o};
     return std::nullopt;
 }
 

@@ -478,7 +478,17 @@ Its hover text says why.
 
 Where: the Schematic, the Synth and Effects tabs.
 
-See also: [Normalled](#normalled), [Level](#level), [Mix](#mix)
+See also: [Normalled](#normalled), [Level](#level), [Mix](#mix), [Hide unused](#hide-unused)
+
+### Hide unused
+A header button on the Synth and Schematic tabs that hides every unit with [no effect](#no-effect), so
+only what makes the sound is left; the other panels close up (your layout stays as it was). It follows
+your changes: patch a cable or raise a fader and the unit appears. Panels and symbols cannot be moved
+while it is on; *Show all* or *Reset layout* brings everything back.
+
+Where: header › Hide unused; Menu › Hide unused.
+
+See also: [No effect](#no-effect), [Rack](#rack)
 
 ### Level
 How much of a cable's signal arrives, 0–100 % (−100 … +100 % on modulation inputs). Set it in a

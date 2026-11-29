@@ -92,6 +92,20 @@ public:
     // Spec S6.26: units without effect (outline and lines dashed) or passing their input unchanged (long dashes);
     // the hover note says why. The editor sets them when they change.
     void setUse(const lmw::dsp::UseResult& r, std::function<juce::String(std::string_view)> note) { use = r; useNote = std::move(note); repaint(); }
+    // Spec S6.33: Hide unused — these blocks (by index) are not drawn or hit, nor lines to them; while any is hidden
+    // the blocks cannot be moved. Empty: all shown.
+    void setHidden(std::vector<bool> h) {
+        if (h.empty() && !layout.anyHidden()) return;
+        layout.setHidden(std::move(h)); selected.clear(); moving.reset(); band.reset();
+        const auto order = lmw::ui::schematic::portOrder(layout.page());   // the keyboard cursor off a hidden port
+        for (std::size_t n = 0; n < order.size() && cursor < order.size() && !portShown(order[cursor]); ++n) cursor = (cursor + 1) % order.size();
+        repaint();
+    }
+    bool portShown(const lmw::ui::schematic::PortHit& h) const {
+        return h.input ? lmw::ui::schematic::portShown(static_cast<lmw::dsp::In>(h.index), layout)
+                       : lmw::ui::schematic::portShown(static_cast<lmw::dsp::Out>(h.index), layout);
+    }
+    bool locked() const noexcept { return layout.anyHidden(); }
 private:
     float textPx = 15.0f;                              // S6.22: label size at 100 %
     int zoomStep = 1;                                  // index into zoomSteps (100 %)

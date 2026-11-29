@@ -808,6 +808,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                                  "(on the Schematic tab: all symbols; on the Effects tab: the effects order COMB, ENSEMBLE, DELAY, REVERB; "
                                  "on the effects Schematic: its symbols)");
     resetLayoutButton.onClick = [this] {
+        if (hideUnused && (currentTab == 0 || currentTab == 4)) { setHideUnused(false); return; }   // S6.33: the full view
         if (currentTab == 4) { schematic->resetLayout(); return; }   // Spec S6.7: the schematic's blocks
         if (currentTab == 1) {                                       // Spec S7.14 (user 2026-11-26): the effects order,
             resetEffectOrder();                                      // S6.31: and the effects Schematic's places
@@ -818,6 +819,11 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         layoutChanged(-1);
     };
     addAndMakeVisible(resetLayoutButton);
+    hideButton.setClickingTogglesState(false);            // Spec S6.33
+    hideButton.onClick = [this] { setHideUnused(!hideUnused); };
+    hideButton.setTooltip("Hide the modules that have no effect on the sound now (dashed), on the Synth and Schematic "
+                          "tabs. Panels and symbols cannot be moved meanwhile; Reset layout shows all again.");
+    addAndMakeVisible(hideButton);
 
     // Spec S6.4: compact view toggle, remembered in the saved state.
     compactButton.setClickingTogglesState(true);
@@ -874,6 +880,72 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     });
 }
 
+// Spec S6.33: Hide unused. The hidden set follows the unit use (S6.26) — a panel or block without effect, except
+// KEYS and OUT; SCOPE while nothing is patched to it — and changes only while no mouse button is down (choice E a).
+void LMWSynthEditor::setHideUnused(bool on) {
+    if (on == hideUnused) return;
+    hideUnused = on;
+    if (on) { cancelDrag(); updateHidden(true); }
+    else {
+        hiddenGroup.clear(); hiddenBlock.clear();
+        if (schematic) schematic->setHidden({});
+        hideButton.setButtonText("Hide unused");
+        hideButton.setTooltip("Hide the modules that have no effect on the sound now (dashed), on the Synth and Schematic "
+                              "tabs. Panels and symbols cannot be moved meanwhile; Reset layout shows all again.");
+        resized(); showGroups(); rackArea->repaint();
+    }
+}
+
+void LMWSynthEditor::updateHidden(bool force) {
+    namespace sc = lmw::ui::schematic;
+    if (!force && juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()) return;   // a fader being dragged
+    const bool scopeCable = processor.currentPatch().isPatched(lmw::dsp::In::ScopeIn);
+    const auto hidden = [&](std::string_view unit) {
+        if (unit == "keys" || unit == "out") return false;
+        if (unit == "scope") return !scopeCable;
+        return shownUse.unit(unit) == lmw::dsp::Use::Unused;
+    };
+    std::vector<bool> g(groups.size()), b(sc::blocks().size());
+    juce::StringArray names;
+    for (std::size_t i = 0; i < groups.size(); ++i)
+        if ((g[i] = hidden(panelUnit(groupJacks[i])))) names.add(groups[i].title);
+    for (std::size_t i = 0; i < b.size(); ++i) {
+        const auto& blk = sc::blocks()[i];
+        if (blk.page != sc::Page::Synth) continue;
+        const std::string_view unit = !blk.outputs.empty() ? lmw::dsp::portUnit(blk.outputs.front())
+                                    : !blk.inputs.empty() ? lmw::dsp::portUnit(blk.inputs.front()) : std::string_view("keys");
+        b[i] = hidden(unit);
+    }
+    if (!force && g == hiddenGroup && b == hiddenBlock) return;
+    hiddenGroup = std::move(g); hiddenBlock = std::move(b);
+    if (schematic) schematic->setHidden(hiddenBlock);
+    hideButton.setButtonText(m.colW >= 80 ? "Show all (" + juce::String(names.size()) + " hidden)" : "Show all (" + juce::String(names.size()) + ")");
+    hideButton.setTooltip(names.isEmpty() ? juce::String("Nothing hidden: every module has an effect. Click to show all (and move again).")
+                                          : "Hidden (no effect on the sound now): " + names.joinIntoString(", ")
+                                            + ". Click (or Reset layout) to show all and move panels again.");
+    resized(); showGroups(); rackArea->repaint();
+}
+
+std::vector<juce::Component*> LMWSynthEditor::groupComponents(std::size_t i) {
+    std::vector<juce::Component*> c{headers[i].get()};
+    for (const auto& item : groups[i].items) {
+        if (item.fader) { c.push_back(&item.fader->slider); c.push_back(&item.fader->label); c.push_back(&item.fader->tag); }
+        for (auto* ch : {item.choice, item.choice2, item.choice3}) if (ch) { c.push_back(&ch->box); c.push_back(&ch->label); }
+    }
+    for (auto* j : groupJacks[i]) c.push_back(j);
+    if (static_cast<int>(i) == outGroup) c.push_back(&outLamp);
+    if (static_cast<int>(i) == scopeGroup && scopeView) { c.push_back(scopeView.get()); c.push_back(&scopeOnButton); }
+    return c;
+}
+
+void LMWSynthEditor::showGroups() {
+    for (std::size_t i = 0; i < groups.size(); ++i) {
+        const bool show = currentTab == 0 && !groupHidden(i);
+        for (auto* c : groupComponents(i)) c->setVisible(show);
+    }
+    if (cables) cables->repaint();
+}
+
 // Spec S6.32: the oscilloscope on or off — Menu > Scope, its On box, 9P /view; kept in the config file.
 void LMWSynthEditor::setScope(bool on) {
     settings.scope = on;
@@ -926,6 +998,7 @@ void LMWSynthEditor::LimitLamp::paint(juce::Graphics& g) {
 void LMWSynthEditor::timerCallback() {
     processor.updateKeyboardFromMidiInput();
     if (scopeView) scopeView->update();                    // Spec S6.32: restarts after the window is shown again
+    if (hideUnused) updateHidden();                        // Spec S6.33
     // Spec S3.2 (user 2026-11-29: also the header menus, e.g. while choosing a preset): every open menu window (JUCE
     // names them "menu"; a submenu is one too) passes the computer keys it does not use to the keyboard. Socket menus
     // attach it themselves at once (their level rows); the others here, within 1/30 s of opening.
@@ -1510,12 +1583,14 @@ std::optional<LMWSynthEditor::DropTarget> LMWSynthEditor::findDrop(int panel, ju
 }
 
 void LMWSynthEditor::dragPanel(int panel, juce::Point<int> where) {
+    if (hideUnused) return;                                   // Spec S6.33: no moving while hiding
     draggedPanel = panel;
     drop = findDrop(panel, where);
     repaint();
 }
 
 void LMWSynthEditor::dropPanel(int panel, juce::Point<int> where) {
+    if (hideUnused) { cancelDrag(); return; }                 // Spec S6.33
     const auto t = findDrop(panel, where);
     draggedPanel = -1;
     drop.reset();
@@ -1530,6 +1605,7 @@ void LMWSynthEditor::cancelDrag() {
 }
 
 bool LMWSynthEditor::movePanel(int panel, int direction) {
+    if (hideUnused) return false;                             // Spec S6.33
     bool moved = false;
     switch (direction) {
         case 0: moved = rack->moveLeft(panel); break;
@@ -1557,10 +1633,13 @@ void LMWSynthEditor::showPanelMenu(int panel) {
     menu.addSectionHeader(groups[static_cast<std::size_t>(panel)].title);
     // Only possible moves are listed: greyed-out items would fall below the 4.5:1 contrast minimum.
     const char* names[] = {"Move left", "Move right", "Move up", "Move down"};
-    for (int i = 0; i < 4; ++i)
-        if (can(i)) menu.addItem(i + 1, names[i]);
-    menu.addSeparator();
-    menu.addItem(5, "Reset layout");
+    if (hideUnused) menu.addItem(6, "Show all (to move panels)");   // Spec S6.33
+    else {
+        for (int i = 0; i < 4; ++i)
+            if (can(i)) menu.addItem(i + 1, names[i]);
+        menu.addSeparator();
+        menu.addItem(5, "Reset layout");
+    }
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(headers[static_cast<std::size_t>(panel)].get()),
                        [safe = juce::Component::SafePointer<LMWSynthEditor>(this), panel, focus = focusNow()](int result) {
                            if (safe == nullptr) return;
@@ -1570,6 +1649,8 @@ void LMWSynthEditor::showPanelMenu(int panel) {
                            } else if (result == 5) {
                                safe->rack->reset();
                                safe->layoutChanged(panel);
+                           } else if (result == 6) {
+                               safe->setHideUnused(false);
                            }
                        });
 }
@@ -1623,8 +1704,12 @@ void LMWSynthEditor::paintRack(juce::Graphics& g) {
         g.setGradientFill(juce::ColourGradient(toJuce(*top), 0.0f, static_cast<float>(y0), kBg, 0.0f, static_cast<float>(y1), false));
         g.fillRect(b.getX(), y0, b.getWidth(), y1 - y0);
     };
-    if (currentTab == 0) for (std::size_t i = 0; i < groups.size(); ++i) fillPanel(groups[i], !groupJacks[i].empty());
-    else for (const auto& grp : effectGroups) fillPanel(grp, true);
+    if (currentTab == 0) {
+        for (std::size_t i = 0; i < groups.size(); ++i)
+            if (!groupHidden(i)) fillPanel(groups[i], !groupJacks[i].empty());   // S6.33: not the hidden ones
+    } else {
+        for (const auto& grp : effectGroups) fillPanel(grp, true);
+    }
     g.setColour(kFg);
 
     if (currentTab == 1) {                                   // Effects tab: fixed panels, titles drawn here
@@ -1652,6 +1737,7 @@ void LMWSynthEditor::paintRack(juce::Graphics& g) {
     }
     if (currentTab != 0) return;                             // other tabs: no rack panel frames
     for (std::size_t i = 0; i < groups.size(); ++i) {        // titles are drawn by the PanelHeaders
+        if (groupHidden(i)) continue;                        // S6.33
         const auto& b = groups[i].bounds;
         drawPanelFrame(g, b, groupJacks[i], static_cast<int>(i) == draggedPanel ? 3 : 1);   // S6.26: dashed without effect
         if (!groupJacks[i].empty())                          // line above the patch points
@@ -1715,6 +1801,8 @@ void LMWSynthEditor::resized() {
     title.removeFromRight(m.gap);
     resetLayoutButton.setButtonText(wide ? "Reset layout" : "Reset");
     resetLayoutButton.setBounds(title.removeFromRight(wide ? 110 : 56).reduced(0, 2));
+    title.removeFromRight(m.gap / 2);
+    hideButton.setBounds(title.removeFromRight(wide ? 150 : 110).reduced(0, 2));   // Spec S6.33
     title.removeFromRight(m.gap);
     saveButton.setBounds(title.removeFromRight(wide ? 76 : 64).reduced(0, 2));
     title.removeFromRight(m.gap / 2);
@@ -1777,11 +1865,16 @@ void LMWSynthEditor::resized() {
     rackView.setBounds(area);
     {
         int needW = 0, effectsW = 0;
-        for (const auto& row : rack->rows())
-            needW = std::max(needW, rack->rowColumns(row) * m.colW + (static_cast<int>(row.size()) - 1) * kPanelGap);
+        int shownRows = 0;
+        for (const auto& row : rack->rows()) {                // Spec S6.33: only the shown panels and rows
+            int w = -kPanelGap, n = 0;
+            for (const int i : row)
+                if (!groupHidden(static_cast<std::size_t>(i))) { w += groups[static_cast<std::size_t>(i)].columns() * m.colW + kPanelGap; ++n; }
+            if (n > 0) { needW = std::max(needW, w); ++shownRows; }
+        }
         for (const auto& grp : effectGroups) effectsW = std::max(effectsW, grp.columns() * m.colW);   // wraps: one panel at least
         needW = std::max(needW, effectsW);
-        const int rows = std::max(1, static_cast<int>(rack->rows().size()));
+        const int rows = std::max(1, shownRows);
         int needH = rows * m.rowH + (rows - 1) * kPanelGap;
         if (fxMatrix) {                                     // Spec S6.25: the Effects tab — its panel rows and the matrix
             fxMatrix->setFontSize(m.labelFont - 2.0f);
@@ -1851,10 +1944,14 @@ void LMWSynthEditor::resized() {
     rowBounds.clear();
     auto rackRows = rackRect;
     for (const auto& rowPanels : rack->rows()) {
+        // Spec S6.33: hidden panels take no room (the others close up); a row of hidden panels only disappears.
+        for (int index : rowPanels) if (groupHidden(static_cast<std::size_t>(index))) groups[static_cast<std::size_t>(index)].bounds = {};
+        if (std::all_of(rowPanels.begin(), rowPanels.end(), [this](int i) { return groupHidden(static_cast<std::size_t>(i)); })) continue;
         if (!rowBounds.empty()) rackRows.removeFromTop(kPanelGap);
         auto row = rackRows.removeFromTop(m.rowH);
         rowBounds.push_back(row);
         for (int index : rowPanels) {
+            if (groupHidden(static_cast<std::size_t>(index))) continue;
             auto& grp = groups[static_cast<std::size_t>(index)];
             grp.bounds = row.removeFromLeft(grp.columns() * m.colW);
             row.removeFromLeft(kPanelGap);
@@ -2688,6 +2785,7 @@ void LMWSynthEditor::addMenuItems(juce::PopupMenu& m) const {
     m.addItem(menuFirstId + 22, "Show fader scales", true, settings.showScales);   // Spec S6.20: beginner aids
     m.addItem(menuFirstId + 23, "Show socket rings", true, settings.socketRings);
     m.addItem(menuFirstId + 24, "Scope", true, settings.scope);   // Spec S6.32: the oscilloscope
+    m.addItem(menuFirstId + 25, "Hide unused", true, hideUnused); // Spec S6.33
     if (assistant) m.addItem(menuFirstId + 41, "Assistant settings...");   // Spec S12.6 (standalone)
 }
 
@@ -2705,6 +2803,7 @@ void LMWSynthEditor::handleMenuItem(int id) {
         case 22: settings.showScales = !settings.showScales; saveConfig(); applyAids(); break;   // Spec S6.20
         case 23: settings.socketRings = !settings.socketRings; saveConfig(); applyAids(); break;
         case 24: setScope(!settings.scope); break;                                               // Spec S6.32
+        case 25: setHideUnused(!hideUnused); break;                                              // Spec S6.33
         case 40: settings.panelGradient = !settings.panelGradient; saveConfig(); repaint(); if (rackArea) rackArea->repaint(); break;   // S6.30
         case 51: undoStep(); break;
         case 52: redoStep(); break;
@@ -3063,6 +3162,8 @@ void LMWSynthEditor::showTab(int tab) {
         const bool effect = std::find(effectComponents.begin(), effectComponents.end(), child) != effectComponents.end();
         child->setVisible(effect ? tab == 1 : tab == 0);   // hidden controls take no Tab focus either
     }
+    showGroups();                                            // Spec S6.33: hidden panels stay hidden
+    hideButton.setVisible(tab == 0 || tab == 4);
     if (cables) cables->setVisible(tab == 0 || tab == 1);   // Spec S7.6: cables on the Effects tab too
     matrix->setVisible(tab == 2);
     schematicView.setVisible(tab == 4);
@@ -3828,9 +3929,11 @@ std::string LMWSynthEditor::viewText() const {
     s += std::string("rings ") + (settings.socketRings ? "on" : "off") + "\n";
     s += std::string("gradient ") + (settings.panelGradient ? "on" : "off") + "\n";   // Spec S6.30
     s += std::string("scope ") + (settings.scope ? "on" : "off") + "\n";              // Spec S6.32
+    s += std::string("unused ") + (hideUnused ? "hide" : "show") + "\n";              // Spec S6.33
     s += "scroll " + std::to_string(rackView.getViewPositionX()) + " " + std::to_string(rackView.getViewPositionY()) + "\n";   // S6.21
     if (currentTab == 0 || currentTab == 1)
         for (const auto& g : currentTab == 0 ? groups : effectGroups)
+            if (!g.bounds.isEmpty())                         // S6.33: hidden panels are not listed
             s += "panel " + rect(getLocalArea(rackArea.get(), g.bounds)) + " " + g.title.toStdString() + "\n";   // editor pixels (S6.21)
     if (currentTab == 4 && schematic != nullptr) {
         s += "area " + rect(schematicView.getBounds()) + " schematic\n";
@@ -3885,6 +3988,9 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             saveConfig();
             repaint();
             if (rackArea) rackArea->repaint();
+        } else if (key == "unused") {                             // Spec S6.33 (not saved)
+            if (value != "hide" && value != "show") return "bad unused: " + value + " (hide or show)";
+            setHideUnused(value == "hide");
         } else if (key == "scope") {                              // Spec S6.32 (also saved to config.ini)
             if (value != "on" && value != "off") return "bad scope: " + value + " (on or off)";
             setScope(value == "on");

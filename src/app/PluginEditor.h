@@ -471,6 +471,16 @@ private:
     void resetEffectOrder();                                    // the default order (Reset layout on the Effects tab)
     std::optional<DropTarget> drop;
     juce::TextButton resetLayoutButton{"Reset layout"};
+    // Spec S6.33: Hide unused — the no-effect modules hidden on the Synth and Schematic tabs, no moving meanwhile.
+    juce::TextButton hideButton{"Hide unused"};
+    bool hideUnused = false;
+    std::vector<bool> hiddenGroup;                        // per Synth-tab panel, while hideUnused
+    std::vector<bool> hiddenBlock;                        // per Schematic block, while hideUnused
+    void setHideUnused(bool on);
+    void updateHidden(bool force = false);
+    void showGroups();                                    // each panel's controls shown or hidden (tab, Hide unused)
+    std::vector<juce::Component*> groupComponents(std::size_t group);
+    bool groupHidden(std::size_t group) const { return hideUnused && group < hiddenGroup.size() && hiddenGroup[group]; }
     std::vector<std::unique_ptr<Jack>> jacks;
     std::vector<std::vector<Jack*>> groupJacks;           // sockets per panel, same index as groups
     std::vector<std::vector<Jack*>> effectGroupJacks;     // Spec S7.6: sockets of the Effects tab panels

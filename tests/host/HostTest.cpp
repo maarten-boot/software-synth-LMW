@@ -943,6 +943,22 @@ int main(int argc, char* argv[]) {
                 CHECK(write9P(sockA, {"view"}, "tab schematic\n").empty());
                 CHECK(write9P(sockA, {"view"}, "tab Piano").find("unknown tab") != std::string::npos);
                 CHECK(write9P(sockA, {"view"}, "zoom 2").find("bad view line") != std::string::npos);
+                {   // T-S6.33-hide: the default patch with Hide unused — no-effect panels not listed, passing / KEYS / OUT kept.
+                    CHECK(write9P(sockA, {"preset"}, "Default").empty() && write9P(sockA, {"view"}, "tab synth").empty());
+                    CHECK(read9P(sockA, {"view"}).find("\nunused show\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "unused hide").empty());
+                    const auto hv = read9P(sockA, {"view"});
+                    CHECK(hv.find("\nunused hide\n") != std::string::npos);
+                    for (const char* gone : {" VCO 2\n", " VCO 3\n", " NOISE\n", " LFO 1\n", " LFO 2\n", " MVCA 1\n", " SCOPE\n"})
+                        CHECK(hv.find(gone) == std::string::npos);
+                    for (const char* kept : {" VCO 1\n", " KEYS\n", " OUT\n", " FORMANT\n", " VCA\n", " MIXER\n"})
+                        CHECK(hv.find(kept) != std::string::npos);
+                    CHECK(write9P(sockA, {"params", "mix", "vco2"}, "0.5").empty());   // live: VCO 2 has an effect now
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(300);   // the editor timer: use, then hidden set
+                    CHECK(read9P(sockA, {"view"}).find(" VCO 2\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "unused maybe").find("bad unused") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "unused show").empty() && read9P(sockA, {"view"}).find(" LFO 2\n") != std::string::npos);
+                }
                 const auto png = read9P(sockA, {"snapshot"});
                 CHECK(png.size() > 1000 && png.compare(0, 8, "\x89PNG\r\n\x1a\n") == 0);
                 std::printf("snapshot: %zu bytes\n", png.size());
