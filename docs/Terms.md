@@ -616,6 +616,24 @@ See also: [DELAY](#delay), [COMB](#comb)
 
 ## Playing
 
+### Layer
+A second sound playing together with the one you edit: a whole sound (a preset, your own preset, a patch
+file, or a copy of the main sound), added before the effects. Level, Transpose and Detune set how it sits
+under the main sound; Mode decides which keys play it (both, a split, or MIDI channel 2). Swap exchanges
+the two, so you can edit the layer on the Synth tab. It costs about as much CPU again while both play.
+
+Where: the Effects tab, LAYER (after SYNTH); 9P /layer.
+
+See also: [Split](#split), [Preset](#preset), [Effect](#effect)
+
+### Split
+The keyboard divided at a split key: below it one sound, from it the other (LAYER Mode Split low / high).
+The split key is marked on the on-screen keyboard.
+
+Where: the Effects tab, LAYER › Mode and Split.
+
+See also: [Layer](#layer), [Keyboard](#keyboard)
+
 ### Keyboard
 The on-screen piano at the bottom (A0 to C8). The computer keys play too: A W S E D F T G Y H U J K
 from middle C. Ctrl+K hides it.

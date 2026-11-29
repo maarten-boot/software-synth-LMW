@@ -308,6 +308,15 @@ makes a cable.
 Each effect has its own **Presets** in its title bar, e.g. *DELAY › Presets › Ping-pong* or
 *COMB › Presets › Hollow tube*.
 
+9. **A second sound**: right after SYNTH sits **LAYER** ([layer](../Terms.md#layer)). *LAYER › Sound ›
+   Voices › Choir (aah)*: every key now plays the strings and a choir together; *Level* sets how loud the
+   choir is, *Transpose* −12 puts it an octave lower, *Detune* a few cents makes it fuller. *Mode* Split low
+   ([split](../Terms.md#split)): below C4 only the choir, from C4 only the strings — the split key is marked
+   on the keyboard (*Split* moves it). To change the layer's own sound, press *Swap*: it becomes the main
+   sound on the Synth tab; edit it, then *Swap* again. *Sound › Off* removes it.
+
+   ![LAYER with Choir (aah) under the String section, split at C4](../images/lesson9-layer.png)
+
 **Listen for:** COMB is tied to the pitch (with Key), DELAY to time, REVERB to the room.
 **Try yourself:** COMB Key 0 %, Freq 100 Hz, Feedback 90 %: a metallic, flanger-like ring; DELAY
 Time 30 ms, Feedback 70 %: a short metallic repeat (a slap echo).

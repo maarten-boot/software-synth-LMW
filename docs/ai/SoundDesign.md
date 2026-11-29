@@ -123,6 +123,11 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
 - **Bell / electric piano**: VCO 1 and 2 Sine, cable `vco1.pm=vco2.out`, vco1.pm 1-3, VCO 2 octave +1 or
   tune 7 st for a metallic ratio, decaying envelope (preset "Electric piano (FM)").
 - **Pad**: two or three detuned Saws, cutoff 1200, res 0.3, attack 1.5, release 3, slow LFO, reverb 0.3.
+- **Two sounds at once (LAYER, Spec S5.33)**: `set_layer` with a preset name puts a whole second sound under
+  the main one, e.g. String section + layer "Choir (aah)" at layer.level 0.5, or a split: layer.mode
+  "Split low", layer.split C4, layer "Sub bass" for the left hand. layer.transpose -12 an octave lower,
+  layer.detune 5-10 cents fuller. To change the layer's own parameters: `set_layer` swap, edit as the main
+  sound, swap again. The effects are shared; `set_layer` off removes it.
 
 ## Working method
 

@@ -5,6 +5,7 @@
 #include "app/StateMigration.h"
 #include "app/PatchFile.h"
 #include "app/NinePService.h"
+#include "app/InstrumentPresets.h"
 #include "ui/Config.h"
 #include <algorithm>
 #include <cstdio>
@@ -13,6 +14,27 @@
 #include <map>
 #include "PluginEditor.h"
 #include "ui/ParamText.h"
+
+namespace {
+// "in=pins;in=pins" (PatchText.h) <-> pairs, as patch files keep cables.
+std::vector<std::pair<std::string, std::string>> cablePairs(const std::string& text) {
+    std::vector<std::pair<std::string, std::string>> out;
+    std::string_view rest(text);
+    while (!rest.empty()) {
+        const auto semi = rest.find(';');
+        const auto item = rest.substr(0, semi);
+        rest = semi == std::string_view::npos ? std::string_view{} : rest.substr(semi + 1);
+        if (const auto eq = item.find('='); eq != std::string_view::npos)
+            out.emplace_back(std::string(item.substr(0, eq)), std::string(item.substr(eq + 1)));
+    }
+    return out;
+}
+std::string joinCables(const std::vector<std::pair<std::string, std::string>>& pairs) {
+    std::string t;
+    for (const auto& [in, from] : pairs) { if (!t.empty()) t += ';'; t += in + "=" + from; }
+    return t;
+}
+} // namespace
 
 using APVTS = juce::AudioProcessorValueTreeState;
 
@@ -183,6 +205,18 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::scopeTime, 1}, "Scope Time", times,
                                                            lmw::dsp::scopeTimeDefault));
     }
+    {                                                                        // Spec S5.33: LAYER (added last)
+        const auto cents = attr([](float v) { return tx::printf1("%.0f ct", std::round(v)); }, tx::parseNumber, "ct");
+        l.add(f(P::layerLevel, "Layer Level", Range(0.0f, 1.0f), 0.7f, percent));
+        l.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{P::layerTranspose, 1}, "Layer Transpose", -24, 24, 0));
+        l.add(f(P::layerDetune, "Layer Detune", Range(-50.0f, 50.0f, 1.0f), 0.0f, cents));
+        juce::StringArray modes, keys;
+        for (const auto* m : lmw::dsp::layerModeNames) modes.add(m);
+        for (int k = lmw::dsp::layerSplitLowest; k <= lmw::dsp::layerSplitHighest; ++k) keys.add(lmw::dsp::noteName(k));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::layerMode, 1}, "Layer Mode", modes, 0));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::layerSplit, 1}, "Layer Split Key", keys,
+                                                           lmw::dsp::layerSplitDefault - lmw::dsp::layerSplitLowest));
+    }
     return l;
 }
 
@@ -191,40 +225,17 @@ LMWSynthProcessor::LMWSynthProcessor()
       apvts(*this, nullptr, "LMWSynth", createLayout(floatInfo)) {
     namespace P = lmw::param;
     auto get = [this](const char* id) { auto* p = apvts.getRawParameterValue(id); jassert(p != nullptr); return p; };
-    raw.voices = get(P::voices); raw.mixNoise = get(P::mixNoise); raw.vcaInitial = get(P::vcaInitial);
-    for (std::size_t n = 0; n < 2; ++n) {
-        raw.cutoff[n] = get(P::vcfCutoff[n]); raw.resonance[n] = get(P::vcfRes[n]); raw.vcfEnv[n] = get(P::vcfEnv[n]); raw.vcfKey[n] = get(P::vcfKey[n]);
-        raw.vcfSlope[n] = get(P::vcfSlope[n]); raw.vcfType[n] = get(P::vcfType[n]);
-    }
-    raw.e1a = get(P::env1Attack); raw.e1d = get(P::env1Decay); raw.e1s = get(P::env1Sustain); raw.e1r = get(P::env1Release);
-    raw.e2a = get(P::env2Attack); raw.e2d = get(P::env2Decay); raw.e2s = get(P::env2Sustain); raw.e2r = get(P::env2Release);
-    raw.lfoRate = get(P::lfoRate); raw.lfoWave = get(P::lfoWave); raw.gain = get(P::gain);
-    raw.lfo2Rate = get(P::lfo2Rate); raw.lfo2Wave = get(P::lfo2Wave);
-    raw.lfoDelay = get(P::lfoDelay); raw.lfo2Delay = get(P::lfo2Delay);
-    raw.lfoShape = get(P::lfoShape); raw.lfo2Shape = get(P::lfo2Shape);   // Spec S5.28
-    raw.lfoPolarity = get(P::lfoPolarity); raw.lfo2Polarity = get(P::lfo2Polarity);   // Spec S5.30
-    raw.outPan = get(P::outPan); raw.outSpread = get(P::outSpread); raw.spreadMode = get(P::spreadMode);
-    raw.glide = get(P::glide); raw.glideMode = get(P::glideMode); raw.bendRange = get(P::bendRange);
-    for (std::size_t k = 0; k < 3; ++k) raw.mvcaLevel[k] = get(P::mvcaLevel[k]);   // Spec S5.32
-    for (std::size_t k = 0; k < 3; ++k) { raw.mix2Level[k] = get(P::mix2Level[k]); raw.mix2Pan[k] = get(P::mix2Pan[k]); } raw.tremolo = get(P::vcaTremolo);
-    raw.vcaVelocity = get(P::vcaVelocity);
-    raw.revMix = get(P::reverbMix); raw.revSize = get(P::reverbSize);
-    raw.revDamping = get(P::reverbDamping); raw.revWidth = get(P::reverbWidth);
-    raw.revType = get(P::reverbType); raw.revPredelay = get(P::reverbPredelay);
-    raw.combFreq = get(P::combFreq); raw.combKey = get(P::combKey); raw.combFeedback = get(P::combFeedback);
-    raw.combDamping = get(P::combDamping); raw.combMix = get(P::combMix);
-    raw.delayTime = get(P::delayTime); raw.delayFeedback = get(P::delayFeedback); raw.delayDamping = get(P::delayDamping);
-    raw.delaySpread = get(P::delaySpread); raw.delayMix = get(P::delayMix);
-    raw.ensembleDepth = get(P::ensembleDepth); raw.ensembleRate = get(P::ensembleRate);
-    raw.ensembleShimmer = get(P::ensembleShimmer); raw.ensembleMix = get(P::ensembleMix);
-    raw.noiseColour = get(P::noiseColour); raw.noiseRate = get(P::noiseRate); raw.noiseSmooth = get(P::noiseSmooth);
-    raw.formantVowel = get(P::formantVowel); raw.formantVoice = get(P::formantVoice);
-    raw.formantRes = get(P::formantRes); raw.formantMix = get(P::formantMix);
-    raw.vcfRouting = get(P::vcfRouting);
-    raw.effectsOrder = get(P::effectsOrder);
-    for (std::size_t n = 0; n < 3; ++n) {
-        raw.wave[n] = get(P::vcoWave[n]); raw.fm[n] = get(P::vcoFm[n]); raw.pm[n] = get(P::vcoPm[n]); raw.shape[n] = get(P::vcoShape[n]); raw.octave[n] = get(P::vcoOctave[n]);
-        raw.tune[n] = get(P::vcoTune[n]); raw.mixVco[n] = get(P::mixVco[n]);
+    bindRaw(raw, get);
+    // Spec S5.33: the layer's values, one per parameter (defaults until a sound is chosen), read like raw.
+    {
+        const auto& params = getParameters();
+        layerValues = std::make_unique<std::atomic<float>[]>(static_cast<std::size_t>(params.size()));
+        for (int i = 0; i < params.size(); ++i)
+            if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(params[i])) {
+                paramIndex[r->paramID.toStdString()] = i;
+                layerValues[static_cast<std::size_t>(i)].store(r->convertFrom0to1(r->getDefaultValue()));
+            }
+        bindRaw(layerRaw, [this](const char* id) { return &layerValues[static_cast<std::size_t>(paramIndex.at(id))]; });
     }
     keyboard.addListener(this);
     for (auto* param : getParameters()) param->addListener(this);   // Spec S10.10 /serial
@@ -235,6 +246,47 @@ LMWSynthProcessor::LMWSynthProcessor()
     const auto settings = lmw::ui::parseConfig(LMWSynthEditor::configFile().loadFileAsString().toStdString());
     ninepAddress = ninep->start(settings.tcpEndpoint());
     std::fprintf(stderr, "LMW-Synth 9P: %s\n", ninepAddress.empty() ? "(not available)" : ninepAddress.c_str());
+}
+
+void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<float>*(const char*)>& get) {
+    namespace P = lmw::param;
+    r.voices = get(P::voices); r.mixNoise = get(P::mixNoise); r.vcaInitial = get(P::vcaInitial);
+    for (std::size_t n = 0; n < 2; ++n) {
+        r.cutoff[n] = get(P::vcfCutoff[n]); r.resonance[n] = get(P::vcfRes[n]); r.vcfEnv[n] = get(P::vcfEnv[n]); r.vcfKey[n] = get(P::vcfKey[n]);
+        r.vcfSlope[n] = get(P::vcfSlope[n]); r.vcfType[n] = get(P::vcfType[n]);
+    }
+    r.e1a = get(P::env1Attack); r.e1d = get(P::env1Decay); r.e1s = get(P::env1Sustain); r.e1r = get(P::env1Release);
+    r.e2a = get(P::env2Attack); r.e2d = get(P::env2Decay); r.e2s = get(P::env2Sustain); r.e2r = get(P::env2Release);
+    r.lfoRate = get(P::lfoRate); r.lfoWave = get(P::lfoWave); r.gain = get(P::gain);
+    r.lfo2Rate = get(P::lfo2Rate); r.lfo2Wave = get(P::lfo2Wave);
+    r.lfoDelay = get(P::lfoDelay); r.lfo2Delay = get(P::lfo2Delay);
+    r.lfoShape = get(P::lfoShape); r.lfo2Shape = get(P::lfo2Shape);   // Spec S5.28
+    r.lfoPolarity = get(P::lfoPolarity); r.lfo2Polarity = get(P::lfo2Polarity);   // Spec S5.30
+    r.outPan = get(P::outPan); r.outSpread = get(P::outSpread); r.spreadMode = get(P::spreadMode);
+    r.glide = get(P::glide); r.glideMode = get(P::glideMode); r.bendRange = get(P::bendRange);
+    for (std::size_t k = 0; k < 3; ++k) r.mvcaLevel[k] = get(P::mvcaLevel[k]);   // Spec S5.32
+    for (std::size_t k = 0; k < 3; ++k) { r.mix2Level[k] = get(P::mix2Level[k]); r.mix2Pan[k] = get(P::mix2Pan[k]); } r.tremolo = get(P::vcaTremolo);
+    r.vcaVelocity = get(P::vcaVelocity);
+    r.revMix = get(P::reverbMix); r.revSize = get(P::reverbSize);
+    r.revDamping = get(P::reverbDamping); r.revWidth = get(P::reverbWidth);
+    r.revType = get(P::reverbType); r.revPredelay = get(P::reverbPredelay);
+    r.combFreq = get(P::combFreq); r.combKey = get(P::combKey); r.combFeedback = get(P::combFeedback);
+    r.combDamping = get(P::combDamping); r.combMix = get(P::combMix);
+    r.delayTime = get(P::delayTime); r.delayFeedback = get(P::delayFeedback); r.delayDamping = get(P::delayDamping);
+    r.delaySpread = get(P::delaySpread); r.delayMix = get(P::delayMix);
+    r.ensembleDepth = get(P::ensembleDepth); r.ensembleRate = get(P::ensembleRate);
+    r.ensembleShimmer = get(P::ensembleShimmer); r.ensembleMix = get(P::ensembleMix);
+    r.noiseColour = get(P::noiseColour); r.noiseRate = get(P::noiseRate); r.noiseSmooth = get(P::noiseSmooth);
+    r.formantVowel = get(P::formantVowel); r.formantVoice = get(P::formantVoice);
+    r.formantRes = get(P::formantRes); r.formantMix = get(P::formantMix);
+    r.vcfRouting = get(P::vcfRouting);
+    r.effectsOrder = get(P::effectsOrder);
+    for (std::size_t n = 0; n < 3; ++n) {
+        r.wave[n] = get(P::vcoWave[n]); r.fm[n] = get(P::vcoFm[n]); r.pm[n] = get(P::vcoPm[n]); r.shape[n] = get(P::vcoShape[n]); r.octave[n] = get(P::vcoOctave[n]);
+        r.tune[n] = get(P::vcoTune[n]); r.mixVco[n] = get(P::mixVco[n]);
+    }
+    r.layerLevel = get(P::layerLevel); r.layerTranspose = get(P::layerTranspose); r.layerDetune = get(P::layerDetune);   // S5.33
+    r.layerMode = get(P::layerMode); r.layerSplit = get(P::layerSplit);
 }
 
 LMWSynthProcessor::~LMWSynthProcessor() {
@@ -273,8 +325,14 @@ void LMWSynthProcessor::updateKeyboardFromMidiInput() {
 
 void LMWSynthProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     engine.prepare(sampleRate);
+    layerEngine.prepare(sampleRate);               // Spec S5.33
+    layerBufL.assign(static_cast<std::size_t>(std::max(samplesPerBlock, 512)), 0.0f);   // allocates: here
+    layerBufR.assign(layerBufL.size(), 0.0f);
+    layerLevelSmooth.reset(sampleRate, 0.02);
+    layerLevelSmooth.setCurrentAndTargetValue(raw.layerLevel->load());
+    layerRouter.clear();
     loadMeter.prepare(sampleRate);                 // Spec S6.28
-    pullParameters();
+    pullParameters(engine, raw, false);
     reverb.setParameters(reverbParameters());      // before setSampleRate, which makes them current (no glide)
     reverb.setSampleRate(sampleRate);              // allocates: here, not on the audio thread
     reverb.reset();
@@ -510,71 +568,109 @@ bool LMWSynthProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
     return out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
 }
 
-void LMWSynthProcessor::pullParameters() noexcept {
+void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, bool isLayer) noexcept {
     lmw::dsp::VoiceParams p;
-    for (std::size_t n = 0; n < 3; ++n) p.waves[n] = static_cast<lmw::dsp::Waveform>(static_cast<int>(raw.wave[n]->load()));
-    p.attack      = raw.e1a->load(); p.decay      = raw.e1d->load();
-    p.sustain     = raw.e1s->load(); p.release    = raw.e1r->load();
-    p.env2Attack  = raw.e2a->load(); p.env2Decay  = raw.e2d->load();
-    p.env2Sustain = raw.e2s->load(); p.env2Release = raw.e2r->load();
-    engine.setParams(p);
+    for (std::size_t n = 0; n < 3; ++n) p.waves[n] = static_cast<lmw::dsp::Waveform>(static_cast<int>(r.wave[n]->load()));
+    p.attack      = r.e1a->load(); p.decay      = r.e1d->load();
+    p.sustain     = r.e1s->load(); p.release    = r.e1r->load();
+    p.env2Attack  = r.e2a->load(); p.env2Decay  = r.e2d->load();
+    p.env2Sustain = r.e2s->load(); p.env2Release = r.e2r->load();
+    e.setParams(p);
 
     lmw::dsp::ModParams m;
     for (std::size_t n = 0; n < 3; ++n) {
-        m.fmSemitones[n] = raw.fm[n]->load();
-        m.pmIndex[n]     = raw.pm[n]->load();        // Spec S5.20
-        m.vcoShape[n]    = raw.shape[n]->load();     // Spec S5.28
-        m.octave[n]      = static_cast<int>(raw.octave[n]->load()) - 2;    // choice index 0..4 = -2..+2
-        m.tune[n]        = raw.tune[n]->load();
-        m.mixVco[n]      = raw.mixVco[n]->load();
+        m.fmSemitones[n] = r.fm[n]->load();
+        m.pmIndex[n]     = r.pm[n]->load();        // Spec S5.20
+        m.vcoShape[n]    = r.shape[n]->load();     // Spec S5.28
+        m.octave[n]      = static_cast<int>(r.octave[n]->load()) - 2;    // choice index 0..4 = -2..+2
+        m.tune[n]        = r.tune[n]->load();
+        m.mixVco[n]      = r.mixVco[n]->load();
     }
-    m.mixNoise    = raw.mixNoise->load();
-    const auto slope = [this](std::size_t n) { return static_cast<lmw::dsp::FilterSlope>(static_cast<int>(raw.vcfSlope[n]->load())); };
-    const auto type  = [this](std::size_t n) { return static_cast<lmw::dsp::FilterType>(static_cast<int>(raw.vcfType[n]->load())); };
-    m.cutoff      = raw.cutoff[0]->load();   m.resonance     = raw.resonance[0]->load();
-    m.envOctaves  = raw.vcfEnv[0]->load();   m.vcfSlope      = slope(0);   m.vcfType = type(0);
-    m.vcf2Cutoff  = raw.cutoff[1]->load();   m.vcf2Resonance = raw.resonance[1]->load();
-    m.vcf2EnvOctaves = raw.vcfEnv[1]->load(); m.vcf2Slope    = slope(1);   m.vcf2Type = type(1);
-    m.keyTrack    = raw.vcfKey[0]->load();   m.vcf2KeyTrack  = raw.vcfKey[1]->load();
-    m.formantVowel = raw.formantVowel->load();      // Spec S5.16
-    m.formantVoice = static_cast<lmw::dsp::FormantVoice>(static_cast<int>(raw.formantVoice->load()));
-    m.formantRes   = raw.formantRes->load();
-    m.formantMix   = raw.formantMix->load();
-    m.vcfRouting   = vcfRouting();                    // Spec S5.17
-    m.effectOrder  = effectOrder();                   // Spec S7.14
-    m.vcaInitial  = raw.vcaInitial->load();
-    m.lfoRate     = raw.lfoRate->load();
-    m.lfoWave     = static_cast<lmw::dsp::LfoWave>(static_cast<int>(raw.lfoWave->load()));
-    m.lfo2Rate    = raw.lfo2Rate->load();
-    m.lfo2Wave    = static_cast<lmw::dsp::LfoWave>(static_cast<int>(raw.lfo2Wave->load()));
-    m.lfoDelay    = {raw.lfoDelay->load(), raw.lfo2Delay->load()};          // Spec S5.24
-    m.lfoPolarity = {static_cast<lmw::dsp::LfoPolarity>(static_cast<int>(raw.lfoPolarity->load())),   // Spec S5.30
-                     static_cast<lmw::dsp::LfoPolarity>(static_cast<int>(raw.lfo2Polarity->load()))};
-    m.lfoShape    = raw.lfoShape->load();                                    // Spec S5.28
-    m.lfo2Shape   = raw.lfo2Shape->load();
-    m.pan         = raw.outPan->load();                                      // Spec S5.25
-    m.spread      = raw.outSpread->load();
-    m.spreadMode  = static_cast<lmw::dsp::SpreadMode>(static_cast<int>(raw.spreadMode->load()));
-    m.glide       = raw.glide->load();                                       // Spec S5.27
-    m.glideMode   = static_cast<lmw::dsp::GlideMode>(static_cast<int>(raw.glideMode->load()));
-    for (std::size_t k = 0; k < 3; ++k) { m.mix2Level[k] = raw.mix2Level[k]->load(); m.mix2Pan[k] = raw.mix2Pan[k]->load(); }   // S5.26
-    for (std::size_t k = 0; k < 3; ++k) m.mvcaLevel[k] = raw.mvcaLevel[k]->load();   // S5.32
-    m.tremolo     = raw.tremolo->load();
-    m.vcaVelocity = raw.vcaVelocity->load();
-    m.noiseColour = static_cast<lmw::dsp::NoiseColour>(static_cast<int>(raw.noiseColour->load()));
-    m.randRate    = raw.noiseRate->load();
-    m.randSmooth  = raw.noiseSmooth->load();
-    engine.setModParams(m);
+    m.mixNoise    = r.mixNoise->load();
+    const auto slope = [&r](std::size_t n) { return static_cast<lmw::dsp::FilterSlope>(static_cast<int>(r.vcfSlope[n]->load())); };
+    const auto type  = [&r](std::size_t n) { return static_cast<lmw::dsp::FilterType>(static_cast<int>(r.vcfType[n]->load())); };
+    m.cutoff      = r.cutoff[0]->load();   m.resonance     = r.resonance[0]->load();
+    m.envOctaves  = r.vcfEnv[0]->load();   m.vcfSlope      = slope(0);   m.vcfType = type(0);
+    m.vcf2Cutoff  = r.cutoff[1]->load();   m.vcf2Resonance = r.resonance[1]->load();
+    m.vcf2EnvOctaves = r.vcfEnv[1]->load(); m.vcf2Slope    = slope(1);   m.vcf2Type = type(1);
+    m.keyTrack    = r.vcfKey[0]->load();   m.vcf2KeyTrack  = r.vcfKey[1]->load();
+    m.formantVowel = r.formantVowel->load();      // Spec S5.16
+    m.formantVoice = static_cast<lmw::dsp::FormantVoice>(static_cast<int>(r.formantVoice->load()));
+    m.formantRes   = r.formantRes->load();
+    m.formantMix   = r.formantMix->load();
+    m.vcfRouting   = r.vcfRouting->load() >= 0.5f ? lmw::dsp::VcfRouting::Parallel : lmw::dsp::VcfRouting::Serial;   // Spec S5.17
+    m.effectOrder  = effectOrder();                   // Spec S7.14 (the main one: the effects are shared)
+    m.vcaInitial  = r.vcaInitial->load();
+    m.lfoRate     = r.lfoRate->load();
+    m.lfoWave     = static_cast<lmw::dsp::LfoWave>(static_cast<int>(r.lfoWave->load()));
+    m.lfo2Rate    = r.lfo2Rate->load();
+    m.lfo2Wave    = static_cast<lmw::dsp::LfoWave>(static_cast<int>(r.lfo2Wave->load()));
+    m.lfoDelay    = {r.lfoDelay->load(), r.lfo2Delay->load()};          // Spec S5.24
+    m.lfoPolarity = {static_cast<lmw::dsp::LfoPolarity>(static_cast<int>(r.lfoPolarity->load())),   // Spec S5.30
+                     static_cast<lmw::dsp::LfoPolarity>(static_cast<int>(r.lfo2Polarity->load()))};
+    m.lfoShape    = r.lfoShape->load();                                    // Spec S5.28
+    m.lfo2Shape   = r.lfo2Shape->load();
+    m.pan         = r.outPan->load();                                      // Spec S5.25
+    m.spread      = r.outSpread->load();
+    m.spreadMode  = static_cast<lmw::dsp::SpreadMode>(static_cast<int>(r.spreadMode->load()));
+    m.glide       = (isLayer ? raw : r).glide->load();   // S5.33: the layer glides as the main sound                                       // Spec S5.27
+    m.glideMode   = static_cast<lmw::dsp::GlideMode>(static_cast<int>((isLayer ? raw : r).glideMode->load()));
+    for (std::size_t k = 0; k < 3; ++k) { m.mix2Level[k] = r.mix2Level[k]->load(); m.mix2Pan[k] = r.mix2Pan[k]->load(); }   // S5.26
+    for (std::size_t k = 0; k < 3; ++k) m.mvcaLevel[k] = r.mvcaLevel[k]->load();   // S5.32
+    m.tremolo     = r.tremolo->load();
+    m.vcaVelocity = r.vcaVelocity->load();
+    m.noiseColour = static_cast<lmw::dsp::NoiseColour>(static_cast<int>(r.noiseColour->load()));
+    m.randRate    = r.noiseRate->load();
+    m.randSmooth  = r.noiseSmooth->load();
+    e.setModParams(m);
 
-    engine.setGain(raw.gain->load());
-    engine.setVoiceCount(static_cast<int>(raw.voices->load()));
+    e.setGain(r.gain->load());
+    e.setVoiceCount(static_cast<int>(r.voices->load()));
 }
 
+// Spec S5.33: each note to the main sound, the layer or both (by the layer's mode); a note-off where its note-on went.
 void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e) noexcept {
     using K = lmw::dsp::NoteEvent::Kind;
-    if (e.kind == K::On)       engine.noteOn(e.note, e.velocity);
-    else if (e.kind == K::Off) engine.noteOff(e.note);
-    else                       engine.allNotesOff();
+    if (e.kind == K::On) {
+        const auto r = layerRouter.on(layerMode(), layerOn.load(std::memory_order_relaxed), e.note, e.channel,
+                                      layerSplitNote(), juce::roundToInt(raw.layerTranspose->load()));
+        if (r.main) engine.noteOn(e.note, e.velocity);
+        if (r.layer) layerEngine.noteOn(r.layerNote, e.velocity);
+    } else if (e.kind == K::Off) {
+        const auto r = layerRouter.off(e.note, e.channel);
+        if (r.main || !r.layer) engine.noteOff(e.note);
+        if (r.layer) layerEngine.noteOff(r.layerNote);
+    } else {
+        engine.allNotesOff();
+        layerEngine.allNotesOff();
+        layerRouter.clear();
+    }
+}
+
+// Spec S3.4, S5.33: the bend (wheel x range) in both engines; the layer also its Detune (cents).
+void LMWSynthProcessor::applyBend() noexcept {
+    const double b = static_cast<double>(bendValue.load(std::memory_order_relaxed)) * bendRangeSemitones();
+    engine.setPitchBend(b);
+    layerEngine.setPitchBend(b + static_cast<double>(raw.layerDetune->load()) / 100.0);
+}
+
+// Spec S5.33 (choice H a): the layer, after its own OUT stage, x Level added to out.out (in place), in chunks of
+// its buffer.
+void LMWSynthProcessor::renderLayer(float* left, float* right, int n) noexcept {
+    const int cap = static_cast<int>(layerBufL.size());
+    if (cap == 0) return;
+    while (n > 0) {
+        const int c = std::min(n, cap);
+        layerEngine.render(layerBufL.data(), right != nullptr ? layerBufR.data() : nullptr, c);
+        for (int i = 0; i < c; ++i) {
+            const float g = layerLevelSmooth.getNextValue();
+            left[i] += layerBufL[static_cast<std::size_t>(i)] * g;
+            if (right != nullptr) right[i] += layerBufR[static_cast<std::size_t>(i)] * g;
+        }
+        left += c;
+        if (right != nullptr) right += c;
+        n -= c;
+    }
 }
 
 // Spec S3.4, S6.24: keys.bendrange 1 / 2 / 7 / 12 semitones.
@@ -597,13 +693,17 @@ void LMWSynthProcessor::handleMidi(const juce::uint8* data, int size) noexcept {
         case M::NoteOn:      e.kind = K::On; e.velocity = m.value; break;
         case M::NoteOff:     e.kind = K::Off; break;
         case M::AllNotesOff: e.kind = K::AllOff; break;
-        case M::Sustain:     engine.setSustain(m.value > 0.5f); return;                       // Spec S3.3
+        case M::Sustain:                                                                       // Spec S3.3 (S5.33: both)
+            engine.setSustain(m.value > 0.5f);
+            layerEngine.setSustain(m.value > 0.5f);
+            return;
         case M::PitchBend:                                                                     // Spec S3.4, S6.24
             bendValue.store(m.value, std::memory_order_relaxed);
-            engine.setPitchBend(m.value * bendRangeSemitones());
+            applyBend();
             return;
         case M::ModWheel:                                                                       // Spec S3.5
             engine.setModWheel(m.value);
+            layerEngine.setModWheel(m.value);
             modWheelValue.store(m.value, std::memory_order_relaxed);
             return;
         case M::None:        return;
@@ -621,14 +721,25 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
             const double end = juce::Time::getMillisecondCounterHiRes();
             // An offline render (a DAW's bounce) is not real time: a slow block is no dropout there (crosscheck 47).
             p.loadMeter.block((end - start) / 1000.0, samples, end / 1000.0, !p.isNonRealtime());
-            p.voicesPlaying.store(p.engine.activeVoices(), std::memory_order_relaxed);
+            p.voicesPlaying.store(p.engine.activeVoices() + (p.layerWasOn ? p.layerEngine.activeVoices() : 0), std::memory_order_relaxed);
         }
     } loadTimer{*this, n};
-    pullParameters();
+    pullParameters(engine, raw, false);
     engine.setScope(scopeOn.load(std::memory_order_relaxed) ? scope.get() : nullptr);   // Spec S6.32
 
     lmw::dsp::PatchCommand pc;                           // cable changes (Spec S5.4), lock-free
     while (patchToAudio.pop(pc)) engine.apply(pc);
+    // Spec S5.33: the layer — its cables always (they arrive with a new sound), the rest while one is chosen.
+    while (layerPatchToAudio.pop(pc)) layerEngine.apply(pc);
+    const bool layerNow = layerOn.load(std::memory_order_relaxed);
+    if (layerNow) {
+        pullParameters(layerEngine, layerRaw, true);
+        layerEngine.setSustain(engine.isSustainDown());
+        layerEngine.setModWheel(modWheelValue.load(std::memory_order_relaxed));
+        if (!layerWasOn) layerEngine.allNotesOff();     // nothing left over from before it was off
+        layerLevelSmooth.setTargetValue(raw.layerLevel->load());
+    }
+    layerWasOn = layerNow;
 
     lmw::dsp::NoteEvent e;                               // on-screen / QWERTY notes, lock-free
     while (guiToAudio.pop(e)) applyNoteEvent(e);
@@ -637,9 +748,10 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
         bendValue.store(b, std::memory_order_relaxed);
     if (const float w = modRequest.exchange(std::numeric_limits<float>::quiet_NaN(), std::memory_order_relaxed); !std::isnan(w)) {
         engine.setModWheel(w);
+        layerEngine.setModWheel(w);
         modWheelValue.store(w, std::memory_order_relaxed);
     }
-    engine.setPitchBend(static_cast<double>(bendValue.load(std::memory_order_relaxed)) * bendRangeSemitones());
+    applyBend();
 
     float* left  = buffer.getWritePointer(0);
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
@@ -648,10 +760,12 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     for (const auto meta : midi) {
         const int at = juce::jlimit(pos, n, meta.samplePosition);
         engine.render(left + pos, right ? right + pos : nullptr, at - pos);
+        if (layerNow) renderLayer(left + pos, right ? right + pos : nullptr, at - pos);
         pos = at;
         handleMidi(meta.data, meta.numBytes);
     }
     engine.render(left + pos, right ? right + pos : nullptr, n - pos);
+    if (layerNow) renderLayer(left + pos, right ? right + pos : nullptr, n - pos);
     processEffects(left, right, n);                      // Spec S7.4, S7.6
     {                                                    // Spec S5.31: the limiter lamps
         const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
@@ -702,16 +816,19 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size) {
         }
         tree.removeProperty(kPatchProp, nullptr);
         tree.removeProperty(kVersionProp, nullptr);
+        const auto layerText = tree.getProperty(layerProp).toString().toStdString();   // Spec S5.33
         apvts.replaceState(tree);
         // An unreadable cable list is ignored (no cables) rather than failing the whole state.
         // Cable changes go through the message thread (single producer of the cable queue, Spec
         // S10.2); a host restoring state on another thread gets the cables a moment later.
         const auto cables = lmw::dsp::patchFromText(text).value_or(lmw::dsp::Patch{});
+        auto layerSound = layerFromText(layerText);
         if (juce::MessageManager::existsAndIsCurrentThread()) {
             setPatch(cables);
+            setLayer(std::move(layerSound));
         } else {
-            juce::MessageManager::callAsync([weak = juce::WeakReference<LMWSynthProcessor>(this), cables] {
-                if (auto* p = weak.get()) p->setPatch(cables);
+            juce::MessageManager::callAsync([weak = juce::WeakReference<LMWSynthProcessor>(this), cables, layerSound] {
+                if (auto* p = weak.get()) { p->setPatch(cables); p->setLayer(layerSound); }
             });
         }
     }
@@ -908,6 +1025,12 @@ juce::String LMWSynthProcessor::patchText(const juce::String& name) const {
             p.schematic.emplace_back(lmw::ui::schematic::blockId(lmw::ui::schematic::blocks()[i].name),
                                      std::to_string(static_cast<int>(at.x)) + ", " + std::to_string(static_cast<int>(at.y)));
         }
+    if (layer) {                                         // Spec S5.33
+        p.layer.emplace();
+        p.layer->name = layer->name;
+        for (const auto& [id, value] : layer->values) p.layer->parameters.push_back({id, value, {}});
+        p.layer->cables = cablePairs(layer->cables);
+    }
     p.notes = notes().toStdString();
     return juce::String::fromUTF8(lmw::patchfile::write(p).c_str());
 }
@@ -939,7 +1062,19 @@ bool LMWSynthProcessor::loadPatchText(const juce::String& text, juce::String& er
         const auto l = lmw::ui::schematic::Layout::parse(layout);
         setSchematicLayout(l && !l->isDefault() ? juce::String(l->serialize()) : juce::String());
     }
-    if (!soundOnly) setNotes(juce::String::fromUTF8(p->notes.c_str()));
+    if (!soundOnly) {
+        setNotes(juce::String::fromUTF8(p->notes.c_str()));
+        // Spec S5.33: the patch's layer (none: Off); an instrument preset (soundOnly) sets the main sound only.
+        std::optional<LayerSound> s;
+        if (p->layer) {
+            s.emplace();
+            s->name = p->layer->name;
+            for (const auto& prm : p->layer->parameters)
+                if (const auto id = lmw::migration::parameterId(version, prm.id); !layerShared(id)) s->values[id] = prm.value;
+            s->cables = lmw::migration::cables(version, joinCables(p->layer->cables));
+        }
+        setLayer(std::move(s));
+    }
     return true;
 }
 
@@ -977,7 +1112,7 @@ std::string LMWSynthProcessor::soundSignature() const {
         std::snprintf(buf, sizeof buf, "%.9g;", static_cast<double>(param->getValue()));
         s += buf;
     }
-    return s + "|" + lmw::dsp::patchToText(guiPatch);
+    return s + "|" + lmw::dsp::patchToText(guiPatch) + "|" + layerToText(layer);   // S5.33: the layer too
 }
 
 // Spec S6.14: the sound as keys and texts for the undo history.
@@ -997,6 +1132,7 @@ lmw::ui::History::State LMWSynthProcessor::soundState() const {
     s["schematic"] = schematicLayout().toStdString();
     s["name"] = patchName().toStdString();
     s["notes"] = notes().toStdString();
+    s["layer"] = layerToText(layer);                      // Spec S5.33
     for (int i = 0; i < apvts.state.getNumProperties(); ++i) {
         const auto id = apvts.state.getPropertyName(i).toString();
         if (id.startsWith("preset_") || id.startsWith("presetValues_") || id == soundProp.toString())
@@ -1024,6 +1160,8 @@ void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes) {
             p.setPatchName(juce::String::fromUTF8(text.c_str()));
         } else if (key == "notes") {
             p.setNotes(juce::String::fromUTF8(text.c_str()));
+        } else if (key == "layer") {                             // Spec S5.33
+            p.setLayer(LMWSynthProcessor::layerFromText(text));
         } else if (key.rfind("s:", 0) == 0) {
             const juce::Identifier id(juce::String(key.substr(2)));
             if (text.empty()) p.state().state.removeProperty(id, nullptr);
@@ -1056,6 +1194,132 @@ void LMWSynthProcessor::parameterGestureChanged(int index, bool starting) {
     if (!starting) { endStep(); return; }
     const auto& params = getParameters();
     beginStep(index >= 0 && index < params.size() ? params[index]->getName(100).toStdString() : std::string("change"));
+}
+
+// ---- Spec S5.33 (Phase 60): LAYER ----
+
+bool LMWSynthProcessor::layerShared(std::string_view id) {
+    for (const std::string_view prefix : {"reverb.", "comb.", "delay.", "ensemble.", "effects.", "layer.", "scope."})
+        if (id.substr(0, prefix.size()) == prefix) return true;
+    return id == lmw::param::glide || id == lmw::param::glideMode || id == lmw::param::bendRange;
+}
+
+
+std::string LMWSynthProcessor::layerToText(const std::optional<LayerSound>& s) {
+    if (!s) return {};
+    lmw::patchfile::Patch p;
+    p.stateVersion = lmw::migration::currentStateVersion;
+    p.layer.emplace();
+    p.layer->name = s->name;
+    for (const auto& [id, value] : s->values) p.layer->parameters.push_back({id, value, {}});
+    p.layer->cables = cablePairs(s->cables);
+    return lmw::patchfile::write(p);
+}
+
+std::optional<LMWSynthProcessor::LayerSound> LMWSynthProcessor::layerFromText(std::string_view text) {
+    const auto p = lmw::patchfile::parse(text);
+    if (!p || !p->layer) return std::nullopt;
+    const int version = p->stateVersion > 0 ? p->stateVersion : lmw::migration::currentStateVersion;
+    LayerSound s;
+    s.name = p->layer->name;
+    for (const auto& prm : p->layer->parameters)
+        if (const auto id = lmw::migration::parameterId(version, prm.id); !layerShared(id)) s.values[id] = prm.value;
+    s.cables = lmw::migration::cables(version, joinCables(p->layer->cables));
+    return s;
+}
+
+void LMWSynthProcessor::setLayer(std::optional<LayerSound> s) {
+    if (s && !lmw::dsp::patchFromText(s->cables)) s->cables.clear();   // unreadable cables: none
+    layer = std::move(s);
+    ++layerSerial;
+    if (layer) apvts.state.setProperty(layerProp, juce::String::fromUTF8(layerToText(layer).c_str()), nullptr);
+    else apvts.state.removeProperty(layerProp, nullptr);
+    pushLayerToAudio();
+    noteChange();
+}
+
+void LMWSynthProcessor::pushLayerToAudio() {
+    if (!layer) { layerOn.store(false, std::memory_order_relaxed); return; }
+    const auto& params = getParameters();
+    for (const auto& [id, i] : paramIndex) {
+        auto* r = dynamic_cast<juce::RangedAudioParameter*>(params[i]);
+        if (r == nullptr) continue;
+        float normalised = r->getDefaultValue();
+        if (const auto it = layer->values.find(id); it != layer->values.end())
+            normalised = parseValue(*r, juce::String::fromUTF8(it->second.c_str())).value_or(normalised);
+        layerValues[static_cast<std::size_t>(i)].store(r->convertFrom0to1(normalised), std::memory_order_relaxed);
+    }
+    const auto cables = lmw::dsp::patchFromText(layer->cables).value_or(lmw::dsp::Patch{});
+    for (int i = 0; i < lmw::dsp::numInputs; ++i) {               // as setPatch, on the layer's own queue
+        const auto in = static_cast<lmw::dsp::In>(i);
+        if (cables.samePins(layerGuiPatch, in)) continue;
+        layerGuiPatch.disconnect(in);
+        layerPatchToAudio.push({in, lmw::dsp::Patch::none, 1.0f});
+        for (int k = 0; k < cables.pinCount(in); ++k) {
+            const auto& pin = cables.pin(in, k);
+            layerGuiPatch.connect(in, static_cast<lmw::dsp::Out>(pin.source), pin.level);
+            layerPatchToAudio.push({in, pin.source, pin.level});
+        }
+    }
+    layerOn.store(true, std::memory_order_relaxed);
+}
+
+LMWSynthProcessor::LayerSound LMWSynthProcessor::mainAsLayer() const {
+    LayerSound s;
+    s.name = patchName().isNotEmpty() ? patchName().toStdString() : std::string("Main sound");
+    for (auto* param : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(param); r != nullptr && !layerShared(r->paramID.toStdString()))
+            s.values[r->paramID.toStdString()] = currentText(*r);
+    s.cables = lmw::dsp::patchToText(guiPatch);
+    return s;
+}
+
+bool LMWSynthProcessor::setLayerPreset(const juce::String& name, juce::String& error) {
+    if (name.trim().equalsIgnoreCase("Default")) { setLayer(LayerSound{"Default", {}, {}}); return true; }
+    for (const auto& ins : lmw::instruments::builtIn())
+        if (juce::String::fromUTF8(ins.name.c_str()).equalsIgnoreCase(name.trim())) {
+            LayerSound s{ins.name, {}, ins.cables};
+            for (const auto& [id, value] : ins.values) if (!layerShared(id)) s.values[id] = value;   // later entries win
+            setLayer(std::move(s));
+            return true;
+        }
+    const auto folder = LMWSynthEditor::instrumentFolder();
+    for (const auto& f : folder.findChildFiles(juce::File::findFiles, false, "*.lmwpatch"))
+        if (f.getFileNameWithoutExtension().equalsIgnoreCase(name.trim())) {
+            if (!setLayerFile(f.loadFileAsString(), error)) { error = f.getFileName() + ": " + error; return false; }
+            layer->name = f.getFileNameWithoutExtension().toStdString();
+            setLayer(layer);
+            return true;
+        }
+    error = "no instrument preset named " + name.trim();
+    return false;
+}
+
+bool LMWSynthProcessor::setLayerFile(const juce::String& text, juce::String& error) {
+    const auto p = lmw::patchfile::parse(text.toStdString());
+    if (!p) { error = "Not an LMW-Synth patch file (or made by a newer version)."; return false; }
+    const int version = p->stateVersion > 0 ? p->stateVersion : lmw::migration::currentStateVersion;
+    LayerSound s;
+    s.name = p->name.empty() ? std::string("Patch") : p->name;
+    for (const auto& prm : p->parameters)
+        if (const auto id = lmw::migration::parameterId(version, prm.id); !layerShared(id)) s.values[id] = prm.value;
+    s.cables = lmw::migration::cables(version, joinCables(p->cables));
+    if (!lmw::dsp::patchFromText(s.cables)) { error = "The cables name an unknown socket or one input twice."; return false; }
+    setLayer(std::move(s));
+    return true;
+}
+
+bool LMWSynthProcessor::swapLayer(juce::String& error) {
+    if (!layer) { error = "no layer sound to swap with"; return false; }
+    const auto oldMain = mainAsLayer();
+    const auto l = *layer;
+    auto values = l.values;
+    for (auto* param : getParameters())                            // the shared ones stay as they are
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(param); r != nullptr && layerShared(r->paramID.toStdString()))
+            values[r->paramID.toStdString()] = currentText(*r);
+    if (!applySound(juce::String::fromUTF8(l.name.c_str()), values, l.cables, error)) return false;
+    setLayer(oldMain);
+    return true;
 }
 
 // Spec S7.14.

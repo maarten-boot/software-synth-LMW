@@ -5,6 +5,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "dsp/PatchText.h"
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <vector>
@@ -278,6 +279,30 @@ void NinePService::build() {
         [withEditor](std::string_view text) -> std::string {
             const std::string copy(text);
             return withEditor([copy](LMWSynthEditor& e) { return e.applyView(copy); }, "no window open").value_or("busy");
+        });
+    // Spec S5.33: /layer — the LAYER's sound: reads its name ("off" without one); takes a preset name (built-in or own),
+    // "copy" (the main sound), "swap" or "off". Each write is one undo step.
+    tree.file("layer",
+        [this] {
+            return onMessageThread([](LMWSynthProcessor& p) {
+                return (p.layerSound() ? p.layerSound()->name : std::string("off")) + "\n";
+            }).value_or("");
+        },
+        [this](std::string_view text) -> std::string {
+            std::string t(text);
+            while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
+            while (!t.empty() && std::isspace(static_cast<unsigned char>(t.front()))) t.erase(t.begin());
+            if (t.empty()) return "layer: a preset name, copy, swap or off";
+            return onMessageThread([t](LMWSynthProcessor& p) {
+                const juce::String w = juce::String::fromUTF8(t.c_str());
+                juce::String error;
+                const LMWSynthProcessor::ScopedStep step(p, "Layer " + w);
+                if (w.equalsIgnoreCase("off")) p.setLayer(std::nullopt);
+                else if (w.equalsIgnoreCase("copy")) p.setLayer(p.mainAsLayer());
+                else if (w.equalsIgnoreCase("swap")) { if (!p.swapLayer(error)) return error.toStdString(); }
+                else if (!p.setLayerPreset(w, error)) return error.toStdString();
+                return std::string();
+            }).value_or("busy");
         });
     // Spec S7.14: the effects order as one line ("comb ensemble delay reverb"); written the same way (also with
     // commas): each of the four once. Sets effects.order (an undo step).

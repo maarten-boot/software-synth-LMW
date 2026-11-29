@@ -16,6 +16,13 @@
 //   [schematic]                   # only when the Schematic tab's blocks were moved (Spec S6.7)
 //   lfo2 = 110, 56                # block = x, y (canvas units)
 //
+//   [layer]                       # Spec S5.33: the LAYER's whole sound, only when one is chosen
+//   name = Choir (aah)
+//   vco1.wave = Saw
+//
+//   [layer cables]
+//   vcf1.cutoff = lfo1.out@0.2
+//
 //   [notes]
 //   Free text, kept exactly - also lines that start with '#' or '['. Always the last section.
 //
@@ -43,6 +50,12 @@ struct Patch {
     std::vector<Parameter> parameters;
     std::vector<std::pair<std::string, std::string>> cables;   // input, output
     std::vector<std::pair<std::string, std::string>> schematic; // block id, "x, y" (Spec S6.7); empty = default
+    struct Layer {                                              // Spec S5.33: the LAYER's sound
+        std::string name;
+        std::vector<Parameter> parameters;
+        std::vector<std::pair<std::string, std::string>> cables;
+    };
+    std::optional<Layer> layer;                                 // none = no layer (Off)
     std::string notes;
 };
 
@@ -84,6 +97,14 @@ inline std::string write(const Patch& p) {
         out += "\n[schematic]\n";
         for (const auto& [id, at] : p.schematic) out += id + " = " + at + "\n";
     }
+    if (p.layer) {
+        std::string layerName;
+        for (char c : p.layer->name) layerName += (c == '\n' || c == '\r') ? ' ' : c;
+        out += "\n[layer]\nname = " + layerName + "\n";
+        for (const auto& prm : p.layer->parameters) out += prm.id + " = " + prm.value + "\n";
+        out += "\n[layer cables]\n";
+        for (const auto& [in, from] : p.layer->cables) out += in + " = " + from + "\n";
+    }
     out += "\n[notes]\n" + p.notes;
     return out;
 }
@@ -93,7 +114,7 @@ inline std::string write(const Patch& p) {
 inline std::optional<Patch> parse(std::string_view text) {
     Patch p;
     p.format = 0;
-    enum class Section { Header, Parameters, Cables, Schematic, Unknown } section = Section::Header;
+    enum class Section { Header, Parameters, Cables, Schematic, Layer, LayerCables, Unknown } section = Section::Header;
     while (!text.empty()) {
         const auto nl = text.find('\n');
         std::string_view raw = text.substr(0, nl);
@@ -107,6 +128,8 @@ inline std::optional<Patch> parse(std::string_view text) {
         if (line == "[parameters]") { section = Section::Parameters; continue; }
         if (line == "[cables]")     { section = Section::Cables; continue; }
         if (line == "[schematic]")  { section = Section::Schematic; continue; }
+        if (line == "[layer]")      { section = Section::Layer; if (!p.layer) p.layer.emplace(); continue; }   // S5.33
+        if (line == "[layer cables]") { section = Section::LayerCables; if (!p.layer) p.layer.emplace(); continue; }
         if (line.size() >= 2 && line.front() == '[' && line.back() == ']') { section = Section::Unknown; continue; }   // newer: skipped
         std::string_view content = line;
         if (const auto hash = content.find('#'); hash != std::string_view::npos) content = content.substr(0, hash);
@@ -128,6 +151,11 @@ inline std::optional<Patch> parse(std::string_view text) {
             case Section::Parameters: p.parameters.push_back({key, value, {}}); break;
             case Section::Cables:     p.cables.emplace_back(key, value); break;
             case Section::Schematic:  p.schematic.emplace_back(key, value); break;
+            case Section::Layer:
+                if (key == "name") p.layer->name = std::string(detail::trim(raw.substr(raw.find('=') + 1)));
+                else p.layer->parameters.push_back({key, value, {}});
+                break;
+            case Section::LayerCables: p.layer->cables.emplace_back(key, value); break;
             case Section::Unknown:    break;
         }
     }

@@ -66,6 +66,7 @@ public:
 class LMWSynthEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::FocusChangeListener {
 public:
     explicit LMWSynthEditor(LMWSynthProcessor&);
+    static juce::File instrumentFolder();                 // Spec S7.7 (also the LAYER, S5.33)
     ~LMWSynthEditor() override;
     void paint(juce::Graphics&) override;
     void resized() override;
@@ -455,7 +456,6 @@ private:
     void showInstrumentMenu();                            // Spec S7.7: whole-instrument presets
     void saveInstrumentAs();
     bool applyLesson(int number, juce::String& error);   // Spec S7.9
-    static juce::File instrumentFolder();
     static juce::File patchFolder();
     // Spec S7.5: module presets.
     void showPresetMenu(PresetButton&);
@@ -486,8 +486,8 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 78> faders;                          // exactly the faders made (78 since S5.32: the MVCA Levels; 75 since S5.28)
-    std::array<Choice, 20> choices;                        // 17 since S7.15 (reverb Type), 19 since S5.30 (LFO Polarity), 20 since S6.32 (scope Time)
+    std::array<Fader, 81> faders;                          // exactly the faders made (81 since S5.33: LAYER; 78 since S5.32: the MVCA Levels)
+    std::array<Choice, 22> choices;                        // 20 since S6.32 (scope Time), 22 since S5.33 (LAYER Mode, Split)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -557,6 +557,15 @@ private:
     std::vector<Group> effectGroups;
     std::vector<juce::Component*> effectComponents;        // shown only on the Effects tab
     std::map<juce::String, std::unique_ptr<PresetButton>> effectPresets;   // Spec S7.5: COMB, DELAY, REVERB titles
+    // Spec S5.33: LAYER on the Effects tab (after SYNTH; its group is the last in effectGroups): the Sound menu in its
+    // title bar, Swap in the socket row (it has no sockets); its title shows the sound's name.
+    int layerGroup = -1;
+    juce::TextButton layerSoundButton{juce::String::fromUTF8("Sound \xe2\x96\xbe")}, layerSwapButton{"Swap"};
+    std::uint32_t shownLayerVersion = 0;
+    int shownSplitKey = -1;
+    void showLayerMenu();
+    void swapLayer();
+    juce::String layerLabel() const;
     juce::Label patchLabel;
     juce::Label loadLabel;                                // Spec S6.28: "CPU 7 %"
     LimitLamp outLamp{"OUT"}, mainLamp{"MAIN"};           // Spec S5.31
@@ -595,7 +604,11 @@ private:
         // Called by the editor's timer: while computer keys are held without the focus, follows the keys (a key
         // released while a menu was open), and releases them all when LMW-Synth is no longer in front.
         void followHeldKeys();
+        // Spec S5.33: in a split mode the split key's left edge is marked (a line and "split"); -1 = none.
+        void setSplitKey(int note) { if (note != splitKey) { splitKey = note; repaint(); } }
+        void paintOverChildren(juce::Graphics&) override;
     private:
+        int splitKey = -1;
         static bool anyNoteKeyDown();
         const lmw::ui::theme::Palette& pal;
         bool held = false;                                // notes from the computer keys may be sounding

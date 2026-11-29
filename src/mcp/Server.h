@@ -160,6 +160,12 @@ private:
                      "parameter set, cable change, preset or patch is one step (set_parameters with three values "
                      "is three steps). steps: how many (default 1). Answers what is left in the history.",
              R"({"type":"object","properties":{"steps":{"type":"integer"}}})"},
+            {"set_layer", "LAYER (Spec S5.33): a second sound under the main one. name: a built-in instrument preset or one of "
+                          "the user's (list_presets), copy (the main sound), swap (exchange main and layer: then edit the layer as "
+                          "the main sound and swap back) or off. How it plays: parameters layer.level (0-1), layer.transpose "
+                          "(semitones), layer.detune (cents), layer.mode (Layer, Split low, Split high, Channel 2), layer.split "
+                          "(the split key, e.g. C4).",
+             R"({"type":"object","properties":{"name":{"type":"string"}},"required":["name"]})"},
             {"save_instrument_preset", "Save the current sound as the user's own instrument preset (Presets menu, "
                                        "Your presets). Refuses an existing name unless overwrite is true.",
              R"({"type":"object","properties":{"name":{"type":"string"},"overwrite":{"type":"boolean"}},"required":["name"]})"},
@@ -379,7 +385,7 @@ private:
                 std::istringstream in(*current);
                 bool header = true, keeping = false;
                 for (std::string l; std::getline(in, l);) {
-                    if (!l.empty() && l[0] == '[') { header = false; keeping = l == "[schematic]" || l == "[notes]"; }
+                    if (!l.empty() && l[0] == '[') { header = false; keeping = l == "[schematic]" || l == "[notes]" || l == "[layer]" || l == "[layer cables]"; }   // S5.33: the layer stays
                     if (header) { if (l.rfind("name =", 0) != 0) head += l + "\n"; }
                     else if (keeping) keep += l + "\n";
                 }
@@ -453,6 +459,13 @@ private:
             char b[64];
             std::snprintf(b, sizeof b, "%.1f s", seconds);
             return text("Played " + shown + " (velocity " + std::to_string(velocity) + ") for " + b + ".");
+        }
+        if (name == "set_layer") {                        // Spec S5.33
+            const auto want = oneLine(str("name"));
+            if (want.empty()) return text("name missing", true);
+            if (!wr("layer", want, why)) return text(why, true);
+            const auto now = rd("layer", why);
+            return text("Layer: " + (now ? *now : std::string("?")));
         }
         if (name == "name_sound") {
             const auto newName = oneLine(str("name"));

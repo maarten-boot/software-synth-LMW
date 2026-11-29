@@ -476,6 +476,33 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
          }),
          addFader(P::reverbMix, "Mix", [] { return juce::String("Dry/wet balance: 0 = off (no reverb at all), 100 % = only reverb"); })}, {}});
     effectGroups.push_back({"MAIN", 0, {}, {}, 1});
+    {   // Spec S5.33: LAYER — last in the list (the effects' indices stay), shown right after SYNTH (effectPanelOrder)
+        juce::StringArray modes, keys;
+        for (const auto* md : lmw::dsp::layerModeNames) modes.add(md);
+        for (int k = lmw::dsp::layerSplitLowest; k <= lmw::dsp::layerSplitHighest; ++k) keys.add(lmw::dsp::noteName(k));
+        layerGroup = static_cast<int>(effectGroups.size());
+        effectGroups.push_back({"LAYER", 0,
+            {addFader(P::layerLevel, "Level", [] { return juce::String("How loud the layer is next to the main sound"); }),
+             addFader(P::layerTranspose, "Transpose", [] {
+                 return juce::String("The layer's notes this many semitones up or down (12 = an octave)");
+             }),
+             addFader(P::layerDetune, "Detune", [] { return juce::String("The layer a few cents off: a fuller, chorus-like sound"); }),
+             stacked(addChoice(P::layerMode, "Mode", modes,
+                               "Layer: every key plays both sounds. Split low: below the split key the layer, from it the main "
+                               "sound. Split high: the other way round. Channel 2: MIDI channel 2 plays the layer (a second "
+                               "keyboard or DAW track); the on-screen and computer keys play the main sound."),
+                     addChoice(P::layerSplit, "Split", keys, "The split key (Split low / high): marked on the keyboard"))}, {}});
+    }
+    layerSoundButton.setTooltip("The layer's sound: a second sound under the main one (Off, a preset, your presets, a patch "
+                                "file, or a copy of the main sound). While both play it costs about as much CPU again.");
+    layerSoundButton.onClick = [this] { showLayerMenu(); };
+    rackArea->addChildComponent(layerSoundButton);
+    effectComponents.push_back(&layerSoundButton);
+    layerSwapButton.setTooltip("Swap: the layer becomes the main sound (to edit it on the Synth tab) and the main sound the "
+                               "layer; Swap again to put them back. The effects stay.");
+    layerSwapButton.onClick = [this] { swapLayer(); };
+    rackArea->addChildComponent(layerSwapButton);
+    effectComponents.push_back(&layerSwapButton);
     for (const auto& grp : effectGroups)                     // Spec S7.5: COMB, DELAY and REVERB have presets
         if (const auto module = presetModuleOf(grp.title); module.isNotEmpty()) {
             auto& button = effectPresets[module];
@@ -1017,6 +1044,16 @@ void LMWSynthEditor::timerCallback() {
     processor.updateKeyboardFromMidiInput();
     if (scopeView) scopeView->update();                    // Spec S6.32: restarts after the window is shown again
     if (hideUnused) updateHidden();                        // Spec S6.33
+    if (processor.layerVersion() != shownLayerVersion) {   // Spec S5.33: the layer's name in its title
+        shownLayerVersion = processor.layerVersion();
+        layerSwapButton.setEnabled(processor.layerSound().has_value());
+        if (currentTab == 1) rackArea->repaint();
+    }
+    {                                                      // Spec S5.33: the split key on the keyboard
+        const auto mode = processor.layerMode();
+        keyboard.setSplitKey(processor.layerSound() && (mode == lmw::dsp::LayerMode::SplitLow || mode == lmw::dsp::LayerMode::SplitHigh)
+                                 ? processor.layerSplitNote() : -1);
+    }
     // Spec S3.2 (user 2026-11-29: also the header menus, e.g. while choosing a preset): every open menu window (JUCE
     // names them "menu"; a submenu is one too) passes the computer keys it does not use to the keyboard. Socket menus
     // attach it themselves at once (their level rows); the others here, within 1/30 s of opening.
@@ -1715,6 +1752,7 @@ bool LMWSynthEditor::EffectHeader::keyPressed(const juce::KeyPress& key) {
 
 std::vector<int> LMWSynthEditor::effectPanelOrder() const {
     std::vector<int> v{0};                                   // SYNTH
+    if (layerGroup >= 0) v.push_back(layerGroup);            // Spec S5.33: LAYER, where both sounds meet
     for (const int e : lmw::dsp::effectOrder(shownEffectOrder)) v.push_back(e + 1);
     v.push_back(lmw::dsp::numEffects + 1);                    // MAIN
     return v;
@@ -1731,7 +1769,7 @@ int LMWSynthEditor::effectPosition(int effect) const {
 std::optional<int> LMWSynthEditor::findEffectDrop(int effect, juce::Point<int> where, juce::Rectangle<int>* marker) const {
     const auto order = lmw::dsp::effectOrder(shownEffectOrder);
     int position = 0;
-    juce::Rectangle<int> left = effectGroups.front().bounds;  // the panel the marker goes right of (SYNTH first)
+    juce::Rectangle<int> left = effectGroups[static_cast<std::size_t>(layerGroup >= 0 ? layerGroup : 0)].bounds;   // SYNTH, LAYER first
     for (const int e : order) {
         if (e == effect) continue;
         const auto& b = effectGroups[static_cast<std::size_t>(e + 1)].bounds;
@@ -1979,7 +2017,7 @@ void LMWSynthEditor::paintRack(juce::Graphics& g) {
             g.setColour(kFg);
             drawPanelFrame(g, b, effectGroupJacks[static_cast<std::size_t>(&grp - effectGroups.data())], 1);   // S6.26
             g.drawText(grp.title, b.getX(), b.getY(), b.getWidth(), m.header - 3, juce::Justification::centred);
-            if (const auto label = presetLabel(presetModuleOf(grp.title)); label.isNotEmpty()) {   // Spec S7.5
+            if (const auto label = grp.title == "LAYER" ? layerLabel() : presetLabel(presetModuleOf(grp.title)); label.isNotEmpty()) {   // S7.5, S5.33
                 const juce::FontOptions titleFont(m.titleFont, juce::Font::bold);
                 const int room = (b.getWidth() - juce::roundToInt(juce::GlyphArrangement::getStringWidth(titleFont, grp.title))) / 2 - 10;
                 if (room > 16) {
@@ -2179,6 +2217,11 @@ void LMWSynthEditor::resized() {
                                           .removeFromRight(it->second->preferredWidth()).reduced(2));
             if (gi >= 1 && gi <= lmw::dsp::numEffects)        // S7.14: the title, left of a preset button
                 effectHeaders[static_cast<std::size_t>(gi - 1)]->setBounds(grp.bounds.withHeight(m.header - 3));
+            if (gi == layerGroup) {                           // Spec S5.33: Sound in the title bar, Swap in the socket row
+                layerSoundButton.setBounds(grp.bounds.withHeight(m.header - 3).reduced(1).removeFromRight(byW(84, 70)).reduced(2));
+                layerSwapButton.setBounds(grp.bounds.reduced(0, 3).removeFromBottom(m.jackH).withTrimmedTop(2)
+                                              .removeFromRight(m.colW).reduced(byW(6, 3), 3));
+            }
             if (grp.title == "MAIN")                          // Spec S5.31: its lamp under the title (the title fills the bar)
                 mainLamp.setBounds(grp.bounds.getCentreX() - lampWidth() / 2, grp.bounds.getY() + m.header + 4, lampWidth(), m.header - 6);
             auto inner = grp.bounds.reduced(0, 3).withTrimmedTop(m.header);
@@ -4069,6 +4112,97 @@ void LMWSynthEditor::showInstrumentMenu() {
             safe->refreshPatchInfo();
             safe->repaint();
         });
+}
+
+// ---- Spec S5.33 (Phase 60): LAYER ----
+
+juce::String LMWSynthEditor::layerLabel() const {
+    const auto& l = processor.layerSound();
+    return l ? juce::String::fromUTF8(l->name.c_str()) : juce::String("Off");
+}
+
+void LMWSynthEditor::swapLayer() {
+    juce::String error;
+    const LMWSynthProcessor::ScopedStep step(processor, "Swap layer");   // Spec S6.14
+    if (!processor.swapLayer(error)) { showError("Cannot swap", error); return; }
+    refreshPatchInfo();
+    repaint();
+}
+
+void LMWSynthEditor::showLayerMenu() {
+    const auto& builtIn = lmw::instruments::builtIn();
+    auto own = instrumentFolder().findChildFiles(juce::File::findFiles, false, "*.lmwpatch");
+    std::sort(own.begin(), own.end(), [](const juce::File& a, const juce::File& b) {
+        return a.getFileNameWithoutExtension().compareNatural(b.getFileNameWithoutExtension()) < 0;
+    });
+    juce::PopupMenu menu;
+    menu.setLookAndFeel(&lookAndFeel);
+    menu.addSectionHeader("Layer sound");
+    menu.addItem(1, "Off", true, !processor.layerSound().has_value());
+    menu.addItem(2, "Copy main sound");
+    menu.addItem(3, "Default");
+    for (const auto family : lmw::instruments::families) {       // as Presets (S7.16): one submenu per family
+        juce::PopupMenu sub;
+        sub.setLookAndFeel(&lookAndFeel);
+        for (std::size_t i = 0; i < builtIn.size(); ++i)
+            if (builtIn[i].family == family) sub.addItem(100 + static_cast<int>(i), juce::String::fromUTF8(builtIn[i].name.c_str()));
+        menu.addSubMenu(juce::String(family.data(), family.size()), sub);
+    }
+    if (!own.isEmpty()) {
+        menu.addSectionHeader("Your presets");
+        for (int i = 0; i < own.size(); ++i) menu.addItem(1000 + i, own[i].getFileNameWithoutExtension());
+    }
+    menu.addSeparator();
+    menu.addItem(4, "Load patch file...");
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&layerSoundButton),
+        [safe = juce::Component::SafePointer<LMWSynthEditor>(this), own, focus = focusNow()](int result) {
+            if (safe != nullptr) safe->restoreFocus(focus);
+            if (safe == nullptr || result == 0) return;
+            auto& p = safe->processor;
+            juce::String error;
+            bool ok = true;
+            if (result == 4) {                                      // a file: chosen first, then one step
+                safe->chooser = std::make_unique<juce::FileChooser>("Layer: load a patch file", patchFolder(), "*.lmwpatch");
+                safe->chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                    [safe](const juce::FileChooser& fc) {
+                        if (safe == nullptr || fc.getResult() == juce::File()) return;
+                        juce::String err;
+                        const LMWSynthProcessor::ScopedStep st(safe->processor, "Layer file");
+                        if (!safe->processor.setLayerFile(fc.getResult().loadFileAsString(), err))
+                            safe->showError("Cannot use this file", fc.getResult().getFileName() + ": " + err);
+                        safe->repaint();
+                    });
+                return;
+            }
+            const LMWSynthProcessor::ScopedStep step(p, "Layer sound");   // Spec S6.14
+            if (result == 1) p.setLayer(std::nullopt);
+            else if (result == 2) p.setLayer(p.mainAsLayer());
+            else if (result == 3) ok = p.setLayerPreset("Default", error);
+            else if (result >= 100 && result < 100 + static_cast<int>(lmw::instruments::builtIn().size()))
+                ok = p.setLayerPreset(juce::String::fromUTF8(lmw::instruments::builtIn()[static_cast<std::size_t>(result - 100)].name.c_str()), error);
+            else if (result >= 1000 && result < 1000 + own.size()) {
+                ok = p.setLayerFile(own[result - 1000].loadFileAsString(), error);
+                if (ok) { auto s = *p.layerSound(); s.name = own[result - 1000].getFileNameWithoutExtension().toStdString(); p.setLayer(s); }
+                else error = own[result - 1000].getFileName() + ": " + error;
+            }
+            if (!ok) safe->showError("Cannot use this sound", error);
+            safe->repaint();
+        });
+}
+
+// Spec S5.33: a line at the split key's left edge (over the keys) and "split" at its foot.
+void LMWSynthEditor::Keyboard::paintOverChildren(juce::Graphics& g) {
+    if (splitKey < 0) return;
+    const float x = getKeyStartPosition(splitKey);
+    if (x < 0.0f || x > static_cast<float>(getWidth())) return;
+    g.setColour(kFg);
+    g.fillRect(x - 1.5f, 0.0f, 3.0f, static_cast<float>(getHeight()));
+    g.setFont(lmw::app::smallFont(10.0f));
+    const juce::Rectangle<float> tag(x + 2.0f, 1.0f, 30.0f, 12.0f);
+    g.setColour(kBg);
+    g.fillRect(tag);
+    g.setColour(kFg);
+    g.drawText("split", tag, juce::Justification::centredLeft, false);
 }
 
 void LMWSynthEditor::saveInstrumentAs() {

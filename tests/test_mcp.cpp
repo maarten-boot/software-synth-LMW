@@ -117,7 +117,7 @@ int main() {
         CHECK(json::parse(*s.handle(R"({"jsonrpc":"2.0","id":3,"method":"ping"})"))->get("result")->isObject());
         const auto tl = json::parse(*s.handle(R"({"jsonrpc":"2.0","id":4,"method":"tools/list"})"));
         const auto& list = tl->get("result")->get("tools")->a;
-        CHECK(list.size() == 14);                         // 14 with get_load (S6.28)
+        CHECK(list.size() == 15);                         // 15 with set_layer (S5.33), 14 with get_load (S6.28)
         for (const auto& t : list) CHECK(t.get("inputSchema") && t.get("inputSchema")->get("type")->s == "object" && !t.get("description")->s.empty());
         const auto rl = json::parse(*s.handle(R"({"jsonrpc":"2.0","id":5,"method":"resources/list"})"));
         CHECK(rl->get("result")->get("resources")->a.size() == 2);

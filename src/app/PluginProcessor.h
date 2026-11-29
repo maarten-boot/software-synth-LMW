@@ -15,9 +15,11 @@
 #include "dsp/Load.h"
 #include "dsp/SpscQueue.h"
 #include "dsp/MidiParse.h"
+#include "dsp/Layer.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -111,6 +113,12 @@ inline constexpr const char* ensembleDepth   = "ensemble.depth";     // Spec S7.
 inline constexpr const char* ensembleRate    = "ensemble.rate";
 inline constexpr const char* ensembleShimmer = "ensemble.shimmer";
 inline constexpr const char* ensembleMix     = "ensemble.mix";
+// Spec S5.33: LAYER (added last).
+inline constexpr const char* layerLevel     = "layer.level";
+inline constexpr const char* layerTranspose = "layer.transpose";
+inline constexpr const char* layerDetune    = "layer.detune";
+inline constexpr const char* layerMode      = "layer.mode";
+inline constexpr const char* layerSplit     = "layer.split";
 }
 
 class LMWSynthProcessor final : public juce::AudioProcessor,
@@ -333,6 +341,32 @@ public:
     }
     double bendRangeSemitones() const noexcept;
 
+    // Spec S5.33 (Phase 60): LAYER — a second sound under the main one (message thread). The sound: every synth
+    // parameter as text (missing: default) and the cables; none = Off. Kept in the saved state (layerProp), in patch
+    // files ([layer]) and in undo ("layer"). setLayer replaces it (no undo step of its own: callers make one).
+    struct LayerSound {
+        std::string name;
+        std::map<std::string, std::string> values;   // parameter id -> value text (as in patch files)
+        std::string cables;                          // cable text (PatchText.h)
+    };
+    const std::optional<LayerSound>& layerSound() const noexcept { return layer; }
+    void setLayer(std::optional<LayerSound> s);
+    // A built-in instrument preset or one of the user's (by name, case ignored); a patch file's text; the main sound.
+    bool setLayerPreset(const juce::String& name, juce::String& error);
+    bool setLayerFile(const juce::String& text, juce::String& error);
+    LayerSound mainAsLayer() const;
+    // Swap: the main sound becomes the layer and the layer the main sound; the shared parameters (effects, LAYER,
+    // glide, bend range, scope) stay. False (and nothing changes) without a layer.
+    bool swapLayer(juce::String& error);
+    static bool layerShared(std::string_view id);       // not part of a layer sound (stay with the main one)
+    static std::string layerToText(const std::optional<LayerSound>&);
+    static std::optional<LayerSound> layerFromText(std::string_view text);
+    lmw::dsp::LayerMode layerMode() const noexcept {
+        return static_cast<lmw::dsp::LayerMode>(std::clamp(static_cast<int>(raw.layerMode->load() + 0.5f), 0, 3));
+    }
+    int layerSplitNote() const noexcept { return lmw::dsp::layerSplitLowest + static_cast<int>(raw.layerSplit->load() + 0.5f); }
+    std::uint32_t layerVersion() const noexcept { return layerSerial; }   // changes with every new layer sound
+
 private:
     // What a float's NormalisableRange does not keep (for /info): the unit its text shows ("%" = value x 100,
     // "dB" = 20 log10 value, otherwise the value itself), the default as given, and the skew centre.
@@ -342,7 +376,12 @@ private:
         std::optional<float> centre;
     };
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout(std::map<std::string, FloatInfo>& info);
-    void pullParameters() noexcept;
+    struct RawParams;
+    void pullParameters(lmw::dsp::Engine& e, const RawParams& r, bool isLayer) noexcept;
+    static void bindRaw(RawParams& r, const std::function<std::atomic<float>*(const char*)>& get);
+    void renderLayer(float* left, float* right, int n) noexcept;   // Spec S5.33: added in
+    void applyBend() noexcept;                                     // both engines (S5.33: the layer's detune)
+    void pushLayerToAudio();                                       // message thread
     void handleMidi(const juce::uint8* data, int size) noexcept;
     void applyNoteEvent(const lmw::dsp::NoteEvent&) noexcept;
     // Spec S7.4, S7.6: the effects after the synth (in place on the output), per sample in the order
@@ -416,12 +455,30 @@ private:
             *lfo2Rate{}, *lfo2Wave{}, *lfoDelay{}, *lfo2Delay{}, *lfoShape{}, *lfo2Shape{}, *lfoPolarity{}, *lfo2Polarity{}, *outPan{}, *outSpread{}, *spreadMode{}, *glide{}, *glideMode{}, *bendRange{}, *tremolo{}, *vcaVelocity{}, *revType{}, *revPredelay{}, *revMix{}, *revSize{}, *revDamping{}, *revWidth{},
             *noiseColour{}, *noiseRate{}, *noiseSmooth{},
             *combFreq{}, *combKey{}, *combFeedback{}, *combDamping{}, *combMix{},
-            *delayTime{}, *delayFeedback{}, *delayDamping{}, *delaySpread{}, *delayMix{}, *ensembleDepth{}, *ensembleRate{}, *ensembleShimmer{}, *ensembleMix{}, *formantVowel{}, *formantVoice{}, *formantRes{}, *formantMix{}, *vcfRouting{}, *effectsOrder{};
+            *delayTime{}, *delayFeedback{}, *delayDamping{}, *delaySpread{}, *delayMix{}, *ensembleDepth{}, *ensembleRate{}, *ensembleShimmer{}, *ensembleMix{}, *formantVowel{}, *formantVoice{}, *formantRes{}, *formantMix{}, *vcfRouting{}, *effectsOrder{},
+            *layerLevel{}, *layerTranspose{}, *layerDetune{}, *layerMode{}, *layerSplit{};   // Spec S5.33
         std::array<std::atomic<float>*, 2> cutoff{}, resonance{}, vcfEnv{}, vcfKey{}, vcfSlope{}, vcfType{};
         std::array<std::atomic<float>*, 3> mix2Level{}, mix2Pan{};   // Spec S5.26
         std::array<std::atomic<float>*, 3> mvcaLevel{};              // Spec S5.32
         std::array<std::atomic<float>*, 3> wave{}, fm{}, pm{}, octave{}, tune{}, mixVco{}, shape{};
     } raw;
+
+    // Spec S5.33: LAYER. Its sound's values (plain, as getRawParameterValue gives) in layerValues, read through
+    // layerRaw like raw; its cables through their own queue. layerOn: a sound is chosen (else not run at all).
+    std::optional<LayerSound> layer;                  // message thread
+    std::uint32_t layerSerial = 0;
+    inline static const juce::Identifier layerProp{"layerSound"};
+    lmw::dsp::Engine layerEngine;
+    std::unique_ptr<std::atomic<float>[]> layerValues;
+    RawParams layerRaw;
+    std::map<std::string, int> paramIndex;            // parameter id -> index in getParameters()
+    std::atomic<bool> layerOn{false};
+    bool layerWasOn = false;                          // audio thread
+    lmw::dsp::SpscQueue<lmw::dsp::PatchCommand, 256> layerPatchToAudio;
+    lmw::dsp::Patch layerGuiPatch;                    // message thread
+    lmw::dsp::LayerRouter layerRouter;                // audio thread
+    std::vector<float> layerBufL, layerBufR;          // sized in prepareToPlay
+    juce::SmoothedValue<float> layerLevelSmooth;
 
     // Spec S7.4: reverb (JUCE's Freeverb), wet only, mixed in with our own 20 ms Mix smoothing. While Mix
     // is 0 it is not run at all, so the output is exactly the synth's. Buffers sized in prepareToPlay.

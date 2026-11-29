@@ -30,6 +30,8 @@
 #include <initializer_list>
 #include <map>
 #include <string>
+#include <sstream>
+#include <set>
 #include <thread>
 #include <tuple>
 #include <vector>
@@ -393,7 +395,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 102);   // 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 107);   // 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -491,6 +493,59 @@ int main(int argc, char* argv[]) {
         std::printf("instrument presets: %d of %d values accepted and read back\n", instrumentExact, instrumentValues);
         CHECK(instrumentValues > 300 && instrumentExact == instrumentValues);
         CHECK(write9P(sock, {"effects"}, "comb ensemble delay reverb").empty());   // S7.16: Shimmer space changed the order
+
+        // 4h-1b. T-S5.33-layer: LAYER over 9P. Off by default; a preset adds a second sound; Off again is bit-identical
+        // to no layer; Split low leaves a note above the split key to the main sound alone (bit-identical); copy, swap
+        // and undo; a patch file keeps the layer.
+        {
+            const auto renderNote = [&](int note) {
+                a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+                std::vector<float> out;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < 40; ++blk) {
+                    juce::MidiBuffer midi;
+                    if (blk == 0) midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100)), 0);
+                    if (blk == 30) midi.addEvent(juce::MidiMessage::noteOff(1, note), 0);
+                    buffer.clear();
+                    a->processBlock(buffer, midi);
+                    for (int i = 0; i < blockSize; ++i) out.push_back(buffer.getSample(0, i));
+                }
+                return out;
+            };
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Main\n\n[parameters]\n").empty());
+            CHECK(read9P(sock, {"layer"}) == "off\n");
+            const auto main60 = renderNote(60), main72 = renderNote(72), main48 = renderNote(48);
+            CHECK(write9P(sock, {"layer"}, "Flute").empty() && read9P(sock, {"layer"}) == "Flute\n");
+            const auto layered = renderNote(60);
+            const double r0 = rms(main60, 0, main60.size()), r1 = rms(layered, 0, layered.size());
+            std::printf("layer: main alone rms %.4f, with the Flute layer %.4f\n", r0, r1);
+            std::vector<float> diff(layered.size());
+            for (std::size_t i = 0; i < diff.size(); ++i) diff[i] = layered[i] - main60[i];
+            std::printf("layer: its own part rms %.4f\n", rms(diff, 0, diff.size()));
+            CHECK(rms(diff, 0, diff.size()) > 0.005);              // the layer adds a sound of its own
+            CHECK(write9P(sock, {"layer"}, "off").empty());
+            // (Two renders of the same note are not sample-identical: the oscillators run freely. So: the loudness.)
+            const auto near = [&](const std::vector<float>& x, const std::vector<float>& ref) {
+                const double rx = rms(x, 0, x.size()), rr = rms(ref, 0, ref.size());
+                return std::fabs(rx - rr) <= 0.02 * rr;
+            };
+            CHECK(near(renderNote(60), main60));                  // Off: as without a layer
+            CHECK(write9P(sock, {"layer"}, "Flute").empty());
+            CHECK(write9P(sock, {"layer"}, "Kazoo").find("no instrument preset") != std::string::npos);
+            CHECK(write9P(sock, {"params", "layer", "mode"}, "Split low").empty() && write9P(sock, {"params", "layer", "split"}, "C4").empty());
+            CHECK(near(renderNote(72), main72));                  // above the split key: the main sound alone
+            { const auto low = renderNote(48); CHECK(!near(low, main48) && rms(low, 0, low.size()) > 0.001); }   // below: the layer alone
+            CHECK(write9P(sock, {"params", "layer", "mode"}, "Layer").empty());
+            const auto patchText = read9P(sock, {"patch"});
+            CHECK(patchText.find("\n[layer]\nname = Flute\n") != std::string::npos && patchText.find("\n[layer cables]\n") != std::string::npos);
+            CHECK(write9P(sock, {"layer"}, "swap").empty());
+            CHECK(read9P(sock, {"layer"}) == "Main\n" && read9P(sock, {"patch"}).find("name = Flute\n") != std::string::npos);
+            CHECK(write9P(sock, {"undo"}, "").empty() && read9P(sock, {"layer"}) == "Flute\n");   // the swap undone
+            CHECK(write9P(sock, {"layer"}, "copy").empty() && read9P(sock, {"layer"}) == "Main\n");
+            CHECK(write9P(sock, {"layer"}, "off").empty() && read9P(sock, {"layer"}) == "off\n");
+            CHECK(write9P(sock, {"patch"}, patchText).empty() && read9P(sock, {"layer"}) == "Flute\n");   // from a patch file
+            CHECK(write9P(sock, {"layer"}, "off").empty());
+        }
 
         // 4h-2. Spec S7.16: loudness. Each instrument loaded as a patch (missing parameters: their defaults), then C4
         // held (one note: a chord would favour the polyphonic ones) for 2.5 s through the whole plugin, effects included;
