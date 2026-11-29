@@ -252,3 +252,6 @@
 - User (during 58): "how difficult would it be to allow a right click on a module in the schematic view to show the synth panel view, so the user can tune the settings also there, one compnent at a time?" (typo: component) → answered a jump / b pop-up copy (recommended) / c move the real panel; Plan L44 noted.
 - User: "tested ok, commit; I will push" → 58 committed.
 - Pushed 8e37561; CI 46255999229 green on all four. User: start the L44 spec → proposed S6.35 A–H. User: "all recommended; use E.b (we already have schemaitic and modules in one view on Effects); commit the spec and start 59" (typo: schematic) → Schematic tab only.
+- Spec S6.35 committed (0a64949). 59 built: panelOfBlock, Schematic right-click / Enter hook, PanelPopup (strip with move / Synth tab / ×, title bar with preset label and Presets, copies of faders and boxes on the same parameters, SCOPE with its own screen), placed beside the block, closes on × / Esc / tab change / hidden / another; /view edit. Unit, host, Xvfb + xdotool (right-click, fader drag 0 → 0.28, Esc); Lesson 8 step 1 + picture, Terms Schematic.
+- User (during 59): "what is next on our todo list ?" → answered from the Plan.
+- u24 build 54/54. User: "tested ok, commit; I will push" → 59 committed.

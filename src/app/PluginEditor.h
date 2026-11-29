@@ -95,11 +95,13 @@ private:
         juce::Label tag;                    // Spec S6.17: lin / ± / log / curve under the name
         juce::String tagText;               // its text (shown while Show fader scales is on, S6.20)
         std::unique_ptr<SliderAttachment> attachment;
+        juce::String paramId;               // Spec S6.35: for a copy in the Schematic's panel pop-up
     };
     struct Choice {
         juce::ComboBox box;
         juce::Label label;
         std::unique_ptr<ComboAttachment> attachment;
+        juce::String paramId;
     };
     struct Item {                       // one column in a module group: a fader or one/two choice boxes
         Fader* fader = nullptr;
@@ -257,6 +259,40 @@ private:
         juce::Point<int> viewAtStart;
         bool panning = false;
     };
+    // Spec S6.35 (Phase 59): a module's panel opened from the Schematic tab — a floating copy inside the editor (not
+    // modal) of the Synth tab panel: title bar with the preset label and Presets, faders and choice boxes on the same
+    // parameters, no sockets; SCOPE with its own screen and On box. Moved by the strip on top or the title bar; ×, Esc.
+    class PanelPopup final : public juce::Component {
+    public:
+        PanelPopup(LMWSynthEditor& e, int groupIndex);
+        void paint(juce::Graphics&) override;
+        void resized() override;
+        void mouseDown(const juce::MouseEvent&) override;
+        void mouseDrag(const juce::MouseEvent&) override;
+        bool keyPressed(const juce::KeyPress&) override;
+        juce::Rectangle<int> preferredSize() const;
+        void scopeChanged() { scopeOn.setToggleState(editor.settings.scope, juce::dontSendNotification); if (scope) scope->update(); }
+        const int group;
+    private:
+        void copyItem(const Item& src);
+        LMWSynthEditor& editor;
+        std::vector<std::unique_ptr<Fader>> faders;
+        std::vector<std::unique_ptr<Choice>> choices;
+        std::vector<Item> items;
+        std::unique_ptr<PresetButton> presets;
+        std::unique_ptr<ScopeView> scope;
+        juce::ToggleButton scopeOn{"On"};
+        juce::TextButton synthTab{"Synth tab"}, close{juce::String::fromUTF8("\xc3\x97")};
+        juce::ComponentDragger dragger;
+        juce::ComponentBoundsConstrainer keepInside;
+        juce::Rectangle<int> panel;                 // the copy of the panel, below the strip
+    };
+    std::unique_ptr<PanelPopup> panelPopup;
+    void openPanelPopup(const juce::String& title);       // a Synth tab panel title; next to its Schematic block
+    void closePanelPopup();
+    void reopenPanelPopup();                              // at the current size (View size, scale marks)
+    int strip() const { return byH(26, 20); }              // S6.35: the pop-up's top strip
+
     std::unique_ptr<RackArea> rackArea;                   // created first: every rack component is its child
     // The rack's view: keys go on to the editor (Home / End there go to both corners; JUCE's Viewport would take
     // Home / End / arrows for up and down only).

@@ -243,7 +243,10 @@ that you hear new overtones instead of vibrato.
 ![The Schematic with the Lesson 8 sound: the cable from VCO 2's output to VCO 1's pm input](../images/lesson8-schematic.png)
 
 1. *VCO 1 › PM* from 0 up to 2: the plain sine gets brighter and brighter. The fader is the
-   **index**; the lower half of its travel (0–2) is the most musical.
+   **index**; the lower half of its travel (0–2) is the most musical. On the Schematic, right-click the
+   *VCO 1* block: its panel opens beside it, so you can turn PM while you watch the cable (× or Esc closes it).
+
+   ![VCO 1's panel opened from the Schematic, beside its block](../images/lesson8-popup.png)
 2. *VCO 2 › Oct* +1: a different, bell-like set of overtones. *VCO 2 › Tune* 3.5 or 7: metallic.
 3. *ENV 1* as in *Piano* (fast attack, long decay, no sustain): an electric piano.
    **PM that follows an envelope** ([MVCA](../Terms.md#mvca)): move the cable to *vco2.out → MVCA 1 › In*, add

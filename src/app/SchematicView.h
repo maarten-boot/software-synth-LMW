@@ -54,6 +54,8 @@ public:
     std::function<std::vector<juce::String>()> effectNames;
     std::function<juce::String()> effectsNote;
     std::function<void()> onOpenEffects;
+    // Spec S6.35: a right-click on a block's body (or Enter with one block selected) asks for its panel.
+    std::function<void(const juce::String& block)> onBlockPanel;
     void mouseDoubleClick(const juce::MouseEvent&) override;
 
     void setPalette(const lmw::ui::theme::Palette& p) { palette = p; repaint(); }

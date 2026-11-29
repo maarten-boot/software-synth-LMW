@@ -64,6 +64,17 @@ inline constexpr Point canvasSize(Page p) noexcept { return p == Page::Effects ?
 inline constexpr float maxPageWidth = 1000.0f, maxPageHeight = 500.0f;   // 152 before the effects (S7.6), 136 before FORMANT (S5.16)
 // Names are drawn inside the symbols (user 2026-11-13), so a block needs no room above it.
 
+// Spec S6.35: the Synth tab panel a block opens (its title); empty for blocks without one (EFFECTS, the effects page).
+inline std::string panelOfBlock(std::string_view block) {
+    if (block == "MIX") return "MIXER";
+    if (block == "ENV 1") return "ENV 1 \xe2\x86\x92 VCA";
+    if (block == "ENV 2") return "ENV 2 \xe2\x86\x92 VCF";
+    for (const auto* name : {"KEYS", "LFO 1", "LFO 2", "VCO 1", "VCO 2", "VCO 3", "NOISE", "VCF 1", "VCF 2", "FORMANT",
+                             "MIX 2", "VCA", "OUT", "MVCA 1", "MVCA 2", "MVCA 3", "SCOPE"})
+        if (block == name) return std::string(block);
+    return {};
+}
+
 inline const std::vector<Block>& blocks() {
     static const std::vector<Block> b{
         {"LFO 1",  Shape::Triangle, {2, 5, 10, 12},    {In::Lfo1Rate, In::Lfo1Shape}, {Out::Lfo1}},   // rate: S5.19, shape: S5.28

@@ -778,6 +778,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         return "out.out " + juce::String::fromUTF8("\xe2\x86\x92 ") + order + "MAIN (what is heard)"
              + (passing.isEmpty() ? juce::String() : "\nAt Mix 0 (pass the sound unchanged): " + passing);
     };
+    schematic->onBlockPanel = [this](const juce::String& block) {   // Spec S6.35
+        const auto title = lmw::ui::schematic::panelOfBlock(block.toStdString());
+        if (!title.empty()) openPanelPopup(juce::String::fromUTF8(title.c_str()));
+    };
     schematic->onOpenEffects = [this] {
         effectsTab.setToggleState(true, juce::dontSendNotification);
         showTab(1);
@@ -931,6 +935,7 @@ void LMWSynthEditor::updateHidden(bool force) {
     if (!force && g == hiddenGroup && b == hiddenBlock) return;
     hiddenGroup = std::move(g); hiddenBlock = std::move(b);
     if (schematic) schematic->setHidden(hiddenBlock);
+    if (panelPopup && groupHidden(static_cast<std::size_t>(panelPopup->group))) closePanelPopup();   // Spec S6.35 (choice F a)
     hideButton.setButtonText(wideCols() ? "Show all (" + juce::String(names.size()) + " hidden)" : "Show all (" + juce::String(names.size()) + ")");
     hideButton.setTooltip(names.isEmpty() ? juce::String("Nothing hidden: every module has an effect. Click to show all (and move again).")
                                           : "Hidden (no effect on the sound now): " + names.joinIntoString(", ")
@@ -965,6 +970,7 @@ void LMWSynthEditor::setScope(bool on) {
     processor.setScopeOn(on);
     scopeOnButton.setToggleState(on, juce::dontSendNotification);
     if (scopeView) scopeView->update();
+    if (panelPopup) panelPopup->scopeChanged();          // Spec S6.35
 }
 
 LMWSynthEditor::~LMWSynthEditor() {
@@ -1111,6 +1117,7 @@ bool LMWSynthEditor::isTypingText() {
 }
 
 bool LMWSynthEditor::keyPressed(const juce::KeyPress& key) {
+    if (panelPopup && key.isKeyCode(juce::KeyPress::escapeKey)) { closePanelPopup(); return true; }   // Spec S6.35
     if (!isTypingText()) {                                    // Spec S6.14; text boxes keep their own undo
         const auto mods = key.getModifiers();
         const int code = key.getKeyCode();
@@ -1163,6 +1170,7 @@ void LMWSynthEditor::applyAids() {
     }
     if (schematic) schematic->setRings(settings.socketRings);
     if (fxSchematic) fxSchematic->setRings(settings.socketRings);
+    reopenPanelPopup();                                    // Spec S6.35: its scale marks too
     for (auto& j : jacks) j->repaint();
     repaint();
 }
@@ -1238,6 +1246,7 @@ LMWSynthEditor::Item LMWSynthEditor::addFader(const char* paramId, const juce::S
         return t.isEmpty() ? scale : scale.isEmpty() ? t : t + "\n" + scale;
     };
     k.attachment = std::make_unique<SliderAttachment>(processor.state(), paramId, k.slider);
+    k.paramId = paramId;
     k.label.setText(text, juce::dontSendNotification);
     k.label.setJustificationType(juce::Justification::centred);
     k.tag.setJustificationType(juce::Justification::centred);
@@ -1255,6 +1264,7 @@ LMWSynthEditor::Item LMWSynthEditor::addChoice(const char* paramId, const juce::
     c.box.addItemList(options, 1);
     c.box.setTooltip(tip);
     c.attachment = std::make_unique<ComboAttachment>(processor.state(), paramId, c.box);
+    c.paramId = paramId;
     c.label.setText(text, juce::dontSendNotification);
     c.label.setJustificationType(juce::Justification::centred);
     rackArea->addAndMakeVisible(c.box);
@@ -1286,6 +1296,7 @@ void LMWSynthEditor::setViewSize(lmw::ui::ViewSize v) {
     notesEditor.setFont(juce::FontOptions(m.labelFont + 3.0f));
     if (rack) rack->setMaxColumns(std::max(defaultMaxColumns, screenColumns(m)));
     if (schematic) schematic->setTextSize(lmw::ui::schematicTextPx(v));     // Spec S6.7, S6.34: per view size
+    reopenPanelPopup();                                    // Spec S6.35: at the new size
     if (fxSchematic) fxSchematic->setTextSize(lmw::ui::schematicTextPx(v));
     updateSize(!standalone());                   // S6.16: the standalone keeps its size, a plugin fits the view
 }
@@ -1363,6 +1374,228 @@ LMWSynthEditor::PanelHeader::PanelHeader(LMWSynthEditor& e, int panelIndex) : ed
         presets = std::make_unique<PresetButton>(editor, module, title);
         addAndMakeVisible(*presets);
     }
+}
+
+// ---- Spec S6.35 (Phase 59): a module's panel from the Schematic ----
+
+LMWSynthEditor::PanelPopup::PanelPopup(LMWSynthEditor& e, int groupIndex) : group(groupIndex), editor(e) {
+    const auto& grp = editor.groups[static_cast<std::size_t>(group)];
+    setTitle(grp.title + " panel");
+    setWantsKeyboardFocus(true);
+    for (const auto& item : grp.items) copyItem(item);
+    if (const auto module = presetModuleOf(grp.title); module.isNotEmpty()) {
+        presets = std::make_unique<PresetButton>(editor, module, grp.title);
+        addAndMakeVisible(*presets);
+    }
+    if (group == editor.scopeGroup) {                      // Spec S6.32: its own screen on the same buffer
+        auto& p = editor.processor;
+        scope = std::make_unique<ScopeView>(p.scopeBuffer(),
+            [&p] { const double sr = p.getSampleRate(); return sr > 0.0 ? sr : 48000.0; },
+            [&p] {
+                const auto i = juce::roundToInt(p.state().getRawParameterValue(lmw::param::scopeTime)->load());
+                return lmw::dsp::scopeTimes[static_cast<std::size_t>(std::clamp(i, 0, static_cast<int>(lmw::dsp::scopeTimes.size()) - 1))];
+            },
+            [&p] { return p.currentPatch().isPatched(lmw::dsp::In::ScopeIn); },
+            [this] { return editor.settings.scope; });
+        addAndMakeVisible(*scope);
+        scopeOn.setColour(juce::ToggleButton::textColourId, kFg);
+        scopeOn.setColour(juce::ToggleButton::tickColourId, kFg);
+        scopeOn.setToggleState(editor.settings.scope, juce::dontSendNotification);
+        scopeOn.setTooltip(editor.scopeOnButton.getTooltip());
+        scopeOn.onClick = [this] { editor.setScope(scopeOn.getToggleState()); };
+        addAndMakeVisible(scopeOn);
+    }
+    synthTab.setTooltip("Show this panel on the Synth tab");
+    synthTab.onClick = [this] {
+        auto& ed = editor;
+        const int g = group;
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<LMWSynthEditor>(&ed), g] {
+            if (safe == nullptr) return;
+            safe->closePanelPopup();
+            safe->panelTab.setToggleState(true, juce::dontSendNotification);
+            safe->showTab(0);
+            safe->scrollIntoView(*safe->headers[static_cast<std::size_t>(g)]);
+            safe->headers[static_cast<std::size_t>(g)]->grabKeyboardFocus();
+        });
+    };
+    close.setTooltip("Close (Esc)");
+    close.setTitle("Close");
+    close.onClick = [this] {
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<LMWSynthEditor>(&editor)] {
+            if (safe != nullptr) safe->closePanelPopup();
+        });
+    };
+    addAndMakeVisible(synthTab);
+    addAndMakeVisible(close);
+    setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+    setSize(preferredSize().getWidth(), preferredSize().getHeight());
+}
+
+void LMWSynthEditor::PanelPopup::copyItem(const Item& src) {
+    const auto& m = editor.m;
+    const auto copyFader = [&](const Fader* f) -> Fader* {
+        if (f == nullptr) return nullptr;
+        auto& k = *faders.emplace_back(std::make_unique<Fader>());
+        k.paramId = f->paramId;
+        k.slider.setSliderSnapsToMousePosition(false);
+        k.slider.ticks = f->slider.ticks;
+        k.slider.showTicks = f->slider.showTicks;
+        k.slider.tickLabels = f->slider.tickLabels;
+        k.slider.tip = f->slider.tip;
+        k.slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, m.boxW, m.boxH);
+        k.attachment = std::make_unique<SliderAttachment>(editor.processor.state(), k.paramId, k.slider);
+        k.tagText = f->tagText;
+        k.tag.setText(f->tag.getText(), juce::dontSendNotification);
+        k.tag.setFont(lmw::app::smallFont(static_cast<float>(editor.tagH()) - 1.0f));
+        k.tag.setBorderSize({});
+        k.tag.setJustificationType(juce::Justification::centred);
+        k.tag.setInterceptsMouseClicks(false, false);
+        k.label.setText(f->label.getText(), juce::dontSendNotification);
+        k.label.setFont(juce::FontOptions(m.labelFont));
+        k.label.setJustificationType(juce::Justification::centred);
+        addAndMakeVisible(k.slider);
+        addAndMakeVisible(k.label);
+        addAndMakeVisible(k.tag);
+        return &k;
+    };
+    const auto copyChoice = [&](const Choice* c) -> Choice* {
+        if (c == nullptr) return nullptr;
+        auto& k = *choices.emplace_back(std::make_unique<Choice>());
+        k.paramId = c->paramId;
+        for (int i = 0; i < c->box.getNumItems(); ++i) k.box.addItem(c->box.getItemText(i), c->box.getItemId(i));
+        k.box.setTooltip(const_cast<juce::ComboBox&>(c->box).getTooltip());
+        k.attachment = std::make_unique<ComboAttachment>(editor.processor.state(), k.paramId, k.box);
+        k.label.setText(c->label.getText(), juce::dontSendNotification);
+        k.label.setFont(juce::FontOptions(m.labelFont));
+        k.label.setJustificationType(juce::Justification::centred);
+        addAndMakeVisible(k.box);
+        addAndMakeVisible(k.label);
+        return &k;
+    };
+    Item i;
+    i.fader = copyFader(src.fader);
+    i.choice = copyChoice(src.choice);
+    i.choice2 = copyChoice(src.choice2);
+    i.choice3 = copyChoice(src.choice3);
+    i.boxOnTop = src.boxOnTop;
+    items.push_back(i);
+}
+
+juce::Rectangle<int> LMWSynthEditor::PanelPopup::preferredSize() const {
+    const auto& m = editor.m;
+    const auto& grp = editor.groups[static_cast<std::size_t>(group)];
+    const int w = std::max(grp.columns() * m.colW, editor.byW(150, 120)) + 4;
+    return {0, 0, w, editor.strip() + m.rowH - m.jackH + 4};
+}
+
+void LMWSynthEditor::PanelPopup::resized() {
+    const auto& m = editor.m;
+    const auto& grp = editor.groups[static_cast<std::size_t>(group)];
+    auto r = getLocalBounds().reduced(2);
+    auto top = r.removeFromTop(editor.strip());
+    close.setBounds(top.removeFromRight(top.getHeight() + 6).reduced(1, 2));
+    top.removeFromRight(4);
+    synthTab.setBounds(top.removeFromRight(editor.byW(84, 70)).reduced(0, 2));
+    panel = r.withSizeKeepingCentre(grp.columns() * m.colW, r.getHeight());
+    if (presets) presets->setBounds(juce::Rectangle<int>(panel.getX() + 1, panel.getY() + 1, panel.getWidth() - 2, m.header - 5)
+                                        .removeFromRight(presets->preferredWidth()).reduced(2));
+    auto inner = panel.reduced(0, 3).withTrimmedTop(m.header);
+    if (scope) {                                          // as on the Synth tab: the screen, Time and On under it
+        auto bottom = inner.removeFromBottom(m.boxH + 6).reduced(editor.byW(4, 2), 2);
+        auto* c = items.front().choice;
+        c->label.setBounds({});
+        c->box.setBounds(bottom.removeFromLeft(bottom.getWidth() / 2).reduced(2, 0));
+        scopeOn.setBounds(bottom.reduced(4, 0));
+        scope->setBounds(inner.reduced(editor.byW(6, 3), 4));
+        return;
+    }
+    for (const auto& item : items) editor.layoutItem(item, inner.removeFromLeft(m.colW));
+}
+
+void LMWSynthEditor::PanelPopup::paint(juce::Graphics& g) {
+    const auto& m = editor.m;
+    const auto& title = editor.groups[static_cast<std::size_t>(group)].title;
+    g.fillAll(kBg);
+    g.setColour(toJuce(editor.palette.rack));             // the strip: something to hold while moving it
+    g.fillRect(getLocalBounds().reduced(2).removeFromTop(editor.strip()));
+    g.setColour(kFg);
+    g.setFont(juce::FontOptions(m.labelFont - 2.0f));
+    g.drawText(juce::String::fromUTF8("\xe2\x9c\xa5 move"), getLocalBounds().reduced(8, 2).removeFromTop(editor.strip()),
+               juce::Justification::centredLeft, true);
+    const auto bar = juce::Rectangle<int>(panel.getX(), panel.getY(), panel.getWidth(), m.header - 3);
+    g.setColour(toJuce(editor.palette.unitColour(lmw::ui::theme::unitOf(title.toStdString()))));   // S6.9
+    g.fillRect(bar);
+    g.setColour(kFg);
+    const juce::FontOptions titleFont(m.titleFont, juce::Font::bold);
+    g.setFont(titleFont);
+    g.drawText(title, bar, juce::Justification::centred);
+    if (const auto label = editor.presetLabel(presetModuleOf(title)); label.isNotEmpty()) {   // S7.5
+        const int room = (bar.getWidth() - juce::roundToInt(juce::GlyphArrangement::getStringWidth(titleFont, title))) / 2 - 10;
+        if (room > 16) {
+            g.setFont(juce::FontOptions(m.titleFont * 0.85f));
+            g.drawText(label, bar.withX(bar.getX() + 5).withWidth(room), juce::Justification::centredLeft, true);
+        }
+    }
+    g.drawHorizontalLine(bar.getBottom(), static_cast<float>(panel.getX()), static_cast<float>(panel.getRight()));
+    g.drawRect(panel, 1);
+    g.drawRect(getLocalBounds(), 2);                      // the pop-up's own frame
+}
+
+void LMWSynthEditor::PanelPopup::mouseDown(const juce::MouseEvent& e) {
+    toFront(false);
+    dragger.startDraggingComponent(this, e);
+}
+
+void LMWSynthEditor::PanelPopup::mouseDrag(const juce::MouseEvent& e) {
+    keepInside.setMinimumOnscreenAmounts(getHeight(), getWidth(), getHeight(), getWidth());   // wholly in the window
+    dragger.dragComponent(this, e, &keepInside);
+}
+
+bool LMWSynthEditor::PanelPopup::keyPressed(const juce::KeyPress& key) {
+    if (key.isKeyCode(juce::KeyPress::escapeKey)) {
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<LMWSynthEditor>(&editor)] {
+            if (safe != nullptr) safe->closePanelPopup();
+        });
+        return true;
+    }
+    return false;                                         // notes and the rest: the editor
+}
+
+void LMWSynthEditor::openPanelPopup(const juce::String& title) {
+    const auto it = std::find_if(groups.begin(), groups.end(), [&](const Group& g) { return g.title == title; });
+    if (it == groups.end()) return;
+    const int index = static_cast<int>(it - groups.begin());
+    closePanelPopup();
+    panelPopup = std::make_unique<PanelPopup>(*this, index);
+    addAndMakeVisible(*panelPopup);
+    panelPopup->sendLookAndFeelChange();
+    // Next to its block: right of it when there is room, else left; wholly inside the Schematic's area.
+    auto area = schematicView.getBounds();
+    juce::Rectangle<int> block = area.withSizeKeepingCentre(0, 0);
+    if (schematic)
+        for (const auto& [name, r] : schematic->blockAreas())
+            if (juce::String(lmw::ui::schematic::panelOfBlock(name)) == title) block = getLocalArea(schematic.get(), r);
+    auto b = panelPopup->getBounds();
+    int x = block.getRight() + 8;
+    if (x + b.getWidth() > area.getRight()) x = block.getX() - 8 - b.getWidth();
+    x = std::clamp(x, area.getX(), std::max(area.getX(), area.getRight() - b.getWidth()));
+    const int y = std::clamp(block.getCentreY() - b.getHeight() / 2, area.getY(), std::max(area.getY(), area.getBottom() - b.getHeight()));
+    panelPopup->setTopLeftPosition(x, y);
+    panelPopup->grabKeyboardFocus();
+}
+
+void LMWSynthEditor::reopenPanelPopup() {
+    if (!panelPopup) return;
+    const auto title = groups[static_cast<std::size_t>(panelPopup->group)].title;
+    openPanelPopup(title);
+}
+
+void LMWSynthEditor::closePanelPopup() {
+    if (!panelPopup) return;
+    const bool hadFocus = panelPopup->hasKeyboardFocus(true);
+    removeChildComponent(panelPopup.get());
+    panelPopup.reset();
+    if (hadFocus && schematic && schematic->isShowing()) schematic->grabKeyboardFocus();
 }
 
 void LMWSynthEditor::PanelHeader::resized() {
@@ -3185,6 +3418,7 @@ void LMWSynthEditor::showAbout() {
 }
 
 void LMWSynthEditor::showTab(int tab) {
+    closePanelPopup();                                     // Spec S6.35: it belongs to the Schematic tab
     if (currentTab == 0 || currentTab == 1) tabScroll[static_cast<std::size_t>(currentTab)] = rackView.getViewPosition();   // S6.21
     currentTab = tab;
     const juce::Component* alwaysShown[] = {&titleButton, &instrumentButton, &panelTab, &effectsTab, &matrixTab, &schematicTab, &notesTab, &patchLabel, &loadLabel, &loadButton,
@@ -3552,6 +3786,7 @@ void LMWSynthEditor::updatePresetLabels() {
             if (auto label = computePresetLabel(module); presetLabels[module] != label) {
                 presetLabels[module] = label;
                 headers[i]->repaint();
+                if (panelPopup && panelPopup->group == static_cast<int>(i)) panelPopup->repaint();   // S6.35
             }
     for (const auto& grp : effectGroups)
         if (const auto module = presetModuleOf(grp.title); module.isNotEmpty())
@@ -3974,6 +4209,7 @@ std::string LMWSynthEditor::viewText() const {
     s += std::string("gradient ") + (settings.panelGradient ? "on" : "off") + "\n";   // Spec S6.30
     s += std::string("scope ") + (settings.scope ? "on" : "off") + "\n";              // Spec S6.32
     s += std::string("unused ") + (hideUnused ? "hide" : "show") + "\n";              // Spec S6.33
+    s += "edit " + (panelPopup ? groups[static_cast<std::size_t>(panelPopup->group)].title.toStdString() : std::string("none")) + "\n";   // S6.35
     s += "scroll " + std::to_string(rackView.getViewPositionX()) + " " + std::to_string(rackView.getViewPositionY()) + "\n";   // S6.21
     if (currentTab == 0 || currentTab == 1)
         for (const auto& g : currentTab == 0 ? groups : effectGroups)
@@ -3982,6 +4218,8 @@ std::string LMWSynthEditor::viewText() const {
     if (currentTab == 4 && schematic != nullptr) {
         s += "area " + rect(schematicView.getBounds()) + " schematic\n";
         for (const auto& [name, r] : schematic->blockAreas()) s += "panel " + rect(getLocalArea(schematic.get(), r)) + " " + name + "\n";
+        if (panelPopup)                                    // Spec S6.35
+            s += "area " + rect(panelPopup->getBounds()) + " edit " + groups[static_cast<std::size_t>(panelPopup->group)].title.toStdString() + "\n";
     }
     if (currentTab == 2 && matrix != nullptr) s += "area " + rect(matrix->getBounds()) + " matrix\n";
     if (currentTab == 1 && fxSchematic != nullptr)          // Spec S6.31: the effects Schematic, editor pixels
@@ -4035,6 +4273,15 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             saveConfig();
             repaint();
             if (rackArea) rackArea->repaint();
+        } else if (key == "edit") {                               // Spec S6.35: the Schematic tab's panel pop-up
+            if (sameText("none", value)) closePanelPopup();
+            else {
+                const auto title = juce::String::fromUTF8(value.c_str());
+                const auto it = std::find_if(groups.begin(), groups.end(), [&](const Group& g) { return g.title.equalsIgnoreCase(title); });
+                if (it == groups.end()) return "unknown panel: " + value;
+                if (currentTab != 4) return "edit: the Schematic tab only (tab schematic first)";
+                openPanelPopup(it->title);
+            }
         } else if (key == "unused") {                             // Spec S6.33 (not saved)
             if (value != "hide" && value != "show") return "bad unused: " + value + " (hide or show)";
             setHideUnused(value == "hide");
@@ -4051,7 +4298,7 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
         } else if (key == "focus" && value == "none") {
             unfocusAllComponents();                       // no keyboard cursor (Matrix, Schematic) in a picture
         } else {
-            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, scroll, pointer away, focus none)";
+            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, scroll, pointer away, focus none)";
         }
     }
     return {};

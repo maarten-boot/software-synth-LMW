@@ -996,6 +996,29 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"view"}, "gap 7").find("bad gap") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "gap 5").empty() && read9P(sockA, {"view"}).find("\ngap 5\n") != std::string::npos);
                 }
+                {   // T-S6.35-popup: a module's panel from the Schematic tab.
+                    CHECK(read9P(sockA, {"view"}).find("\nedit none\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "edit VCF 1").find("Schematic tab only") != std::string::npos);   // on Synth
+                    CHECK(write9P(sockA, {"view"}, "tab schematic\nedit VCF 1").empty());
+                    auto v = read9P(sockA, {"view"});
+                    CHECK(v.find("\nedit VCF 1\n") != std::string::npos && v.find(" edit VCF 1\n") != std::string::npos);
+                    {   // next to its block, inside the Schematic's area
+                        int bx = 0, by = 0, bw = 0, bh = 0, px = 0, py = 0, pw = 0, ph = 0;
+                        const auto blk = v.rfind("panel ", v.find(" VCF 1\n", v.find(" schematic\n")));
+                        std::sscanf(v.c_str() + blk, "panel %d %d %d %d", &bx, &by, &bw, &bh);
+                        std::sscanf(v.c_str() + v.rfind("area ", v.find(" edit VCF 1\n")), "area %d %d %d %d", &px, &py, &pw, &ph);
+                        std::printf("edit VCF 1: block %d %d %d %d, pop-up %d %d %d %d\n", bx, by, bw, bh, px, py, pw, ph);
+                        CHECK(bw > 0 && pw >= 5 * 80 && (px >= bx + bw || px + pw <= bx));   // beside the block, not over it
+                    }
+                    CHECK(write9P(sockA, {"params", "vcf1", "res"}, "0.4").empty());   // the same parameter as the Synth tab
+                    CHECK(read9P(sockA, {"params", "vcf1", "res"}) == "0.4\n");
+                    CHECK(write9P(sockA, {"view"}, "edit MIXER").empty() && read9P(sockA, {"view"}).find("\nedit MIXER\n") != std::string::npos);   // one at a time
+                    CHECK(write9P(sockA, {"view"}, "edit Piano").find("unknown panel") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "edit none").empty() && read9P(sockA, {"view"}).find("\nedit none\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "edit scope").empty());   // SCOPE with its screen; a tab change closes it
+                    CHECK(write9P(sockA, {"view"}, "tab synth").empty() && read9P(sockA, {"view"}).find("\nedit none\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"params", "vcf1", "res"}, "0").empty());
+                }
                 const auto png = read9P(sockA, {"snapshot"});
                 CHECK(png.size() > 1000 && png.compare(0, 8, "\x89PNG\r\n\x1a\n") == 0);
                 std::printf("snapshot: %zu bytes\n", png.size());

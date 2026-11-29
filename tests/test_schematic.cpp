@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // T-S6.7-schematic: schematic geometry and connections (Spec S6.7, Phase 12a).
 // T-S6.31-fxschematic: the synth and effects pages (Spec S6.31, Phase 54).
+// T-S6.35-popup (unit): the panel each block opens (Spec S6.35, Phase 59).
 #include "ui/Schematic.h"
 #include "ui/CableEdit.h"
 #include <cstdio>
@@ -383,6 +384,18 @@ int main() {
         CHECK(sc::blocks()[sc::blockOf(fo[sc::blockJump(0, 1, Page::Effects)], Page::Effects)].name == std::string("COMB"));
         CHECK(sc::blockOf(fo.front(), Page::Effects) == *sc::findBlock("SYNTH"));
         CHECK(sc::blockOf({false, static_cast<int>(Out::OutOut)}) == *sc::findBlock("OUT"));
+    }
+    {   // T-S6.35-popup: the Synth tab panel each block opens; none for EFFECTS and the effects page.
+        int withPanel = 0;
+        for (const auto& b : blocks) {
+            const auto p = sc::panelOfBlock(b.name);
+            if (b.page == sc::Page::Effects || b.name == "EFFECTS") CHECK(p.empty());
+            else { CHECK(!p.empty()); ++withPanel; }
+        }
+        CHECK(withPanel == 20);                              // the 20 Synth tab panels
+        CHECK(sc::panelOfBlock("MIX") == "MIXER" && sc::panelOfBlock("VCF 1") == "VCF 1" && sc::panelOfBlock("SCOPE") == "SCOPE");
+        CHECK(sc::panelOfBlock("ENV 1") == "ENV 1 \xe2\x86\x92 VCA" && sc::panelOfBlock("ENV 2") == "ENV 2 \xe2\x86\x92 VCF");
+        CHECK(sc::panelOfBlock("COMB").empty() && sc::panelOfBlock("nope").empty());
     }
     std::printf(failures == 0 ? "test_schematic: all passed\n" : "test_schematic: %d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

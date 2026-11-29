@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-11-29: On the Schematic tab a right-click on a module opens its panel beside it — the same faders, boxes and Presets as on the Synth tab — so you can tune one module while you see the whole patch. Move it by its top strip, close it with × or Esc; the keys keep playing. Tutorial Lesson 8.
 - 2026-11-29: The Compact button is now a View box with five sizes: Large (everything a quarter larger), Normal, Compact H (narrower panels only), Compact V (lower rows only) and Compact (both, as before). Menu › Panel gap sets the space between the panels: 2, 5 or 10 px. Saved settings keep their Normal or Compact view. In Compact the socket names were cut off at the bottom; they show in full again. Tutorial Lesson 1.
 - 2026-11-29: Hide unused (header, Synth and Schematic tabs; also in Menu): hides every module that has no effect on the sound now, so only what makes it is left — the other panels close up, your layout stays. It follows your changes; panels cannot be moved meanwhile; Show all or Reset layout brings everything back. Tutorial Lesson 1.
 - 2026-11-29: The computer keys now play notes while any menu is open — Presets (and its submenus), Menu, a panel's Presets, a choice box — so you can hear the sound while you look for a preset. Before, only the socket menus allowed this.

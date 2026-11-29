@@ -648,7 +648,11 @@ void SchematicView::mouseDown(const juce::MouseEvent& e) {
     moved = false;
     band.reset();
     if (!pressed) {                                        // Phase 12c: on a symbol's body: move it (S6.23: its group)
-        if (e.mods.isPopupMenu()) return;
+        if (e.mods.isPopupMenu()) {                        // Spec S6.35: the block's panel (also while locked)
+            if (const auto bi = sc::blockAt(toCanvas(e.position), layout); bi && onBlockPanel)
+                onBlockPanel(juce::String(std::string(sc::blocks()[*bi].name)));
+            return;
+        }
         if (locked()) return;                              // S6.33: Hide unused: no moving, no selecting
         const bool adding = e.mods.isCommandDown() || e.mods.isCtrlDown() || e.mods.isShiftDown();
         if (const auto bi = sc::blockAt(toCanvas(e.position), layout)) {
@@ -787,6 +791,10 @@ bool SchematicView::keyPressed(const juce::KeyPress& key) {
             if (shownAt(cursor)) break;
         }
         repaint();
+        return true;
+    }
+    if (code == juce::KeyPress::returnKey && selected.size() == 1 && onBlockPanel) {   // Spec S6.35
+        onBlockPanel(juce::String(std::string(sc::blocks()[selected.front()].name)));
         return true;
     }
     const PortRef port{!order[cursor].input, order[cursor].index};

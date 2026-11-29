@@ -162,6 +162,8 @@ p9 write view "tab Synth";     shot lesson7-formant.png FORMANT
 echo "Lesson 8: FM (VCO 2 -> VCO 1 PM)"
 p9 write preset "Tutorial 8"
 p9 write view "tab Schematic"; shot lesson8-schematic.png
+p9 write view "edit VCO 1";    shot lesson8-popup.png "VCO 1" "edit VCO 1"   # Spec S6.35: the panel from the Schematic
+p9 write view "edit none"
 
 echo "Lesson 9: effects (ENSEMBLE Solina on)"
 p9 write preset "Tutorial 9"
