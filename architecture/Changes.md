@@ -3,6 +3,9 @@
 Changes between releases.
 
 ## Unreleased
+
+## 1.13.0 (2026-11-29)
+- 2026-11-29: Patches and saved settings from 1.12.0 load unchanged: they have no MIDI file, so the PLAYER is empty and shown narrow. A patch saved with a MIDI file opens in 1.12.0 too — without the file (its player_file line is ignored).
 - 2026-11-29: PLAYER, a music box (Synth tab, 5th row, next to SEQ 2): load a MIDI file (.mid, e.g. from midiworld.com) and play it on the synth — Tempo, Transpose, Loop, a position bar to jump; Target plays it on the main sound, the layer or both (the file's channels work with LAYER's modes). Two new presets: Music box and Kalliope. The file's place is kept with the patch. Tutorial Lesson 4.
 
 ## 1.12.0 (2026-11-29)
