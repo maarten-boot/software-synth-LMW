@@ -57,6 +57,7 @@ struct Patch {
     };
     std::optional<Layer> layer;                                 // none = no layer (Off)
     std::string playerFile;                                     // Spec S5.37: the PLAYER's MIDI file (path), empty = none
+    std::string drums;                                          // Spec S5.39: the DRUMS pattern ("t1 = x..." lines), empty = none
     std::string notes;
 };
 
@@ -108,6 +109,7 @@ inline std::string write(const Patch& p) {
         out += "\n[layer cables]\n";
         for (const auto& [in, from] : p.layer->cables) out += in + " = " + from + "\n";
     }
+    if (!p.drums.empty()) out += "\n[drums]\n" + p.drums;            // S5.39 (its lines end with a newline)
     out += "\n[notes]\n" + p.notes;
     return out;
 }
@@ -117,7 +119,7 @@ inline std::string write(const Patch& p) {
 inline std::optional<Patch> parse(std::string_view text) {
     Patch p;
     p.format = 0;
-    enum class Section { Header, Parameters, Cables, Schematic, Layer, LayerCables, Unknown } section = Section::Header;
+    enum class Section { Header, Parameters, Cables, Schematic, Layer, LayerCables, Drums, Unknown } section = Section::Header;
     while (!text.empty()) {
         const auto nl = text.find('\n');
         std::string_view raw = text.substr(0, nl);
@@ -133,6 +135,7 @@ inline std::optional<Patch> parse(std::string_view text) {
         if (line == "[schematic]")  { section = Section::Schematic; continue; }
         if (line == "[layer]")      { section = Section::Layer; if (!p.layer) p.layer.emplace(); continue; }   // S5.33
         if (line == "[layer cables]") { section = Section::LayerCables; if (!p.layer) p.layer.emplace(); continue; }
+        if (line == "[drums]")      { section = Section::Drums; continue; }   // S5.39
         if (line.size() >= 2 && line.front() == '[' && line.back() == ']') { section = Section::Unknown; continue; }   // newer: skipped
         std::string_view content = line;
         if (const auto hash = content.find('#'); hash != std::string_view::npos) content = content.substr(0, hash);
@@ -161,6 +164,7 @@ inline std::optional<Patch> parse(std::string_view text) {
                 else p.layer->parameters.push_back({key, value, {}});
                 break;
             case Section::LayerCables: p.layer->cables.emplace_back(key, value); break;
+            case Section::Drums:       p.drums += key + " = " + value + "\n"; break;
             case Section::Unknown:    break;
         }
     }

@@ -787,7 +787,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     // Spec S7, S6.7, S6.8: Synth / Effects / Matrix / Schematic / Notes tabs, patch name, Load / Save.
     ++openEditors;
     juce::LookAndFeel::setDefaultLookAndFeel(&defaultLook.get());
-    for (auto* tab : {&panelTab, &matrixTab, &schematicTab, &effectsTab, &notesTab}) {   // Spec S6.25: this order
+    for (auto* tab : {&panelTab, &matrixTab, &schematicTab, &effectsTab, &drumsTab, &notesTab}) {   // Spec S6.25; S5.39: Drums
         tab->setRadioGroupId(1);
         tab->setClickingTogglesState(true);
         addAndMakeVisible(*tab);
@@ -801,6 +801,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     effectsTab.onClick = [this] { if (effectsTab.getToggleState()) showTab(1); };
     matrixTab.onClick = [this] { if (matrixTab.getToggleState()) showTab(2); };
     notesTab.onClick = [this] { if (notesTab.getToggleState()) showTab(3); };
+    drumsTab.setTooltip("DRUMS: a drum machine — 8 tracks of steps with their own drum sounds, classic rhythms (Spec S5.39)");
+    drumsTab.onClick = [this] { if (drumsTab.getToggleState()) showTab(6); };
+    drumsView = std::make_unique<DrumsView>(processor);
+    addChildComponent(*drumsView);
     schematicTab.setTooltip("The synthesizer as a schematic, with every connection; it ends with OUT and the EFFECTS box (the effects' own schematic is on the Effects tab)");
     schematicTab.onClick = [this] { if (schematicTab.getToggleState()) showTab(4); };
     if (processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone) {   // Spec S12.1: standalone only
@@ -2423,6 +2427,7 @@ void LMWSynthEditor::resized() {
     matrixTab.setBounds(title.removeFromLeft(tabW).reduced(0, 2));
     schematicTab.setBounds(title.removeFromLeft(tabW + (wide ? 22 : 18)).reduced(0, 2));
     effectsTab.setBounds(title.removeFromLeft(tabW + (wide ? 10 : 8)).reduced(0, 2));
+    drumsTab.setBounds(title.removeFromLeft(tabW).reduced(0, 2));   // Spec S5.39: between Effects and Notes
     notesTab.setBounds(title.removeFromLeft(tabW).reduced(0, 2));
     if (assistant) assistantTab.setBounds(title.removeFromLeft(tabW + (wide ? 22 : 18)).reduced(0, 2));   // Spec S12
     title.removeFromLeft(m.gap);
@@ -2456,6 +2461,7 @@ void LMWSynthEditor::resized() {
     }
     area.removeFromBottom(m.gap);
     notesEditor.setBounds(area);                             // Notes tab: the area of the panels
+    if (drumsView) { drumsView->setBounds(area); drumsView->setFontSize(m.labelFont - 1.0f); }   // Spec S5.39
     if (matrix) { matrix->setBounds(area); matrix->setFontSize(m.labelFont - 2.0f); }   // Matrix tab
     schematicView.setBounds(area);                          // Schematic tab (S6.22: in its view)
     layoutSchematic();
@@ -3805,14 +3811,14 @@ void LMWSynthEditor::showTab(int tab) {
     closePanelPopup();                                     // Spec S6.35: it belongs to the Schematic tab
     if (currentTab == 0 || currentTab == 1) tabScroll[static_cast<std::size_t>(currentTab)] = rackView.getViewPosition();   // S6.21
     currentTab = tab;
-    const juce::Component* alwaysShown[] = {&titleButton, &instrumentButton, &panelTab, &effectsTab, &matrixTab, &schematicTab, &notesTab, &patchLabel, &loadLabel, &loadButton,
+    const juce::Component* alwaysShown[] = {&titleButton, &instrumentButton, &panelTab, &effectsTab, &matrixTab, &schematicTab, &notesTab, &drumsTab, &patchLabel, &loadLabel, &loadButton,
                                             &saveButton, &menuButton, &undoButton, &redoButton, &resetLayoutButton, &viewBox, &keyboard, &keyboardButton, &assistantTab,
                                             // Spec S6.24 (found 2026-11-26: they vanished on the other tabs): the playing controls follow
                                             // the keyboard (shown / hidden in resized()), not the tab
                                             &bendWheel, &modWheelCtl, &glideSlider, &glideModeBox, &bendRangeBox,
                                             &bendLabel, &modLabel, &glideLabel, &bendRangeLabel};
     for (auto* child : getChildren()) {
-        if (child == &notesEditor || child == matrix.get() || child == schematic.get() || child == assistant.get()
+        if (child == &notesEditor || child == matrix.get() || child == schematic.get() || child == assistant.get() || child == drumsView.get()
             || child == &rackView || child == &schematicView || std::find(std::begin(alwaysShown), std::end(alwaysShown), child) != std::end(alwaysShown))
             continue;
         child->setVisible(false);
@@ -3829,6 +3835,7 @@ void LMWSynthEditor::showTab(int tab) {
     matrix->setVisible(tab == 2);
     schematicView.setVisible(tab == 4);
     notesEditor.setVisible(tab == 3);
+    if (drumsView) drumsView->setVisible(tab == 6);          // Spec S5.39
     if (assistant) assistant->setVisible(tab == 5);
     resetLayoutButton.setEnabled(true);
     if (tab == 2) matrix->grabKeyboardFocus();
@@ -4624,7 +4631,7 @@ std::string trimmedText(std::string_view s) {
 bool sameText(std::string_view a, std::string_view b) {
     return juce::String::fromUTF8(a.data(), static_cast<int>(a.size())).equalsIgnoreCase(juce::String::fromUTF8(b.data(), static_cast<int>(b.size())));
 }
-constexpr std::array<const char*, 6> tabNames{"Synth", "Effects", "Matrix", "Notes", "Schematic", "Assistant"};   // showTab order
+constexpr std::array<const char*, 7> tabNames{"Synth", "Effects", "Matrix", "Notes", "Schematic", "Assistant", "Drums"};   // showTab order
 } // namespace
 
 std::string LMWSynthEditor::runPreset(const std::string& text) {
@@ -4634,6 +4641,11 @@ std::string LMWSynthEditor::runPreset(const std::string& text) {
     bool ok = true;
     const auto space = t.find(' ');
     const auto first = t.substr(0, space), rest = space == std::string::npos ? std::string() : trimmedText(t.substr(space + 1));
+    if (sameText(first, "drums") && drumsView) {           // Spec S5.39: a classic rhythm on the Drums tab
+        for (const auto& r : lmw::drumpresets::rhythms())
+            if (sameText(r.name, rest)) { drumsView->applyRhythm(r); return {}; }
+        return "no drum rhythm named " + rest;
+    }
     if ((sameText(first, "tutorial") || sameText(first, "lesson")) && !rest.empty()) {          // Spec S7.9
         const int n = std::atoi(rest.c_str());
         const LMWSynthProcessor::ScopedStep step(processor, "Lesson " + juce::String(n));
@@ -4682,7 +4694,7 @@ std::string LMWSynthEditor::viewText() const {
     const auto rect = [](juce::Rectangle<int> r) {
         return std::to_string(r.getX()) + " " + std::to_string(r.getY()) + " " + std::to_string(r.getWidth()) + " " + std::to_string(r.getHeight());
     };
-    std::string s = "tab " + std::string(tabNames[static_cast<std::size_t>(std::clamp(currentTab, 0, 5))]) + "\n";
+    std::string s = "tab " + std::string(tabNames[static_cast<std::size_t>(std::clamp(currentTab, 0, 6))]) + "\n";
     s += "size " + std::to_string(getWidth()) + " " + std::to_string(getHeight()) + "\n";
     s += std::string("compact ") + lmw::ui::viewSizeViewName(viewSize) + "\n";     // Spec S6.34: off|h|v|on|large
     s += "gap " + std::to_string(panelGap) + "\n";
@@ -4705,6 +4717,7 @@ std::string LMWSynthEditor::viewText() const {
             s += "area " + rect(panelPopup->getBounds()) + " edit " + groups[static_cast<std::size_t>(panelPopup->group)].title.toStdString() + "\n";
     }
     if (currentTab == 2 && matrix != nullptr) s += "area " + rect(matrix->getBounds()) + " matrix\n";
+    if (currentTab == 6 && drumsView != nullptr) s += "area " + rect(drumsView->getBounds()) + " drums\n";   // S5.39
     if (currentTab == 1 && fxSchematic != nullptr)          // Spec S6.31: the effects Schematic, editor pixels
         s += "area " + rect(getLocalArea(rackArea.get(), fxSchematic->getBounds())) + " fxschematic\n";
     if (currentTab == 1 && fxMatrix != nullptr)   // Spec S6.25: the effects matrix, editor pixels
@@ -4724,10 +4737,10 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
         const auto key = line.substr(0, space), value = space == std::string::npos ? std::string() : trimmedText(line.substr(space + 1));
         if (key == "tab") {
             const auto it = std::find_if(tabNames.begin(), tabNames.end(), [&](const char* n) { return sameText(n, value); });
-            if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant)";
+            if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums)";
             if (it - tabNames.begin() == 5 && assistant == nullptr) return "no Assistant tab here";
             const int tab = static_cast<int>(it - tabNames.begin());
-            juce::Button* buttons[] = {&panelTab, &effectsTab, &matrixTab, &notesTab, &schematicTab, &assistantTab};
+            juce::Button* buttons[] = {&panelTab, &effectsTab, &matrixTab, &notesTab, &schematicTab, &assistantTab, &drumsTab};
             buttons[tab]->setToggleState(true, juce::dontSendNotification);   // the radio group clears the others
             showTab(tab);
         } else if (key == "size") {

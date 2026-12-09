@@ -395,7 +395,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 244);   // 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 296);   // 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -644,6 +644,57 @@ int main(int argc, char* argv[]) {
                   && read9P(sock, {"player"}) == "no file\n");              // a patch without a file unloads it
             file.deleteFile();
             bad.deleteFile();
+        }
+
+        // 4h-1e. T-S5.39-drums: a snare on MIDI channel 10 sounds although no synth note plays (and no synth voice
+        // starts); /drums reads and writes the pattern; with Run and On the pattern plays (louder than without).
+        {
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Drums\n\n[parameters]\n").empty());
+            CHECK(read9P(sock, {"drums"}).rfind("off\nt1 = ................\n", 0) == 0);
+            a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+            const auto renderMidi = [&](int blocks, bool snare) {
+                std::vector<float> out;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < blocks; ++blk) {
+                    juce::MidiBuffer midi;
+                    if (snare && blk == 0) midi.addEvent(juce::MidiMessage::noteOn(10, 38, static_cast<juce::uint8>(110)), 100);
+                    buffer.clear();
+                    a->processBlock(buffer, midi);
+                    for (int i = 0; i < blockSize; ++i) out.push_back(buffer.getSample(0, i));
+                }
+                return out;
+            };
+            const auto hit = renderMidi(20, true);
+            std::printf("drums: channel 10 snare rms %.4f\n", rms(hit, 0, hit.size()));
+            CHECK(rms(hit, 0, hit.size()) > 0.005 && rms(hit, 0, 100) == 0.0);   // from its sample, not before
+            CHECK(write9P(sock, {"drums"}, "t1 = x...x...x...x...\nt2 = ....X.......X...\nt3 = xoxoxoxoxoxoxoxo").empty());
+            CHECK(read9P(sock, {"drums"}).find("\nt2 = ....X.......X...\n") != std::string::npos);
+            CHECK(write9P(sock, {"drums"}, "x").find("drums: on, off") != std::string::npos);
+            CHECK(read9P(sock, {"patch"}).find("\n[drums]\nt1 = x...x...x...x...\n") != std::string::npos);
+            for (int k = 1; k <= 16; ++k) CHECK(write9P(sock, {"params", "seq", "gate" + std::to_string(k)}, "Off").empty());   // SEQ silent
+            CHECK(write9P(sock, {"seq"}, "run").empty());
+            const auto offRun = renderMidi(94, false);
+            CHECK(write9P(sock, {"drums"}, "on").empty() && read9P(sock, {"drums"}).rfind("on\n", 0) == 0);
+            const auto onRun = renderMidi(94, false);
+            CHECK(write9P(sock, {"seq"}, "stop").empty() && write9P(sock, {"drums"}, "off").empty());
+            std::printf("drums: Run without On rms %.5f, with On %.4f\n", rms(offRun, 0, offRun.size()), rms(onRun, 0, onRun.size()));
+            CHECK(rms(offRun, 0, offRun.size()) < 1e-4 && rms(onRun, 0, onRun.size()) > 0.01);
+            // The PLAYER: a file with only drum hits (channel 10) plays them on DRUMS.
+            const auto be = [](std::uint32_t v, int n) { std::string r; for (int i = n - 1; i >= 0; --i) r += static_cast<char>((v >> (8 * i)) & 0xFF); return r; };
+            std::string body;
+            for (int k = 0; k < 4; ++k)
+                body += std::string{static_cast<char>(k == 0 ? 0 : 0x83), static_cast<char>(k == 0 ? 0 : 0x60)}.substr(k == 0 ? 1 : 0)
+                      + std::string{static_cast<char>(0x99), static_cast<char>(36), static_cast<char>(100)};
+            body += std::string(1, '\0') + "\xFF\x2F" + std::string(1, '\0');
+            const auto file = juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("lmw-drums-test.mid");
+            const std::string midi = std::string("MThd") + be(6, 4) + be(0, 2) + be(1, 2) + be(480, 2) + "MTrk" + be(static_cast<std::uint32_t>(body.size()), 4) + body;
+            CHECK(file.replaceWithData(midi.data(), midi.size()));
+            CHECK(write9P(sock, {"player"}, "load " + file.getFullPathName().toStdString()).empty() && write9P(sock, {"player"}, "play").empty());
+            const auto fromFile = renderMidi(94, false);
+            std::printf("drums: the PLAYER's kicks rms %.4f\n", rms(fromFile, 0, fromFile.size()));
+            CHECK(rms(fromFile, 0, fromFile.size()) > 0.005);
+            CHECK(write9P(sock, {"player"}, "stop").empty());
+            file.deleteFile();
         }
 
         // 4h-2. Spec S7.16: loudness. Each instrument loaded as a patch (missing parameters: their defaults), then C4

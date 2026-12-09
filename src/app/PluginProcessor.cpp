@@ -286,6 +286,27 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         l.add(f(P::resHardness, "Resonator Hardness", Range(0.0f, 1.0f), 0.5f, percent));
         l.add(f(P::resLevel, "Resonator Level", Range(0.0f, 1.0f), 1.0f, percent));
     }
+    {                                                                        // Spec S5.39: DRUMS (added last)
+        juce::StringArray sounds, rates;
+        for (const auto* s : lmw::dsp::drumSoundNames) sounds.add(s);
+        for (const auto* r : lmw::dsp::seqRateNames) rates.add(r);
+        const auto semis2 = attr(tx::semitones, tx::parseNumber, "st");
+        for (std::size_t k = 0; k < 8; ++k) {
+            const juce::String t = "Drums Track " + juce::String(static_cast<int>(k) + 1);
+            l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::drumSound[k], 1}, t + " Sound", sounds,
+                                                               static_cast<int>(lmw::dsp::defaultKit[k])));
+            l.add(f(P::drumTune[k], (t + " Tune").toRawUTF8(), Range(-12.0f, 12.0f, 0.01f), 0.0f, semis2));
+            l.add(f(P::drumDecay[k], (t + " Decay").toRawUTF8(), skewed(0.25f, 4.0f, 1.0f), 1.0f, percent));
+            l.add(f(P::drumLevel[k], (t + " Level").toRawUTF8(), Range(0.0f, 1.0f), 0.8f, percent));
+            l.add(f(P::drumPan[k], (t + " Pan").toRawUTF8(), Range(-1.0f, 1.0f), 0.0f, percent));
+            l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::drumMute[k], 1}, t + " Mute",
+                                                               juce::StringArray{"Off", "On"}, 0));
+        }
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::drumsOn, 1}, "Drums On", juce::StringArray{"Off", "On"}, 0));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::drumsRate, 1}, "Drums Rate", rates, 1));
+        l.add(f(P::drumsSwing, "Drums Swing", Range(0.0f, 0.75f), 0.0f, percent));
+        l.add(f(P::drumsLevel, "Drums Level", Range(0.0f, 1.0f), 0.7f, percent));
+    }
     return l;
 }
 
@@ -370,6 +391,11 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.resModel = get(P::resModel); r.resTune = get(P::resTune); r.resKey = get(P::resKey); r.resDecay = get(P::resDecay);   // S5.38
     r.resDamping = get(P::resDamping); r.resSpread = get(P::resSpread); r.resPosition = get(P::resPosition);
     r.resStrike = get(P::resStrike); r.resHardness = get(P::resHardness); r.resLevel = get(P::resLevel);
+    for (std::size_t k = 0; k < 8; ++k) {                                   // S5.39
+        r.drumSound[k] = get(P::drumSound[k]); r.drumTune[k] = get(P::drumTune[k]); r.drumDecay[k] = get(P::drumDecay[k]);
+        r.drumLevel[k] = get(P::drumLevel[k]); r.drumPan[k] = get(P::drumPan[k]); r.drumMute[k] = get(P::drumMute[k]);
+    }
+    r.drumsOn = get(P::drumsOn); r.drumsRate = get(P::drumsRate); r.drumsSwing = get(P::drumsSwing); r.drumsLevel = get(P::drumsLevel);
 }
 
 LMWSynthProcessor::~LMWSynthProcessor() {
@@ -417,6 +443,10 @@ void LMWSynthProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     sequencer.prepare(sampleRate);                 // Spec S5.35
     sequencer2.prepare(sampleRate);                // Spec S5.36
     player.prepare(sampleRate);                    // Spec S5.37
+    drumClock.prepare(sampleRate);                 // Spec S5.39
+    for (auto& v : drumVoices) v.prepare(sampleRate);
+    drumBufL.assign(layerBufL.size(), 0.0f);
+    drumBufR.assign(layerBufL.size(), 0.0f);
     loadMeter.prepare(sampleRate);                 // Spec S6.28
     pullParameters(engine, raw, false);
     reverb.setParameters(reverbParameters());      // before setSampleRate, which makes them current (no glide)
@@ -801,6 +831,8 @@ void LMWSynthProcessor::runSequencer(int n) noexcept {
     seqFromHost.store(hostClock, std::memory_order_relaxed);
     hostClockNow = hostClock;
     hostPlayingNow = hostClock && host->getIsPlaying();
+    hostBpmNow = hostClock ? *host->getBpm() : 120.0;
+    hostBeatNow = hostClock ? *host->getPpqPosition() : -1.0;
     if (hostClock) s.bpm = *host->getBpm();
     s2.bpm = s.bpm;
     const bool key = seqMode() == lmw::dsp::SeqMode::Key;
@@ -880,6 +912,79 @@ void LMWSynthProcessor::runPlayer(int n) noexcept {
     mergeSeqEvents(playerEvents.data(), count);
 }
 
+// Spec S5.39: a General MIDI drum note: the track with that sound (unless muted), else the spare voice.
+void LMWSynthProcessor::drumHit(int offset, int note, float velocity) noexcept {
+    const auto sound = lmw::dsp::gmDrum(note);
+    if (!sound || drumTriggerCount >= static_cast<int>(drumTriggers.size())) return;
+    int track = -1;
+    for (int t = 0; t < lmw::dsp::drumTracks && track < 0; ++t)
+        if (static_cast<int>(raw.drumSound[static_cast<std::size_t>(t)]->load() + 0.5f) == static_cast<int>(*sound)) track = t;
+    if (track >= 0 && raw.drumMute[static_cast<std::size_t>(track)]->load() >= 0.5f) return;
+    drumTriggers[static_cast<std::size_t>(drumTriggerCount++)] = {offset, track, static_cast<int>(*sound), velocity};
+}
+
+// Spec S5.39: the pattern's steps (while Run and DRUMS On; in a DAW while the host plays, at its position), the hits,
+// the voices — added x DRUMS Level to the output (out.out), before the effects.
+void LMWSynthProcessor::runDrums(float* left, float* right, int n) noexcept {
+    const bool want = seqRunning() && raw.drumsOn->load() >= 0.5f && (!hostClockNow || hostPlayingNow);
+    const auto& pattern = drumBuffers[static_cast<std::size_t>(drumActive.load(std::memory_order_acquire))];
+    if (!want && drumClock.running()) drumClock.stop();
+    if (want) {
+        if (!drumClock.running()) drumClock.start(hostClockNow && hostBeatNow >= 0.0 ? hostBeatNow : 0.0);
+        else if (hostClockNow && hostBeatNow >= 0.0) drumClock.setBeat(hostBeatNow);
+        const double bpm = hostClockNow ? hostBpmNow : raw.seqTempo->load();
+        const auto rate = static_cast<std::size_t>(std::clamp(static_cast<int>(raw.drumsRate->load() + 0.5f), 0, 4));
+        drumClock.process(n, pattern, bpm, lmw::dsp::seqRateBeats[rate], raw.drumsSwing->load(), [&](int off, int t, float v) {
+            if (raw.drumMute[static_cast<std::size_t>(t)]->load() >= 0.5f || drumTriggerCount >= static_cast<int>(drumTriggers.size())) return;
+            drumTriggers[static_cast<std::size_t>(drumTriggerCount++)] = {off, t, -1, v};
+        });
+    }
+    for (int t = 0; t < lmw::dsp::drumTracks; ++t)
+        drumShown[static_cast<std::size_t>(t)].store(drumClock.running() ? drumClock.step(t) : -1, std::memory_order_relaxed);
+    bool anySounding = drumTriggerCount > 0;
+    for (const auto& v : drumVoices) anySounding = anySounding || v.sounding();
+    if (!anySounding) return;                            // nothing to add: the output exactly as before
+    std::sort(drumTriggers.begin(), drumTriggers.begin() + drumTriggerCount,
+              [](const DrumTrigger& a, const DrumTrigger& b) { return a.offset < b.offset; });
+    const float level = raw.drumsLevel->load();
+    const auto settings = [&](int t) {
+        lmw::dsp::DrumTrackSettings s;
+        const auto ti = static_cast<std::size_t>(t);
+        s.sound = static_cast<lmw::dsp::DrumSound>(std::clamp(static_cast<int>(raw.drumSound[ti]->load() + 0.5f), 0, 17));
+        s.tune = raw.drumTune[ti]->load(); s.decay = raw.drumDecay[ti]->load();
+        s.level = raw.drumLevel[ti]->load(); s.pan = raw.drumPan[ti]->load();
+        return s;
+    };
+    int next = 0;
+    for (int i = 0; i < n; ++i) {
+        for (; next < drumTriggerCount && drumTriggers[static_cast<std::size_t>(next)].offset <= i; ++next) {
+            const auto& tr = drumTriggers[static_cast<std::size_t>(next)];
+            if (tr.track >= 0) drumVoices[static_cast<std::size_t>(tr.track)].hit(settings(tr.track), tr.velocity);
+            else {
+                lmw::dsp::DrumTrackSettings s;
+                s.sound = static_cast<lmw::dsp::DrumSound>(tr.sound);
+                drumVoices[lmw::dsp::drumTracks].hit(s, tr.velocity);
+            }
+        }
+        float l = 0.0f, r = 0.0f;
+        for (auto& v : drumVoices) v.process(l, r);
+        if (right != nullptr) { left[i] += l * level; right[i] += r * level; }
+        else left[i] += 0.5f * (l + r) * level;
+    }
+}
+
+void LMWSynthProcessor::setDrumPattern(const lmw::dsp::DrumPattern& p) {   // message thread
+    drums = p;
+    const int next = 1 - drumActive.load(std::memory_order_relaxed);
+    drumBuffers[static_cast<std::size_t>(next)] = p;
+    drumActive.store(next, std::memory_order_release);
+    const auto text = lmw::dsp::drumPatternText(p);
+    if (p == lmw::dsp::DrumPattern{}) apvts.state.removeProperty(drumsProp, nullptr);
+    else apvts.state.setProperty(drumsProp, juce::String::fromUTF8(text.c_str()), nullptr);
+    ++drumSerial;
+    noteChange();
+}
+
 // Spec S5.37: loads a MIDI file (message thread): the song for the PLAYER, its path in the state; stopped at 0.
 bool LMWSynthProcessor::loadPlayerFile(const juce::File& f, juce::String& error) {
     juce::MemoryBlock data;
@@ -915,6 +1020,10 @@ void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept {
         layerEngine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);
     }
     if (ev.kind == lmw::dsp::SeqEvent::Kind::Cv) return;
+    if (ev.part == 2 && ev.channel == 10) {              // Spec S5.39: a MIDI file's drum part plays DRUMS
+        if (ev.kind == lmw::dsp::SeqEvent::Kind::On) drumHit(ev.offset, ev.note, ev.velocity);
+        return;
+    }
     lmw::dsp::NoteEvent e;
     // S5.36: SEQ 1 / SEQ 2 kept apart in the LAYER router (channels 15, 16); S5.37: the PLAYER's notes on their file channel
     e.channel = static_cast<unsigned char>(ev.part == 2 ? std::clamp(ev.channel, 1, 16) : 15 + ev.part);
@@ -988,6 +1097,10 @@ void LMWSynthProcessor::handleMidi(const juce::uint8* data, int size) noexcept {
             return;
         case M::None:        return;
     }
+    if (m.channel == 10) {                           // Spec S5.39: the drum channel plays DRUMS (General MIDI notes)
+        if (e.kind == K::On) drumHit(midiOffset, e.note, e.velocity);
+        return;
+    }
     applyNoteEvent(e);
     audioToGui.push(e);                              // dropped if the GUI is not draining (editor closed)
 }
@@ -1036,6 +1149,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     float* left  = buffer.getWritePointer(0);
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
 
+    drumTriggerCount = 0;                                // Spec S5.39: hits of this block (pattern, channel 10, PLAYER)
     runSequencer(n);                                     // Spec S5.35: this block's steps
     runPlayer(n);                                        // Spec S5.37: the music box
     int pos = 0;                                         // sample-accurate MIDI and sequencer events, in time order
@@ -1052,6 +1166,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
             applySeqEvent(seqEvents[static_cast<std::size_t>(si)]);
         }
         renderTo(at);
+        midiOffset = at;                                  // S5.39: a drum hit's sample
         handleMidi(meta.data, meta.numBytes);
     }
     for (; si < seqEventCount; ++si) {
@@ -1059,6 +1174,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
         applySeqEvent(seqEvents[static_cast<std::size_t>(si)]);
     }
     renderTo(n);
+    runDrums(left, right, n);                            // Spec S5.39: added to out.out before the effects
     processEffects(left, right, n);                      // Spec S7.4, S7.6
     {                                                    // Spec S5.31: the limiter lamps
         const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
@@ -1111,6 +1227,7 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size) {
         tree.removeProperty(kVersionProp, nullptr);
         const auto layerText = tree.getProperty(layerProp).toString().toStdString();   // Spec S5.33
         const auto playerPath = tree.getProperty(playerProp).toString();               // Spec S5.37
+        const auto drumText = tree.getProperty(drumsProp).toString().toStdString();     // Spec S5.39
         apvts.replaceState(tree);
         // An unreadable cable list is ignored (no cables) rather than failing the whole state.
         // Cable changes go through the message thread (single producer of the cable queue, Spec
@@ -1126,9 +1243,13 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size) {
             setPatch(cables);
             setLayer(std::move(layerSound));
             restorePlayer(*this, playerPath);
+            setDrumPattern(lmw::dsp::parseDrumPattern(drumText));
         } else {
-            juce::MessageManager::callAsync([weak = juce::WeakReference<LMWSynthProcessor>(this), cables, layerSound, playerPath, restorePlayer] {
-                if (auto* p = weak.get()) { p->setPatch(cables); p->setLayer(layerSound); restorePlayer(*p, playerPath); }
+            juce::MessageManager::callAsync([weak = juce::WeakReference<LMWSynthProcessor>(this), cables, layerSound, playerPath, restorePlayer, drumText] {
+                if (auto* p = weak.get()) {
+                    p->setPatch(cables); p->setLayer(layerSound); restorePlayer(*p, playerPath);
+                    p->setDrumPattern(lmw::dsp::parseDrumPattern(drumText));
+                }
             });
         }
     }
@@ -1326,6 +1447,7 @@ juce::String LMWSynthProcessor::patchText(const juce::String& name) const {
                                      std::to_string(static_cast<int>(at.x)) + ", " + std::to_string(static_cast<int>(at.y)));
         }
     p.playerFile = playerFilePath().toStdString();       // Spec S5.37
+    if (!(drums == lmw::dsp::DrumPattern{})) p.drums = lmw::dsp::drumPatternText(drums);   // Spec S5.39
     if (layer) {                                         // Spec S5.33
         p.layer.emplace();
         p.layer->name = layer->name;
@@ -1376,6 +1498,7 @@ bool LMWSynthProcessor::loadPatchText(const juce::String& text, juce::String& er
         }
         setLayer(std::move(s));
         // Spec S5.37: the patch's MIDI file (none: unloaded); a missing file is named in the error (the rest loads).
+        setDrumPattern(lmw::dsp::parseDrumPattern(p->drums));   // Spec S5.39 (none: an empty pattern)
         juce::String playerError;
         if (p->playerFile.empty()) unloadPlayer();
         else if (!loadPlayerFile(juce::File(juce::String::fromUTF8(p->playerFile.c_str())), playerError)) {
@@ -1442,6 +1565,7 @@ lmw::ui::History::State LMWSynthProcessor::soundState() const {
     s["notes"] = notes().toStdString();
     s["layer"] = layerToText(layer);                      // Spec S5.33
     s["player"] = song ? playerFilePath().toStdString() : std::string();   // Spec S5.37
+    s["drums"] = lmw::dsp::drumPatternText(drums);        // Spec S5.39
     for (int i = 0; i < apvts.state.getNumProperties(); ++i) {
         const auto id = apvts.state.getPropertyName(i).toString();
         if (id.startsWith("preset_") || id.startsWith("presetValues_") || id == soundProp.toString())
@@ -1471,6 +1595,8 @@ void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes) {
             p.setNotes(juce::String::fromUTF8(text.c_str()));
         } else if (key == "layer") {                             // Spec S5.33
             p.setLayer(LMWSynthProcessor::layerFromText(text));
+        } else if (key == "drums") {                             // Spec S5.39
+            p.setDrumPattern(lmw::dsp::parseDrumPattern(text));
         } else if (key == "player") {                            // Spec S5.37
             juce::String error;
             if (text.empty() || !p.loadPlayerFile(juce::File(juce::String::fromUTF8(text.c_str())), error)) p.unloadPlayer();
@@ -1513,7 +1639,8 @@ void LMWSynthProcessor::parameterGestureChanged(int index, bool starting) {
 bool LMWSynthProcessor::layerShared(std::string_view id) {
     for (const std::string_view prefix : {"reverb.", "comb.", "delay.", "ensemble.", "effects.", "layer.", "scope."})
         if (id.substr(0, prefix.size()) == prefix) return true;
-    if (id.substr(0, 4) == "seq." || id.substr(0, 5) == "seq2." || id.substr(0, 7) == "player.") return true;   // S5.35-S5.37
+    if (id.substr(0, 4) == "seq." || id.substr(0, 5) == "seq2." || id.substr(0, 7) == "player." || id.substr(0, 6) == "drums.")
+        return true;                                              // S5.35-S5.39
     return id == lmw::param::glide || id == lmw::param::glideMode || id == lmw::param::bendRange;
 }
 

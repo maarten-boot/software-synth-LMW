@@ -11,6 +11,7 @@
 #include "MatrixView.h"
 #include "SchematicView.h"
 #include "ScopeView.h"
+#include "DrumsView.h"
 #include "ModulePresets.h"
 #include <map>
 #include "ui/RackLayout.h"
@@ -542,7 +543,7 @@ private:
     lmw::ui::theme::Palette palette;
     // Spec S7: tabs, patch name, notes and patch files.
     juce::TextButton instrumentButton{"Presets"};          // Spec S7.7, in the header left of Load...
-    juce::TextButton panelTab{"Synth"}, effectsTab{"Effects"}, matrixTab{"Matrix"}, schematicTab{"Schematic"}, notesTab{"Notes"}, loadButton{"Load..."},
+    juce::TextButton panelTab{"Synth"}, effectsTab{"Effects"}, matrixTab{"Matrix"}, schematicTab{"Schematic"}, notesTab{"Notes"}, drumsTab{"Drums"}, loadButton{"Load..."},
         saveButton{"Save..."}, menuButton{"Menu"},   // Spec S6.11: About, Contrast, Theme, Show keyboard
         undoButton, redoButton;                    // Spec S6.14 (user 2026-11-24): directly in the header
     void updateUndoButtons();
@@ -588,6 +589,7 @@ private:
     // Loop over Target as items.
     int playerGroup = -1;
     int resGroup = -1;                                    // Spec S5.38: RESONATOR
+    std::unique_ptr<DrumsView> drumsView;                 // Spec S5.39: the Drums tab (tab 6)
     class PositionBar final : public juce::Component, public juce::SettableTooltipClient {
     public:
         explicit PositionBar(LMWSynthEditor& e) : editor(e) { setTooltip("Where the file is: click or drag to jump"); }

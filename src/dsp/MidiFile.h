@@ -25,6 +25,7 @@ struct MidiSong {
     std::vector<MidiNote> events;      // in time order; a note-off before a note-on at the same time
     double length = 0.0;               // seconds (the last event)
     int tracks = 0, notes = 0, maxAtOnce = 0, format = 0;
+    int drumHits = 0;                  // Spec S5.39: channel 10 note-ons (played on DRUMS)
 };
 
 namespace midifile_detail {
@@ -84,7 +85,7 @@ inline std::optional<MidiSong> readMidiFile(std::string_view data, std::string* 
             if (kind == 0x80 || kind == 0x90) {
                 const auto note = r.byte(), velocity = r.byte();
                 const bool on = kind == 0x90 && velocity > 0;
-                if (channel != 10) raw.push_back({tick, order++, on, note, channel, velocity});
+                if (channel != 10 || on) raw.push_back({tick, order++, on, note, channel, velocity});   // S5.39: drum hits kept (no offs)
             } else if (kind == 0xA0 || kind == 0xB0 || kind == 0xE0) { r.byte(); r.byte(); }
             else if (kind == 0xC0 || kind == 0xD0) { r.byte(); }
             else { r.ok = false; }
@@ -117,6 +118,11 @@ inline std::optional<MidiSong> readMidiFile(std::string_view data, std::string* 
     std::array<int, 16 * 128> held{};
     int sounding = 0;
     for (const auto& e : raw) {
+        if (e.channel == 10) {                                       // S5.39: a drum hit (for DRUMS), not counted as a note
+            song.events.push_back({seconds(e.tick), true, e.note, e.channel, static_cast<float>(e.velocity) / 127.0f});
+            ++song.drumHits;
+            continue;
+        }
         auto& h = held[static_cast<std::size_t>((e.channel - 1) * 128 + e.note)];
         if (e.on) { ++h; ++sounding; ++song.notes; song.maxAtOnce = std::max(song.maxAtOnce, sounding); }
         else if (h > 0) { --h; --sounding; }
@@ -162,6 +168,7 @@ public:
         for (int i = 0; i < n; ++i) {
             while (next < song->events.size() && song->events[next].time <= pos) {
                 const auto& e = song->events[next++];
+                if (e.channel == 10) { emit(PlayerEvent{i, true, e.note, 10, e.velocity}); continue; }   // S5.39: a drum hit
                 const auto k = static_cast<std::size_t>((e.channel - 1) * 128 + e.note);   // by the file's note: the off
                 if (e.on) {                                                               // ends what its on played
                     const int note = std::clamp(static_cast<int>(e.note) + transpose, 0, 127);

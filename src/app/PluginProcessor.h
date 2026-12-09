@@ -18,6 +18,7 @@
 #include "dsp/Layer.h"
 #include "dsp/Sequencer.h"
 #include "dsp/MidiFile.h"
+#include "dsp/Drums.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -176,6 +177,23 @@ inline constexpr const char* resPosition = "res.position";
 inline constexpr const char* resStrike   = "res.strike";
 inline constexpr const char* resHardness = "res.hardness";
 inline constexpr const char* resLevel    = "res.level";
+// Spec S5.39: DRUMS (added last): per track 1..8 sound, tune, decay, level, pan, mute; then on, rate, swing, level.
+inline constexpr std::array<const char*, 8> drumSound{"drums.sound1", "drums.sound2", "drums.sound3", "drums.sound4",
+    "drums.sound5", "drums.sound6", "drums.sound7", "drums.sound8"};
+inline constexpr std::array<const char*, 8> drumTune{"drums.tune1", "drums.tune2", "drums.tune3", "drums.tune4",
+    "drums.tune5", "drums.tune6", "drums.tune7", "drums.tune8"};
+inline constexpr std::array<const char*, 8> drumDecay{"drums.decay1", "drums.decay2", "drums.decay3", "drums.decay4",
+    "drums.decay5", "drums.decay6", "drums.decay7", "drums.decay8"};
+inline constexpr std::array<const char*, 8> drumLevel{"drums.level1", "drums.level2", "drums.level3", "drums.level4",
+    "drums.level5", "drums.level6", "drums.level7", "drums.level8"};
+inline constexpr std::array<const char*, 8> drumPan{"drums.pan1", "drums.pan2", "drums.pan3", "drums.pan4",
+    "drums.pan5", "drums.pan6", "drums.pan7", "drums.pan8"};
+inline constexpr std::array<const char*, 8> drumMute{"drums.mute1", "drums.mute2", "drums.mute3", "drums.mute4",
+    "drums.mute5", "drums.mute6", "drums.mute7", "drums.mute8"};
+inline constexpr const char* drumsOn    = "drums.on";
+inline constexpr const char* drumsRate  = "drums.rate";
+inline constexpr const char* drumsSwing = "drums.swing";
+inline constexpr const char* drumsLevel = "drums.level";
 }
 
 class LMWSynthProcessor final : public juce::AudioProcessor,
@@ -440,6 +458,12 @@ public:
     double playerPosition() const noexcept { return playerPos.load(std::memory_order_relaxed); }
     void playerSeek(double seconds) noexcept { playerSeekTo.store(std::max(0.0, seconds), std::memory_order_relaxed); }
     std::uint32_t playerVersion() const noexcept { return playerSerial; }
+    // Spec S5.39 (Phase 65): DRUMS — the pattern (message thread; the audio thread reads a copy), the step each track is
+    // at (-1 stopped).
+    const lmw::dsp::DrumPattern& drumPattern() const noexcept { return drums; }
+    void setDrumPattern(const lmw::dsp::DrumPattern& p);
+    int drumStep(int track) const noexcept { return drumShown[static_cast<std::size_t>(track)].load(std::memory_order_relaxed); }
+    std::uint32_t drumVersion() const noexcept { return drumSerial; }
     bool seq2Chained() const noexcept { return raw.seq2On->load() >= 0.5f && raw.seq2Chain->load() >= 0.5f; }   // S5.36
     bool seqHostClock() const noexcept { return seqFromHost.load(std::memory_order_relaxed); }
     lmw::dsp::SeqMode seqMode() const noexcept {
@@ -463,6 +487,8 @@ private:
     void runSequencer(int n) noexcept;                            // fills seqEvents for this block
     void runPlayer(int n) noexcept;                               // Spec S5.37: adds the PLAYER's notes to seqEvents
     void mergeSeqEvents(const lmw::dsp::SeqEvent* more, int count) noexcept;
+    void runDrums(float* left, float* right, int n) noexcept;      // Spec S5.39: after the synth, before the effects
+    void drumHit(int offset, int note, float velocity) noexcept;   // a General MIDI drum note (channel 10)
     void applyBend() noexcept;                                     // both engines (S5.33: the layer's detune)
     void pushLayerToAudio();                                       // message thread
     void handleMidi(const juce::uint8* data, int size) noexcept;
@@ -548,7 +574,9 @@ private:
             *seqTarget{}, *seq2Target{},
             *playerTempo{}, *playerLoop{}, *playerTranspose{}, *playerTarget{},   // Spec S5.37
             *resModel{}, *resTune{}, *resKey{}, *resDecay{}, *resDamping{}, *resSpread{}, *resPosition{}, *resStrike{},
-            *resHardness{}, *resLevel{};                                       // Spec S5.38
+            *resHardness{}, *resLevel{},                                       // Spec S5.38
+            *drumsOn{}, *drumsRate{}, *drumsSwing{}, *drumsLevel{};            // Spec S5.39
+        std::array<std::atomic<float>*, 8> drumSound{}, drumTune{}, drumDecay{}, drumLevel{}, drumPan{}, drumMute{};
         std::array<std::atomic<float>*, 9> sinesLevel{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
         std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};   // Spec S5.36
@@ -584,7 +612,8 @@ private:
     lmw::dsp::Sequencer sequencer2;                   // Spec S5.36: SEQ 2 (side by side; chained, SEQ 1 plays both)
     std::array<lmw::dsp::SeqEvent, 256> seqEvents2{};
     int seqEventCount2 = 0;
-    bool hostClockNow = false, hostPlayingNow = false;    // this block (runSequencer), also for the PLAYER
+    bool hostClockNow = false, hostPlayingNow = false;    // this block (runSequencer), also for the PLAYER and DRUMS
+    double hostBpmNow = 120.0, hostBeatNow = -1.0;
     // Spec S5.37: PLAYER. The song is owned here (message thread); the audio thread reads songForAudio. The one before
     // is kept until the next load (the audio thread has long left it by then); playerGeneration tells it to start over.
     std::unique_ptr<lmw::dsp::MidiSong> song, retiredSong;
@@ -596,6 +625,20 @@ private:
     std::atomic<double> playerPos{0.0}, playerSeekTo{-1.0};
     std::array<lmw::dsp::SeqEvent, 512> playerEvents{};
     inline static const juce::Identifier playerProp{"playerFile"};
+    // Spec S5.39: DRUMS.
+    lmw::dsp::DrumPattern drums;                       // message thread
+    std::uint32_t drumSerial = 0;
+    std::array<lmw::dsp::DrumPattern, 2> drumBuffers{};   // the audio thread reads drumBuffers[drumActive]
+    std::atomic<int> drumActive{0};
+    lmw::dsp::DrumSequencer drumClock;
+    std::array<lmw::dsp::DrumVoice, lmw::dsp::drumTracks + 1> drumVoices;   // + a spare one for live sounds not in the kit
+    struct DrumTrigger { int offset; int track; int sound; float velocity; };   // track -1: the spare voice with `sound`
+    std::array<DrumTrigger, 128> drumTriggers{};
+    int drumTriggerCount = 0;
+    int midiOffset = 0;                               // the sample handleMidi is at (for drum hits)
+    std::array<std::atomic<int>, lmw::dsp::drumTracks> drumShown{};
+    std::vector<float> drumBufL, drumBufR;
+    inline static const juce::Identifier drumsProp{"drumsPattern"};
     std::array<bool, 128> seqKeys{};                  // Key mode: the keys held (they steer, they do not play)
     int seqKeyCount = 0, seqLastKey = 60;
     bool seqKeyStarted = false;

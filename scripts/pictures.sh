@@ -254,4 +254,14 @@ p9 write view "tab Synth"
 p9 write view "scroll 0 600"
 shot lesson8-resonator.png RESONATOR
 p9 write view "scroll 0 0"
+echo "DRUMS (S5.39): Rock on the Drums tab, running"
+p9 write preset "Default"
+for k in $(seq 1 16); do p9 write params/seq/gate$k Off; done
+p9 write preset "drums Rock"
+p9 write view "tab Drums"
+p9 write seq run
+sleep 1.0
+shot drums.png drums
+p9 write seq stop
+p9 write view "tab Synth"
 echo "done"

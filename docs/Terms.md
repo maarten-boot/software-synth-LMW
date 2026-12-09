@@ -651,6 +651,30 @@ Where: PLAYER (Synth tab, 5th row); Presets › Plucked & mallets.
 
 See also: [MIDI file](#midi-file), [Layer](#layer)
 
+### Drum machine
+DRUMS, on the Drums tab: eight tracks of steps (up to 64 each), each track its own drum sound (kick, snare,
+hi-hats, toms, clap, cowbell, conga, tabla, gong …, made like the RESONATOR plus noise), with Tune, Decay,
+Level and Pan; classic rhythms as presets. It runs with Run (SEQ's tempo); MIDI channel 10 plays it too.
+
+Where: the Drums tab; 9P /drums.
+
+See also: [Polymeter](#polymeter), [Ghost note](#ghost-note), [Sequencer](#sequencer)
+
+### Polymeter
+Patterns of different lengths played together, so they shift against each other and meet again only after a
+while — e.g. a 12-step track against 16-step ones.
+
+Where: the Drums tab, each track's Length.
+
+See also: [Drum machine](#drum-machine)
+
+### Ghost note
+A very soft hit between the main ones, felt more than heard — typical of funk and jazz drumming.
+
+Where: the Drums tab, a step clicked three times (a small circle).
+
+See also: [Drum machine](#drum-machine), [Accent](#accent)
+
 ### Resonator
 An object that rings when struck: a drum skin, a bar, a bell, a tube or a string, made of several tuned
 modes. RESONATOR (per voice) is struck at every note (or excited by any sound at its In) and rings by

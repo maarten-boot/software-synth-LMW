@@ -29,7 +29,11 @@ static std::string off(int ch, int note) { return std::string{static_cast<char>(
 struct Log {
     std::vector<PlayerEvent> e;
     long long at = 0;
-    void operator()(const PlayerEvent& p) { auto c = p; c.offset = static_cast<int>(at + p.offset); e.push_back(c); }
+    int drumHits = 0;                                              // S5.39: channel 10 goes to DRUMS (on only)
+    void operator()(const PlayerEvent& p) {
+        if (p.channel == 10) { ++drumHits; return; }
+        auto c = p; c.offset = static_cast<int>(at + p.offset); e.push_back(c);
+    }
 };
 static bool balanced(const Log& l) {
     std::map<int, int> held;
@@ -54,13 +58,16 @@ int main() {
     CHECK(s0.has_value());
     if (s0) {
         CHECK(s0->format == 0 && s0->tracks == 1 && s0->notes == 5 && s0->maxAtOnce == 3);
-        CHECK(s0->events.size() == 10);
+        CHECK(s0->events.size() == 11);
         CHECK(s0->events[0].on && s0->events[0].note == 60 && s0->events[0].time == 0.0);
-        CHECK(!s0->events[1].on && std::fabs(s0->events[1].time - 0.5) < 1e-9);          // C4 off at 0.5 s
-        CHECK(s0->events[2].on && s0->events[2].note == 64 && std::fabs(s0->events[2].velocity - 90.0f / 127.0f) < 1e-6f);
-        CHECK(!s0->events[3].on && s0->events[3].note == 64 && std::fabs(s0->events[3].time - 1.0) < 1e-9);   // running status
+        CHECK(s0->events[1].channel == 10 && s0->events[1].time == 0.0);                 // the drum hit
+        CHECK(!s0->events[2].on && std::fabs(s0->events[2].time - 0.5) < 1e-9);          // C4 off at 0.5 s
+        CHECK(s0->events[3].on && s0->events[3].note == 64 && std::fabs(s0->events[3].velocity - 90.0f / 127.0f) < 1e-6f);
+        CHECK(!s0->events[4].on && s0->events[4].note == 64 && std::fabs(s0->events[4].time - 1.0) < 1e-9);   // running status
         CHECK(std::fabs(s0->length - 2.0) < 1e-9);
-        for (const auto& e : s0->events) CHECK(e.channel != 10);
+        int drums = 0;                                           // S5.39: channel 10 kept as hits (no offs), not counted
+        for (const auto& e : s0->events) if (e.channel == 10) { ++drums; CHECK(e.on && e.note == 36); }
+        CHECK(drums == 1 && s0->drumHits == 1);
     }
     // Type 1: a tempo track (120 BPM, then 60 BPM from tick 960) and a note track (notes at ticks 0, 960, 1440).
     std::string tempoTrack = ev(0, std::string("\xFF\x51\x03", 3) + be(500000, 3)) + ev(960, std::string("\xFF\x51\x03", 3) + be(1000000, 3));
@@ -88,6 +95,7 @@ int main() {
         for (const auto& e : l.e) if (e.on) ons.push_back(e.offset);
         CHECK(ons.size() == 5 && ons[0] == 0 && std::abs(ons[1] - 24000) <= 1 && std::abs(ons[2] - 48000) <= 1);
         CHECK(l.e[0].note == 62 && balanced(l) && !p.playing());     // the end: stopped, all released
+        CHECK(l.drumHits == 1);                                     // the drum hit, not transposed away
     }
     {   // 50 % tempo: twice as far apart.
         MidiPlayer p; p.prepare(sr); p.play();

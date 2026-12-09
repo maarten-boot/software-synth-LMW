@@ -143,6 +143,11 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   (0.5 = the model), `res.position`, `res.strike` Click / Mallet / Noise, `res.hardness`, `res.level`. ENV 1 should
   hold (sustain 1) so the ring is not cut. Presets in Percussion: Hand drum, Tabla, Marimba (resonator),
   Glockenspiel, Gamelan gong, Wood block; module presets Kick, Tom, Snare body, Conga, Cowbell, Gong, Triangle …
+- **DRUMS, a drum machine (Spec S5.39)**: 9P /drums — read "on/off" and lines `t1 = x...X...o...` ('.' off, 'x' on,
+  'X' accent, 'o' ghost; the line's length the track's, up to 64); write such lines, or on / off. Per track
+  `drums.soundN` (Kick, Snare, Rimshot, Clap, Closed hat, Open hat, Low / Mid / High tom, Conga, Bongo, Tabla,
+  Cowbell, Woodblock, Claves, Triangle, Cymbal, Gong), `drums.tuneN`, `drums.decayN`, `drums.levelN`, `drums.panN`,
+  `drums.muteN`; `drums.on`, `drums.rate`, `drums.swing`, `drums.level`; it runs with /seq run (seq.tempo).
 - **PLAYER, a music box (Spec S5.37)**: plays a MIDI file (9P /player: load <path>, play, stop, loop on|off; no
   tool for it yet) on the sound: `player.tempo` 0.25-2, `player.transpose`, `player.loop`, `player.target` Main /
   Layer / Both. Presets "Music box" and "Kalliope" (Sines Bell set, short ring, 32 voices).

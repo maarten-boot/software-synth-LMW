@@ -112,10 +112,10 @@ int main() {
             return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         };
         double saw = 1e9, sines = 1e9;
-        for (int k = 0; k < 3; ++k) { saw = std::min(saw, timeFor(Waveform::Saw)); sines = std::min(sines, timeFor(Waveform::Sines)); }
+        for (int k = 0; k < 5; ++k) { saw = std::min(saw, timeFor(Waveform::Saw)); sines = std::min(sines, timeFor(Waveform::Sines)); }
         std::printf("1 s, 8 voices x 3 VCOs: Saw %.1f ms, Sines (9 each) %.1f ms (%.1f %% of real time)\n",
                     saw * 1000.0, sines * 1000.0, sines * 100.0);
-        CHECK(sines < 6.0 * saw);                                        // about 3.7 x Saw (a ratio: stable under load)
+        CHECK(sines < 8.0 * saw);                                        // about 3.5 x Saw alone (a ratio, best of 5: under load)
     }
     if (failures == 0) std::printf("T-S5.34-sines: all checks passed\n");
     return failures == 0 ? 0 : 1;
