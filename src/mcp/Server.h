@@ -162,7 +162,8 @@ private:
              R"({"type":"object","properties":{"steps":{"type":"integer"}}})"},
             {"set_layer", "LAYER (Spec S5.33): a second sound under the main one. name: a built-in instrument preset or one of "
                           "the user's (list_presets), copy (the main sound), swap (exchange main and layer: then edit the layer as "
-                          "the main sound and swap back) or off. How it plays: parameters layer.level (0-1), layer.transpose "
+                          "the main sound and swap back), off, edit (Synth 2: the layer in the normal views and parameters, "
+                          "what you hear stays the same) or back (Synth 1 again). How it plays: parameters layer.level (0-1), layer.transpose "
                           "(semitones), layer.detune (cents), layer.mode (Layer, Split low, Split high, Channel 2), layer.split "
                           "(the split key, e.g. C4).",
              R"({"type":"object","properties":{"name":{"type":"string"}},"required":["name"]})"},
@@ -300,7 +301,12 @@ private:
             if (!info) return text(why, true);
             const auto ports = rd("ports", why);
             if (!ports) return text(why, true);
-            return text("Parameters (id, kind, range, unit, default, choices):\n" + *info
+            // Spec S6.38: while the window edits Synth 2 (the LAYER sound), the parameters are the layer's.
+            const auto layer = rd("layer", why);
+            const std::string note = layer && layer->find("editing Synth 2") != std::string::npos
+                ? "Note: the window is editing Synth 2 (the LAYER sound): set_parameters and set_cables change the layer "
+                  "until it goes back (set_layer back).\n" : std::string();
+            return text(note + "Parameters (id, kind, range, unit, default, choices):\n" + *info
                         + "\nSockets (input lines: normal source -> input  type; output lines: output  type; types audio, cv, gate; cv+audio = also takes audio):\n" + *ports);
         }
         if (name == "get_load") {                        // Spec S6.28

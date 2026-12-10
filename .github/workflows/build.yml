@@ -84,7 +84,7 @@ jobs:
         shell: bash
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DLMW_JUCE_ARCHIVE="$GITHUB_WORKSPACE/.juce-cache/juce.tar.gz"
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --config Release --parallel 4   # runners have 4 cores; "--parallel" alone is unlimited make -j (Fedora ran out of memory, run 48538254316)
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
       # Third-party VST3 validators (Spec S9.4): Steinberg validator and pluginval (strictness 10),

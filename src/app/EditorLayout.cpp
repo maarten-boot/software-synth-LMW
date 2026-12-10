@@ -211,7 +211,7 @@ LMWSynthEditor::PanelPopup::PanelPopup(LMWSynthEditor& e, int groupIndex) : grou
         juce::MessageManager::callAsync([safe = juce::Component::SafePointer<LMWSynthEditor>(&ed), g] {
             if (safe == nullptr) return;
             safe->closePanelPopup();
-            safe->showTab(0);
+            safe->showTab(safe->processor.editingLayer() ? 7 : 0);   // S6.38: Synth 2's panel
             safe->scrollIntoView(*safe->headers[static_cast<std::size_t>(g)]);
             safe->headers[static_cast<std::size_t>(g)]->grabKeyboardFocus();
         });
@@ -894,6 +894,10 @@ void LMWSynthEditor::resized() {
     title.removeFromRight(m.gap / 2);
     patchLabel.setBounds(title);
     area.removeFromTop(m.gap);
+    if (editStrip.isVisible()) {                          // Spec S6.38: under the header while Synth 2 is edited
+        editStrip.setBounds(area.removeFromTop(juce::roundToInt(m.titleH * 0.75f)));
+        area.removeFromTop(m.gap);
+    }
     // Spec S6.12, S6.16: the 88 keys (52 white) at their normal width — as wide as the default rack layout (in
     // compact view at least 16 px, then the keyboard scrolls) — at the right; the free space on the left is
     // kept for later controls (user 2026-11-24: a mod wheel, glissando / portamento).

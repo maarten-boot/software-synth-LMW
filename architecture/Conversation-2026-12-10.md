@@ -17,3 +17,7 @@
 - User: "tested ok, commit; I will push" → 67 committed.
 - User: "pushed" (25ae734).
 - User: "now that we have the dropdown would it make sense to add Synth2, Matrix2, Schema2?" → option A full Synth 2 (L17, 3–4 phases) vs B the LAYER edited in the normal views (1 phase), B recommended. User: "yes, make the phase 68 spec for option B (that is what i actually meant)" → S6.38 A–L. User: "all recommended; commit the spec and start 68" → committed; 68 started.
+- CI 48538254316 (25ae734): Windows green (unzip fix works), Ubuntu, macOS green; Fedora killed (137, out of memory: unlimited make -j) → build.yml --parallel 4.
+- 68 built: processor flag editLayer (engines read swapped sources, data swapped, true-order state / patch text, undo key edit2, busy guard), editor pages 7–9, strip, greyed items, keys (Ctrl+0 kept for the Schematic zoom there), /layer edit / back, lmw-mcp, docs; the "*" kept; CI Fedora --parallel 4. Verify running.
+- u24 build of 68: 60/60; to the user.
+- User: "tested ok, but the layer is confusing perhaps we should take it out of the effects pane and give it a separate pane with Main + Layer?" → Phase 69 spec S6.39 A–F proposed (Sounds page). User: "commit 68; perhaps use the term Sound Routing or just Routing?" → 68 committed.

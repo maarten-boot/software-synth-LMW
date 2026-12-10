@@ -451,7 +451,21 @@ private:
     void applyContrast();                                 // palette from settings, redraw
     void askCustomRatio();
     // Spec S7: tabs (Synth, Effects, Matrix, Notes) and patch files.
-    void showTab(int tab);                                // 0 = synth, 1 = effects, 2 = matrix, 3 = notes, 4 = schematic, 5 = assistant
+    void showTab(int tab);                                // 0 = synth, 1 = effects, 2 = matrix, 3 = notes, 4 = schematic, 5 = assistant,
+                                                          // 6 = drums; S6.38: 7 / 8 / 9 = Synth 2 / Matrix 2 / Schematic 2
+    void showPage(int page);                              // the page itself (0..6), no Synth 2 change
+    int shownTab = 0;                                     // S6.38: the box's choice (0..9); currentTab the page (0..6)
+    static int pageOf(int tab) noexcept { return tab == 7 ? 0 : tab == 8 ? 2 : tab == 9 ? 4 : tab; }
+    void syncSynth2();                                    // S6.38: the box follows the processor's flag (undo, 9P)
+    // S6.38: "Editing Synth 2 — the LAYER sound: <name>" under the header, in the highlight colour.
+    class EditStrip final : public juce::Component {
+    public:
+        explicit EditStrip(LMWSynthEditor& e) : editor(e) {}
+        void paint(juce::Graphics& g) override;
+        juce::String text;
+    private:
+        LMWSynthEditor& editor;
+    } editStrip{*this};
     void savePatch();
     void loadPatch();
     void showError(const juce::String& title, const juce::String& message);
@@ -546,7 +560,8 @@ private:
     // Spec S6.37: the tabs as one choice box (item id = showTab index + 1, in the header's order tabOrder);
     // Ctrl+1 … Ctrl+7 and Ctrl+PageDown / PageUp (keyPressed) pick one.
     juce::ComboBox tabBox;
-    static constexpr std::array<int, 7> tabOrder{0, 2, 4, 1, 6, 3, 5};   // Synth, Matrix, Schematic, Effects, Drums, Notes, Assistant
+    // Synth, Matrix, Schematic, Synth 2, Matrix 2, Schematic 2 (S6.38), Effects, Drums, Notes, Assistant
+    static constexpr std::array<int, 10> tabOrder{0, 2, 4, 7, 8, 9, 1, 6, 3, 5};
     std::vector<int> tabsHere() const;                    // tabOrder without the Assistant when there is none
     bool tabKey(const juce::KeyPress& key);               // Ctrl+1 … 7, Ctrl+PageDown / PageUp; true when used
     struct TabKeys final : juce::KeyListener {            // on every text box (they would take Ctrl+digits)

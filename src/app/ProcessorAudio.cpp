@@ -702,16 +702,29 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
             p.voicesPlaying.store(p.engine.activeVoices() + (p.layerWasOn ? p.layerEngine.activeVoices() : 0), std::memory_order_relaxed);
         }
     } loadTimer{*this, n};
-    pullParameters(engine, raw, false);
-    engine.setScope(scopeOn.load(std::memory_order_relaxed) ? scope.get() : nullptr);   // Spec S6.32
+    // Spec S6.38: while Synth 2 is edited the data is swapped, so each engine reads the other source and keeps
+    // its sound; during the swap itself (busy) both keep the values they have.
+    const bool edit2 = editLayer.load(std::memory_order_acquire), swapBusy = editBusy.load(std::memory_order_acquire);
+    if (!swapBusy) {
+        if (edit2) pullParameters(engine, layerRaw, true);
+        else pullParameters(engine, raw, false);
+    }
+    const bool scopeNow = scopeOn.load(std::memory_order_relaxed);
+    engine.setScope(scopeNow && !edit2 ? scope.get() : nullptr);         // Spec S6.32 (S6.38: the edited sound)
+    layerEngine.setScope(scopeNow && edit2 ? scope.get() : nullptr);
 
     lmw::dsp::PatchCommand pc;                           // cable changes (Spec S5.4), lock-free
-    while (patchToAudio.pop(pc)) engine.apply(pc);
     // Spec S5.33: the layer — its cables always (they arrive with a new sound), the rest while one is chosen.
-    while (layerPatchToAudio.pop(pc)) layerEngine.apply(pc);
+    if (!swapBusy) {
+        while (patchToAudio.pop(pc)) (edit2 ? layerEngine : engine).apply(pc);
+        while (layerPatchToAudio.pop(pc)) (edit2 ? engine : layerEngine).apply(pc);
+    }
     const bool layerNow = layerOn.load(std::memory_order_relaxed);
     if (layerNow) {
-        pullParameters(layerEngine, layerRaw, true);
+        if (!swapBusy) {
+            if (edit2) pullParameters(layerEngine, raw, false);
+            else pullParameters(layerEngine, layerRaw, true);
+        }
         layerEngine.setSustain(engine.isSustainDown());
         layerEngine.setModWheel(modWheelValue.load(std::memory_order_relaxed));
         if (!layerWasOn) layerEngine.allNotesOff();     // nothing left over from before it was off

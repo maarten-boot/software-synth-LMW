@@ -547,6 +547,59 @@ int main(int argc, char* argv[]) {
             CHECK(write9P(sock, {"layer"}, "off").empty());
         }
 
+        // 4h-1b2. T-S6.38-synth2: editing the LAYER as Synth 2 keeps what you hear — a held note goes on at the same
+        // loudness when Synth 2 is entered and left (Layer with Level 70 %, and Split low: the layer alone); /layer
+        // and the patch file stay in the true order while editing; undo across entering.
+        {
+            const auto heldNote = [&](int note, const std::function<void(int)>& at) {
+                a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+                std::vector<float> out;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < 48; ++blk) {
+                    if (at) at(blk);
+                    juce::MidiBuffer midi;
+                    if (blk == 0) midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100)), 0);
+                    buffer.clear();
+                    a->processBlock(buffer, midi);
+                    for (int i = 0; i < blockSize; ++i) out.push_back(buffer.getSample(0, i));
+                }
+                juce::MidiBuffer off;
+                off.addEvent(juce::MidiMessage::allNotesOff(1), 0);
+                juce::AudioBuffer<float> buffer2(2, blockSize);
+                for (int blk = 0; blk < 40; ++blk) { a->processBlock(buffer2, off); off.clear(); }
+                return out;
+            };
+            const auto segment = [&](const std::vector<float>& x, int from, int to) {
+                return rms(x, static_cast<std::size_t>(from * blockSize), static_cast<std::size_t>(to * blockSize));
+            };
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Main\n\n[parameters]\n").empty());
+            CHECK(write9P(sock, {"layer"}, "edit").find("LAYER sound first") != std::string::npos);   // none yet
+            CHECK(write9P(sock, {"layer"}, "Flute").empty());
+            for (const char* mode : {"Layer", "Split low"}) {
+                CHECK(write9P(sock, {"params", "layer", "mode"}, mode).empty());
+                const int note = std::string(mode) == "Layer" ? 60 : 48;
+                const auto ref = heldNote(note, {});
+                const auto edited = heldNote(note, [&](int blk) {
+                    if (blk == 16) CHECK(write9P(sock, {"layer"}, "edit").empty());
+                    if (blk == 32) CHECK(write9P(sock, {"layer"}, "back").empty());
+                });
+                for (const auto [from, to] : {std::pair{18, 30}, std::pair{34, 46}}) {
+                    const double r = segment(ref, from, to), e = segment(edited, from, to);
+                    std::printf("synth2 %s: blocks %d-%d rms %.4f, entering / leaving Synth 2 %.4f\n", mode, from, to, r, e);
+                    CHECK(r > 0.001 && std::fabs(e - r) <= 0.02 * r);
+                }
+            }
+            CHECK(write9P(sock, {"params", "layer", "mode"}, "Layer").empty());
+            CHECK(write9P(sock, {"layer"}, "edit").empty());
+            CHECK(read9P(sock, {"layer"}) == "Flute\nediting Synth 2\n");
+            const auto text = read9P(sock, {"patch"});                    // the true order: Main first, Flute the layer
+            CHECK(text.find("\nname = Main\n") != std::string::npos && text.find("\n[layer]\nname = Flute\n") != std::string::npos);
+            CHECK(write9P(sock, {"undo"}, "").empty() && read9P(sock, {"layer"}) == "Flute\n");   // entering undone
+            CHECK(write9P(sock, {"redo"}, "").empty() && read9P(sock, {"layer"}) == "Flute\nediting Synth 2\n");
+            CHECK(write9P(sock, {"layer"}, "off").empty() && read9P(sock, {"layer"}) == "off\n");   // leaves first
+            CHECK(read9P(sock, {"patch"}).find("\nname = Main\n") != std::string::npos);
+        }
+
         // 4h-1c. T-S5.35-seq: SEQ over 9P — Run plays the pattern with no MIDI (the plugin's own clock: this host has
         // no transport), /seq names the step; Stop releases the note (silent after the release); presets apply.
         {
@@ -1150,6 +1203,19 @@ int main(int argc, char* argv[]) {
                 CHECK(write9P(sockA, {"view"}, "tab schematic\n").empty());
                 CHECK(write9P(sockA, {"view"}, "tab Piano").find("unknown tab") != std::string::npos);
                 CHECK(write9P(sockA, {"view"}, "zoom 2").find("bad view line") != std::string::npos);
+                {   // T-S6.38-synth2 (editor): the 2-pages need a LAYER sound; entering edits the layer, another page leaves.
+                    CHECK(write9P(sockA, {"layer"}, "off").empty());
+                    CHECK(write9P(sockA, {"view"}, "tab Synth 2").find("LAYER sound first") != std::string::npos);
+                    CHECK(write9P(sockA, {"layer"}, "Flute").empty() && write9P(sockA, {"view"}, "tab Matrix 2").empty());
+                    CHECK(read9P(sockA, {"view"}).rfind("tab Matrix 2\n", 0) == 0 && read9P(sockA, {"layer"}) == "Flute\nediting Synth 2\n");
+                    CHECK(write9P(sockA, {"view"}, "tab Schematic 2").empty() && read9P(sockA, {"layer"}) == "Flute\nediting Synth 2\n");
+                    CHECK(write9P(sockA, {"undo"}, "").empty());          // entering undone: the editor follows
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(400);   // its timer
+                    CHECK(read9P(sockA, {"layer"}) == "Flute\n" && read9P(sockA, {"view"}).rfind("tab Schematic\n", 0) == 0);
+                    CHECK(write9P(sockA, {"view"}, "tab Synth 2").empty() && write9P(sockA, {"view"}, "tab Effects").empty());
+                    CHECK(read9P(sockA, {"layer"}) == "Flute\n");          // Effects: the true main sound
+                    CHECK(write9P(sockA, {"layer"}, "off").empty() && write9P(sockA, {"view"}, "tab schematic").empty());
+                }
                 {   // T-S6.33-hide: the default patch with Hide unused — no-effect panels not listed, passing / KEYS / OUT kept.
                     CHECK(write9P(sockA, {"preset"}, "Default").empty() && write9P(sockA, {"view"}, "tab synth").empty());
                     CHECK(read9P(sockA, {"view"}).find("\nunused show\n") != std::string::npos);

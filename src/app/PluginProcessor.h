@@ -312,7 +312,10 @@ public:
     // labels and the recorded sound (S7.5, S7.7). beginStep/endStep around an action make one step (they
     // nest); undo/redo put back what one step changed and nothing else.
     lmw::ui::History::State soundState() const;
-    void beginStep(const std::string& name) { history.begin(name, soundState()); }
+    void beginStep(const std::string& name) {           // S6.38: a step on Synth 2 says so
+        const bool mark = editingLayer() && !name.starts_with("Edit Synth 2") && !name.starts_with("Back to Synth 1");
+        history.begin(mark ? "Synth 2: " + name : name, soundState());
+    }
     bool endStep() { return history.end(soundState()); }
     void renameStep(const std::string& name) { history.rename(name); }
     struct ScopedStep {                               // one step for everything in a block
@@ -433,6 +436,14 @@ public:
     // Swap: the main sound becomes the layer and the layer the main sound; the shared parameters (effects, LAYER,
     // glide, bend range, scope) stay. False (and nothing changes) without a layer.
     bool swapLayer(juce::String& error);
+    // Spec S6.38: Synth 2 — the LAYER sound edited in the normal views. On: the sounds swap places in the data (the
+    // parameters and cables then hold the layer sound) while each engine keeps playing its own sound: the main engine
+    // reads the layer values and cables, the layer engine the parameters, so Level, Transpose, Detune and the split /
+    // channel side stay with the sound and nothing changes in what you hear. Off swaps back. False without a layer.
+    // The saved state and patch files are written in the true order (the main sound first) while it is on.
+    bool editingLayer() const noexcept { return editLayer.load(std::memory_order_acquire); }
+    bool setEditingLayer(bool on, juce::String& error);
+    void setEditingFlag(bool on) noexcept { editLayer.store(on, std::memory_order_release); }   // undo: data comes with it
     static bool layerShared(std::string_view id);       // not part of a layer sound (stay with the main one)
     static std::string layerToText(const std::optional<LayerSound>&);
     static std::optional<LayerSound> layerFromText(std::string_view text);
@@ -589,6 +600,9 @@ private:
     // Spec S5.33: LAYER. Its sound's values (plain, as getRawParameterValue gives) in layerValues, read through
     // layerRaw like raw; its cables through their own queue. layerOn: a sound is chosen (else not run at all).
     std::optional<LayerSound> layer;                  // message thread
+    bool swapSounds(juce::String& error);             // the data part of swapLayer (S6.38 too)
+    std::atomic<bool> editLayer{false};               // S6.38: Synth 2 being edited (engines read swapped sources)
+    std::atomic<bool> editBusy{false};                // S6.38: a swap under way: the audio thread keeps its values
     std::uint32_t layerSerial = 0;
     inline static const juce::Identifier layerProp{"layerSound"};
     lmw::dsp::Engine layerEngine;

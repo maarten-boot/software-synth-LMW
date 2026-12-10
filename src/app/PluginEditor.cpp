@@ -778,8 +778,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     tabBox.setTooltip(juce::String::fromUTF8("The page shown: Synth (module panels and cables), Matrix (the patch as a pin matrix), "
                       "Schematic (the synthesizer as a drawing), Effects (COMB, ENSEMBLE, DELAY, REVERB, LAYER, their matrix and "
                       "schematic), Drums (the drum machine), Notes (free text saved with the patch), Assistant (ask an AI). "
-                      "Ctrl+1 \xe2\x80\xa6 Ctrl+7 pick one; Ctrl+PageDown / Ctrl+PageUp the next / previous."));
-    tabBox.onChange = [this] { if (const int id = tabBox.getSelectedId(); id > 0 && id - 1 != currentTab) showTab(id - 1); };
+                      "Synth 2, Matrix 2, Schematic 2: the LAYER sound in the same pages, to edit it (what you hear stays the "
+                      "same; host automation then moves Synth 2) \xe2\x80\x94 greyed until you choose a LAYER sound (Effects \xe2\x80\xba "
+                      "LAYER \xe2\x80\xba Sound). Ctrl+1 \xe2\x80\xa6 Ctrl+9, Ctrl+0 pick one; Ctrl+PageDown / Ctrl+PageUp the next / previous."));
+    tabBox.onChange = [this] { if (const int id = tabBox.getSelectedId(); id > 0 && id - 1 != shownTab) showTab(id - 1); };
     drumsView = std::make_unique<DrumsView>(processor);
     addChildComponent(*drumsView);
     if (processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone) {   // Spec S12.1: standalone only
@@ -803,6 +805,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     for (const int t : tabsHere()) tabBox.addItem(tabNames[static_cast<std::size_t>(t)], t + 1);   // S6.37
     tabBox.setSelectedId(1, juce::dontSendNotification);
     addAndMakeVisible(tabBox);
+    addChildComponent(editStrip);                          // S6.38: shown while Synth 2 is edited
+    editStrip.setTitle("Editing Synth 2");
     // S6.37: a text box takes Ctrl+digits itself; the tab keys go to every text box's key listener first.
     std::function<void(juce::Component&)> listen = [&](juce::Component& c) {
         if (dynamic_cast<juce::TextEditor*>(&c) != nullptr) c.addKeyListener(&tabKeys);
@@ -1153,6 +1157,11 @@ void LMWSynthEditor::setScope(bool on) {
 
 LMWSynthEditor::~LMWSynthEditor() {
     stopTimer();
+    if (processor.editingLayer()) {                       // Spec S6.38 (choice J a): the plugin keeps the true order
+        juce::String error;
+        const LMWSynthProcessor::ScopedStep step(processor, "Back to Synth 1");
+        processor.setEditingLayer(false, error);
+    }
     processor.setScopeOn(false);                          // Spec S6.32: nothing written while no editor shows it
     juce::PopupMenu::dismissAllActiveMenus();             // their level rows point at menuNoteKeys (S3.2)
     juce::Desktop::getInstance().removeFocusChangeListener(this);
@@ -1195,6 +1204,7 @@ void LMWSynthEditor::timerCallback() {
     processor.updateKeyboardFromMidiInput();
     if (scopeView) scopeView->update();                    // Spec S6.32: restarts after the window is shown again
     if (hideUnused) updateHidden();                        // Spec S6.33
+    syncSynth2();                                          // Spec S6.38
     updateSeqCollapse();                                   // Spec S5.36
     {                                                      // Spec S5.35: the buttons follow the parameters; the step lit
         for (int q = 0; q < 2; ++q) {
@@ -1545,14 +1555,21 @@ bool LMWSynthEditor::tabKey(const juce::KeyPress& key) {
     if (key.getModifiers() == juce::ModifierKeys(juce::ModifierKeys::commandModifier)) {
         const auto tabs = tabsHere();
         const int code = key.getKeyCode();
-        if (code >= '1' && code < '1' + static_cast<int>(tabs.size())) {
-            showTab(tabs[static_cast<std::size_t>(code - '1')]);
+        const int digit = code == '0' ? 9 : code - '1';   // S6.38: Ctrl+0 the 10th
+        if (code >= '0' && code <= '9' && digit < static_cast<int>(tabs.size())) {
+            const int t = tabs[static_cast<std::size_t>(digit)];
+            if (tabBox.isItemEnabled(t + 1)) showTab(t);  // greyed (no LAYER sound): nothing
             return true;
         }
         if (code == juce::KeyPress::pageDownKey || code == juce::KeyPress::pageUpKey) {
-            const auto it = std::find(tabs.begin(), tabs.end(), currentTab);
-            const int n = static_cast<int>(tabs.size()), at = it == tabs.end() ? 0 : static_cast<int>(it - tabs.begin());
-            showTab(tabs[static_cast<std::size_t>((at + (code == juce::KeyPress::pageDownKey ? 1 : n - 1)) % n)]);
+            const auto it = std::find(tabs.begin(), tabs.end(), shownTab);
+            const int n = static_cast<int>(tabs.size());
+            int at = it == tabs.end() ? 0 : static_cast<int>(it - tabs.begin());
+            for (int k = 0; k < n; ++k) {                   // the next enabled one
+                at = (at + (code == juce::KeyPress::pageDownKey ? 1 : n - 1)) % n;
+                if (tabBox.isItemEnabled(tabs[static_cast<std::size_t>(at)] + 1)) break;
+            }
+            showTab(tabs[static_cast<std::size_t>(at)]);
             return true;
         }
     }

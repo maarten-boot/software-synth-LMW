@@ -358,10 +358,13 @@ void NinePService::build() {
             return std::string();
         });
     // Spec S5.33: /layer — the LAYER's sound: reads its name ("off" without one); takes a preset name (built-in or own),
-    // "copy" (the main sound), "swap" or "off". Each write is one undo step.
+    // "copy" (the main sound), "swap" or "off". Each write is one undo step. Spec S6.38: a second line "editing Synth 2"
+    // while the layer is edited in the normal views; "edit" / "back" start and end that; the others end it first.
     tree.file("layer",
         [this] {
             return onMessageThread([](LMWSynthProcessor& p) {
+                // S6.38: while Synth 2 is edited the layer's data holds the main sound: name the true layer
+                if (p.editingLayer()) return p.patchName().toStdString() + "\nediting Synth 2\n";
                 return (p.layerSound() ? p.layerSound()->name : std::string("off")) + "\n";
             }).value_or("");
         },
@@ -369,11 +372,17 @@ void NinePService::build() {
             std::string t(text);
             while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
             while (!t.empty() && std::isspace(static_cast<unsigned char>(t.front()))) t.erase(t.begin());
-            if (t.empty()) return "layer: a preset name, copy, swap or off";
+            if (t.empty()) return "layer: a preset name, copy, swap, off, edit or back";
             return onMessageThread([t](LMWSynthProcessor& p) {
                 const juce::String w = juce::String::fromUTF8(t.c_str());
                 juce::String error;
+                if (w.equalsIgnoreCase("edit") || w.equalsIgnoreCase("back")) {   // S6.38
+                    const bool on = w.equalsIgnoreCase("edit");
+                    const LMWSynthProcessor::ScopedStep step(p, on ? "Edit Synth 2" : "Back to Synth 1");
+                    return p.setEditingLayer(on, error) ? std::string() : error.toStdString();
+                }
                 const LMWSynthProcessor::ScopedStep step(p, "Layer " + w);
+                if (!p.setEditingLayer(false, error)) return error.toStdString();   // S6.38: from the true order
                 if (w.equalsIgnoreCase("off")) p.setLayer(std::nullopt);
                 else if (w.equalsIgnoreCase("copy")) p.setLayer(p.mainAsLayer());
                 else if (w.equalsIgnoreCase("swap")) { if (!p.swapLayer(error)) return error.toStdString(); }

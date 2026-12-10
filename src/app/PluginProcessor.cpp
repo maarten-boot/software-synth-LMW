@@ -255,6 +255,25 @@ bool LMWSynthProcessor::setLayerFile(const juce::String& text, juce::String& err
 }
 
 bool LMWSynthProcessor::swapLayer(juce::String& error) {
+    if (!setEditingLayer(false, error)) return false;              // S6.38: a real swap starts from the true order
+    return swapSounds(error);
+}
+
+// Spec S6.38: Synth 2 on / off — the data swaps, the flag tells the audio thread which engine reads which source.
+bool LMWSynthProcessor::setEditingLayer(bool on, juce::String& error) {
+    if (on == editingLayer()) return true;
+    if (on && !layer) { error = "choose a LAYER sound first (Effects > LAYER > Sound)"; return false; }
+    const bool unchanged = !soundChanged();               // the "*" (S7.7) stays as it was: the true sound is the same
+    editBusy.store(true, std::memory_order_release);
+    editLayer.store(on, std::memory_order_release);
+    const bool ok = swapSounds(error);
+    if (ok && unchanged) recordSound();
+    if (!ok) editLayer.store(!on, std::memory_order_release);
+    editBusy.store(false, std::memory_order_release);
+    return ok;
+}
+
+bool LMWSynthProcessor::swapSounds(juce::String& error) {
     if (!layer) { error = "no layer sound to swap with"; return false; }
     const auto oldMain = mainAsLayer();
     const auto l = *layer;

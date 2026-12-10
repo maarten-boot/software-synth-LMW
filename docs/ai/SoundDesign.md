@@ -154,8 +154,10 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
 - **Two sounds at once (LAYER, Spec S5.33)**: `set_layer` with a preset name puts a whole second sound under
   the main one, e.g. String section + layer "Choir (aah)" at layer.level 0.5, or a split: layer.mode
   "Split low", layer.split C4, layer "Sub bass" for the left hand. layer.transpose -12 an octave lower,
-  layer.detune 5-10 cents fuller. To change the layer's own parameters: `set_layer` swap, edit as the main
-  sound, swap again. The effects are shared; `set_layer` off removes it.
+  layer.detune 5-10 cents fuller. To change the layer's own parameters: `set_layer` edit (Synth 2: the
+  parameters and cables are then the layer's, nothing changes in what you hear), set them, `set_layer` back.
+  (`set_layer` swap exchanges the two for good.) If describe_synth says the window is editing Synth 2, your
+  changes go to the layer. The effects are shared; `set_layer` off removes it.
 
 ## Working method
 

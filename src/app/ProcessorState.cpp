@@ -25,11 +25,27 @@ const juce::Identifier kVersionProp{"stateVersion"}; // absent = version 1 (Stat
 void LMWSynthProcessor::getStateInformation(juce::MemoryBlock& dest) {
     auto copy = apvts.copyState();
     copy.setProperty(kPatchProp, juce::String(lmw::dsp::patchToText(guiPatch)), nullptr);
+    if (editingLayer() && layer) {                       // S6.38: in the true order (the main sound is the layer's data)
+        for (auto* param : getParameters()) {
+            auto* r = dynamic_cast<juce::RangedAudioParameter*>(param);
+            if (r == nullptr || layerShared(r->paramID.toStdString())) continue;
+            auto child = copy.getChildWithProperty("id", r->paramID);
+            if (!child.isValid()) continue;
+            float normalised = r->getDefaultValue();
+            if (const auto it = layer->values.find(r->paramID.toStdString()); it != layer->values.end())
+                normalised = parseValue(*r, juce::String::fromUTF8(it->second.c_str())).value_or(normalised);
+            child.setProperty("value", r->convertFrom0to1(normalised), nullptr);
+        }
+        copy.setProperty(kPatchProp, juce::String(layer->cables), nullptr);
+        copy.setProperty(layerProp, juce::String::fromUTF8(layerToText(mainAsLayer()).c_str()), nullptr);
+        copy.setProperty(nameProp, juce::String::fromUTF8(layer->name.c_str()), nullptr);
+    }
     copy.setProperty(kVersionProp, lmw::migration::currentStateVersion, nullptr);
     if (auto xml = copy.createXml()) copyXmlToBinary(*xml, dest);
 }
 
 void LMWSynthProcessor::setStateInformation(const void* data, int size) {
+    editLayer.store(false, std::memory_order_release);   // S6.38: a state is in the true order
     if (auto xml = getXmlFromBinary(data, size); xml && xml->hasTagName(apvts.state.getType())) {
         auto tree = juce::ValueTree::fromXml(*xml);
         auto text = tree.getProperty(kPatchProp).toString().toStdString();
@@ -256,20 +272,28 @@ void LMWSynthProcessor::setNormalised(juce::RangedAudioParameter& r, float norma
 juce::String LMWSynthProcessor::patchText(const juce::String& name) const {
     lmw::patchfile::Patch p;
     p.stateVersion = lmw::migration::currentStateVersion;
-    p.name = name.toStdString();
+    // S6.38: while Synth 2 is edited the shown name is the layer's; the file names the main sound
+    p.name = (editingLayer() && layer && name == patchName() ? juce::String::fromUTF8(layer->name.c_str()) : name).toStdString();
+    const bool swapped = editingLayer() && layer.has_value();   // S6.38: written in the true order
     for (auto* param : getParameters()) {
         auto* r = dynamic_cast<juce::RangedAudioParameter*>(param);
         if (r == nullptr) continue;
         lmw::patchfile::Parameter out{r->paramID.toStdString(), currentText(*r), {}};
+        if (swapped && !layerShared(out.id)) {           // the main sound's value, from the layer's data
+            if (const auto it = layer->values.find(out.id); it != layer->values.end()) out.value = it->second;
+            p.parameters.push_back(std::move(out));
+            continue;
+        }
         if (dynamic_cast<juce::AudioParameterFloat*>(r) != nullptr)
             out.comment = r->getCurrentValueAsText().toStdString();                   // with its unit
         p.parameters.push_back(std::move(out));
     }
+    const auto mainCables = swapped ? lmw::dsp::patchFromText(layer->cables).value_or(lmw::dsp::Patch{}) : guiPatch;
     for (int i = 0; i < lmw::dsp::numInputs; ++i) {
         const auto in = static_cast<lmw::dsp::In>(i);
-        if (!guiPatch.isPatched(in)) continue;
+        if (!mainCables.isPatched(in)) continue;
         p.cables.emplace_back(std::string(lmw::dsp::inputNames[static_cast<std::size_t>(i)]),
-                              lmw::dsp::pinsToText(guiPatch, in));                    // Spec S5.14: pins with levels
+                              lmw::dsp::pinsToText(mainCables, in));                  // Spec S5.14: pins with levels
     }
     // Spec S6.7: moved schematic blocks, one line each; nothing while the drawing is the default.
     if (const auto l = lmw::ui::schematic::Layout::parse(schematicLayout().toStdString()); l && !l->isDefault())
@@ -281,16 +305,18 @@ juce::String LMWSynthProcessor::patchText(const juce::String& name) const {
     p.playerFile = playerFilePath().toStdString();       // Spec S5.37
     if (!(drums == lmw::dsp::DrumPattern{})) p.drums = lmw::dsp::drumPatternText(drums);   // Spec S5.39
     if (layer) {                                         // Spec S5.33
+        const auto l = swapped ? mainAsLayer() : *layer;   // S6.38: Synth 2's data is the layer
         p.layer.emplace();
-        p.layer->name = layer->name;
-        for (const auto& [id, value] : layer->values) p.layer->parameters.push_back({id, value, {}});
-        p.layer->cables = cablePairs(layer->cables);
+        p.layer->name = l.name;
+        for (const auto& [id, value] : l.values) p.layer->parameters.push_back({id, value, {}});
+        p.layer->cables = cablePairs(l.cables);
     }
     p.notes = notes().toStdString();
     return juce::String::fromUTF8(lmw::patchfile::write(p).c_str());
 }
 
 bool LMWSynthProcessor::loadPatchText(const juce::String& text, juce::String& error, bool soundOnly) {
+    if (!setEditingLayer(false, error)) return false;    // S6.38: a patch file is in the true order
     const auto p = lmw::patchfile::parse(text.toStdString());
     if (!p) {
         error = "Not an LMW-Synth patch file (or made by a newer version).";
@@ -396,6 +422,7 @@ lmw::ui::History::State LMWSynthProcessor::soundState() const {
     s["name"] = patchName().toStdString();
     s["notes"] = notes().toStdString();
     s["layer"] = layerToText(layer);                      // Spec S5.33
+    s["edit2"] = editingLayer() ? "1" : "0";             // Spec S6.38: Synth 2 being edited (with the swapped data)
     s["player"] = song ? playerFilePath().toStdString() : std::string();   // Spec S5.37
     s["drums"] = lmw::dsp::drumPatternText(drums);        // Spec S5.39
     for (int i = 0; i < apvts.state.getNumProperties(); ++i) {
@@ -425,6 +452,8 @@ void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes) {
             p.setPatchName(juce::String::fromUTF8(text.c_str()));
         } else if (key == "notes") {
             p.setNotes(juce::String::fromUTF8(text.c_str()));
+        } else if (key == "edit2") {                             // Spec S6.38
+            p.setEditingFlag(text == "1");
         } else if (key == "layer") {                             // Spec S5.33
             p.setLayer(LMWSynthProcessor::layerFromText(text));
         } else if (key == "drums") {                             // Spec S5.39
@@ -445,6 +474,8 @@ bool LMWSynthProcessor::undo() {
     const auto step = history.undo();
     if (!step) return false;
     const juce::ScopedValueSetter<bool> applying(applyingHistory, true);
+    editBusy.store(true, std::memory_order_release);     // S6.38: the flag and the data change together
+    const struct Done { std::atomic<bool>& b; ~Done() { b.store(false, std::memory_order_release); } } done{editBusy};
     applyState(*this, step->before);
     return true;
 }
@@ -453,6 +484,8 @@ bool LMWSynthProcessor::redo() {
     const auto step = history.redo();
     if (!step) return false;
     const juce::ScopedValueSetter<bool> applying(applyingHistory, true);
+    editBusy.store(true, std::memory_order_release);     // S6.38: the flag and the data change together
+    const struct Done { std::atomic<bool>& b; ~Done() { b.store(false, std::memory_order_release); } } done{editBusy};
     applyState(*this, step->after);
     return true;
 }

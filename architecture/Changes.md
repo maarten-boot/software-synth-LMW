@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-10: Synth 2, Matrix 2 and Schematic 2 in the tab box: edit the LAYER sound in the normal pages (a yellow strip says so); what you hear does not change, and choosing any other page goes back to the main sound. Ctrl+4, 5, 6.
 - 2026-12-10: The tabs (Synth, Matrix, Schematic, Effects, Drums, Notes, Assistant) are now one choice box at the left of the header; Ctrl+1 … Ctrl+7 pick a tab, Ctrl+PageDown / Ctrl+PageUp the next / previous.
 - 2026-12-10: Schematic: while SEQ and SEQ 2 play, dotted arrows show where their notes go — into KEYS ("notes"), "→ LAYER" in the block for Target Layer, and SEQ 2 → SEQ when chained.
 - 2026-12-10: Inside only, no change in sound or look: the design documents and the two largest source files are split into smaller files, so work on the synth goes faster.

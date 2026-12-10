@@ -18,8 +18,9 @@ page — also in the program, Menu › Terms... (with a Find field). A linked wo
 - Choosing a preset never touches your notes; the header shows *Patch: name\** once you have changed
   something since.
 
-**Tabs**: the window has several pages — Synth, Matrix, Schematic, Effects, Drums, Notes, Assistant. Choose one
-in the tab box at the left of the header (or Ctrl+1 … Ctrl+7); "the Matrix tab" below means that page.
+**Tabs**: the window has several pages — Synth, Matrix, Schematic, (Synth 2, Matrix 2, Schematic 2: the layer,
+Lesson 9), Effects, Drums, Notes, Assistant. Choose one in the tab box at the left of the header (or Ctrl+1 …
+Ctrl+9, Ctrl+0); "the Matrix tab" below means that page.
 
 **Playing**: the on-screen keyboard (mouse), a MIDI keyboard, or the computer keyboard:
 `a w s e d f t g y h u j k o l p ;` play C4 to E5 (the row `a s d f g h j k l ;` are the white keys).
@@ -360,8 +361,10 @@ Each effect has its own **Presets** in its title bar, e.g. *DELAY › Presets �
    Voices › Choir (aah)*: every key now plays the strings and a choir together; *Level* sets how loud the
    choir is, *Transpose* −12 puts it an octave lower, *Detune* a few cents makes it fuller. *Mode* Split low
    ([split](../Terms.md#split)): below C4 only the choir, from C4 only the strings — the split key is marked
-   on the keyboard (*Split* moves it). To change the layer's own sound, press *Swap*: it becomes the main
-   sound on the Synth tab; edit it, then *Swap* again. *Sound › Off* removes it.
+   on the keyboard (*Split* moves it). To change the layer's own sound, choose **Synth 2** in the tab box
+   (or *Matrix 2*, *Schematic 2*; [Synth 2](../Terms.md#synth-2)): the same pages, now with the choir — a
+   yellow strip says so, and you still hear both sounds as before. Edit it, then choose *Synth* to go back.
+   (*Swap* exchanges the two for good.) *Sound › Off* removes it.
 
    ![LAYER with Choir (aah) under the String section, split at C4](../images/lesson9-layer.png)
 

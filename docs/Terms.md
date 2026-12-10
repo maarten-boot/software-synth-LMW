@@ -40,7 +40,8 @@ See also: [Module](#module), [Rack](#rack), [Fader](#fader)
 
 ### Tab
 One page of the window: Synth, Matrix, Schematic, Effects, Drums, Notes and (in the standalone app)
-Assistant. Choose one in the tab box at the left of the header, or with Ctrl+1 … Ctrl+7 (in that order);
+Assistant, and [Synth 2](#synth-2) / Matrix 2 / Schematic 2 for the layer. Choose one in the tab box at the left of
+the header, or with Ctrl+1 … Ctrl+9, Ctrl+0 (in the box's order; on the Schematic Ctrl+0 resets the zoom);
 Ctrl+PageDown / Ctrl+PageUp go to the next / previous one.
 
 Where: the tab box in the header.
@@ -768,11 +769,24 @@ See also: [Sequencer](#sequencer)
 A second sound playing together with the one you edit: a whole sound (a preset, your own preset, a patch
 file, or a copy of the main sound), added before the effects. Level, Transpose and Detune set how it sits
 under the main sound; Mode decides which keys play it (both, a split, or MIDI channel 2). Swap exchanges
-the two, so you can edit the layer on the Synth tab. It costs about as much CPU again while both play.
+the two for good. To edit the layer, choose [Synth 2](#synth-2) in the tab box. It costs about as much CPU
+again while both play.
 
 Where: the Effects tab, LAYER (after SYNTH); 9P /layer.
 
-See also: [Split](#split), [Preset](#preset), [Effect](#effect)
+See also: [Split](#split), [Synth 2](#synth-2), [Preset](#preset), [Effect](#effect)
+
+### Synth 2
+The LAYER sound shown in the normal pages to edit it: Synth 2, Matrix 2 and Schematic 2 in the tab box are the
+Synth, Matrix and Schematic pages with the layer's sound in them. A yellow strip under the header says so.
+What you hear does not change (each sound keeps its level, transpose, detune and keys); presets and module
+presets act on it; host automation and 9P parameters move Synth 2 meanwhile. Any other page goes back to the
+main sound (Synth 1); saved state and patch files always keep the main sound first. Greyed until a LAYER sound
+is chosen. Entering and leaving are undo steps.
+
+Where: the tab box (Ctrl+4, 5, 6); 9P /view tab Synth 2, /layer edit / back.
+
+See also: [Layer](#layer), [Tab](#tab)
 
 ### Split
 The keyboard divided at a split key: below it one sound, from it the other (LAYER Mode Split low / high).
