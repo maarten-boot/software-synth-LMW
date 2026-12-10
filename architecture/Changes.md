@@ -3,6 +3,9 @@
 Changes between releases.
 
 ## Unreleased
+
+## 1.14.0 (2026-12-10)
+- 2026-12-10: Patches and saved settings from 1.13.0 load unchanged: RESONATOR is silent (MIX 2 › In 2 at Level 0), the drum pattern is empty, and the LAYER sound now shows as Synth 2 on the Sound routing page (same settings). A patch saved in 1.14.0 opens in 1.13.0 too — without its RESONATOR and DRUMS settings and drum pattern — unless it has a cable to or from RESONATOR (In, Out): 1.13.0 does not know those sockets and refuses the patch.
 - 2026-12-10: Choice lists (such as the tab box) now open straight below their box, so their top no longer goes off the screen. Synth, Matrix and Schematic show a strip "Editing Synth 1 — the main sound" like the one on Synth 2, so the page no longer jumps when you switch between them.
 - 2026-12-10: A new page, Sound routing (Ctrl+7): your two sounds side by side — Synth 1 (the main sound) and Synth 2 (the second sound, formerly LAYER on the Effects tab) — each with its Sound menu and an Edit button, Volume, Level, Transpose, Detune, Swap, Mode and the split key. A bar over the keys shows which sound each key plays; drag it to move the split. The Effects tab now has only the effects.
 - 2026-12-10: Synth 2, Matrix 2 and Schematic 2 in the tab box: edit the LAYER sound in the normal pages (a yellow strip says so); what you hear does not change, and choosing any other page goes back to the main sound. Ctrl+4, 5, 6.

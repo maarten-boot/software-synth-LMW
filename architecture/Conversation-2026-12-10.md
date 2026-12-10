@@ -27,3 +27,8 @@
 - User: "the extra strip shows after switching to synth2 not directly on program start ... it again adds a jump" → bug: the Synth 1 strip now shown from the constructor.
 - User: "the text in the synth2 starts with Editing the text in synth1 does not can we make that the same?" → "Editing Synth 1 — the main sound: ..."
 - User: "tested ok, commit; I will push" → Phase 69 committed.
+- User: "pushed" → watching CI.
+- User: "ok inspect the current Plan.md and Spec.md and continue" → reviewing open items.
+- User (next phase?): "lets release what we have now" → release preparation.
+- Release 1.14.0 prepared: version, Changes with the upgrade note (1.13.0 patches load; RESONATOR cables refused by 1.13.0), Spec S6.10, Plan 64–69 released (69 to Plan-done).
+- User: "macos rerun green, commit the release" → Release 1.14.0 committed.
