@@ -157,6 +157,36 @@ int main() {
         CHECK(sc::blockNote("VCO 2", 0, 0).find("mod wheel") != std::string::npos);
         CHECK(sc::blockNote("MIX", 0, 0).empty());
     }
+    {   // T-S6.36-seqlinks: the sequencers' notes as internal links while they play.
+        CHECK(sc::internalLinks(0, 0, {}).empty());                            // stopped: none
+        auto l = sc::internalLinks(0, 0, {1, 0, false});                       // SEQ, Target Main
+        CHECK(l.size() == 1 && l[0].from == Out::SeqPitch && l[0].block == "KEYS" && l[0].label == "notes");
+        l = sc::internalLinks(0, 0, {2, 0, false});                            // Target Layer: a stub, no block
+        CHECK(l.size() == 1 && l[0].block.empty() && l[0].label == sc::kLayerStub);
+        l = sc::internalLinks(0, 0, {3, 3, false});                            // Both, SEQ 2 On
+        CHECK(l.size() == 4 && l[2].from == Out::Seq2Pitch && l[2].block == "KEYS" && l[3].block.empty());
+        l = sc::internalLinks(0, 0, {1, 0, true});                             // chained: SEQ 2 -> SEQ
+        CHECK(l.size() == 2 && l[1].from == Out::Seq2Pitch && l[1].block == "SEQ" && l[1].label == "chain");
+        const auto keys = sc::findBlock("KEYS");
+        CHECK(keys.has_value());
+        if (keys) {
+            const auto t = sc::internalTarget(*keys);
+            CHECK(!sc::portAt(t, 1.0f));
+            CHECK(sc::internalCurve(sc::outputPoint(Out::SeqPitch), t)[2].y > t.y);   // enters KEYS from below
+        }
+        {   // chain: SEQ 2 lies above SEQ, so the link enters SEQ from the top
+            const auto seq = *sc::findBlock("SEQ");
+            const auto a = sc::outputPoint(Out::Seq2Pitch);
+            CHECK(sc::fromAbove(a, seq) && !sc::fromAbove(sc::outputPoint(Out::KeysPitch), *sc::findBlock("VCF 1")));
+            const auto t = sc::internalTarget(seq, sc::defaultLayout(), true);
+            CHECK(t.y == sc::defaultLayout().box(seq).y && sc::internalCurve(a, t, true)[2].y < t.y);
+        }
+        const auto seqBox = sc::defaultLayout().box(*sc::findBlock("SEQ"));
+        const auto st = sc::stubPoint(Out::SeqPitch);
+        CHECK(st.x > seqBox.x && st.x < seqBox.right() && st.y > seqBox.y + seqBox.h / 2 && st.y < seqBox.bottom());
+        CHECK(sc::blockNote("SEQ", 0, 0).find("KEYS") != std::string::npos);
+        CHECK(sc::blockNote("SEQ 2", 0, 0).find("Chain") != std::string::npos);
+    }
     {   // T-S5.24-lfodelay: the LFO Delay notes (label under the LFO, hover lines; OUT and the rate inputs not delayed).
         const sc::LfoDelays none{0.0f, 0.0f}, d{0.4f, 1.5f};
         CHECK(sc::lfoDelayLabel(0.4f) == "delay 400 ms" && sc::lfoDelayLabel(1.5f) == "delay 1.50 s");

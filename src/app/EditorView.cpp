@@ -25,8 +25,9 @@ void LMWSynthEditor::showTab(int tab) {
     closePanelPopup();                                     // Spec S6.35: it belongs to the Schematic tab
     if (currentTab == 0 || currentTab == 1) tabScroll[static_cast<std::size_t>(currentTab)] = rackView.getViewPosition();   // S6.21
     currentTab = tab;
-    const juce::Component* alwaysShown[] = {&titleButton, &instrumentButton, &panelTab, &effectsTab, &matrixTab, &schematicTab, &notesTab, &drumsTab, &patchLabel, &loadLabel, &loadButton,
-                                            &saveButton, &menuButton, &undoButton, &redoButton, &resetLayoutButton, &viewBox, &keyboard, &keyboardButton, &assistantTab,
+    tabBox.setSelectedId(tab + 1, juce::dontSendNotification);   // Spec S6.37: the box shows the tab, however chosen
+    const juce::Component* alwaysShown[] = {&titleButton, &instrumentButton, &tabBox, &patchLabel, &loadLabel, &loadButton,
+                                            &saveButton, &menuButton, &undoButton, &redoButton, &resetLayoutButton, &viewBox, &keyboard, &keyboardButton,
                                             // Spec S6.24 (found 2026-11-26: they vanished on the other tabs): the playing controls follow
                                             // the keyboard (shown / hidden in resized()), not the tab
                                             &bendWheel, &modWheelCtl, &glideSlider, &glideModeBox, &bendRangeBox,
@@ -309,7 +310,6 @@ std::string trimmedText(std::string_view s) {
 bool sameText(std::string_view a, std::string_view b) {
     return juce::String::fromUTF8(a.data(), static_cast<int>(a.size())).equalsIgnoreCase(juce::String::fromUTF8(b.data(), static_cast<int>(b.size())));
 }
-constexpr std::array<const char*, 7> tabNames{"Synth", "Effects", "Matrix", "Notes", "Schematic", "Assistant", "Drums"};   // showTab order
 } // namespace
 
 std::string LMWSynthEditor::runPreset(const std::string& text) {
@@ -418,8 +418,6 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums)";
             if (it - tabNames.begin() == 5 && assistant == nullptr) return "no Assistant tab here";
             const int tab = static_cast<int>(it - tabNames.begin());
-            juce::Button* buttons[] = {&panelTab, &effectsTab, &matrixTab, &notesTab, &schematicTab, &assistantTab, &drumsTab};
-            buttons[tab]->setToggleState(true, juce::dontSendNotification);   // the radio group clears the others
             showTab(tab);
         } else if (key == "size") {
             int w = 0, h = 0;
@@ -591,4 +589,11 @@ void LMWSynthEditor::updateLoadLabel() {
     tip += warn ? juce::String::fromUTF8("Too heavy? Lower KEYS \xe2\x80\xba Voices or switch off effects (red: above 70 % or a dropout in the last 5 s).")
                 : juce::String("Red above 70 % or after a dropout.");
     if (!loadLabel.isMouseOver()) loadLabel.setTooltip(tip);   // frozen while hovered: a changing text restarts the tooltip
+}
+
+// Spec S6.37: the tabs in the box's order; the Assistant only where there is one (standalone).
+std::vector<int> LMWSynthEditor::tabsHere() const {
+    std::vector<int> t;
+    for (const int k : tabOrder) if (k != 5 || assistant != nullptr) t.push_back(k);
+    return t;
 }

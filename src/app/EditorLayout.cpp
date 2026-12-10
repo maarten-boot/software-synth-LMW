@@ -211,7 +211,6 @@ LMWSynthEditor::PanelPopup::PanelPopup(LMWSynthEditor& e, int groupIndex) : grou
         juce::MessageManager::callAsync([safe = juce::Component::SafePointer<LMWSynthEditor>(&ed), g] {
             if (safe == nullptr) return;
             safe->closePanelPopup();
-            safe->panelTab.setToggleState(true, juce::dontSendNotification);
             safe->showTab(0);
             safe->scrollIntoView(*safe->headers[static_cast<std::size_t>(g)]);
             safe->headers[static_cast<std::size_t>(g)]->grabKeyboardFocus();
@@ -889,14 +888,7 @@ void LMWSynthEditor::resized() {
     titleButton.fontHeight = m.titleH * 0.6f;
     titleButton.setBounds(title.removeFromLeft(titleTextWidth()).reduced(0, 2));
     title.removeFromLeft(m.gap);
-    const int tabW = wide ? 70 : 60;
-    panelTab.setBounds(title.removeFromLeft(tabW).reduced(0, 2));       // Spec S6.25: Synth, Matrix, Schematic, Effects
-    matrixTab.setBounds(title.removeFromLeft(tabW).reduced(0, 2));
-    schematicTab.setBounds(title.removeFromLeft(tabW + (wide ? 22 : 18)).reduced(0, 2));
-    effectsTab.setBounds(title.removeFromLeft(tabW + (wide ? 10 : 8)).reduced(0, 2));
-    drumsTab.setBounds(title.removeFromLeft(tabW).reduced(0, 2));   // Spec S5.39: between Effects and Notes
-    notesTab.setBounds(title.removeFromLeft(tabW).reduced(0, 2));
-    if (assistant) assistantTab.setBounds(title.removeFromLeft(tabW + (wide ? 22 : 18)).reduced(0, 2));   // Spec S12
+    tabBox.setBounds(title.removeFromLeft(wide ? 130 : 112).reduced(0, 2));   // Spec S6.37: the tabs as one box
     title.removeFromLeft(m.gap);
     loadLabel.setBounds(title.removeFromRight(wide ? 90 : 76).reduced(0, 3));   // Spec S6.28: left of Undo
     title.removeFromRight(m.gap / 2);

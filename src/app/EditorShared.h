@@ -19,4 +19,5 @@ constexpr int kMaxRows = 6;                       // Spec S6.21 (was 4): more ro
 constexpr int kSmallestW = 1280, kSmallestH = 720;   // Spec S6.21: the smallest window
 
 inline juce::String pct(float v) { return juce::String(juce::roundToInt(v * 100.0f)) + " %"; }
+constexpr std::array<const char*, 7> tabNames{"Synth", "Effects", "Matrix", "Notes", "Schematic", "Assistant", "Drums"};   // showTab order   // also the tab box (S6.37)
 }

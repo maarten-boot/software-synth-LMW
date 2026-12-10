@@ -491,26 +491,46 @@ inline std::optional<std::size_t> findBlock(std::string_view name) {
     return std::nullopt;
 }
 
-inline std::vector<InternalLink> internalLinks(float vcf1Key, float vcf2Key) {
+// Spec S6.36: what the sequencers play into, while they play: per SEQ / SEQ 2 0 = nothing, else its Target + 1
+// (1 Main, 2 Layer, 3 Both); chain: SEQ 2 chained to SEQ (it then plays by SEQ's Target, so seq2 stays 0).
+struct SeqLinks {
+    int seq = 0, seq2 = 0;
+    bool chain = false;
+    bool operator==(const SeqLinks&) const = default;
+};
+inline constexpr std::string_view kLayerStub = "\xe2\x86\x92 LAYER";   // a link with no block (LAYER is on the Effects tab):
+                                                                    // its label inside the source block (stubPoint)
+
+inline std::vector<InternalLink> internalLinks(float vcf1Key, float vcf2Key, const SeqLinks& seq = {}) {
     std::vector<InternalLink> l;
     if (vcf1Key > 0.0f) l.push_back({Out::KeysPitch, "VCF 1", "key " + percent(vcf1Key)});
     if (vcf2Key > 0.0f) l.push_back({Out::KeysPitch, "VCF 2", "key " + percent(vcf2Key)});
+    auto notes = [&](Out from, int target) {               // S6.36: notes into the keys (Main) and / or the LAYER
+        if (target == 1 || target == 3) l.push_back({from, "KEYS", "notes"});
+        if (target == 2 || target == 3) l.push_back({from, "", std::string(kLayerStub)});
+    };
+    notes(Out::SeqPitch, seq.seq);
+    notes(Out::Seq2Pitch, seq.seq2);
+    if (seq.chain) l.push_back({Out::Seq2Pitch, "SEQ", "chain"});
     return l;
 }
 
 // Where an internal link enters its block: from below, at a third of the block's width (for a triangle,
-// on its lower edge there).
-inline Point internalTarget(std::size_t block, const Layout& l = defaultLayout()) {
+// on its lower edge there). Spec S6.36: from the top when the source lies above the whole block (fromAbove).
+inline bool fromAbove(Point a, std::size_t block, const Layout& l = defaultLayout()) { return a.y < l.box(block).y; }
+inline Point internalTarget(std::size_t block, const Layout& l = defaultLayout(), bool above = false) {
     const auto r = l.box(block);
     const float x = r.x + r.w * 0.3f;
-    const float y = blocks()[block].shape == Shape::Triangle ? r.bottom() - r.h * 0.5f * 0.3f : r.bottom();
-    return {x, y};
+    const bool tri = blocks()[block].shape == Shape::Triangle;
+    if (above) return {x, tri ? r.y + r.h * 0.5f * 0.3f : r.y};
+    return {x, tri ? r.bottom() - r.h * 0.5f * 0.3f : r.bottom()};
 }
 
-// The curve of an internal link: leaves the output to the right, enters the block from below.
-inline std::array<Point, 4> internalCurve(Point a, Point t) noexcept {
+// The curve of an internal link: leaves the output to the right, enters the block from below (or from above).
+inline std::array<Point, 4> internalCurve(Point a, Point t, bool above = false) noexcept {
     const float d = std::max(6.0f, std::abs(t.x - a.x) * 0.4f);
-    return {{a, {a.x + d, a.y}, {t.x, t.y + std::max(8.0f, std::abs(t.y - a.y) * 0.6f)}, t}};
+    const float e = std::max(8.0f, std::abs(t.y - a.y) * 0.6f);
+    return {{a, {a.x + d, a.y}, {t.x, above ? t.y - e : t.y + e}, t}};
 }
 
 // Spec S5.24 (user 2026-11-25: show it, and say that OUT is not delayed): LFO Delay notes. `delays` are
@@ -547,6 +567,11 @@ inline std::string lfoDelayOutputNote(Out out, const LfoDelays& delays) {
 
 // Extra hover lines for a block: its internal links (and the LFO Delay, S5.24).
 inline std::string blockNote(std::string_view name, float vcf1Key, float vcf2Key, const LfoDelays& delays = {}) {
+    if (name == "SEQ")   // S6.36
+        return "plays notes into KEYS (internal, while Run; Target Layer or Both: into the LAYER)";
+    if (name == "SEQ 2")
+        return "plays notes into KEYS (internal, while Run and On; Target Layer or Both: into the LAYER; "
+               "Chain: its steps follow SEQ's)";
     if (name == "LFO 1" || name == "LFO 2") return lfoDelayOutputNote(name == "LFO 1" ? Out::Lfo1 : Out::Lfo2, delays);
     if (name.starts_with("VCO")) return "mod wheel \xe2\x86\x92 FM depth (internal: FM fader + wheel \xc3\x97 1 st)";
     if (name == "VCF 1" || name == "VCF 2") {
@@ -581,6 +606,13 @@ inline std::size_t blockOf(PortHit h, Page p = Page::Synth) {
         if (!h.input && std::find(b.outputs.begin(), b.outputs.end(), static_cast<Out>(h.index)) != b.outputs.end()) return i;
     }
     return 0;
+}
+
+// Spec S6.36: where a link without a block on this page (-> LAYER) is written: inside its source block, centred,
+// near the bottom (a line out of the block would run into its neighbours).
+inline Point stubPoint(Out from, const Layout& l = defaultLayout()) {
+    const auto r = l.box(blockOf(PortHit{false, static_cast<int>(from)}));
+    return {r.x + r.w / 2, r.bottom() - 1.6f};
 }
 
 // Keyboard order of the ports (Phase 12b): block by block, each block's inputs then its outputs.

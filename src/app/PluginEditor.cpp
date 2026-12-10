@@ -772,33 +772,19 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     // Spec S7, S6.7, S6.8: Synth / Effects / Matrix / Schematic / Notes tabs, patch name, Load / Save.
     ++openEditors;
     juce::LookAndFeel::setDefaultLookAndFeel(&defaultLook.get());
-    for (auto* tab : {&panelTab, &matrixTab, &schematicTab, &effectsTab, &drumsTab, &notesTab}) {   // Spec S6.25; S5.39: Drums
-        tab->setRadioGroupId(1);
-        tab->setClickingTogglesState(true);
-        addAndMakeVisible(*tab);
-    }
-    panelTab.setToggleState(true, juce::dontSendNotification);
-    panelTab.setTooltip("The synthesizer: module panels and cables");
-    effectsTab.setTooltip("Effects after the synthesizer: COMB, ENSEMBLE, DELAY, REVERB, their matrix and their schematic");
-    notesTab.setTooltip("Free-text notes, saved with the patch");
-    panelTab.onClick = [this] { if (panelTab.getToggleState()) showTab(0); };
-    matrixTab.setTooltip("The synthesizer's patch as a pin matrix: every cable with its level (the effects' matrix is on the Effects tab)");
-    effectsTab.onClick = [this] { if (effectsTab.getToggleState()) showTab(1); };
-    matrixTab.onClick = [this] { if (matrixTab.getToggleState()) showTab(2); };
-    notesTab.onClick = [this] { if (notesTab.getToggleState()) showTab(3); };
-    drumsTab.setTooltip("DRUMS: a drum machine — 8 tracks of steps with their own drum sounds, classic rhythms (Spec S5.39)");
-    drumsTab.onClick = [this] { if (drumsTab.getToggleState()) showTab(6); };
+    // Spec S6.37 (user 2026-12-10): one choice box for the tabs (they are exclusive anyway); items added below,
+    // once it is known whether there is an Assistant.
+    tabBox.setTitle("Tab");
+    tabBox.setTooltip(juce::String::fromUTF8("The page shown: Synth (module panels and cables), Matrix (the patch as a pin matrix), "
+                      "Schematic (the synthesizer as a drawing), Effects (COMB, ENSEMBLE, DELAY, REVERB, LAYER, their matrix and "
+                      "schematic), Drums (the drum machine), Notes (free text saved with the patch), Assistant (ask an AI). "
+                      "Ctrl+1 \xe2\x80\xa6 Ctrl+7 pick one; Ctrl+PageDown / Ctrl+PageUp the next / previous."));
+    tabBox.onChange = [this] { if (const int id = tabBox.getSelectedId(); id > 0 && id - 1 != currentTab) showTab(id - 1); };
     drumsView = std::make_unique<DrumsView>(processor);
     addChildComponent(*drumsView);
-    schematicTab.setTooltip("The synthesizer as a schematic, with every connection; it ends with OUT and the EFFECTS box (the effects' own schematic is on the Effects tab)");
-    schematicTab.onClick = [this] { if (schematicTab.getToggleState()) showTab(4); };
     if (processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone) {   // Spec S12.1: standalone only
         assistant = std::make_unique<AssistantView>(processor);
         addChildComponent(*assistant);
-        assistantTab.setRadioGroupId(1);
-        assistantTab.setClickingTogglesState(true);
-        assistantTab.setTooltip("Ask an AI assistant about the synth, or describe a sound and let it make it");
-        assistantTab.onClick = [this] { if (assistantTab.getToggleState()) showTab(5); };
         assistant->configure = [this](lmw::assistant::Settings& a) {           // Spec S12.6, S12.7
             a.key = assistantKey();
             a.model = settings.assistantModel.empty() ? lmw::assistant::defaultModel : settings.assistantModel;
@@ -813,8 +799,16 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         assistant->needsNotice = [this] { return !settings.assistantNoticeSeen; };   // S12.8
         assistant->noticeAccepted = [this] { settings.assistantNoticeSeen = true; saveConfig(); };
         assistant->ready();
-        addAndMakeVisible(assistantTab);
     }
+    for (const int t : tabsHere()) tabBox.addItem(tabNames[static_cast<std::size_t>(t)], t + 1);   // S6.37
+    tabBox.setSelectedId(1, juce::dontSendNotification);
+    addAndMakeVisible(tabBox);
+    // S6.37: a text box takes Ctrl+digits itself; the tab keys go to every text box's key listener first.
+    std::function<void(juce::Component&)> listen = [&](juce::Component& c) {
+        if (dynamic_cast<juce::TextEditor*>(&c) != nullptr) c.addKeyListener(&tabKeys);
+        for (auto* child : c.getChildren()) listen(*child);
+    };
+    listen(*this);
     patchLabel.setTooltip("Patch name (the file name when saved or loaded)");
     loadLabel.setJustificationType(juce::Justification::centred);   // Spec S6.28
     loadLabel.setTitle("Load");
@@ -901,16 +895,23 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     schematic = std::make_unique<SchematicView>([this]() -> const lmw::dsp::Patch& { return processor.currentPatch(); },
         [this] {                                           // VCF Key faders (key-tracking links), LFO Delays (S5.24)
             auto& s = processor.state();
-            return std::array<float, 4>{s.getRawParameterValue(lmw::param::vcfKey[0])->load(),
+            // S6.36: the sequencer links while they play (target + 1; SEQ 2 chained plays by SEQ's target)
+            const bool run = processor.seqRunning(), chained = run && processor.seq2Chained();
+            auto target = [&](const char* id) { return 1.0f + std::round(s.getRawParameterValue(id)->load()); };
+            const bool seq2 = run && !chained && s.getRawParameterValue(lmw::param::seq2On)->load() >= 0.5f;
+            return std::array<float, 7>{s.getRawParameterValue(lmw::param::vcfKey[0])->load(),
                                         s.getRawParameterValue(lmw::param::vcfKey[1])->load(),
                                         s.getRawParameterValue(lmw::param::lfoDelay)->load(),
-                                        s.getRawParameterValue(lmw::param::lfo2Delay)->load()};
+                                        s.getRawParameterValue(lmw::param::lfo2Delay)->load(),
+                                        run ? target(lmw::param::seqTarget) : 0.0f,
+                                        seq2 ? target(lmw::param::seq2Target) : 0.0f,
+                                        chained ? 1.0f : 0.0f};
         },
         [this](int in, int out, float level) { return connect(in, out, level); },   // Phase 12b: editing
         [this](bool output, int port, juce::Rectangle<int> area) { showPortMenu(output, port, area); });
     // Spec S6.31: the same view for the effects page, on the Effects tab.
     fxSchematic = std::make_unique<SchematicView>([this]() -> const lmw::dsp::Patch& { return processor.currentPatch(); },
-        [] { return std::array<float, 4>{}; },
+        [] { return std::array<float, 7>{}; },
         [this](int in, int out, float level) { return connect(in, out, level); },
         [this](bool output, int port, juce::Rectangle<int> area) { showPortMenu(output, port, area); });
     fxSchematic->setPage(lmw::ui::schematic::Page::Effects);
@@ -938,7 +939,6 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         if (!title.empty()) openPanelPopup(juce::String::fromUTF8(title.c_str()));
     };
     schematic->onOpenEffects = [this] {
-        effectsTab.setToggleState(true, juce::dontSendNotification);
         showTab(1);
         scrollIntoView(*fxSchematic);                      // S6.31: below the effect panels
     };
@@ -1445,6 +1445,7 @@ bool LMWSynthEditor::keyPressed(const juce::KeyPress& key) {
             return true;
         }
     }
+    if (tabKey(key)) return true;                        // Spec S6.37
     if (key == juce::KeyPress('k', juce::ModifierKeys::commandModifier, 0)) {   // Spec S6.12: Ctrl+K (Cmd+K)
         setKeyboardShown(!keyboardShown);
         return true;
@@ -1539,3 +1540,21 @@ juce::String LMWSynthEditor::describeInputOnly(lmw::dsp::In in) const {
          + (replaced.empty() ? juce::String() : "\n" + juce::String::fromUTF8(replaced.c_str()));
 }
 
+// Spec S6.37: Ctrl+1 … Ctrl+7 a tab in the box's order, Ctrl+PageDown / PageUp the next / previous (wrapping).
+bool LMWSynthEditor::tabKey(const juce::KeyPress& key) {
+    if (key.getModifiers() == juce::ModifierKeys(juce::ModifierKeys::commandModifier)) {
+        const auto tabs = tabsHere();
+        const int code = key.getKeyCode();
+        if (code >= '1' && code < '1' + static_cast<int>(tabs.size())) {
+            showTab(tabs[static_cast<std::size_t>(code - '1')]);
+            return true;
+        }
+        if (code == juce::KeyPress::pageDownKey || code == juce::KeyPress::pageUpKey) {
+            const auto it = std::find(tabs.begin(), tabs.end(), currentTab);
+            const int n = static_cast<int>(tabs.size()), at = it == tabs.end() ? 0 : static_cast<int>(it - tabs.begin());
+            showTab(tabs[static_cast<std::size_t>((at + (code == juce::KeyPress::pageDownKey ? 1 : n - 1)) % n)]);
+            return true;
+        }
+    }
+    return false;
+}

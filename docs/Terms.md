@@ -38,6 +38,15 @@ Where: Synth and Effects tabs.
 
 See also: [Module](#module), [Rack](#rack), [Fader](#fader)
 
+### Tab
+One page of the window: Synth, Matrix, Schematic, Effects, Drums, Notes and (in the standalone app)
+Assistant. Choose one in the tab box at the left of the header, or with Ctrl+1 … Ctrl+7 (in that order);
+Ctrl+PageDown / Ctrl+PageUp go to the next / previous one.
+
+Where: the tab box in the header.
+
+See also: [Schematic](#schematic), [Panel](#panel)
+
 ### Fader
 A sliding control (vertical on the panels) that sets one value. Drag it, use the arrow keys, or type
 a value in the box below it; double-click for its default.
@@ -550,6 +559,9 @@ It is drawn at the Synth tab's text size; Ctrl + wheel or Ctrl + / − zooms (Ct
 The Schematic tab ends with OUT → EFFECTS (the effects in their order); the effects themselves (SYNTH → COMB … REVERB → MAIN) have their own Schematic on the Effects tab, below the panels and the effects matrix (double-click EFFECTS to go there).
 Right-click a block (or select it and press Enter) to open its panel beside it: the same faders and boxes
 as on the Synth tab, to tune one module while you look at the patch; × or Esc closes it.
+Dotted arrows are internal links, made by a setting rather than a cable: key tracking (KEYS → VCF, "key 50 %"),
+and while a [sequencer](#sequencer) plays, its notes (SEQ → KEYS "notes", "→ LAYER" in the block for Target
+Layer, SEQ 2 → SEQ "chain").
 Where: the Schematic tab; the Effects tab, at the bottom.
 
 See also: [Module](#module), [Cable](#cable)

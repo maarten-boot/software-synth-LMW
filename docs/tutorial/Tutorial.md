@@ -18,6 +18,9 @@ page — also in the program, Menu › Terms... (with a Find field). A linked wo
 - Choosing a preset never touches your notes; the header shows *Patch: name\** once you have changed
   something since.
 
+**Tabs**: the window has several pages — Synth, Matrix, Schematic, Effects, Drums, Notes, Assistant. Choose one
+in the tab box at the left of the header (or Ctrl+1 … Ctrl+7); "the Matrix tab" below means that page.
+
 **Playing**: the on-screen keyboard (mouse), a MIDI keyboard, or the computer keyboard:
 `a w s e d f t g y h u j k o l p ;` play C4 to E5 (the row `a s d f g h j k l ;` are the white keys).
 The keys work whichever control you used last, except while you type a value.
@@ -154,7 +157,8 @@ the key is let go.
    A second sequencer, **SEQ 2**, sits in the 5th row: *SEQ 2 › On*, *Presets › Arp up*, *Rate* 1/8 — it runs
    beside SEQ 1 on the same tempo. With a [layer](../Terms.md#layer) sound, set *SEQ › Target* Main and
    *SEQ 2 › Target* Layer: a bass line and an arpeggio, two sounds at once. *SEQ 2 › Chain* plays SEQ 1's steps
-   and then SEQ 2's as one long pattern ([chain](../Terms.md#chain)).
+   and then SEQ 2's as one long pattern ([chain](../Terms.md#chain)). On the Schematic tab, while they run,
+   dotted arrows show where their notes go: SEQ → KEYS ("notes"), "→ LAYER" in the block, SEQ 2 → SEQ ("chain").
 
    ![SEQ 2 with Arp up at 1/8, side by side with SEQ 1](../images/lesson4-seq2.png)
 
@@ -216,7 +220,7 @@ Schematic), and a cable replaces a normal connection where you want something el
    setting, like an LFO or an envelope), dashed magenta = gate (on / off); the hover text says it too, and
    the Schematic has a legend. Any output may still go to any input — a VCO on another VCO's FM is FM
    synthesis. Drag from *LFO 2 › Out* to *VCF 1 › Cut* (the cutoff input). The filter now wobbles with LFO 2 instead of following ENV 2.
-2. Open the **Matrix** tab: every input of the synth is a row, every output a column (the effects
+2. Choose **Matrix** in the tab box: every input of the synth is a row, every output a column (the effects
    have their own matrix on the Effects tab, Lesson 9). The cable is a filled cell
    at 100 %. Click the cell (that only selects it) and drag up/down, or use the slider on the right:
    set it to 30 %. A click on an empty cell makes a cable at 100 %, a double-click removes a cable, and

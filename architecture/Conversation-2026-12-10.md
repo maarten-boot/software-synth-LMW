@@ -11,3 +11,7 @@
 - User: "tested ok, commit; I will push" → 66 committed.
 - User: 2 items (Schematic: show the SEQ implicit connections while running; tabs as one dropdown) → Phase 67 spec A–I proposed (S6.36, S6.37). User: "pushed" (62f561c).
 - User: "all recommended; commit the spec and start 67" → S6.36, S6.37, Plan 67 (66 moved to Plan-done.md), tests planned; committed; 67 started.
+- (user: "continue") 67 built: S6.36 SEQ links (notes → KEYS, "→ LAYER" inside the block after the stub ran into NOISE, chain from the top), S6.37 tab box + Ctrl+1…7 / Ctrl+PageDown/PageUp (key listener on text boxes); unit test, Xvfb pictures / xdotool keys; Terms Tab, tutorial; verify running.
+- CI 48518598407 (62f561c): Windows failed at Install NSIS (unzip missing on the new runner image), others green → build.yml falls back to PowerShell Expand-Archive; to check with the next push.
+- u24 build of 67: 60/60; to the user.
+- User: "tested ok, commit; I will push" → 67 committed.

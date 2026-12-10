@@ -70,7 +70,9 @@ jobs:
               || { echo "download failed, try $((try + 1)) of 3 in 60 s"; sleep 60; }
           done
           echo "$sha  $zip" | sha256sum -c
-          unzip -q -o "$zip" -d "$RUNNER_TEMP"
+          # runner image 2026-12: Git bash may lack unzip; PowerShell's Expand-Archive is always there
+          if command -v unzip >/dev/null; then unzip -q -o "$zip" -d "$RUNNER_TEMP"
+          else powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$zip")' -DestinationPath '$(cygpath -w "$RUNNER_TEMP")'"; fi
           echo "$(cygpath -w "$RUNNER_TEMP/nsis-3.13")" >> "$GITHUB_PATH"
           v=$("$RUNNER_TEMP/nsis-3.13/makensis.exe" -VERSION)
           echo "makensis $v"

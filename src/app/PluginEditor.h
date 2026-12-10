@@ -543,7 +543,18 @@ private:
     lmw::ui::theme::Palette palette;
     // Spec S7: tabs, patch name, notes and patch files.
     juce::TextButton instrumentButton{"Presets"};          // Spec S7.7, in the header left of Load...
-    juce::TextButton panelTab{"Synth"}, effectsTab{"Effects"}, matrixTab{"Matrix"}, schematicTab{"Schematic"}, notesTab{"Notes"}, drumsTab{"Drums"}, loadButton{"Load..."},
+    // Spec S6.37: the tabs as one choice box (item id = showTab index + 1, in the header's order tabOrder);
+    // Ctrl+1 … Ctrl+7 and Ctrl+PageDown / PageUp (keyPressed) pick one.
+    juce::ComboBox tabBox;
+    static constexpr std::array<int, 7> tabOrder{0, 2, 4, 1, 6, 3, 5};   // Synth, Matrix, Schematic, Effects, Drums, Notes, Assistant
+    std::vector<int> tabsHere() const;                    // tabOrder without the Assistant when there is none
+    bool tabKey(const juce::KeyPress& key);               // Ctrl+1 … 7, Ctrl+PageDown / PageUp; true when used
+    struct TabKeys final : juce::KeyListener {            // on every text box (they would take Ctrl+digits)
+        explicit TabKeys(LMWSynthEditor& e) : editor(e) {}
+        bool keyPressed(const juce::KeyPress& k, juce::Component*) override { return editor.tabKey(k); }
+        LMWSynthEditor& editor;
+    } tabKeys{*this};
+    juce::TextButton loadButton{"Load..."},
         saveButton{"Save..."}, menuButton{"Menu"},   // Spec S6.11: About, Contrast, Theme, Show keyboard
         undoButton, redoButton;                    // Spec S6.14 (user 2026-11-24): directly in the header
     void updateUndoButtons();
@@ -613,7 +624,6 @@ private:
     int shownSinesSet = -1;                               // the labels follow the set
     void setScope(bool on);
     std::unique_ptr<class AssistantView> assistant;       // Spec S12: the Assistant tab (standalone only)
-    juce::TextButton assistantTab{"Assistant"};
     // Spec S7.4: the Effects tab — fixed panels (not part of the rack), one so far: REVERB.
     std::vector<Group> effectGroups;
     std::vector<juce::Component*> effectComponents;        // shown only on the Effects tab

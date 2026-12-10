@@ -15,7 +15,7 @@ using lmw::app::kFg;
 juce::String text(std::string_view s) { return juce::String::fromUTF8(s.data(), static_cast<int>(s.size())); }
 }
 
-SchematicView::SchematicView(std::function<const lmw::dsp::Patch&()> p, std::function<std::array<float, 4>()> k,
+SchematicView::SchematicView(std::function<const lmw::dsp::Patch&()> p, std::function<std::array<float, 7>()> k,
                              std::function<bool(int, int, float)> c, std::function<void(bool, int, juce::Rectangle<int>)> m)
     : patch(std::move(p)), keyTrack(std::move(k)), connect(std::move(c)), showMenu(std::move(m)) {
     setWantsKeyboardFocus(true);
@@ -312,12 +312,14 @@ void SchematicView::paint(juce::Graphics& g) {
     }
     // Internal links (fader-set): thin, dotted, behind the blocks; the arrow ends on the block's edge.
     shownKeys = keyTrack();
-    const auto internal = page == sc::Page::Synth ? sc::internalLinks(shownKeys[0], shownKeys[1]) : std::vector<sc::InternalLink>{};
+    const auto internal = page == sc::Page::Synth ? sc::internalLinks(shownKeys[0], shownKeys[1], seqLinks()) : std::vector<sc::InternalLink>{};
     const float dot[] = {0.25f * s, 0.55f * s};
     for (const auto& l : internal) {
-        const auto bi = sc::findBlock(l.block);
+        const auto bi = sc::findBlock(l.block);           // S6.36: none for "-> LAYER" (written in the block, below)
         if (!bi || !layout.shows(*bi) || !sc::portShown(l.from, layout)) continue;   // S6.33: not to a hidden block
-        const auto cv = sc::internalCurve(sc::outputPoint(l.from, layout), sc::internalTarget(*bi, layout));
+        const auto a = sc::outputPoint(l.from, layout);
+        const bool above = sc::fromAbove(a, *bi, layout);   // S6.36: e.g. SEQ 2 -> SEQ (chain) from the top
+        const auto cv = sc::internalCurve(a, sc::internalTarget(*bi, layout, above), above);
         juce::Path path, dotted;
         path.startNewSubPath(toScreen(cv[0]));
         path.cubicTo(toScreen(cv[1]), toScreen(cv[2]), toScreen(cv[3]));
@@ -325,8 +327,9 @@ void SchematicView::paint(juce::Graphics& g) {
             .createDashedStroke(dotted, path, dot, 2);
         g.fillPath(dotted);
         const auto tip = toScreen(cv[3]);
-        juce::Path head;                                   // arrowhead pointing up into the block
-        head.addTriangle(tip.x, tip.y, tip.x - 0.6f * s, tip.y + 1.3f * s, tip.x + 0.6f * s, tip.y + 1.3f * s);
+        juce::Path head;                                   // arrowhead pointing up into the block (from above: down)
+        const float hy = above ? -1.3f * s : 1.3f * s;
+        head.addTriangle(tip.x, tip.y, tip.x - 0.6f * s, tip.y + hy, tip.x + 0.6f * s, tip.y + hy);
         g.fillPath(head);
     }
     // Spec S6.23: the selected blocks on a box in the highlight colour with a black edge (at Max: white, 3 px edge).
@@ -381,12 +384,15 @@ void SchematicView::paint(juce::Graphics& g) {
     // Internal link labels just below the arrowheads, on white.
     g.setFont(juce::FontOptions(1.5f * s, juce::Font::italic));
     for (const auto& l : internal) {
+        const bool stub = l.block.empty();                 // S6.36: "-> LAYER" inside the sequencer's block
         const auto bi = sc::findBlock(l.block);
-        if (!bi) continue;
-        const auto tip = toScreen(sc::internalTarget(*bi, layout));
+        if ((!stub && (!bi || !layout.shows(*bi))) || !sc::portShown(l.from, layout)) continue;
+        const bool above = !stub && sc::fromAbove(sc::outputPoint(l.from, layout), *bi, layout);
+        const auto tip = toScreen(stub ? sc::stubPoint(l.from, layout) : sc::internalTarget(*bi, layout, above));
         const auto t = juce::String::fromUTF8(l.label.c_str());
         const float w = juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(1.5f * s, juce::Font::italic)), t) + 0.6f * s;
-        const juce::Rectangle<float> box(tip.x + 0.9f * s, tip.y + 0.2f * s, w, 1.9f * s);
+        const juce::Rectangle<float> box = stub ? juce::Rectangle<float>(tip.x - w / 2, tip.y - 0.95f * s, w, 1.9f * s)
+                                                : juce::Rectangle<float>(tip.x + 0.9f * s, above ? tip.y - 2.1f * s : tip.y + 0.2f * s, w, 1.9f * s);
         g.setColour(kBg);
         g.fillRect(box);
         g.setColour(kFg);
