@@ -4853,7 +4853,9 @@ juce::String LMWSynthEditor::useNote(std::string_view unit) const {
 
 void LMWSynthEditor::updateUse(bool force) {
     auto up = processor.useParams();
-    const auto r = lmw::dsp::unitUse(processor.currentPatch(), up);
+    auto r = lmw::dsp::unitUse(processor.currentPatch(), up);
+    r.seqPlays = processor.seqRunning();                    // S5.35, S5.36: playing notes is an effect
+    r.seq2Plays = r.seqPlays && processor.state().getRawParameterValue(lmw::param::seq2On)->load() >= 0.5f;
     bool same = r == shownUse && processor.patchVersion() == shownPatchVersion;
     for (std::size_t i = 0; same && i < up.gain.size(); ++i) same = (up.gain[i] == 0.0f) == (shownUseParams.gain[i] == 0.0f);
     if (same && !force) return;

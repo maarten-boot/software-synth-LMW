@@ -456,8 +456,12 @@ struct UseResult {
     std::array<bool, numOutputs> sounding{};             // S6.27: a sound source reaches it (or it is one)
     // A unit (any of its outputs): Used, Passing (reached, but passes its input unchanged) or Unused. MAIN (no
     // outputs) and KEYS are always Used.
+    // Spec S5.35, S5.36 (user 2026-12-10: the SEQ blocks stayed dashed while they drove the sound): a sequencer that
+    // plays notes has an effect without cables — set by the editor.
+    bool seqPlays = false, seq2Plays = false;
     Use unit(std::string_view u) const noexcept {
         if (u == "keys" || u == "main") return Use::Used;
+        if ((u == "seq" && seqPlays) || (u == "seq2" && seq2Plays)) return Use::Used;
         bool any = false, pass = false, has = false;
         for (int o = 0; o < numOutputs; ++o)
             if (portUnit(static_cast<Out>(o)) == u) {
