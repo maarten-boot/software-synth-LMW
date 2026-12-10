@@ -1,0 +1,467 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// LMWSynthProcessor: state, parameter texts, patch text, sound state, undo (Spec S2.5: split from PluginProcessor.cpp, code unchanged).
+#include "PluginProcessor.h"
+#include "ui/Schematic.h"
+#include "dsp/PatchText.h"
+#include "app/StateMigration.h"
+#include "app/PatchFile.h"
+#include "app/NinePService.h"
+#include "app/InstrumentPresets.h"
+#include "ui/Config.h"
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include "PluginEditor.h"
+#include "ui/ParamText.h"
+#include "ProcessorShared.h"
+
+namespace {
+const juce::Identifier kPatchProp{"patch"};          // cables as text (Spec S6.6, PatchText.h)
+const juce::Identifier kVersionProp{"stateVersion"}; // absent = version 1 (StateMigration.h)
+}
+
+void LMWSynthProcessor::getStateInformation(juce::MemoryBlock& dest) {
+    auto copy = apvts.copyState();
+    copy.setProperty(kPatchProp, juce::String(lmw::dsp::patchToText(guiPatch)), nullptr);
+    copy.setProperty(kVersionProp, lmw::migration::currentStateVersion, nullptr);
+    if (auto xml = copy.createXml()) copyXmlToBinary(*xml, dest);
+}
+
+void LMWSynthProcessor::setStateInformation(const void* data, int size) {
+    if (auto xml = getXmlFromBinary(data, size); xml && xml->hasTagName(apvts.state.getType())) {
+        auto tree = juce::ValueTree::fromXml(*xml);
+        auto text = tree.getProperty(kPatchProp).toString().toStdString();
+        // Spec S5.10, S5.11: translate parameter IDs and cable names from older states.
+        const int version = tree.getProperty(kVersionProp, 1);
+        if (version < lmw::migration::currentStateVersion) {
+            for (auto child : tree)
+                if (child.hasProperty("id")) {
+                    const auto id = child.getProperty("id").toString().toStdString();
+                    const auto newId = lmw::migration::parameterId(version, id);
+                    if (newId != id) child.setProperty("id", juce::String(newId), nullptr);
+                    if (child.hasProperty("value")) {                // S5.23: choice indices that moved
+                        const auto v = static_cast<float>(child.getProperty("value"));
+                        const auto nv = lmw::migration::parameterValue(version, newId, v);
+                        if (nv != v) child.setProperty("value", nv, nullptr);
+                    }
+                }
+            text = lmw::migration::cables(version, text);
+            if (lmw::migration::needsClassicReverb(version) && !tree.getChildWithProperty("id", lmw::param::reverbType).isValid()) {
+                juce::ValueTree classic("PARAM");          // S7.15: older states keep Freeverb (index 0)
+                classic.setProperty("id", lmw::param::reverbType, nullptr);
+                classic.setProperty("value", 0.0f, nullptr);
+                tree.appendChild(classic, nullptr);
+            }
+        }
+        tree.removeProperty(kPatchProp, nullptr);
+        tree.removeProperty(kVersionProp, nullptr);
+        const auto layerText = tree.getProperty(layerProp).toString().toStdString();   // Spec S5.33
+        const auto playerPath = tree.getProperty(playerProp).toString();               // Spec S5.37
+        const auto drumText = tree.getProperty(drumsProp).toString().toStdString();     // Spec S5.39
+        apvts.replaceState(tree);
+        // An unreadable cable list is ignored (no cables) rather than failing the whole state.
+        // Cable changes go through the message thread (single producer of the cable queue, Spec
+        // S10.2); a host restoring state on another thread gets the cables a moment later.
+        const auto cables = lmw::dsp::patchFromText(text).value_or(lmw::dsp::Patch{});
+        auto layerSound = layerFromText(layerText);
+        const auto restorePlayer = [](LMWSynthProcessor& p, const juce::String& path) {   // S5.37: the file again (if there)
+            juce::String error;
+            if (path.isEmpty() || !p.loadPlayerFile(juce::File(path), error)) p.unloadPlayer();
+            if (path.isNotEmpty() && error.isNotEmpty()) p.apvts.state.setProperty(playerProp, path, nullptr);   // remembered
+        };
+        if (juce::MessageManager::existsAndIsCurrentThread()) {
+            setPatch(cables);
+            setLayer(std::move(layerSound));
+            restorePlayer(*this, playerPath);
+            setDrumPattern(lmw::dsp::parseDrumPattern(drumText));
+        } else {
+            juce::MessageManager::callAsync([weak = juce::WeakReference<LMWSynthProcessor>(this), cables, layerSound, playerPath, restorePlayer, drumText] {
+                if (auto* p = weak.get()) {
+                    p->setPatch(cables); p->setLayer(layerSound); restorePlayer(*p, playerPath);
+                    p->setDrumPattern(lmw::dsp::parseDrumPattern(drumText));
+                }
+            });
+        }
+    }
+}
+
+juce::AudioProcessorEditor* LMWSynthProcessor::createEditor() { return new LMWSynthEditor(*this); }
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new LMWSynthProcessor(); }
+
+// ---- Spec S7: patch files; S10.10: the same value texts are used over 9P ----
+
+namespace {
+// The shortest decimal for which accept(that number as a float) holds, written without an exponent
+// ("800", "0.01"; very large or small numbers keep it); empty if none is accepted. Tried: the value
+// rounded to 1-9 significant digits, and rounded to 0-9 decimals (so a value snapped to -2e-07 by float
+// arithmetic, as JUCE's step snapping does on macOS for a written 0, is still "0").
+template <typename Accept>
+std::string shortestNumber(float v, Accept accept) {
+    char buf[48];
+    std::string best;
+    auto offer = [&](std::string text) {
+        if (text.find_first_not_of("-0.") == std::string::npos) text = "0";   // "-0", "-0.00": 0
+        if (best.empty() || text.size() < best.size()) best = text;
+    };
+    for (int decimals = 0; decimals <= 9; ++decimals) {
+        std::snprintf(buf, sizeof buf, "%.*f", decimals, static_cast<double>(v));
+        if (accept(static_cast<float>(std::strtod(buf, nullptr)))) { offer(buf); break; }
+    }
+    for (int digits = 1; digits <= 9; ++digits) {
+        std::snprintf(buf, sizeof buf, "%.*e", digits - 1, static_cast<double>(v));
+        const double candidate = std::strtod(buf, nullptr);
+        if (!accept(static_cast<float>(candidate))) continue;
+        const char* e = std::strchr(buf, 'e');
+        const int exponent = e != nullptr ? std::atoi(e + 1) : 0;
+        if (exponent >= -6 && exponent <= 15)
+            std::snprintf(buf, sizeof buf, "%.*f", std::max(0, digits - 1 - exponent), candidate);
+        offer(buf);
+        break;
+    }
+    return best;
+}
+} // namespace
+
+std::string LMWSynthProcessor::valueText(const juce::RangedAudioParameter& r, std::string_view written) {
+    if (auto* c = dynamic_cast<const juce::AudioParameterChoice*>(&r)) return c->getCurrentChoiceName().toStdString();
+    if (auto* i = dynamic_cast<const juce::AudioParameterInt*>(&r)) return std::to_string(i->get());
+    if (auto* f = dynamic_cast<const juce::AudioParameterFloat*>(&r)) {
+        // A text that, written back, stores this exact value. The value goes through the 0-1 range as a
+        // 32-bit float, so many texts store the same value (1234.5678 and 1234.5673; 800 keeps 800.0001):
+        // the text last written while it still stores this value, else the shortest one (Kukel 2026-11-17/18).
+        const float stored = f->get();
+        const auto& range = f->getNormalisableRange().getRange();
+        auto accept = [&](float candidate) {   // in range, and stored as parseValue would
+            return candidate >= range.getStart() && candidate <= range.getEnd()
+                && f->convertFrom0to1(f->convertTo0to1(candidate)) == stored;
+        };
+        if (!written.empty()) {
+            const std::string w(written);
+            char* end = nullptr;
+            const double number = std::strtod(w.c_str(), &end);
+            if (end == w.c_str() + w.size() && w.find_first_not_of("0123456789+-.eE") == std::string::npos
+                && accept(static_cast<float>(number)))
+                return w;
+        }
+        auto text = shortestNumber(stored, accept);
+        if (text.empty()) {
+            char buf[40];
+            std::snprintf(buf, sizeof buf, "%.7g", static_cast<double>(stored));
+            text = buf;
+        }
+        return text;
+    }
+    return {};
+}
+
+namespace {
+// JSON for /info. Floats as the shortest text that reads back as the same float, always with a decimal
+// point (20.0, 0.01); text with " and \ escaped.
+std::string jsonFloat(float v) {
+    std::string s = shortestNumber(v, [v](float candidate) { return candidate == v; });
+    if (s.find_first_of(".eEin") == std::string::npos) s += ".0";
+    return s;
+}
+std::string jsonText(const juce::String& text) {
+    std::string out = "\"";
+    for (char c : text.toStdString()) {
+        if (c == '"' || c == '\\') out += '\\';
+        out += c;
+    }
+    return out + "\"";
+}
+} // namespace
+
+std::string LMWSynthProcessor::parameterInfo() const {
+    std::string out = "[\n";
+    bool first = true;
+    for (auto* param : getParameters()) {
+        auto* r = dynamic_cast<juce::RangedAudioParameter*>(param);
+        if (r == nullptr) continue;
+        std::string o = "{\"id\": " + jsonText(r->paramID) + ", \"name\": " + jsonText(r->name);
+        const float def = r->convertFrom0to1(r->getDefaultValue());
+        if (auto* c = dynamic_cast<juce::AudioParameterChoice*>(r)) {
+            o += ", \"kind\": \"choice\", \"choices\": [";
+            for (int i = 0; i < c->choices.size(); ++i) o += (i > 0 ? ", " : "") + jsonText(c->choices[i]);
+            o += "], \"default\": " + jsonText(c->choices[juce::roundToInt(def)]);
+        } else if (auto* n = dynamic_cast<juce::AudioParameterInt*>(r)) {
+            o += ", \"kind\": \"int\", \"min\": " + std::to_string(n->getRange().getStart())
+               + ", \"max\": " + std::to_string(n->getRange().getEnd()) + ", \"default\": " + std::to_string(juce::roundToInt(def));
+        } else {
+            const auto& range = r->getNormalisableRange();
+            const auto it = floatInfo.find(r->paramID.toStdString());
+            const FloatInfo fi = it != floatInfo.end() ? it->second : FloatInfo{"", def, std::nullopt};
+            o += ", \"kind\": \"float\", \"min\": " + jsonFloat(range.start) + ", \"max\": " + jsonFloat(range.end)
+               + ", \"default\": " + jsonFloat(fi.def) + ", \"unit\": " + jsonText(fi.unit);
+            if (fi.centre) o += ", \"centre\": " + jsonFloat(*fi.centre);
+            if (range.interval > 0.0f) o += ", \"step\": " + jsonFloat(range.interval);
+            o += ", \"scale\": " + jsonText(std::string(lmw::ui::scale::word(            // Spec S6.17
+                     lmw::ui::scale::kindOf(fi.unit, range.start, range.end, fi.centre))));
+        }
+        out += (first ? " " : ",\n ") + o + "}";
+        first = false;
+    }
+    return out + "\n]\n";
+}
+
+std::optional<LMWSynthProcessor::Scale> LMWSynthProcessor::scaleOf(const std::string& id) const {
+    const auto it = floatInfo.find(id);
+    auto* f = dynamic_cast<juce::AudioParameterFloat*>(apvts.getParameter(id));
+    if (it == floatInfo.end() || f == nullptr) return std::nullopt;
+    const auto& r = f->range;
+    std::optional<double> c;
+    if (it->second.centre) c = *it->second.centre;
+    return Scale{lmw::ui::scale::kindOf(it->second.unit, r.start, r.end, c), it->second.unit, r.start, r.end, it->second.centre};
+}
+
+std::optional<float> LMWSynthProcessor::parseValue(const juce::RangedAudioParameter& r, const juce::String& text) {
+    const auto v = text.trim();
+    if (auto* c = dynamic_cast<const juce::AudioParameterChoice*>(&r)) {
+        std::vector<std::string> names;
+        for (const auto& n : c->choices) names.push_back(n.toStdString());
+        const int index = lmw::ui::text::matchChoice(names, v.toStdString());
+        if (index >= 0) return r.convertTo0to1(static_cast<float>(index));
+        return std::nullopt;
+    }
+    if (v.isEmpty() || !v.containsOnly("0123456789+-.eE")) return std::nullopt;
+    const float real = static_cast<float>(v.getDoubleValue());
+    return r.convertTo0to1(r.getNormalisableRange().getRange().clipValue(real));
+}
+
+std::string LMWSynthProcessor::currentText(const juce::RangedAudioParameter& r) const {
+    std::string written;
+    {
+        const std::lock_guard lock(writtenMutex);
+        if (const auto it = writtenTexts.find(r.paramID.toStdString()); it != writtenTexts.end()) written = it->second;
+    }
+    return valueText(r, written);
+}
+
+void LMWSynthProcessor::rememberText(const juce::RangedAudioParameter& r, std::string_view text) {
+    if (dynamic_cast<const juce::AudioParameterFloat*>(&r) == nullptr) return;
+    const auto trimmedText = juce::String::fromUTF8(text.data(), static_cast<int>(text.size())).trim().toStdString();
+    const std::lock_guard lock(writtenMutex);
+    writtenTexts[r.paramID.toStdString()] = trimmedText;
+}
+
+void LMWSynthProcessor::setNormalised(juce::RangedAudioParameter& r, float normalised) {
+    r.beginChangeGesture();
+    r.setValueNotifyingHost(normalised);
+    r.endChangeGesture();
+}
+
+juce::String LMWSynthProcessor::patchText(const juce::String& name) const {
+    lmw::patchfile::Patch p;
+    p.stateVersion = lmw::migration::currentStateVersion;
+    p.name = name.toStdString();
+    for (auto* param : getParameters()) {
+        auto* r = dynamic_cast<juce::RangedAudioParameter*>(param);
+        if (r == nullptr) continue;
+        lmw::patchfile::Parameter out{r->paramID.toStdString(), currentText(*r), {}};
+        if (dynamic_cast<juce::AudioParameterFloat*>(r) != nullptr)
+            out.comment = r->getCurrentValueAsText().toStdString();                   // with its unit
+        p.parameters.push_back(std::move(out));
+    }
+    for (int i = 0; i < lmw::dsp::numInputs; ++i) {
+        const auto in = static_cast<lmw::dsp::In>(i);
+        if (!guiPatch.isPatched(in)) continue;
+        p.cables.emplace_back(std::string(lmw::dsp::inputNames[static_cast<std::size_t>(i)]),
+                              lmw::dsp::pinsToText(guiPatch, in));                    // Spec S5.14: pins with levels
+    }
+    // Spec S6.7: moved schematic blocks, one line each; nothing while the drawing is the default.
+    if (const auto l = lmw::ui::schematic::Layout::parse(schematicLayout().toStdString()); l && !l->isDefault())
+        for (std::size_t i = 0; i < lmw::ui::schematic::blocks().size(); ++i) {
+            const auto at = l->position(i);
+            p.schematic.emplace_back(lmw::ui::schematic::blockId(lmw::ui::schematic::blocks()[i].name),
+                                     std::to_string(static_cast<int>(at.x)) + ", " + std::to_string(static_cast<int>(at.y)));
+        }
+    p.playerFile = playerFilePath().toStdString();       // Spec S5.37
+    if (!(drums == lmw::dsp::DrumPattern{})) p.drums = lmw::dsp::drumPatternText(drums);   // Spec S5.39
+    if (layer) {                                         // Spec S5.33
+        p.layer.emplace();
+        p.layer->name = layer->name;
+        for (const auto& [id, value] : layer->values) p.layer->parameters.push_back({id, value, {}});
+        p.layer->cables = cablePairs(layer->cables);
+    }
+    p.notes = notes().toStdString();
+    return juce::String::fromUTF8(lmw::patchfile::write(p).c_str());
+}
+
+bool LMWSynthProcessor::loadPatchText(const juce::String& text, juce::String& error, bool soundOnly) {
+    const auto p = lmw::patchfile::parse(text.toStdString());
+    if (!p) {
+        error = "Not an LMW-Synth patch file (or made by a newer version).";
+        return false;
+    }
+    // Names from older versions are translated like a saved state (StateMigration.h).
+    const int version = p->stateVersion > 0 ? p->stateVersion : lmw::migration::currentStateVersion;
+    std::string cableText;
+    for (const auto& [in, from] : p->cables) {
+        if (!cableText.empty()) cableText += ';';
+        cableText += in + "=" + from;
+    }
+    std::map<std::string, std::string> values;
+    for (const auto& prm : p->parameters) values[lmw::migration::parameterId(version, prm.id)] = prm.value;
+    if (lmw::migration::needsClassicReverb(version) && values.count(lmw::param::reverbType) == 0)
+        values[lmw::param::reverbType] = "Classic";              // S7.15: older patch files keep Freeverb
+    if (!applySound(juce::String::fromUTF8(p->name.c_str()), values, lmw::migration::cables(version, cableText), error))
+        return false;
+    // Spec S6.7: the schematic as saved; without a [schematic] section (or an unreadable one) the default. An own
+    // instrument preset (soundOnly) restores it only when its file has one (user 2026-11-24), else it stays.
+    if (!soundOnly || !p->schematic.empty()) {
+        std::string layout;
+        for (const auto& [id, at] : p->schematic) layout += id + ":" + at + ";";
+        const auto l = lmw::ui::schematic::Layout::parse(layout);
+        setSchematicLayout(l && !l->isDefault() ? juce::String(l->serialize()) : juce::String());
+    }
+    if (!soundOnly) {
+        setNotes(juce::String::fromUTF8(p->notes.c_str()));
+        // Spec S5.33: the patch's layer (none: Off); an instrument preset (soundOnly) sets the main sound only.
+        std::optional<LayerSound> s;
+        if (p->layer) {
+            s.emplace();
+            s->name = p->layer->name;
+            for (const auto& prm : p->layer->parameters)
+                if (const auto id = lmw::migration::parameterId(version, prm.id); !layerShared(id)) s->values[id] = prm.value;
+            s->cables = lmw::migration::cables(version, joinCables(p->layer->cables));
+        }
+        setLayer(std::move(s));
+        // Spec S5.37: the patch's MIDI file (none: unloaded); a missing file is named in the error (the rest loads).
+        setDrumPattern(lmw::dsp::parseDrumPattern(p->drums));   // Spec S5.39 (none: an empty pattern)
+        juce::String playerError;
+        if (p->playerFile.empty()) unloadPlayer();
+        else if (!loadPlayerFile(juce::File(juce::String::fromUTF8(p->playerFile.c_str())), playerError)) {
+            unloadPlayer();
+            error = "The MIDI file of this patch is missing: " + juce::String::fromUTF8(p->playerFile.c_str());
+        }
+    }
+    return true;
+}
+
+bool LMWSynthProcessor::applySound(const juce::String& name, const std::map<std::string, std::string>& values,
+                                   const std::string& cablesText, juce::String& error) {
+    const auto cables = lmw::dsp::patchFromText(cablesText);
+    if (!cables) {
+        error = "The cables name an unknown socket or one input twice.";
+        return false;
+    }
+    for (auto* param : getParameters()) {
+        auto* r = dynamic_cast<juce::RangedAudioParameter*>(param);
+        if (r == nullptr) continue;
+        float normalised = r->getDefaultValue();                 // missing or unreadable: default
+        if (const auto it = values.find(r->paramID.toStdString()); it != values.end()) {
+            normalised = parseValue(*r, juce::String::fromUTF8(it->second.c_str())).value_or(normalised);
+            rememberText(*r, it->second);       // read back as written (S7.1)
+        }
+        setNormalised(*r, normalised);
+    }
+    setPatch(*cables);
+    setPatchName(name);
+    clearPresetRecords();                    // Spec S7.5: the panels show what the sound matches
+    recordSound();                           // Spec S7.7: "*" once it changes
+    ++loadedPatches;
+    return true;
+}
+
+// Every parameter's value (normalised, exact) and the cables: equal exactly when the sound is the same.
+std::string LMWSynthProcessor::soundSignature() const {
+    std::string s;
+    char buf[24];
+    for (auto* param : getParameters()) {
+        if (dynamic_cast<const juce::RangedAudioParameter*>(param) == nullptr) continue;
+        std::snprintf(buf, sizeof buf, "%.9g;", static_cast<double>(param->getValue()));
+        s += buf;
+    }
+    return s + "|" + lmw::dsp::patchToText(guiPatch) + "|" + layerToText(layer);   // S5.33: the layer too
+}
+
+// Spec S6.14: the sound as keys and texts for the undo history.
+lmw::ui::History::State LMWSynthProcessor::soundState() const {
+    lmw::ui::History::State s;
+    char buf[24];
+    for (auto* param : getParameters()) {
+        auto* r = dynamic_cast<const juce::RangedAudioParameter*>(param);
+        if (r == nullptr) continue;
+        std::snprintf(buf, sizeof buf, "%.9g", static_cast<double>(r->getValue()));
+        s["p:" + r->paramID.toStdString()] = buf;
+    }
+    for (int i = 0; i < lmw::dsp::numInputs; ++i) {
+        const auto in = static_cast<lmw::dsp::In>(i);
+        if (guiPatch.isPatched(in)) s["c:" + std::string(lmw::dsp::inputNames[static_cast<std::size_t>(i)])] = lmw::dsp::pinsToText(guiPatch, in);
+    }
+    s["schematic"] = schematicLayout().toStdString();
+    s["name"] = patchName().toStdString();
+    s["notes"] = notes().toStdString();
+    s["layer"] = layerToText(layer);                      // Spec S5.33
+    s["player"] = song ? playerFilePath().toStdString() : std::string();   // Spec S5.37
+    s["drums"] = lmw::dsp::drumPatternText(drums);        // Spec S5.39
+    for (int i = 0; i < apvts.state.getNumProperties(); ++i) {
+        const auto id = apvts.state.getPropertyName(i).toString();
+        if (id.startsWith("preset_") || id.startsWith("presetValues_") || id == soundProp.toString())
+            s["s:" + id.toStdString()] = apvts.state.getProperty(id).toString().toStdString();
+    }
+    return s;
+}
+
+namespace {
+// Puts back the texts of `changes` (keys from soundState()).
+void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes) {
+    for (const auto& [key, text] : changes) {
+        if (key.rfind("p:", 0) == 0) {
+            if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p.state().getParameter(juce::String(key.substr(2)))))
+                LMWSynthProcessor::setNormalised(*r, static_cast<float>(std::strtod(text.c_str(), nullptr)));
+        } else if (key.rfind("c:", 0) == 0) {
+            const auto in = lmw::dsp::inputByName(key.substr(2));
+            if (!in) continue;
+            p.requestPatch(*in, lmw::dsp::Patch::none);
+            if (const auto pins = text.empty() ? std::optional<std::vector<lmw::dsp::Patch::Pin>>() : lmw::dsp::pinsFromText(text))
+                for (const auto& pin : *pins) p.requestPatch(*in, pin.source, pin.level);
+        } else if (key == "schematic") {
+            p.setSchematicLayout(juce::String::fromUTF8(text.c_str()));
+        } else if (key == "name") {
+            p.setPatchName(juce::String::fromUTF8(text.c_str()));
+        } else if (key == "notes") {
+            p.setNotes(juce::String::fromUTF8(text.c_str()));
+        } else if (key == "layer") {                             // Spec S5.33
+            p.setLayer(LMWSynthProcessor::layerFromText(text));
+        } else if (key == "drums") {                             // Spec S5.39
+            p.setDrumPattern(lmw::dsp::parseDrumPattern(text));
+        } else if (key == "player") {                            // Spec S5.37
+            juce::String error;
+            if (text.empty() || !p.loadPlayerFile(juce::File(juce::String::fromUTF8(text.c_str())), error)) p.unloadPlayer();
+        } else if (key.rfind("s:", 0) == 0) {
+            const juce::Identifier id(juce::String(key.substr(2)));
+            if (text.empty()) p.state().state.removeProperty(id, nullptr);
+            else p.state().state.setProperty(id, juce::String::fromUTF8(text.c_str()), nullptr);
+        }
+    }
+}
+} // namespace
+
+bool LMWSynthProcessor::undo() {
+    const auto step = history.undo();
+    if (!step) return false;
+    const juce::ScopedValueSetter<bool> applying(applyingHistory, true);
+    applyState(*this, step->before);
+    return true;
+}
+
+bool LMWSynthProcessor::redo() {
+    const auto step = history.redo();
+    if (!step) return false;
+    const juce::ScopedValueSetter<bool> applying(applyingHistory, true);
+    applyState(*this, step->after);
+    return true;
+}
+
+void LMWSynthProcessor::parameterGestureChanged(int index, bool starting) {
+    if (applyingHistory) return;
+    auto* mm = juce::MessageManager::getInstanceWithoutCreating();
+    if (mm == nullptr || !mm->isThisTheMessageThread()) return;     // the message thread only (S6.14)
+    if (!starting) { endStep(); return; }
+    const auto& params = getParameters();
+    beginStep(index >= 0 && index < params.size() ? params[index]->getName(100).toStdString() : std::string("change"));
+}

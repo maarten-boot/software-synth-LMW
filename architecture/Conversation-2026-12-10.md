@@ -6,3 +6,6 @@
 - User: "yes, commit both; I will push" → fix and CLAUDE.md committed.
 - New session. User: "inspect the current Plan.md and Spec.md and continue" → all phases done; options; user chose the token-cost cleanup → Phase 66 spec A–I (split Spec / Tests, Plan-done.md, Handover removed, split PluginEditor / PluginProcessor .cpp, checks, CLAUDE.md). CI for 2737ba6 green.
 - User: "all recommended; commit the spec and start 66" → S2.5, Plan 66, T-S2.5-split planned; committed; 66 started.
+- (Session restarted mid-baseline.) User: "continue" → baseline (build, ctest 60/60, pictures, host) green; split: Spec / Tests into spec/ and tests/ with indexes, Plan-done.md, Handover.md removed, PluginEditor.cpp → 6 files, PluginProcessor.cpp → 4 files (+ EditorShared.h, ProcessorShared.h); no line lost; ctest, host (loudness identical), pictures identical except live CPU label / scope; CLAUDE.md map. Uncommitted; u24 build for the user. Note: a stray copy of Plan.md went to the parent folder github.com/maarten-boot/ and was removed.
+- u24 build of 66: 60/60 tests; to the user.
+- User: "tested ok, commit; I will push" → 66 committed.

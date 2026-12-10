@@ -1,14 +1,15 @@
 # LMW-Synth — notes for Claude
 
-C++20 / JUCE semi-modular synth (standalone + VST3). Repo docs: architecture/ (Spec.md, Plan.md, Tests.md,
-Changes.md, Conversation-YYYY-MM-DD.md), docs/ (Terms.md, tutorial/Tutorial.md, ai/SoundDesign.md, images/).
+C++20 / JUCE semi-modular synth (standalone + VST3). Repo docs: architecture/ — Spec.md and Tests.md
+are indexes, the text in spec/<section>.md and tests/<section>.md (read only the file needed); Plan.md open items,
+Plan-done.md history; Changes.md, Conversation-YYYY-MM-DD.md. docs/ (Terms.md, tutorial/Tutorial.md, ai/SoundDesign.md, images/).
 
 ## Work per phase
 1. Propose a spec with lettered choices (a = recommended); the user confirms ("all recommended", or letters).
-2. Commit the spec (Spec.md item, Plan row, Tests row "planned", log line), then implement.
+2. Commit the spec (item in spec/<section>.md + index line in Spec.md, Plan row, row in tests/<section>.md "planned", log line), then implement.
 3. Test: native ctest, the host test, pictures when the layout changes (look at one crop only).
 4. Build the Ubuntu 24 binary for the user; the user tests and says "commit"; the user pushes and tags.
-5. Docs per phase: Spec "As built" (3–5 lines), Plan / Tests status, Changes (user words), Terms, Tutorial
+5. Docs per phase: Spec "As built" (3–5 lines), Plan / Tests status (a finished phase moves to Plan-done.md), Changes (user words), Terms, Tutorial
    step, AI guide when parameters change, one log line per user message.
 6. Commit only when the user asks. End messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 7. After a release: crosscheck Spec / Plan against the code; releases > 2 → propose deleting the oldest (never tags).
@@ -27,17 +28,24 @@ Changes.md, Conversation-YYYY-MM-DD.md), docs/ (Terms.md, tutorial/Tutorial.md, 
 ## Where things are
 - src/dsp: Engine.h (voices, ModParams, routing), Patch.h (ports In / Out, names, normals, types, matrix order),
   Oscillator.h (waves, Sines), Resonator.h, Sequencer.h, Drums.h, MidiFile.h, Layer.h — pure C++, unit-tested.
-- src/app: PluginProcessor (parameters: createLayout + RawParams + bindRaw + pullParameters; state, patch files,
-  undo keys, LAYER / SEQ / PLAYER / DRUMS audio), PluginEditor (panels: groups, ports, layout, timer, /view),
-  NinePService.cpp (9P files), ModulePresets.h / InstrumentPresets.h / DrumPresets.h, SchematicView, DrumsView.h.
+- src/app processor (one class, several files): PluginProcessor.cpp (constructor, bindRaw, LAYER, effect order,
+  useParams), ProcessorParameters.cpp (createLayout), ProcessorAudio.cpp (prepare, effects, pullParameters, SEQ /
+  PLAYER / DRUMS, MIDI, processBlock), ProcessorState.cpp (state, value texts, patch text, sound state, undo);
+  shared helpers ProcessorShared.h.
+- src/app editor (one class): PluginEditor.cpp (look and feel, constructor = panels: groups, ports; timer, keys),
+  EditorLayout.cpp (faders, view size, panel pop-up, panel / effect moves, paint, resized), EditorCables.cpp
+  (sockets, cables, socket menu), EditorMenus.cpp (config, menus, themes, contrast, About), EditorView.cpp (tabs,
+  Schematic layout, scrolling, /preset /view /snapshot, use), EditorPresets.cpp (module / instrument presets, patch
+  files, LAYER menu); shared EditorShared.h.
+- src/app other: NinePService.cpp (9P files), ModulePresets.h / InstrumentPresets.h / DrumPresets.h, SchematicView, DrumsView.h.
 - src/ui: Schematic.h (blocks, canvas), Config.h, ViewSize.h, RackLayout.h.
 - tests/: test_*.cpp per feature, tests/host/HostTest.cpp (VST3 in JUCE's host, 9P, audio).
 
 ## A new parameter / port / panel — what moves
-- Parameter: add last in createLayout (saved states keep theirs); count in tests/host/HostTest.cpp ("objects ==").
+- Parameter: add last in createLayout (ProcessorParameters.cpp) (saved states keep theirs); count in tests/host/HostTest.cpp ("objects ==").
 - Port: Patch.h enums + names + normals (+ types, audioInput); counts in test_formant, test_pins, test_fxmatrix,
   test_lforate, test_scope; a Schematic block (Schematic.h, test_schematic counts, panelOfBlock).
-- Panel: groups.push_back + the default order list (by title) + ports; faders / choices array sizes in
+- Panel: groups.push_back (PluginEditor.cpp constructor) + the default order list (by title) + ports; faders / choices array sizes in
   PluginEditor.h; module presets (Kind, keys, test_presets count); instrument presets (families, test_instruments).
 
 ## Rules (see also the global ~/.claude/CLAUDE.md)

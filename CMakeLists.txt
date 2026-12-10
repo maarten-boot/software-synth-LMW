@@ -80,7 +80,15 @@ if(LMW_BUILD_PLUGIN)
 
     target_sources(LMWSynth PRIVATE
         src/app/PluginProcessor.cpp
+        src/app/ProcessorParameters.cpp
+        src/app/ProcessorAudio.cpp
+        src/app/ProcessorState.cpp
         src/app/PluginEditor.cpp
+        src/app/EditorLayout.cpp
+        src/app/EditorCables.cpp
+        src/app/EditorMenus.cpp
+        src/app/EditorView.cpp
+        src/app/EditorPresets.cpp
         src/app/MatrixView.cpp
         src/app/ProcessMemory.cpp
         src/app/SchematicView.cpp

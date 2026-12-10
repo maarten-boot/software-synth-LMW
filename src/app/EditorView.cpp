@@ -1,0 +1,594 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// LMWSynthEditor: tabs, Schematic layout, play strip, scrolling, 9P /preset /view /snapshot, use (Spec S2.5: split from PluginEditor.cpp, code unchanged).
+#include "ChangesText.h"   // generated from architecture/Changes.md
+#include "TermsView.h"
+#include "SocketRing.h"
+#include "PluginEditor.h"
+#include "ThemeInk.h"
+#include "ProcessMemory.h"
+#include "AssistantView.h"
+#include "AssistantSettings.h"
+#include "KeyStore.h"
+#if JUCE_LINUX || JUCE_MAC || JUCE_BSD
+ #include <sys/stat.h>
+#endif
+#include "ThemeDialog.h"
+#include "app/InstrumentPresets.h"
+#include "app/Tutorial.h"
+#include "ui/Theme.h"
+#include "ui/CableEdit.h"
+#include "LMWVersion.h"
+#include "NinePService.h"
+#include "EditorShared.h"
+
+void LMWSynthEditor::showTab(int tab) {
+    closePanelPopup();                                     // Spec S6.35: it belongs to the Schematic tab
+    if (currentTab == 0 || currentTab == 1) tabScroll[static_cast<std::size_t>(currentTab)] = rackView.getViewPosition();   // S6.21
+    currentTab = tab;
+    const juce::Component* alwaysShown[] = {&titleButton, &instrumentButton, &panelTab, &effectsTab, &matrixTab, &schematicTab, &notesTab, &drumsTab, &patchLabel, &loadLabel, &loadButton,
+                                            &saveButton, &menuButton, &undoButton, &redoButton, &resetLayoutButton, &viewBox, &keyboard, &keyboardButton, &assistantTab,
+                                            // Spec S6.24 (found 2026-11-26: they vanished on the other tabs): the playing controls follow
+                                            // the keyboard (shown / hidden in resized()), not the tab
+                                            &bendWheel, &modWheelCtl, &glideSlider, &glideModeBox, &bendRangeBox,
+                                            &bendLabel, &modLabel, &glideLabel, &bendRangeLabel};
+    for (auto* child : getChildren()) {
+        if (child == &notesEditor || child == matrix.get() || child == schematic.get() || child == assistant.get() || child == drumsView.get()
+            || child == &rackView || child == &schematicView || std::find(std::begin(alwaysShown), std::end(alwaysShown), child) != std::end(alwaysShown))
+            continue;
+        child->setVisible(false);
+    }
+    rackView.setVisible(tab == 0 || tab == 1);               // Spec S6.21: the rack scrolls in its view
+    for (auto* child : rackArea->getChildren()) {
+        if (child == cables.get()) continue;
+        const bool effect = std::find(effectComponents.begin(), effectComponents.end(), child) != effectComponents.end();
+        child->setVisible(effect ? tab == 1 : tab == 0);   // hidden controls take no Tab focus either
+    }
+    showGroups();                                            // Spec S6.33: hidden panels stay hidden
+    hideButton.setVisible(tab == 0 || tab == 4);
+    if (cables) cables->setVisible(tab == 0 || tab == 1);   // Spec S7.6: cables on the Effects tab too
+    matrix->setVisible(tab == 2);
+    schematicView.setVisible(tab == 4);
+    notesEditor.setVisible(tab == 3);
+    if (drumsView) drumsView->setVisible(tab == 6);          // Spec S5.39
+    if (assistant) assistant->setVisible(tab == 5);
+    resetLayoutButton.setEnabled(true);
+    if (tab == 2) matrix->grabKeyboardFocus();
+    if (tab == 3) notesEditor.grabKeyboardFocus();
+    if (tab == 4) schematic->grabKeyboardFocus();
+    if (tab == 5 && assistant) assistant->focusInput();
+    if (tab == 0 || tab == 1) rackView.setViewPosition(tabScroll[static_cast<std::size_t>(tab)]);   // S6.21
+    rackArea->repaint();
+    repaint();
+}
+
+// Spec S6.22: the Schematic surface is its drawing (with a margin) or the view, whichever is larger: centred
+// when it fits, scroll bars when it does not.
+void LMWSynthEditor::layoutSchematic() {
+    for (auto [view, port] : {std::pair{schematic.get(), &schematicView}}) {
+        if (!view) continue;
+        const auto need = view->drawingSize();
+        const auto area = port->getBounds();
+        const int bar = port->getScrollBarThickness();
+        const bool horz = need.x > area.getWidth();
+        const bool vert = need.y > area.getHeight() - (horz ? bar : 0);
+        const bool horz2 = need.x > area.getWidth() - (vert ? bar : 0);
+        view->setSize(std::max(need.x, area.getWidth() - (vert ? bar : 0)), std::max(need.y, area.getHeight() - (horz2 ? bar : 0)));
+    }
+}
+
+// Spec S6.31: one stored layout for both pages; a change on one page keeps the other page's places.
+void LMWSynthEditor::schematicLayoutChanged(const juce::String& text, lmw::ui::schematic::Page page) {
+    namespace sc = lmw::ui::schematic;
+    const auto stored = processor.schematicLayout().toStdString();
+    auto merged = sc::Layout::parse(stored).value_or(sc::Layout());
+    merged.takePage(sc::Layout::parse(text.toStdString()).value_or(sc::Layout()), page);
+    const LMWSynthProcessor::ScopedStep step(processor, "Schematic layout");   // Spec S6.14
+    processor.setSchematicLayout(merged.isDefault() ? juce::String() : juce::String(merged.serialize()));
+}
+
+// ---- Spec S6.24 (Phase 41): playing controls left of the keyboard ----
+
+LMWSynthEditor::Wheel::Wheel(bool springsBack) : juce::Slider(juce::Slider::LinearVertical, juce::Slider::NoTextBox), springBack(springsBack) {
+    setTitle(springsBack ? "Pitch bend wheel" : "Mod wheel");
+    setVelocityBasedMode(false);
+}
+
+void LMWSynthEditor::Wheel::paint(juce::Graphics& g) {
+    // A wheel seen from the front: a rounded black frame, grey ridges, the position as a thick black bar (S6.2).
+    const auto r = getLocalBounds().toFloat().reduced(2.0f);
+    g.setColour(kBg);
+    g.fillRoundedRectangle(r, 6.0f);
+    g.setColour(lmw::app::kQuiet);                             // ridges (decoration only; S6.29: either theme)
+    for (float y = r.getY() + 6.0f; y < r.getBottom() - 4.0f; y += 6.0f)
+        g.drawHorizontalLine(juce::roundToInt(y), r.getX() + 6.0f, r.getRight() - 6.0f);
+    const double p = (getValue() - getMinimum()) / (getMaximum() - getMinimum());
+    const float y = r.getBottom() - 6.0f - static_cast<float>(p) * (r.getHeight() - 12.0f);
+    g.setColour(kFg);
+    if (springBack) g.fillRect(r.getX() + 2.0f, r.getCentreY() - 0.5f, r.getWidth() - 4.0f, 1.0f);   // the centre
+    g.fillRoundedRectangle(r.getX() + 3.0f, y - 3.0f, r.getWidth() - 6.0f, 6.0f, 2.0f);
+    g.drawRoundedRectangle(r, 6.0f, hasKeyboardFocus(false) ? 3.0f : 1.5f);
+}
+
+void LMWSynthEditor::Wheel::mouseUp(const juce::MouseEvent& e) {
+    juce::Slider::mouseUp(e);
+    if (springBack) setValue(0.0, juce::sendNotificationSync);   // a bend wheel returns to the centre
+}
+
+void LMWSynthEditor::layoutPlayStrip(juce::Rectangle<int> a) {
+    const int labelH = byH(16, 13), wheelW = byW(34, 28), gap = m.gap;
+    const auto column = [&](int w) { auto c = a.removeFromLeft(w); a.removeFromLeft(gap); return c; };
+    for (auto [wheel, label] : {std::pair<juce::Component*, juce::Label*>{&bendWheel, &bendLabel}, {&modWheelCtl, &modLabel}}) {
+        auto c = column(wheelW + 10);
+        label->setBounds(c.removeFromTop(labelH));
+        wheel->setBounds(c.withSizeKeepingCentre(wheelW, c.getHeight()));
+    }
+    {   // Glide: a horizontal slider with its time on the right, the mode box below
+        auto c = column(byW(170, 140));
+        glideLabel.setBounds(c.removeFromTop(labelH));
+        glideSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, byW(64, 54), m.boxH - 4);
+        glideSlider.setBounds(c.removeFromTop(m.boxH));
+        c.removeFromTop(4);
+        glideModeBox.setBounds(c.removeFromTop(m.boxH).withWidth(byW(90, 76)));
+    }
+    {
+        auto c = column(byW(72, 60));
+        bendRangeLabel.setBounds(c.removeFromTop(labelH));
+        bendRangeBox.setBounds(c.removeFromTop(m.boxH));
+    }
+}
+
+// ---- Spec S6.21 (Phase 38): panning the rack ----
+
+void LMWSynthEditor::RackArea::mouseDown(const juce::MouseEvent& e) {
+    if (e.eventComponent == this && !e.mods.isPopupMenu() && editor.currentTab == 0)   // Spec S5.36: a collapsed sequencer
+        for (std::size_t i = 0; i < editor.groups.size(); ++i)
+            if (editor.groups[i].collapsed && editor.groups[i].bounds.contains(e.getPosition())) {
+                editor.openSeqPanel(static_cast<int>(i));
+                return;
+            }
+    // Only on the empty surface (the grey between and beside the panels): a hand that moves the view.
+    panning = e.eventComponent == this && !e.mods.isPopupMenu();
+    viewAtStart = editor.rackView.getViewPosition();
+    if (panning) setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+}
+
+void LMWSynthEditor::RackArea::mouseDrag(const juce::MouseEvent& e) {
+    if (!panning) return;
+    // The view moves the other way than the hand; offsets on screen, as the surface itself moves under the mouse.
+    const auto moved = e.getScreenPosition() - e.getMouseDownScreenPosition();
+    editor.rackView.setViewPosition(viewAtStart - moved);
+}
+
+void LMWSynthEditor::RackArea::mouseUp(const juce::MouseEvent&) {
+    panning = false;
+    setMouseCursor(juce::MouseCursor::NormalCursor);
+}
+
+void LMWSynthEditor::scrollIntoView(const juce::Component& c) {
+    if (!rackView.isVisible() || !rackArea->isParentOf(&c)) return;
+    const auto r = rackArea->getLocalArea(&c, c.getLocalBounds());
+    const auto view = rackView.getViewArea();
+    if (view.contains(r)) return;
+    auto pos = view.getPosition();
+    if (r.getX() < view.getX()) pos.x = r.getX() - m.gap;
+    else if (r.getRight() > view.getRight()) pos.x = r.getRight() - view.getWidth() + m.gap;
+    if (r.getY() < view.getY()) pos.y = r.getY() - m.gap;
+    else if (r.getBottom() > view.getBottom()) pos.y = r.getBottom() - view.getHeight() + m.gap;
+    rackView.setViewPosition(pos);
+}
+
+void LMWSynthEditor::globalFocusChanged(juce::Component* focused) {
+    if (focused != nullptr && rackArea != nullptr && rackArea->isParentOf(focused)) scrollIntoView(*focused);
+}
+
+void LMWSynthEditor::autoScrollRack(juce::Point<int> inRack) {
+    const auto inView = inRack - rackView.getViewPosition();
+    rackView.autoScroll(inView.x, inView.y, 24, 12);
+}
+
+void LMWSynthEditor::refreshPatchInfo() {
+    shownPatchFile = processor.patchFileVersion();
+    const auto name = processor.patchName();
+    juce::ignoreUnused(name);
+    updatePatchLabel();
+    if (notesEditor.getText() != processor.notes()) notesEditor.setText(processor.notes(), false);
+}
+
+// ---- Spec S7.5: module presets ----
+
+LMWSynthEditor::PresetButton::PresetButton(LMWSynthEditor& e, juce::String m, juce::String t)
+    : juce::Button(t + " presets"), module(std::move(m)), panelTitle(std::move(t)), editor(e) {
+    setTitle(panelTitle + " presets");
+    setDescription("Opens the preset menu of this panel.");
+    setTooltip("Presets for " + panelTitle + ": instrument starting points, Default, your own; Save as preset...");
+    setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    setWantsKeyboardFocus(true);
+}
+
+int LMWSynthEditor::PresetButton::preferredWidth() const {
+    return juce::roundToInt(juce::GlyphArrangement::getStringWidth(juce::FontOptions(editor.m.titleFont * 0.85f), "Presets")
+                            + editor.m.titleFont * 1.6f) + 4;
+}
+
+// Black text, a black frame and a black triangle on the title colour (no fill: the bar shows through);
+// pressed: white on black. Hover or focus: a thicker frame.
+void LMWSynthEditor::PresetButton::paintButton(juce::Graphics& g, bool highlighted, bool down) {
+    const auto b = getLocalBounds();
+    if (down) g.fillAll(kFg);
+    g.setColour(down ? kBg : kFg);
+    g.drawRect(b, highlighted || hasKeyboardFocus(false) ? 2 : 1);
+    const float h = editor.m.titleFont * 0.85f;
+    auto area = b.toFloat().reduced(4.0f, 0.0f);
+    const auto arrowArea = area.removeFromRight(h * 0.8f);
+    g.setFont(juce::FontOptions(h));
+    g.drawText("Presets", area, juce::Justification::centred, false);
+    juce::Path triangle;
+    const float cx = arrowArea.getCentreX(), cy = arrowArea.getCentreY(), w = h * 0.3f;
+    triangle.addTriangle(cx - w, cy - w * 0.5f, cx + w, cy - w * 0.5f, cx, cy + w * 0.6f);
+    g.fillPath(triangle);
+}
+
+void LMWSynthEditor::PresetButton::clicked() { editor.showPresetMenu(*this); }
+
+juce::String LMWSynthEditor::PresetButton::getTooltip() {
+    const auto label = editor.presetLabel(module);
+    return (label.isEmpty() ? juce::String() : "Preset: " + label + (label.endsWith("*") ? " (changed since)" : "") + "\n")
+         + juce::Button::getTooltip();
+}
+
+juce::String LMWSynthEditor::presetModuleOf(const juce::String& panelTitle) {
+    const auto words = juce::StringArray::fromTokens(panelTitle, " ", "");
+    if (words.isEmpty()) return {};
+    const auto first = words[0].toLowerCase();
+    const auto module = first == "resonator" ? juce::String("res")   // S5.38: its parameters are res.*
+                      : words.size() > 1 && words[1].containsOnly("0123456789") ? first + words[1] : first;
+    return lmw::presets::kindOf(module.toStdString()) ? module : juce::String();
+}
+
+juce::File LMWSynthEditor::presetFolder(lmw::presets::Kind kind) {
+    const auto k = lmw::presets::folderName(kind);
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("LMW-Synth Presets")
+        .getChildFile(juce::String(k.data(), k.size()));
+}
+
+void LMWSynthEditor::showPresetMenu(PresetButton& button) {
+    const auto kind = lmw::presets::kindOf(button.module.toStdString());
+    if (!kind) return;
+    const auto& builtIn = lmw::presets::builtIn(*kind);
+    const auto folder = presetFolder(*kind);
+    auto own = folder.findChildFiles(juce::File::findFiles, false, "*.lmwpreset");
+    std::sort(own.begin(), own.end(), [](const juce::File& a, const juce::File& b) {
+        return a.getFileNameWithoutExtension().compareNatural(b.getFileNameWithoutExtension()) < 0;
+    });
+    juce::PopupMenu menu;
+    menu.setLookAndFeel(&lookAndFeel);              // black on white (Spec S6.2); no greyed-out items
+    menu.addSectionHeader(button.panelTitle + " presets");
+    menu.addItem(1, "Default");
+    for (std::size_t i = 0; i < builtIn.size(); ++i)
+        menu.addItem(100 + static_cast<int>(i), juce::String::fromUTF8(builtIn[i].name.c_str()));
+    if (!own.isEmpty()) {
+        menu.addSectionHeader("Your presets");
+        for (int i = 0; i < own.size(); ++i) menu.addItem(1000 + i, own[i].getFileNameWithoutExtension());
+    }
+    menu.addSeparator();
+    menu.addItem(2, "Save as preset...");
+    if (folder.isDirectory()) menu.addItem(3, "Show presets folder");
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&button),
+        [safe = juce::Component::SafePointer<LMWSynthEditor>(this), module = button.module, title = button.panelTitle,
+         kind = *kind, own, folder, focus = focusNow()](int result) {
+            if (safe != nullptr) safe->restoreFocus(focus);
+            if (safe == nullptr || result == 0) return;
+            const auto& list = lmw::presets::builtIn(kind);
+            if (result == 1) {
+                safe->applyDefaults(module);
+            } else if (result == 2) {
+                safe->savePresetAs(module, title);
+            } else if (result == 3) {
+                folder.revealToUser();
+            } else if (result >= 100 && result < 100 + static_cast<int>(list.size())) {
+                safe->applyPreset(module, list[static_cast<std::size_t>(result - 100)]);
+            } else if (result >= 1000 && result < 1000 + own.size()) {
+                const auto file = own[result - 1000];
+                safe->processor.renameStep("preset " + file.getFileNameWithoutExtension().toStdString());
+                std::string error;
+                auto preset = lmw::presets::parse(kind, file.loadFileAsString().toStdString(), &error);
+                if (!preset) { safe->showError("Cannot use this preset", file.getFileName() + ": " + juce::String(error)); return; }
+                safe->applyPreset(module, *preset);
+            }
+        });
+}
+
+// ---- Spec S7.12 (Phase 31): 9P /preset, /view, /snapshot ----
+
+namespace {
+std::string trimmedText(std::string_view s) {
+    while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back())) != 0) s.remove_suffix(1);
+    while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front())) != 0) s.remove_prefix(1);
+    return std::string(s);
+}
+bool sameText(std::string_view a, std::string_view b) {
+    return juce::String::fromUTF8(a.data(), static_cast<int>(a.size())).equalsIgnoreCase(juce::String::fromUTF8(b.data(), static_cast<int>(b.size())));
+}
+constexpr std::array<const char*, 7> tabNames{"Synth", "Effects", "Matrix", "Notes", "Schematic", "Assistant", "Drums"};   // showTab order
+} // namespace
+
+std::string LMWSynthEditor::runPreset(const std::string& text) {
+    const auto t = trimmedText(text);
+    if (t.empty()) return "no preset name";
+    juce::String error;
+    bool ok = true;
+    const auto space = t.find(' ');
+    const auto first = t.substr(0, space), rest = space == std::string::npos ? std::string() : trimmedText(t.substr(space + 1));
+    if (sameText(first, "drums") && drumsView) {           // Spec S5.39: a classic rhythm on the Drums tab
+        for (const auto& r : lmw::drumpresets::rhythms())
+            if (sameText(r.name, rest)) { drumsView->applyRhythm(r); return {}; }
+        return "no drum rhythm named " + rest;
+    }
+    if ((sameText(first, "tutorial") || sameText(first, "lesson")) && !rest.empty()) {          // Spec S7.9
+        const int n = std::atoi(rest.c_str());
+        const LMWSynthProcessor::ScopedStep step(processor, "Lesson " + juce::String(n));
+        ok = applyLesson(n, error);
+        if (!ok && error.isEmpty()) error = "no tutorial lesson " + juce::String(rest);
+    } else if (const auto kind = lmw::presets::kindOf(juce::String(first).toLowerCase().toStdString()); kind && !rest.empty()) {
+        const auto module = juce::String(first).toLowerCase();                                  // Spec S7.5
+        if (sameText(rest, "Default")) { applyDefaults(module); refreshPatchInfo(); repaint(); return {}; }
+        for (const auto& p : lmw::presets::builtIn(*kind))
+            if (sameText(p.name, rest)) { applyPreset(module, p); refreshPatchInfo(); repaint(); return {}; }
+        for (const auto& f : presetFolder(*kind).findChildFiles(juce::File::findFiles, false, "*.lmwpreset"))
+            if (sameText(f.getFileNameWithoutExtension().toStdString(), rest)) {
+                std::string why;
+                auto preset = lmw::presets::parse(*kind, f.loadFileAsString().toStdString(), &why);
+                if (!preset) return f.getFileName().toStdString() + ": " + why;
+                applyPreset(module, *preset);
+                refreshPatchInfo(); repaint();
+                return {};
+            }
+        return "no " + module.toStdString() + " preset named " + rest;
+    } else {                                                                                       // Spec S7.7
+        const LMWSynthProcessor::ScopedStep step(processor, "instrument preset");
+        bool found = false;
+        if (sameText(t, "Default")) { processor.renameStep("preset Default"); ok = processor.applySound("Default", {}, {}, error); found = true; }
+        for (const auto& ins : lmw::instruments::builtIn())
+            if (!found && sameText(ins.name, t)) {
+                processor.renameStep("preset " + ins.name);
+                std::map<std::string, std::string> values;
+                for (const auto& [id, value] : ins.values) values[id] = value;
+                ok = processor.applySound(juce::String::fromUTF8(ins.name.c_str()), values, ins.cables, error);
+                found = true;
+            }
+        for (const auto& f : instrumentFolder().findChildFiles(juce::File::findFiles, false, "*.lmwpatch"))
+            if (!found && sameText(f.getFileNameWithoutExtension().toStdString(), t)) {
+                ok = processor.loadPatchText(f.loadFileAsString(), error, true);
+                found = true;
+            }
+        if (!found) return "no instrument preset named " + t;
+    }
+    refreshPatchInfo();
+    repaint();
+    return ok ? std::string() : error.toStdString();
+}
+
+std::string LMWSynthEditor::viewText() const {
+    const auto rect = [](juce::Rectangle<int> r) {
+        return std::to_string(r.getX()) + " " + std::to_string(r.getY()) + " " + std::to_string(r.getWidth()) + " " + std::to_string(r.getHeight());
+    };
+    std::string s = "tab " + std::string(tabNames[static_cast<std::size_t>(std::clamp(currentTab, 0, 6))]) + "\n";
+    s += "size " + std::to_string(getWidth()) + " " + std::to_string(getHeight()) + "\n";
+    s += std::string("compact ") + lmw::ui::viewSizeViewName(viewSize) + "\n";     // Spec S6.34: off|h|v|on|large
+    s += "gap " + std::to_string(panelGap) + "\n";
+    s += std::string("keyboard ") + (keyboardShown ? "on" : "off") + "\n";
+    s += std::string("scales ") + (settings.showScales ? "on" : "off") + "\n";     // Spec S6.20
+    s += std::string("rings ") + (settings.socketRings ? "on" : "off") + "\n";
+    s += std::string("gradient ") + (settings.panelGradient ? "on" : "off") + "\n";   // Spec S6.30
+    s += std::string("scope ") + (settings.scope ? "on" : "off") + "\n";              // Spec S6.32
+    s += std::string("unused ") + (hideUnused ? "hide" : "show") + "\n";              // Spec S6.33
+    s += "edit " + (panelPopup ? groups[static_cast<std::size_t>(panelPopup->group)].title.toStdString() : std::string("none")) + "\n";   // S6.35
+    s += "scroll " + std::to_string(rackView.getViewPositionX()) + " " + std::to_string(rackView.getViewPositionY()) + "\n";   // S6.21
+    if (currentTab == 0 || currentTab == 1)
+        for (const auto& g : currentTab == 0 ? groups : effectGroups)
+            if (!g.bounds.isEmpty())                         // S6.33: hidden panels are not listed
+            s += "panel " + rect(getLocalArea(rackArea.get(), g.bounds)) + " " + g.title.toStdString() + "\n";   // editor pixels (S6.21)
+    if (currentTab == 4 && schematic != nullptr) {
+        s += "area " + rect(schematicView.getBounds()) + " schematic\n";
+        for (const auto& [name, r] : schematic->blockAreas()) s += "panel " + rect(getLocalArea(schematic.get(), r)) + " " + name + "\n";
+        if (panelPopup)                                    // Spec S6.35
+            s += "area " + rect(panelPopup->getBounds()) + " edit " + groups[static_cast<std::size_t>(panelPopup->group)].title.toStdString() + "\n";
+    }
+    if (currentTab == 2 && matrix != nullptr) s += "area " + rect(matrix->getBounds()) + " matrix\n";
+    if (currentTab == 6 && drumsView != nullptr) s += "area " + rect(drumsView->getBounds()) + " drums\n";   // S5.39
+    if (currentTab == 1 && fxSchematic != nullptr)          // Spec S6.31: the effects Schematic, editor pixels
+        s += "area " + rect(getLocalArea(rackArea.get(), fxSchematic->getBounds())) + " fxschematic\n";
+    if (currentTab == 1 && fxMatrix != nullptr)   // Spec S6.25: the effects matrix, editor pixels
+        s += "area " + rect(getLocalArea(rackArea.get(), fxMatrix->getBounds())) + " fxmatrix\n";
+    if (keyboardShown) s += "area " + rect(keyboard.getBounds()) + " keyboard\n";
+    return s;
+}
+
+std::string LMWSynthEditor::applyView(const std::string& text) {
+    std::string_view rest(text);
+    while (!rest.empty()) {
+        const auto nl = rest.find('\n');
+        const auto line = trimmedText(rest.substr(0, nl));
+        rest = nl == std::string_view::npos ? std::string_view{} : rest.substr(nl + 1);
+        if (line.empty()) continue;
+        const auto space = line.find(' ');
+        const auto key = line.substr(0, space), value = space == std::string::npos ? std::string() : trimmedText(line.substr(space + 1));
+        if (key == "tab") {
+            const auto it = std::find_if(tabNames.begin(), tabNames.end(), [&](const char* n) { return sameText(n, value); });
+            if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums)";
+            if (it - tabNames.begin() == 5 && assistant == nullptr) return "no Assistant tab here";
+            const int tab = static_cast<int>(it - tabNames.begin());
+            juce::Button* buttons[] = {&panelTab, &effectsTab, &matrixTab, &notesTab, &schematicTab, &assistantTab, &drumsTab};
+            buttons[tab]->setToggleState(true, juce::dontSendNotification);   // the radio group clears the others
+            showTab(tab);
+        } else if (key == "size") {
+            int w = 0, h = 0;
+            if (std::sscanf(value.c_str(), "%d %d", &w, &h) != 2 || w < 100 || h < 100) return "bad size: " + value + " (width height)";
+            setSize(w, h);
+        } else if (key == "compact") {                            // Spec S6.34 (also saved to config.ini)
+            const auto v = lmw::ui::parseViewSize(value);
+            if (!v) return "bad compact: " + value + " (off, h, v, on or large)";
+            viewBox.setSelectedId(static_cast<int>(*v) + 1, juce::sendNotificationSync);
+        } else if (key == "gap") {                                // Spec S6.34 (also saved to config.ini)
+            int px = 0;
+            if (std::sscanf(value.c_str(), "%d", &px) != 1 || !lmw::ui::validPanelGap(px)) return "bad gap: " + value + " (0, 2, 5 or 10)";
+            setPanelGap(px);
+        } else if (key == "keyboard") {
+            if (value != "on" && value != "off") return "bad " + key + ": " + value + " (on or off)";
+            setKeyboardShown(value == "on");
+        } else if (key == "scales" || key == "rings") {             // Spec S6.20 (also saved to config.ini)
+            if (value != "on" && value != "off") return "bad " + key + ": " + value + " (on or off)";
+            (key == "scales" ? settings.showScales : settings.socketRings) = value == "on";
+            saveConfig();
+            applyAids();
+        } else if (key == "gradient") {                           // Spec S6.30 (also saved to config.ini)
+            if (value != "on" && value != "off") return "bad gradient: " + value + " (on or off)";
+            settings.panelGradient = value == "on";
+            saveConfig();
+            repaint();
+            if (rackArea) rackArea->repaint();
+        } else if (key == "edit") {                               // Spec S6.35: the Schematic tab's panel pop-up
+            if (sameText("none", value)) closePanelPopup();
+            else {
+                const auto title = juce::String::fromUTF8(value.c_str());
+                const auto it = std::find_if(groups.begin(), groups.end(), [&](const Group& g) { return g.title.equalsIgnoreCase(title); });
+                if (it == groups.end()) return "unknown panel: " + value;
+                if (currentTab != 4) return "edit: the Schematic tab only (tab schematic first)";
+                openPanelPopup(it->title);
+            }
+        } else if (key == "unused") {                             // Spec S6.33 (not saved)
+            if (value != "hide" && value != "show") return "bad unused: " + value + " (hide or show)";
+            setHideUnused(value == "hide");
+        } else if (key == "scope") {                              // Spec S6.32 (also saved to config.ini)
+            if (value != "on" && value != "off") return "bad scope: " + value + " (on or off)";
+            setScope(value == "on");
+        } else if (key == "scroll") {                             // Spec S6.21: the rack view position
+            int x = 0, y = 0;
+            if (std::sscanf(value.c_str(), "%d %d", &x, &y) != 2) return "bad scroll: " + value + " (x y)";
+            rackView.setViewPosition(x, y);
+        } else if (key == "pointer" && value == "away") {
+            // Pictures: no hover band, hover box or tooltip — the pointer just above the editor (a title bar).
+            juce::Desktop::getInstance().setMousePosition(getScreenPosition() - juce::Point<int>(0, 8));
+        } else if (key == "focus" && value == "none") {
+            unfocusAllComponents();                       // no keyboard cursor (Matrix, Schematic) in a picture
+        } else {
+            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, scroll, pointer away, focus none)";
+        }
+    }
+    return {};
+}
+
+std::string LMWSynthEditor::snapshotPng() {
+    const auto image = createComponentSnapshot(getLocalBounds(), true, 1.0f);
+    juce::MemoryOutputStream out;
+    juce::PNGImageFormat png;
+    if (!png.writeImageToStream(image, out)) return {};
+    return std::string(static_cast<const char*>(out.getData()), out.getDataSize());
+}
+
+// ---- Spec S6.26: units without effect ----
+
+namespace {
+std::string gainName(lmw::dsp::In i) {                     // the fader that scales an input (PluginProcessor::useParams)
+    using lmw::dsp::In;
+    switch (i) {
+        case In::MixIn1: case In::MixIn2: case In::MixIn3: case In::MixIn4: return "MIXER level";
+        case In::Mix2In1: case In::Mix2In2: case In::Mix2In3: return "MIX 2 level";
+        case In::Vco1Fm: case In::Vco2Fm: case In::Vco3Fm: return "FM";
+        case In::Vco1Pm: case In::Vco2Pm: case In::Vco3Pm: return "PM";
+        case In::Vcf1Cutoff: case In::Vcf2Cutoff: return "Env";
+        case In::FormantVowel: case In::FormantRes: return "FORMANT Mix";
+        case In::Mvca1In: case In::Mvca2In: case In::Mvca3In: return "MVCA Level";        // S5.32: and nothing at CV
+        case In::Mvca1Cv: case In::Mvca2Cv: case In::Mvca3Cv: return "MVCA In cables or Level";   // S5.32: nothing to scale
+        case In::VcaMod: return "Tremolo";
+        case In::VcaVel: return "Velocity";
+        default: return "level";
+    }
+}
+}
+
+std::string LMWSynthEditor::panelUnit(const std::vector<Jack*>& jacks) {
+    for (const auto* j : jacks)
+        if (j->output) return std::string(lmw::dsp::portUnit(static_cast<lmw::dsp::Out>(j->port)));
+    for (const auto* j : jacks) return std::string(lmw::dsp::portUnit(static_cast<lmw::dsp::In>(j->port)));
+    return {};
+}
+
+juce::String LMWSynthEditor::useNote(std::string_view unit) const {
+    if (unit == "seq" || unit == "seq2") return {};       // Spec S5.35: it plays notes without cables
+    switch (shownUse.unit(unit)) {
+        case lmw::dsp::Use::Unused: {
+            const auto why = lmw::dsp::unusedReason(processor.currentPatch(), shownUseParams, shownUse, unit, gainName);
+            if (why.starts_with("silent: "))                  // S6.27: "Silent: no sound reaches it (...)."
+                return juce::String::fromUTF8(("Silent: " + why.substr(8) + ".").c_str());
+            return juce::String::fromUTF8(("No effect on the sound: " + why + ".").c_str());
+        }
+        case lmw::dsp::Use::Passing: return "Passes the sound unchanged: Mix 0.";
+        case lmw::dsp::Use::Used: break;
+    }
+    return {};
+}
+
+void LMWSynthEditor::updateUse(bool force) {
+    auto up = processor.useParams();
+    auto r = lmw::dsp::unitUse(processor.currentPatch(), up);
+    r.seqPlays = processor.seqRunning();                    // S5.35, S5.36: playing notes is an effect
+    r.seq2Plays = r.seqPlays && processor.state().getRawParameterValue(lmw::param::seq2On)->load() >= 0.5f;
+    bool same = r == shownUse && processor.patchVersion() == shownPatchVersion;
+    for (std::size_t i = 0; same && i < up.gain.size(); ++i) same = (up.gain[i] == 0.0f) == (shownUseParams.gain[i] == 0.0f);
+    if (same && !force) return;
+    const bool repaintNeeded = force || !(r == shownUse);
+    shownUse = r;
+    shownUseParams = up;
+    for (std::size_t i = 0; i < headers.size(); ++i) headers[i]->setNote(useNote(panelUnit(groupJacks[i])));
+    for (std::size_t e = 0; e < effectHeaders.size(); ++e) effectHeaders[e]->setNote(useNote(panelUnit(effectGroupJacks[e + 1])));
+    if (schematic) schematic->setUse(shownUse, [this](std::string_view u) { return useNote(u); });
+    if (fxSchematic) fxSchematic->setUse(shownUse, [this](std::string_view u) { return useNote(u); });
+    if (repaintNeeded) rackArea->repaint();
+}
+
+// A panel's frame: solid when its unit has an effect, short dashes without effect, long dashes while it passes its
+// input unchanged (S6.26). 2 px when dashed, so the gaps show.
+void LMWSynthEditor::drawPanelFrame(juce::Graphics& g, juce::Rectangle<int> b, const std::vector<Jack*>& jacks, int thickness) const {
+    const auto unit = panelUnit(jacks);
+    const auto use = unit == "seq" || unit == "seq2" ? lmw::dsp::Use::Used : shownUse.unit(unit);   // S5.35: it plays notes without cables
+    g.setColour(kFg);
+    if (use == lmw::dsp::Use::Used) { g.drawRect(b, thickness); return; }
+    const float shortDash[] = {6.0f, 5.0f}, longDash[] = {16.0f, 6.0f};
+    const float* dash = use == lmw::dsp::Use::Unused ? shortDash : longDash;
+    const float t = static_cast<float>(std::max(2, thickness)), h = t / 2;
+    const auto r = b.toFloat();
+    g.drawDashedLine({r.getX(), r.getY() + h, r.getRight(), r.getY() + h}, dash, 2, t);
+    g.drawDashedLine({r.getRight() - h, r.getY(), r.getRight() - h, r.getBottom()}, dash, 2, t);
+    g.drawDashedLine({r.getRight(), r.getBottom() - h, r.getX(), r.getBottom() - h}, dash, 2, t);
+    g.drawDashedLine({r.getX() + h, r.getBottom(), r.getX() + h, r.getY()}, dash, 2, t);
+}
+
+// ---- Spec S6.28: the load meter in the header ----
+
+void LMWSynthEditor::updateLoadLabel() {
+    auto l = processor.loadInfo();
+    l.memoryMB = lmw::app::residentMemoryMB();
+    const bool warn = processor.loadWarning();
+    loadLabel.setText("CPU " + juce::String(juce::roundToInt(l.cpu * 100.0)) + " %", juce::dontSendNotification);
+    // The theme's text on its page; a warning white on dark red (#B00020, 7.4:1 with white, either theme); at the Max
+    // preset the page on the text (21:1).
+    const bool maxContrast = palette.minRatio >= 21.0;
+    const juce::Colour red = maxContrast ? juce::Colour(kFg) : juce::Colour(0xffb00020);
+    const juce::Colour onRed = maxContrast ? juce::Colour(kBg) : juce::Colour(0xffffffff);   // fixed on purpose (scan: allowed)
+    loadLabel.setColour(juce::Label::backgroundColourId, warn ? red : juce::Colour(kBg));
+    loadLabel.setColour(juce::Label::textColourId, warn ? onRed : juce::Colour(kFg));
+    loadLabel.setColour(juce::Label::outlineColourId, warn ? red : juce::Colour(kFg));
+    juce::String tip = "Audio load: " + juce::String(l.cpu * 100.0, 1) + " % of the time each audio block may take "
+                     + "(peak " + juce::String(l.peak * 100.0, 1) + " % in the last 5 s).\n"
+                     + "Voices playing: " + juce::String(l.voices) + ".\n"
+                     + juce::String::fromUTF8("Overruns (a block took longer than it may \xe2\x80\x94 a dropout is likely): ")
+                     + juce::String(static_cast<int>(l.overruns));
+    if (processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
+        tip += "; audio device dropouts: " + juce::String(static_cast<int>(l.xruns));
+    tip += ".\n";
+    if (l.memoryMB > 0.0) tip += "Memory: " + juce::String(l.memoryMB, 1) + " MB.\n";
+    tip += warn ? juce::String::fromUTF8("Too heavy? Lower KEYS \xe2\x80\xba Voices or switch off effects (red: above 70 % or a dropout in the last 5 s).")
+                : juce::String("Red above 70 % or after a dropout.");
+    if (!loadLabel.isMouseOver()) loadLabel.setTooltip(tip);   // frozen while hovered: a changing text restarts the tooltip
+}

@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-10: Inside only, no change in sound or look: the design documents and the two largest source files are split into smaller files, so work on the synth goes faster.
 - 2026-11-30: DRUMS, a drum machine on its own Drums tab: eight tracks of up to 64 steps (on, accent, ghost), each with its own drum sound (18: kick, snare, hats, toms, clap, conga, bongo, tabla, cowbell, woodblock, claves, triangle, cymbal, gong), Tune, Decay, Level, Pan, Mute and Length (tracks of different lengths drift against each other). It runs with Run and SEQ's tempo (or the DAW's), with its own Rate and Swing; added before the effects. Presets: classic rhythms — Rock, Disco, Funk, Shuffle, Reggae, Bossa nova, Samba, Son clave 3-2, Rumba, Tango, Waltz, Teental, Gamelan. MIDI channel 10 plays the drums (General MIDI notes), and the PLAYER now plays a MIDI file's drum part on them. Tutorial Lesson 8.
 - 2026-11-29: RESONATOR (Synth tab, 4th row): a struck object in every voice — a drum skin, a bar, a bell, a tube or a string — struck at each note (Click, Mallet or a noise burst; velocity), or excited by any sound at its In. Tune and Key (a drum at every key, or following the keys like a marimba), Decay, Damping, Spread, Position. It sounds through MIX 2's second input. Presets: twelve on the panel (Kick, Tom, Snare body, Conga, Tabla, Woodblock, Marimba bar, Glockenspiel, Cowbell, Gong, Triangle, Steel drum) and a new Percussion family (Hand drum, Tabla, Marimba (resonator), Glockenspiel, Gamelan gong, Wood block). Tutorial Lesson 8.
 
