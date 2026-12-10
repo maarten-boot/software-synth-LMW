@@ -32,3 +32,7 @@
 - User (next phase?): "lets release what we have now" → release preparation.
 - Release 1.14.0 prepared: version, Changes with the upgrade note (1.13.0 patches load; RESONATOR cables refused by 1.13.0), Spec S6.10, Plan 64–69 released (69 to Plan-done).
 - User: "macos rerun green, commit the release" → Release 1.14.0 committed.
+- User: "pushed and tagged v1.14.0" → watching the release run.
+- User: "maybe option for the future: a button/flag NoDefaultPaths/Advanced ... fully modular ... an idea not a must" → options a/b proposed; user: "yes, note it as L-item with option b" → Plan L47.
+- User: "another idea: use the now empty racks on the bottom to create a fully custom default layout ... save as the new default ... create a new rack unit" → a–d proposed; user: "note it as L48 with a–d" → Plan L48.
+- User: "commit the plan notes" → L47, L48 committed.
