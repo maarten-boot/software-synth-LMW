@@ -39,10 +39,10 @@ Where: Synth and Effects tabs.
 See also: [Module](#module), [Rack](#rack), [Fader](#fader)
 
 ### Tab
-One page of the window: Synth, Matrix, Schematic, Effects, Drums, Notes and (in the standalone app)
-Assistant, and [Synth 2](#synth-2) / Matrix 2 / Schematic 2 for the layer. Choose one in the tab box at the left of
-the header, or with Ctrl+1 … Ctrl+9, Ctrl+0 (in the box's order; on the Schematic Ctrl+0 resets the zoom);
-Ctrl+PageDown / Ctrl+PageUp go to the next / previous one.
+One page of the window: Synth, Matrix, Schematic, [Synth 2](#synth-2) / Matrix 2 / Schematic 2 for the layer,
+[Sound routing](#sound-routing), Effects, Drums, Notes and (in the standalone app) Assistant. Choose one in the tab
+box at the left of the header, or with Ctrl+1 … Ctrl+9, Ctrl+0 for the first ten (in the box's order; on the
+Schematic Ctrl+0 resets the zoom); Ctrl+PageDown / Ctrl+PageUp go to the next / previous one.
 
 Where: the tab box in the header.
 
@@ -769,30 +769,41 @@ See also: [Sequencer](#sequencer)
 A second sound playing together with the one you edit: a whole sound (a preset, your own preset, a patch
 file, or a copy of the main sound), added before the effects. Level, Transpose and Detune set how it sits
 under the main sound; Mode decides which keys play it (both, a split, or MIDI channel 2). Swap exchanges
-the two for good. To edit the layer, choose [Synth 2](#synth-2) in the tab box. It costs about as much CPU
-again while both play.
+the two for good. The main sound is called Synth 1 and the layer Synth 2. To edit the layer, choose
+[Synth 2](#synth-2) in the tab box. It costs about as much CPU again while both play.
 
-Where: the Effects tab, LAYER (after SYNTH); 9P /layer.
+Where: the [Sound routing](#sound-routing) page; 9P /layer.
 
-See also: [Split](#split), [Synth 2](#synth-2), [Preset](#preset), [Effect](#effect)
+See also: [Sound routing](#sound-routing), [Split](#split), [Synth 2](#synth-2), [Preset](#preset), [Effect](#effect)
+
+### Sound routing
+The page with both sounds side by side: Synth 1 (the main sound) with its Sound menu, Edit and Volume, Synth 2
+(the [layer](#layer)) with its Sound menu, Edit, Level, Transpose and Detune, and between them Swap, Mode and the
+split key. A bar over the keys shows which sound each key plays; in Split low / high drag it to move the split
+key. Synth 2 is added to Synth 1 before the effects, which both share.
+
+Where: the tab box (Ctrl+7); 9P /view tab Sound routing.
+
+See also: [Layer](#layer), [Split](#split), [Synth 2](#synth-2), [Tab](#tab)
 
 ### Synth 2
 The LAYER sound shown in the normal pages to edit it: Synth 2, Matrix 2 and Schematic 2 in the tab box are the
-Synth, Matrix and Schematic pages with the layer's sound in them. A yellow strip under the header says so.
+Synth, Matrix and Schematic pages with the layer's sound in them. A yellow strip under the header says so (on Synth,
+Matrix and Schematic a strip in Synth 1's colour says "Editing Synth 1 — the main sound").
 What you hear does not change (each sound keeps its level, transpose, detune and keys); presets and module
 presets act on it; host automation and 9P parameters move Synth 2 meanwhile. Any other page goes back to the
-main sound (Synth 1); saved state and patch files always keep the main sound first. Greyed until a LAYER sound
-is chosen. Entering and leaving are undo steps.
+main sound (Synth 1); saved state and patch files always keep the main sound first. Greyed until Synth 2 has a
+sound (Sound routing › Synth 2 › Sound). Entering and leaving are undo steps.
 
 Where: the tab box (Ctrl+4, 5, 6); 9P /view tab Synth 2, /layer edit / back.
 
-See also: [Layer](#layer), [Tab](#tab)
+See also: [Layer](#layer), [Sound routing](#sound-routing), [Tab](#tab)
 
 ### Split
 The keyboard divided at a split key: below it one sound, from it the other (LAYER Mode Split low / high).
-The split key is marked on the on-screen keyboard.
+The split key is marked on the on-screen keyboard and on the Sound routing page's bar (drag it there).
 
-Where: the Effects tab, LAYER › Mode and Split.
+Where: the Sound routing page, Mode and Split key.
 
 See also: [Layer](#layer), [Keyboard](#keyboard)
 

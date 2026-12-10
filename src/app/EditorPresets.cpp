@@ -313,7 +313,7 @@ juce::File LMWSynthEditor::instrumentFolder() {
         .getChildFile(juce::String(k.data(), k.size()));
 }
 
-void LMWSynthEditor::showInstrumentMenu() {
+void LMWSynthEditor::showInstrumentMenu(juce::Component* target) {
     const auto& builtIn = lmw::instruments::builtIn();
     const auto folder = instrumentFolder();
     auto own = folder.findChildFiles(juce::File::findFiles, false, "*.lmwpatch");
@@ -372,7 +372,7 @@ void LMWSynthEditor::showInstrumentMenu() {
     menu.addSeparator();
     menu.addItem(2, "Save as instrument preset...");
     if (folder.isDirectory()) menu.addItem(3, "Show presets folder");
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&instrumentButton),
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target != nullptr ? target : &instrumentButton),
         [safe = juce::Component::SafePointer<LMWSynthEditor>(this), own, folder, focus = focusNow()](int result) {
             if (safe != nullptr) safe->restoreFocus(focus);
             if (safe == nullptr || result == 0) return;
@@ -422,7 +422,7 @@ void LMWSynthEditor::swapLayer() {
     repaint();
 }
 
-void LMWSynthEditor::showLayerMenu() {
+void LMWSynthEditor::showLayerMenu(juce::Component* target) {
     const auto& builtIn = lmw::instruments::builtIn();
     auto own = instrumentFolder().findChildFiles(juce::File::findFiles, false, "*.lmwpatch");
     std::sort(own.begin(), own.end(), [](const juce::File& a, const juce::File& b) {
@@ -447,7 +447,7 @@ void LMWSynthEditor::showLayerMenu() {
     }
     menu.addSeparator();
     menu.addItem(4, "Load patch file...");
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&layerSoundButton),
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target != nullptr ? target : &instrumentButton),
         [safe = juce::Component::SafePointer<LMWSynthEditor>(this), own, focus = focusNow()](int result) {
             if (safe != nullptr) safe->restoreFocus(focus);
             if (safe == nullptr || result == 0) return;

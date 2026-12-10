@@ -3,6 +3,8 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-10: Choice lists (such as the tab box) now open straight below their box, so their top no longer goes off the screen. Synth, Matrix and Schematic show a strip "Editing Synth 1 — the main sound" like the one on Synth 2, so the page no longer jumps when you switch between them.
+- 2026-12-10: A new page, Sound routing (Ctrl+7): your two sounds side by side — Synth 1 (the main sound) and Synth 2 (the second sound, formerly LAYER on the Effects tab) — each with its Sound menu and an Edit button, Volume, Level, Transpose, Detune, Swap, Mode and the split key. A bar over the keys shows which sound each key plays; drag it to move the split. The Effects tab now has only the effects.
 - 2026-12-10: Synth 2, Matrix 2 and Schematic 2 in the tab box: edit the LAYER sound in the normal pages (a yellow strip says so); what you hear does not change, and choosing any other page goes back to the main sound. Ctrl+4, 5, 6.
 - 2026-12-10: The tabs (Synth, Matrix, Schematic, Effects, Drums, Notes, Assistant) are now one choice box at the left of the header; Ctrl+1 … Ctrl+7 pick a tab, Ctrl+PageDown / Ctrl+PageUp the next / previous.
 - 2026-12-10: Schematic: while SEQ and SEQ 2 play, dotted arrows show where their notes go — into KEYS ("notes"), "→ LAYER" in the block for Target Layer, and SEQ 2 → SEQ when chained.

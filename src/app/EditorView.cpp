@@ -24,7 +24,7 @@
 // Spec S6.38: Synth 2 / Matrix 2 / Schematic 2 show the LAYER sound in the normal pages (the processor swaps the data,
 // what you hear stays); every other page shows the true main sound, so choosing one swaps back first.
 void LMWSynthEditor::showTab(int tab) {
-    const bool two = tab >= 7;
+    const bool two = tab >= 7 && tab <= 9;               // S6.39: 10 (Sound routing) shows the true order
     if (two != processor.editingLayer()) {
         juce::String error;
         const LMWSynthProcessor::ScopedStep step(processor, two ? "Edit Synth 2" : "Back to Synth 1");
@@ -39,7 +39,7 @@ void LMWSynthEditor::showTab(int tab) {
 }
 
 void LMWSynthEditor::syncSynth2() {
-    const bool two = shownTab >= 7, editing = processor.editingLayer();
+    const bool two = shownTab >= 7 && shownTab <= 9, editing = processor.editingLayer();
     const bool layer = processor.layerSound().has_value() || editing;
     for (int id = 8; id <= 10; ++id) tabBox.setItemEnabled(id, layer);
     if (two == editing) return;
@@ -48,13 +48,30 @@ void LMWSynthEditor::syncSynth2() {
 }
 
 void LMWSynthEditor::EditStrip::paint(juce::Graphics& g) {
-    const auto& h = editor.palette.highlight;
+    // S6.41: Synth 2 in the theme's highlight (gold), Synth 1 in its Sound routing colour (the VCO tint).
+    const auto h = synth2 ? editor.palette.highlight : editor.palette.unitColour(lmw::ui::theme::Unit::Vco);
     const bool edgeOnly = h == editor.palette.background;   // Max contrast: no fill to see
     g.fillAll(toJuce(h));                                  // as the socket highlight (S6.15): the theme's pair
     g.setColour(kFg);
     g.drawRect(getLocalBounds(), edgeOnly ? 3 : 2);
+    g.setColour(toJuce(editor.palette.textOn(h)));
     g.setFont(juce::FontOptions(static_cast<float>(getHeight()) * 0.62f, juce::Font::bold));
     g.drawText(text, getLocalBounds().reduced(10, 0), juce::Justification::centredLeft, true);
+}
+
+void LMWSynthEditor::updateStripText() {
+    const bool two = processor.editingLayer();
+    const juce::String dash = juce::String::fromUTF8(" \xe2\x80\x94 ");
+    const auto name = processor.patchName().isNotEmpty() ? processor.patchName() : juce::String("(no name)");
+    const auto t = two ? "Editing Synth 2" + dash + "the LAYER sound: " + name
+                             + "   (Synth, Matrix or Schematic in the tab box: back to the main sound)"
+                       : "Editing Synth 1" + dash + "the main sound: " + name
+                             + (processor.layerSound() ? "   (Synth 2, Matrix 2, Schematic 2: the LAYER sound)" : juce::String());
+    if (t == editStrip.text && two == editStrip.synth2) return;
+    editStrip.text = t;
+    editStrip.synth2 = two;
+    editStrip.setTitle(two ? "Editing Synth 2" : "Editing Synth 1");
+    editStrip.repaint();
 }
 
 void LMWSynthEditor::showPage(int tab) {
@@ -62,11 +79,10 @@ void LMWSynthEditor::showPage(int tab) {
     if (currentTab == 0 || currentTab == 1) tabScroll[static_cast<std::size_t>(currentTab)] = rackView.getViewPosition();   // S6.21
     currentTab = tab;
     tabBox.setSelectedId(shownTab + 1, juce::dontSendNotification);   // Spec S6.37: the box shows the tab, however chosen
-    const bool strip = processor.editingLayer();         // S6.38
-    editStrip.text = juce::String::fromUTF8("Editing Synth 2 \xe2\x80\x94 the LAYER sound: ") + processor.patchName()
-                   + juce::String::fromUTF8("   (Synth, Matrix or Schematic in the tab box: back to the main sound)");
+    // S6.38; S6.41: also on Synth / Matrix / Schematic (Synth 1), so the page does not jump between the two.
+    const bool strip = processor.editingLayer() || tab == 0 || tab == 2 || tab == 4;
+    updateStripText();
     if (strip != editStrip.isVisible()) { editStrip.setVisible(strip); resized(); }
-    editStrip.repaint();
     const juce::Component* alwaysShown[] = {&titleButton, &instrumentButton, &tabBox, &editStrip, &patchLabel, &loadLabel, &loadButton,
                                             &saveButton, &menuButton, &undoButton, &redoButton, &resetLayoutButton, &viewBox, &keyboard, &keyboardButton,
                                             // Spec S6.24 (found 2026-11-26: they vanished on the other tabs): the playing controls follow
@@ -75,6 +91,7 @@ void LMWSynthEditor::showPage(int tab) {
                                             &bendLabel, &modLabel, &glideLabel, &bendRangeLabel};
     for (auto* child : getChildren()) {
         if (child == &notesEditor || child == matrix.get() || child == schematic.get() || child == assistant.get() || child == drumsView.get()
+            || child == routingView.get()
             || child == &rackView || child == &schematicView || std::find(std::begin(alwaysShown), std::end(alwaysShown), child) != std::end(alwaysShown))
             continue;
         child->setVisible(false);
@@ -92,6 +109,7 @@ void LMWSynthEditor::showPage(int tab) {
     schematicView.setVisible(tab == 4);
     notesEditor.setVisible(tab == 3);
     if (drumsView) drumsView->setVisible(tab == 6);          // Spec S5.39
+    if (routingView) { routingView->setVisible(tab == 10); if (tab == 10) routingView->refresh(); }   // Spec S6.39
     if (assistant) assistant->setVisible(tab == 5);
     resetLayoutButton.setEnabled(true);
     if (tab == 2) matrix->grabKeyboardFocus();
@@ -413,7 +431,7 @@ std::string LMWSynthEditor::viewText() const {
     const auto rect = [](juce::Rectangle<int> r) {
         return std::to_string(r.getX()) + " " + std::to_string(r.getY()) + " " + std::to_string(r.getWidth()) + " " + std::to_string(r.getHeight());
     };
-    std::string s = "tab " + std::string(tabNames[static_cast<std::size_t>(std::clamp(shownTab, 0, 9))]) + "\n";
+    std::string s = "tab " + std::string(tabNames[static_cast<std::size_t>(std::clamp(shownTab, 0, 10))]) + "\n";
     s += "size " + std::to_string(getWidth()) + " " + std::to_string(getHeight()) + "\n";
     s += std::string("compact ") + lmw::ui::viewSizeViewName(viewSize) + "\n";     // Spec S6.34: off|h|v|on|large
     s += "gap " + std::to_string(panelGap) + "\n";
@@ -437,6 +455,7 @@ std::string LMWSynthEditor::viewText() const {
     }
     if (currentTab == 2 && matrix != nullptr) s += "area " + rect(matrix->getBounds()) + " matrix\n";
     if (currentTab == 6 && drumsView != nullptr) s += "area " + rect(drumsView->getBounds()) + " drums\n";   // S5.39
+    if (currentTab == 10 && routingView != nullptr) s += "area " + rect(routingView->getBounds()) + " routing\n";   // S6.39
     if (currentTab == 1 && fxSchematic != nullptr)          // Spec S6.31: the effects Schematic, editor pixels
         s += "area " + rect(getLocalArea(rackArea.get(), fxSchematic->getBounds())) + " fxschematic\n";
     if (currentTab == 1 && fxMatrix != nullptr)   // Spec S6.25: the effects matrix, editor pixels
@@ -456,9 +475,9 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
         const auto key = line.substr(0, space), value = space == std::string::npos ? std::string() : trimmedText(line.substr(space + 1));
         if (key == "tab") {
             const auto it = std::find_if(tabNames.begin(), tabNames.end(), [&](const char* n) { return sameText(n, value); });
-            if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums, Synth 2, Matrix 2, Schematic 2)";
-            if (it - tabNames.begin() >= 7 && !processor.layerSound() && !processor.editingLayer())
-                return "choose a LAYER sound first (Effects > LAYER > Sound)";   // S6.38
+            if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums, Synth 2, Matrix 2, Schematic 2, Sound routing)";
+            if (it - tabNames.begin() >= 7 && it - tabNames.begin() <= 9 && !processor.layerSound() && !processor.editingLayer())
+                return "choose a Synth 2 sound first (Sound routing > Synth 2 > Sound)";   // S6.38, S6.39
             if (it - tabNames.begin() == 5 && assistant == nullptr) return "no Assistant tab here";
             const int tab = static_cast<int>(it - tabNames.begin());
             showTab(tab);

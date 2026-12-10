@@ -18,6 +18,7 @@
 #include "ui/CableEdit.h"
 #include "LMWVersion.h"
 #include "NinePService.h"
+#include "RoutingView.h"
 #include "EditorShared.h"
 
 LMWLookAndFeel::LMWLookAndFeel() { applyTheme(); }
@@ -150,6 +151,20 @@ void LMWLookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bool
     arrow.lineTo(cx + 4.0f, cy - 2.0f);
     g.setColour(box.findColour(juce::ComboBox::arrowColourId));
     g.strokePath(arrow, juce::PathStrokeType(1.5f));
+}
+
+juce::PopupMenu::Options LMWLookAndFeel::getOptionsForComboBoxPopupMenu(juce::ComboBox& box, juce::Label& label) {
+    auto o = juce::PopupMenu::Options().withTargetComponent(&box).withInitiallySelectedItem(box.getSelectedId())
+                 .withMinimumWidth(box.getWidth()).withMaximumNumColumns(1).withStandardItemHeight(label.getHeight());
+    const auto screen = box.getScreenBounds();
+    const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect(screen);
+    if (display == nullptr) return o.withItemThatMustBeVisible(box.getSelectedId());
+    const int below = display->userArea.getBottom() - screen.getBottom(), above = screen.getY() - display->userArea.getY();
+    const int need = box.getNumItems() * (label.getHeight() + 2) + 16;   // rows, the frame and a margin
+    using Dir = juce::PopupMenu::Options::PopupDirection;
+    if (need <= below) return o.withPreferredPopupDirection(Dir::downwards);
+    if (need <= above) return o.withPreferredPopupDirection(Dir::upwards);
+    return o.withItemThatMustBeVisible(box.getSelectedId());            // too long for the screen: it scrolls anyway
 }
 
 void LMWLookAndFeel::positionComboBoxText(juce::ComboBox& box, juce::Label& label) {
@@ -446,7 +461,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         juce::StringArray rates, modes, targets{"Main", "Layer", "Both"};
         for (const auto* r : lmw::dsp::seqRateNames) rates.add(r);
         for (const auto* md : lmw::dsp::seqModeNames) modes.add(md);
-        const juce::String targetTip = "Which sound it plays: Main, Layer (the LAYER sound on the Effects tab; without one the "
+        const juce::String targetTip = "Which sound it plays: Main (Synth 1), Layer (Synth 2, the Sound routing page; without one the "
                                        "main sound) or Both (as your keys, by the LAYER mode)";
         for (int q = 0; q < 2; ++q) {
             const bool two = q == 1;
@@ -590,33 +605,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
          }),
          addFader(P::reverbMix, "Mix", [] { return juce::String("Dry/wet balance: 0 = off (no reverb at all), 100 % = only reverb"); })}, {}});
     effectGroups.push_back({"MAIN", 0, {}, {}, 1});
-    {   // Spec S5.33: LAYER — last in the list (the effects' indices stay), shown right after SYNTH (effectPanelOrder)
-        juce::StringArray modes, keys;
-        for (const auto* md : lmw::dsp::layerModeNames) modes.add(md);
-        for (int k = lmw::dsp::layerSplitLowest; k <= lmw::dsp::layerSplitHighest; ++k) keys.add(lmw::dsp::noteName(k));
-        layerGroup = static_cast<int>(effectGroups.size());
-        effectGroups.push_back({"LAYER", 0,
-            {addFader(P::layerLevel, "Level", [] { return juce::String("How loud the layer is next to the main sound"); }),
-             addFader(P::layerTranspose, "Transpose", [] {
-                 return juce::String("The layer's notes this many semitones up or down (12 = an octave)");
-             }),
-             addFader(P::layerDetune, "Detune", [] { return juce::String("The layer a few cents off: a fuller, chorus-like sound"); }),
-             stacked(addChoice(P::layerMode, "Mode", modes,
-                               "Layer: every key plays both sounds. Split low: below the split key the layer, from it the main "
-                               "sound. Split high: the other way round. Channel 2: MIDI channel 2 plays the layer (a second "
-                               "keyboard or DAW track); the on-screen and computer keys play the main sound."),
-                     addChoice(P::layerSplit, "Split", keys, "The split key (Split low / high): marked on the keyboard"))}, {}});
-    }
-    layerSoundButton.setTooltip("The layer's sound: a second sound under the main one (Off, a preset, your presets, a patch "
-                                "file, or a copy of the main sound). While both play it costs about as much CPU again.");
-    layerSoundButton.onClick = [this] { showLayerMenu(); };
-    rackArea->addChildComponent(layerSoundButton);
-    effectComponents.push_back(&layerSoundButton);
-    layerSwapButton.setTooltip("Swap: the layer becomes the main sound (to edit it on the Synth tab) and the main sound the "
-                               "layer; Swap again to put them back. The effects stay.");
-    layerSwapButton.onClick = [this] { swapLayer(); };
-    rackArea->addChildComponent(layerSwapButton);
-    effectComponents.push_back(&layerSwapButton);
+    // Spec S6.39: LAYER left the Effects tab: Synth 2 is on the Sound routing page (RoutingView).
     for (const auto& grp : effectGroups)                     // Spec S7.5: COMB, DELAY and REVERB have presets
         if (const auto module = presetModuleOf(grp.title); module.isNotEmpty()) {
             auto& button = effectPresets[module];
@@ -776,11 +765,11 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     // once it is known whether there is an Assistant.
     tabBox.setTitle("Tab");
     tabBox.setTooltip(juce::String::fromUTF8("The page shown: Synth (module panels and cables), Matrix (the patch as a pin matrix), "
-                      "Schematic (the synthesizer as a drawing), Effects (COMB, ENSEMBLE, DELAY, REVERB, LAYER, their matrix and "
+                      "Schematic (the synthesizer as a drawing), Effects (COMB, ENSEMBLE, DELAY, REVERB, their matrix and "
                       "schematic), Drums (the drum machine), Notes (free text saved with the patch), Assistant (ask an AI). "
                       "Synth 2, Matrix 2, Schematic 2: the LAYER sound in the same pages, to edit it (what you hear stays the "
-                      "same; host automation then moves Synth 2) \xe2\x80\x94 greyed until you choose a LAYER sound (Effects \xe2\x80\xba "
-                      "LAYER \xe2\x80\xba Sound). Ctrl+1 \xe2\x80\xa6 Ctrl+9, Ctrl+0 pick one; Ctrl+PageDown / Ctrl+PageUp the next / previous."));
+                      "same; host automation then moves Synth 2) \xe2\x80\x94 greyed until Synth 2 has a sound (Sound routing \xe2\x80\xba "
+                      "Synth 2 \xe2\x80\xba Sound). Sound routing: Synth 1 and Synth 2 side by side, which keys play which. Ctrl+1 \xe2\x80\xa6 Ctrl+9, Ctrl+0 pick one; Ctrl+PageDown / Ctrl+PageUp the next / previous."));
     tabBox.onChange = [this] { if (const int id = tabBox.getSelectedId(); id > 0 && id - 1 != shownTab) showTab(id - 1); };
     drumsView = std::make_unique<DrumsView>(processor);
     addChildComponent(*drumsView);
@@ -806,6 +795,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     tabBox.setSelectedId(1, juce::dontSendNotification);
     addAndMakeVisible(tabBox);
     addChildComponent(editStrip);                          // S6.38: shown while Synth 2 is edited
+    editStrip.setVisible(currentTab == 0 || currentTab == 2 || currentTab == 4);   // S6.41: from the start (no jump)
+    updateStripText();
+    routingView = std::make_unique<RoutingView>(*this);    // S6.39
+    addChildComponent(*routingView);
     editStrip.setTitle("Editing Synth 2");
     // S6.37: a text box takes Ctrl+digits itself; the tab keys go to every text box's key listener first.
     std::function<void(juce::Component&)> listen = [&](juce::Component& c) {
@@ -1205,6 +1198,8 @@ void LMWSynthEditor::timerCallback() {
     if (scopeView) scopeView->update();                    // Spec S6.32: restarts after the window is shown again
     if (hideUnused) updateHidden();                        // Spec S6.33
     syncSynth2();                                          // Spec S6.38
+    if (routingView != nullptr && routingView->isVisible()) routingView->refresh();   // Spec S6.39
+    if (editStrip.isVisible()) updateStripText();          // Spec S6.41: a new patch name
     updateSeqCollapse();                                   // Spec S5.36
     {                                                      // Spec S5.35: the buttons follow the parameters; the step lit
         for (int q = 0; q < 2; ++q) {
@@ -1254,7 +1249,6 @@ void LMWSynthEditor::timerCallback() {
     }
     if (processor.layerVersion() != shownLayerVersion) {   // Spec S5.33: the layer's name in its title
         shownLayerVersion = processor.layerVersion();
-        layerSwapButton.setEnabled(processor.layerSound().has_value());
         if (currentTab == 1) rackArea->repaint();
     }
     {                                                      // Spec S5.33: the split key on the keyboard

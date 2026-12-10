@@ -89,6 +89,7 @@ if(LMW_BUILD_PLUGIN)
         src/app/EditorMenus.cpp
         src/app/EditorView.cpp
         src/app/EditorPresets.cpp
+        src/app/RoutingView.cpp
         src/app/MatrixView.cpp
         src/app/ProcessMemory.cpp
         src/app/SchematicView.cpp

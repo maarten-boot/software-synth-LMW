@@ -175,12 +175,12 @@ p9 write params/reverb/mix 0.25
 p9 write params/comb/mix 0.3
 shot lesson9-fxschematic.png fxschematic
 p9 write effects "comb ensemble delay reverb"
-echo "LAYER (S5.33), Lesson 9: Choir (aah) under the String section, split at C4"
+echo "Sound routing (S5.33, S6.39), Lesson 9: Choir (aah) under the String section, split at C4"
 p9 write preset "String section"
-p9 write view "tab Effects"
+p9 write view "tab Sound routing"
 p9 write layer "Choir (aah)"
 p9 write params/layer/mode "Split low"
-shot lesson9-layer.png SYNTH LAYER COMB
+shot lesson9-layer.png routing
 p9 write layer off
 p9 write params/layer/mode Layer
 

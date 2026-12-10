@@ -498,7 +498,7 @@ struct SeqLinks {
     bool chain = false;
     bool operator==(const SeqLinks&) const = default;
 };
-inline constexpr std::string_view kLayerStub = "\xe2\x86\x92 LAYER";   // a link with no block (LAYER is on the Effects tab):
+inline constexpr std::string_view kLayerStub = "\xe2\x86\x92 LAYER";   // a link with no block (LAYER, Synth 2, is on the Sound routing page):
                                                                     // its label inside the source block (stubPoint)
 
 inline std::vector<InternalLink> internalLinks(float vcf1Key, float vcf2Key, const SeqLinks& seq = {}) {

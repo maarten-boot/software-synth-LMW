@@ -926,6 +926,7 @@ void LMWSynthEditor::resized() {
     notesEditor.setBounds(area);                             // Notes tab: the area of the panels
     if (drumsView) { drumsView->setBounds(area); drumsView->setFontSize(m.labelFont - 1.0f); }   // Spec S5.39
     if (matrix) { matrix->setBounds(area); matrix->setFontSize(m.labelFont - 2.0f); }   // Matrix tab
+    if (routingView) routingView->setBounds(area);       // Spec S6.39
     schematicView.setBounds(area);                          // Schematic tab (S6.22: in its view)
     layoutSchematic();
     if (assistant) { assistant->setBounds(area); assistant->setFontSize(m.labelFont + 3.0f); }   // Assistant tab
@@ -987,11 +988,6 @@ void LMWSynthEditor::resized() {
                                           .removeFromRight(it->second->preferredWidth()).reduced(2));
             if (gi >= 1 && gi <= lmw::dsp::numEffects)        // S7.14: the title, left of a preset button
                 effectHeaders[static_cast<std::size_t>(gi - 1)]->setBounds(grp.bounds.withHeight(m.header - 3));
-            if (gi == layerGroup) {                           // Spec S5.33: Sound in the title bar, Swap in the socket row
-                layerSoundButton.setBounds(grp.bounds.withHeight(m.header - 3).reduced(1).removeFromRight(byW(84, 70)).reduced(2));
-                layerSwapButton.setBounds(grp.bounds.reduced(0, 3).removeFromBottom(m.jackH).withTrimmedTop(2)
-                                              .removeFromRight(m.colW).reduced(byW(6, 3), 3));
-            }
             if (grp.title == "MAIN")                          // Spec S5.31: its lamp under the title (the title fills the bar)
                 mainLamp.setBounds(grp.bounds.getCentreX() - lampWidth() / 2, grp.bounds.getY() + m.header + 4, lampWidth(), m.header - 6);
             auto inner = grp.bounds.reduced(0, 3).withTrimmedTop(m.header);

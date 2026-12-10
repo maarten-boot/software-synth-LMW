@@ -3,6 +3,7 @@
 #pragma once
 #include "PluginEditor.h"
 #include "ThemeInk.h"
+#include "RoutingView.h"   // Spec S6.39
 
 namespace {
 using lmw::app::toJuce;                                 // Spec S6.29: kFg / kBg follow the theme (ThemeInk.h)
@@ -19,6 +20,6 @@ constexpr int kMaxRows = 6;                       // Spec S6.21 (was 4): more ro
 constexpr int kSmallestW = 1280, kSmallestH = 720;   // Spec S6.21: the smallest window
 
 inline juce::String pct(float v) { return juce::String(juce::roundToInt(v * 100.0f)) + " %"; }
-constexpr std::array<const char*, 10> tabNames{"Synth", "Effects", "Matrix", "Notes", "Schematic", "Assistant", "Drums",
-                                               "Synth 2", "Matrix 2", "Schematic 2"};   // showTab order   // also the tab box (S6.37)
+constexpr std::array<const char*, 11> tabNames{"Synth", "Effects", "Matrix", "Notes", "Schematic", "Assistant", "Drums",
+                                               "Synth 2", "Matrix 2", "Schematic 2", "Sound routing"};   // showTab order   // also the tab box (S6.37)
 }

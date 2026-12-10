@@ -262,7 +262,7 @@ bool LMWSynthProcessor::swapLayer(juce::String& error) {
 // Spec S6.38: Synth 2 on / off — the data swaps, the flag tells the audio thread which engine reads which source.
 bool LMWSynthProcessor::setEditingLayer(bool on, juce::String& error) {
     if (on == editingLayer()) return true;
-    if (on && !layer) { error = "choose a LAYER sound first (Effects > LAYER > Sound)"; return false; }
+    if (on && !layer) { error = "choose a Synth 2 sound first (Sound routing > Synth 2 > Sound)"; return false; }
     const bool unchanged = !soundChanged();               // the "*" (S7.7) stays as it was: the true sound is the same
     editBusy.store(true, std::memory_order_release);
     editLayer.store(on, std::memory_order_release);

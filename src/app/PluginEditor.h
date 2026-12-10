@@ -43,6 +43,9 @@ public:
     void drawComboBox(juce::Graphics&, int width, int height, bool isButtonDown,
                       int buttonX, int buttonY, int buttonW, int buttonH, juce::ComboBox&) override;
     void positionComboBoxText(juce::ComboBox&, juce::Label&) override;
+    // Spec S6.40: a choice list opens straight below its box (above it when there is no room below), never shifted
+    // so its top leaves the screen; only a list too long for the screen keeps the chosen item in view (and scrolls).
+    juce::PopupMenu::Options getOptionsForComboBoxPopupMenu(juce::ComboBox&, juce::Label&) override;
     // Standalone window (Spec S6.2): white title bar with black text and a line below it; window
     // buttons drawn black on white (JUCE's default ones are yellow and red).
     void drawDocumentWindowTitleBar(juce::DocumentWindow&, juce::Graphics&, int w, int h, int titleSpaceX,
@@ -63,6 +66,8 @@ public:
                            const juce::String& shortcutKeyText, const juce::Drawable* icon,
                            const juce::Colour* textColour) override;
 };
+
+class RoutingView;
 
 class LMWSynthEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::FocusChangeListener {
 public:
@@ -455,7 +460,7 @@ private:
                                                           // 6 = drums; S6.38: 7 / 8 / 9 = Synth 2 / Matrix 2 / Schematic 2
     void showPage(int page);                              // the page itself (0..6), no Synth 2 change
     int shownTab = 0;                                     // S6.38: the box's choice (0..9); currentTab the page (0..6)
-    static int pageOf(int tab) noexcept { return tab == 7 ? 0 : tab == 8 ? 2 : tab == 9 ? 4 : tab; }
+    static int pageOf(int tab) noexcept { return tab == 7 ? 0 : tab == 8 ? 2 : tab == 9 ? 4 : tab; }   // 10: Sound routing
     void syncSynth2();                                    // S6.38: the box follows the processor's flag (undo, 9P)
     // S6.38: "Editing Synth 2 — the LAYER sound: <name>" under the header, in the highlight colour.
     class EditStrip final : public juce::Component {
@@ -463,15 +468,17 @@ private:
         explicit EditStrip(LMWSynthEditor& e) : editor(e) {}
         void paint(juce::Graphics& g) override;
         juce::String text;
+        bool synth2 = true;                              // S6.41: false = the Synth 1 strip
     private:
         LMWSynthEditor& editor;
     } editStrip{*this};
+    void updateStripText();                               // S6.41: name changes (timer) and Synth 1 / 2
     void savePatch();
     void loadPatch();
     void showError(const juce::String& title, const juce::String& message);
     void refreshPatchInfo();                              // name label and notes from the processor
     void updatePatchLabel();                              // "Patch: name", "*" when changed since (S7.7)
-    void showInstrumentMenu();                            // Spec S7.7: whole-instrument presets
+    void showInstrumentMenu(juce::Component* target = nullptr);   // Spec S7.7: whole-instrument presets (S6.39: by a button)
     void saveInstrumentAs();
     bool applyLesson(int number, juce::String& error);   // Spec S7.9
     static juce::File patchFolder();
@@ -560,8 +567,8 @@ private:
     // Spec S6.37: the tabs as one choice box (item id = showTab index + 1, in the header's order tabOrder);
     // Ctrl+1 … Ctrl+7 and Ctrl+PageDown / PageUp (keyPressed) pick one.
     juce::ComboBox tabBox;
-    // Synth, Matrix, Schematic, Synth 2, Matrix 2, Schematic 2 (S6.38), Effects, Drums, Notes, Assistant
-    static constexpr std::array<int, 10> tabOrder{0, 2, 4, 7, 8, 9, 1, 6, 3, 5};
+    // Synth, Matrix, Schematic, Synth 2, Matrix 2, Schematic 2 (S6.38), Sound routing (S6.39), Effects, Drums, Notes, Assistant
+    static constexpr std::array<int, 11> tabOrder{0, 2, 4, 7, 8, 9, 10, 1, 6, 3, 5};
     std::vector<int> tabsHere() const;                    // tabOrder without the Assistant when there is none
     bool tabKey(const juce::KeyPress& key);               // Ctrl+1 … 7, Ctrl+PageDown / PageUp; true when used
     struct TabKeys final : juce::KeyListener {            // on every text box (they would take Ctrl+digits)
@@ -616,6 +623,8 @@ private:
     int playerGroup = -1;
     int resGroup = -1;                                    // Spec S5.38: RESONATOR
     std::unique_ptr<DrumsView> drumsView;                 // Spec S5.39: the Drums tab (tab 6)
+    std::unique_ptr<RoutingView> routingView;             // Spec S6.39: the Sound routing page (tab 10)
+    friend class RoutingView;
     class PositionBar final : public juce::Component, public juce::SettableTooltipClient {
     public:
         explicit PositionBar(LMWSynthEditor& e) : editor(e) { setTooltip("Where the file is: click or drag to jump"); }
@@ -643,13 +652,12 @@ private:
     std::vector<Group> effectGroups;
     std::vector<juce::Component*> effectComponents;        // shown only on the Effects tab
     std::map<juce::String, std::unique_ptr<PresetButton>> effectPresets;   // Spec S7.5: COMB, DELAY, REVERB titles
-    // Spec S5.33: LAYER on the Effects tab (after SYNTH; its group is the last in effectGroups): the Sound menu in its
-    // title bar, Swap in the socket row (it has no sockets); its title shows the sound's name.
+    // Spec S5.33: LAYER (Synth 2). Since S6.39 its controls are on the Sound routing page (RoutingView); no panel on
+    // the Effects tab any more (layerGroup stays -1).
     int layerGroup = -1;
-    juce::TextButton layerSoundButton{juce::String::fromUTF8("Sound \xe2\x96\xbe")}, layerSwapButton{"Swap"};
     std::uint32_t shownLayerVersion = 0;
     int shownSplitKey = -1;
-    void showLayerMenu();
+    void showLayerMenu(juce::Component* target = nullptr);   // S6.39: from the Sound routing page
     void swapLayer();
     juce::String layerLabel() const;
     juce::Label patchLabel;

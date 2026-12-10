@@ -22,3 +22,8 @@
 - u24 build of 68: 60/60; to the user.
 - User: "tested ok, but the layer is confusing perhaps we should take it out of the effects pane and give it a separate pane with Main + Layer?" → Phase 69 spec S6.39 A–F proposed (Sounds page). User: "commit 68; perhaps use the term Sound Routing or just Routing?" → 68 committed.
 - User: "all recommended; commit the spec and start 69" (G a: "Sound routing") → S6.39 committed; 69 started.
+- 69 implemented: RoutingView (Sound routing, Ctrl+7, key bar with split drag), LAYER off Effects; ctest 60/60, host all passed, xdotool drag; pictures; docs. u24 build for the user.
+- User: "tested ok, can you orient the select list box so that it never leaves the screen? ... a straight drop down only + select" → S6.40; mid-turn: "The golden top bar for Synth2... also add it for synth1/matrix1/schematic1 so the screen does not jump" → S6.41 (Synth 1 strip in the VCO tint); both in Phase 69.
+- User: "the extra strip shows after switching to synth2 not directly on program start ... it again adds a jump" → bug: the Synth 1 strip now shown from the constructor.
+- User: "the text in the synth2 starts with Editing the text in synth1 does not can we make that the same?" → "Editing Synth 1 — the main sound: ..."
+- User: "tested ok, commit; I will push" → Phase 69 committed.

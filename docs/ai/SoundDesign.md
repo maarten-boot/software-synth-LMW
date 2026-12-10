@@ -157,7 +157,8 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   layer.detune 5-10 cents fuller. To change the layer's own parameters: `set_layer` edit (Synth 2: the
   parameters and cables are then the layer's, nothing changes in what you hear), set them, `set_layer` back.
   (`set_layer` swap exchanges the two for good.) If describe_synth says the window is editing Synth 2, your
-  changes go to the layer. The effects are shared; `set_layer` off removes it.
+  changes go to the layer. The effects are shared; `set_layer` off removes it. In the window the main sound is
+  "Synth 1" and the layer "Synth 2"; both are on the Sound routing page (S6.39).
 
 ## Working method
 

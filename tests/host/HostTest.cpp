@@ -573,7 +573,7 @@ int main(int argc, char* argv[]) {
                 return rms(x, static_cast<std::size_t>(from * blockSize), static_cast<std::size_t>(to * blockSize));
             };
             CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Main\n\n[parameters]\n").empty());
-            CHECK(write9P(sock, {"layer"}, "edit").find("LAYER sound first") != std::string::npos);   // none yet
+            CHECK(write9P(sock, {"layer"}, "edit").find("Synth 2 sound first") != std::string::npos);   // none yet
             CHECK(write9P(sock, {"layer"}, "Flute").empty());
             for (const char* mode : {"Layer", "Split low"}) {
                 CHECK(write9P(sock, {"params", "layer", "mode"}, mode).empty());
@@ -1205,7 +1205,7 @@ int main(int argc, char* argv[]) {
                 CHECK(write9P(sockA, {"view"}, "zoom 2").find("bad view line") != std::string::npos);
                 {   // T-S6.38-synth2 (editor): the 2-pages need a LAYER sound; entering edits the layer, another page leaves.
                     CHECK(write9P(sockA, {"layer"}, "off").empty());
-                    CHECK(write9P(sockA, {"view"}, "tab Synth 2").find("LAYER sound first") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "tab Synth 2").find("Synth 2 sound first") != std::string::npos);
                     CHECK(write9P(sockA, {"layer"}, "Flute").empty() && write9P(sockA, {"view"}, "tab Matrix 2").empty());
                     CHECK(read9P(sockA, {"view"}).rfind("tab Matrix 2\n", 0) == 0 && read9P(sockA, {"layer"}) == "Flute\nediting Synth 2\n");
                     CHECK(write9P(sockA, {"view"}, "tab Schematic 2").empty() && read9P(sockA, {"layer"}) == "Flute\nediting Synth 2\n");
@@ -1214,6 +1214,18 @@ int main(int argc, char* argv[]) {
                     CHECK(read9P(sockA, {"layer"}) == "Flute\n" && read9P(sockA, {"view"}).rfind("tab Schematic\n", 0) == 0);
                     CHECK(write9P(sockA, {"view"}, "tab Synth 2").empty() && write9P(sockA, {"view"}, "tab Effects").empty());
                     CHECK(read9P(sockA, {"layer"}) == "Flute\n");          // Effects: the true main sound
+                    CHECK(write9P(sockA, {"layer"}, "off").empty() && write9P(sockA, {"view"}, "tab schematic").empty());
+                }
+                {   // T-S6.39-routing: the Sound routing page (also without Synth 2), its area; Effects without LAYER.
+                    CHECK(write9P(sockA, {"view"}, "tab Sound routing").empty());
+                    const auto rv = read9P(sockA, {"view"});
+                    CHECK(rv.rfind("tab Sound routing\n", 0) == 0 && rv.find(" routing\n") != std::string::npos);
+                    CHECK(read9P(sockA, {"layer"}) == "off\n");           // the page does not edit Synth 2
+                    CHECK(write9P(sockA, {"layer"}, "Flute").empty() && write9P(sockA, {"view"}, "tab Sound routing").empty());
+                    CHECK(read9P(sockA, {"layer"}) == "Flute\n");
+                    CHECK(write9P(sockA, {"view"}, "tab Effects").empty());
+                    const auto fx = read9P(sockA, {"view"});
+                    CHECK(fx.find(" LAYER\n") == std::string::npos && fx.find(" COMB\n") != std::string::npos);
                     CHECK(write9P(sockA, {"layer"}, "off").empty() && write9P(sockA, {"view"}, "tab schematic").empty());
                 }
                 {   // T-S6.33-hide: the default patch with Hide unused — no-effect panels not listed, passing / KEYS / OUT kept.

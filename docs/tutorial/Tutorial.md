@@ -18,9 +18,9 @@ page — also in the program, Menu › Terms... (with a Find field). A linked wo
 - Choosing a preset never touches your notes; the header shows *Patch: name\** once you have changed
   something since.
 
-**Tabs**: the window has several pages — Synth, Matrix, Schematic, (Synth 2, Matrix 2, Schematic 2: the layer,
-Lesson 9), Effects, Drums, Notes, Assistant. Choose one in the tab box at the left of the header (or Ctrl+1 …
-Ctrl+9, Ctrl+0); "the Matrix tab" below means that page.
+**Tabs**: the window has several pages — Synth, Matrix, Schematic, (Synth 2, Matrix 2, Schematic 2 and Sound
+routing: the second sound, Lesson 9), Effects, Drums, Notes, Assistant. Choose one in the tab box at the left of the
+header (or Ctrl+1 … Ctrl+9, Ctrl+0); "the Matrix tab" below means that page.
 
 **Playing**: the on-screen keyboard (mouse), a MIDI keyboard, or the computer keyboard:
 `a w s e d f t g y h u j k o l p ;` play C4 to E5 (the row `a s d f g h j k l ;` are the white keys).
@@ -357,16 +357,17 @@ makes a cable.
 Each effect has its own **Presets** in its title bar, e.g. *DELAY › Presets › Ping-pong* or
 *COMB › Presets › Hollow tube*.
 
-9. **A second sound**: right after SYNTH sits **LAYER** ([layer](../Terms.md#layer)). *LAYER › Sound ›
-   Voices › Choir (aah)*: every key now plays the strings and a choir together; *Level* sets how loud the
-   choir is, *Transpose* −12 puts it an octave lower, *Detune* a few cents makes it fuller. *Mode* Split low
-   ([split](../Terms.md#split)): below C4 only the choir, from C4 only the strings — the split key is marked
-   on the keyboard (*Split* moves it). To change the layer's own sound, choose **Synth 2** in the tab box
-   (or *Matrix 2*, *Schematic 2*; [Synth 2](../Terms.md#synth-2)): the same pages, now with the choir — a
-   yellow strip says so, and you still hear both sounds as before. Edit it, then choose *Synth* to go back.
-   (*Swap* exchanges the two for good.) *Sound › Off* removes it.
+9. **A second sound**: choose **Sound routing** in the tab box ([sound routing](../Terms.md#sound-routing)):
+   Synth 1 (your String section) on the left, Synth 2 ([layer](../Terms.md#layer)) on the right. *Synth 2 ›
+   Sound › Voices › Choir (aah)*: every key now plays the strings and a choir together; *Level* sets how loud
+   the choir is, *Transpose* −12 puts it an octave lower, *Detune* a few cents makes it fuller. *Mode* Split
+   low ([split](../Terms.md#split)): below C4 only the choir, from C4 only the strings — the bar over the keys
+   shows it; drag the split mark to move it. To change the choir's own sound, press **Edit Synth 2** (or choose
+   *Synth 2*, *Matrix 2*, *Schematic 2* in the tab box; [Synth 2](../Terms.md#synth-2)): the same pages, now
+   with the choir — a yellow strip says so, and you still hear both sounds as before. Edit it, then choose
+   *Synth* to go back. (*Swap* exchanges the two for good.) *Synth 2 › Sound › Off* removes it.
 
-   ![LAYER with Choir (aah) under the String section, split at C4](../images/lesson9-layer.png)
+   ![Sound routing: Choir (aah) as Synth 2 under the String section, split at C4](../images/lesson9-layer.png)
 
 **Listen for:** COMB is tied to the pitch (with Key), DELAY to time, REVERB to the room.
 **Try yourself:** COMB Key 0 %, Freq 100 Hz, Feedback 90 %: a metallic, flanger-like ring; DELAY
