@@ -15,3 +15,5 @@
 - CI 48518598407 (62f561c): Windows failed at Install NSIS (unzip missing on the new runner image), others green → build.yml falls back to PowerShell Expand-Archive; to check with the next push.
 - u24 build of 67: 60/60; to the user.
 - User: "tested ok, commit; I will push" → 67 committed.
+- User: "pushed" (25ae734).
+- User: "now that we have the dropdown would it make sense to add Synth2, Matrix2, Schema2?" → option A full Synth 2 (L17, 3–4 phases) vs B the LAYER edited in the normal views (1 phase), B recommended. User: "yes, make the phase 68 spec for option B (that is what i actually meant)" → S6.38 A–L. User: "all recommended; commit the spec and start 68" → committed; 68 started.

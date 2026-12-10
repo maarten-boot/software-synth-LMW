@@ -111,6 +111,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S6.35 Panel from the Schematic
 - S6.36 Sequencer links on the Schematic
 - S6.37 Tabs as one choice box
+- S6.38 Synth 2, Matrix 2, Schematic 2 (the LAYER sound)
 
 ## S7 Persistence → spec/S7.md
 - S7.1 Save/load patches
