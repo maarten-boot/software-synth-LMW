@@ -109,6 +109,8 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S6.33 Hide unused
 - S6.34 View size per direction and panel gap
 - S6.35 Panel from the Schematic
+- S6.36 Sequencer links on the Schematic
+- S6.37 Tabs as one choice box
 
 ## S7 Persistence → spec/S7.md
 - S7.1 Save/load patches

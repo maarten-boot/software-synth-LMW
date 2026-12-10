@@ -9,3 +9,5 @@
 - (Session restarted mid-baseline.) User: "continue" → baseline (build, ctest 60/60, pictures, host) green; split: Spec / Tests into spec/ and tests/ with indexes, Plan-done.md, Handover.md removed, PluginEditor.cpp → 6 files, PluginProcessor.cpp → 4 files (+ EditorShared.h, ProcessorShared.h); no line lost; ctest, host (loudness identical), pictures identical except live CPU label / scope; CLAUDE.md map. Uncommitted; u24 build for the user. Note: a stray copy of Plan.md went to the parent folder github.com/maarten-boot/ and was removed.
 - u24 build of 66: 60/60 tests; to the user.
 - User: "tested ok, commit; I will push" → 66 committed.
+- User: 2 items (Schematic: show the SEQ implicit connections while running; tabs as one dropdown) → Phase 67 spec A–I proposed (S6.36, S6.37). User: "pushed" (62f561c).
+- User: "all recommended; commit the spec and start 67" → S6.36, S6.37, Plan 67 (66 moved to Plan-done.md), tests planned; committed; 67 started.
