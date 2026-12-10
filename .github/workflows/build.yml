@@ -23,8 +23,10 @@ jobs:
             container: registry.fedoraproject.org/fedora:45@sha256:5db9683660938d440b057d412247ee245172b9724f42428ae95ae01253bae699
           # Fixed image labels instead of -latest (Spec S2.3: runner images cannot be pinned by hash,
           # so a version label keeps a GitHub image update from changing the build unannounced).
+          # macos-15 since 2026-12-10: macos-26 jobs were cancelled three times without a runner (runs 48633479905,
+          # 48642736629, 48642743152); macos-15 also lets the build run on macOS 15 (no deployment target is set).
           - name: macos
-            os: macos-26
+            os: macos-15
           - name: windows
             os: windows-2025
     runs-on: ${{ matrix.os }}
