@@ -4,3 +4,5 @@
 - User: "tested ok, commit; I will push; one item when i let the seq run we dont always see on the schematic the seq modules in use (at first it was on the level synth, then i switched to main) in both cases the seq1 and seq2 stay stippled while they were driving the sound (no keyboard used)" → 65 committed; the SEQ blocks dashed while running: to fix.
 - Fixed: the SEQ / SEQ 2 blocks (and panels) dashed while running: UseResult seqPlays / seq2Plays (Run; SEQ 2 also On) → Used; checked on Xvfb (solid while Run). Wrote CLAUDE.md (project: workflow, commands, file map, what moves for a parameter / port / panel, rules). Both uncommitted, to the user.
 - User: "yes, commit both; I will push" → fix and CLAUDE.md committed.
+- New session. User: "inspect the current Plan.md and Spec.md and continue" → all phases done; options; user chose the token-cost cleanup → Phase 66 spec A–I (split Spec / Tests, Plan-done.md, Handover removed, split PluginEditor / PluginProcessor .cpp, checks, CLAUDE.md). CI for 2737ba6 green.
+- User: "all recommended; commit the spec and start 66" → S2.5, Plan 66, T-S2.5-split planned; committed; 66 started.
