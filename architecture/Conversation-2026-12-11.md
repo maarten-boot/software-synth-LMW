@@ -12,3 +12,4 @@
 - User: "it says drawn at 99%" → cause: a light cable colour, the opacity raised to meet the ratio; proposed: keep the opacity, darken the ink. User: "yes remove the white edge below contrast 4.5" → both done (fallback to the old way when even black is too faint, so the blue-at-40 % case is unchanged); ctest 60/60; Xvfb: 1.5, #AAAAAA, 20 %: see-through, no edge. u24 build.
 - u24 build (cable fix): 60/60; to the user.
 - User: "tested ok, commit; I will push" → Phase 70 committed (70, L50, L52, L53 to Plan-done.md).
+- User: "currently the sines work as one setting on all 3 vco's, right?" → yes (S5.34: one shared SINES panel; Tune, Octave, FM, PM, Shape tilt per VCO). User: "yes, note it as L55 and commit the plan" → L55; committed.
