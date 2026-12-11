@@ -13,3 +13,5 @@
 - u24 build (cable fix): 60/60; to the user.
 - User: "tested ok, commit; I will push" → Phase 70 committed (70, L50, L52, L53 to Plan-done.md).
 - User: "currently the sines work as one setting on all 3 vco's, right?" → yes (S5.34: one shared SINES panel; Tune, Octave, FM, PM, Shape tilt per VCO). User: "yes, note it as L55 and commit the plan" → L55; committed.
+- User: "pushed" (cff1baa) → watching CI.
+- User: complex VCO, 9 sines with FM / CV each, DADSR per sine, delayed LFO, octave and velocity scaling for recorder / flute — too much? → proposed an ADDITIVE module with its own page, table editor and macros (3–4 phases), cheaper first step L54 + L55; "lfv=lfo" → LFO depth / delay per sine. User: "yes, note it as L56 and commit the plan" → L56; committed. Phase 71 spec (S5.40 MIX 2 In 4, A–H) still waiting for the letters.
