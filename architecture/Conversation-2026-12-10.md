@@ -38,3 +38,5 @@
 - User: "commit the plan notes" → L47, L48 committed.
 - User: "reran, release published; yes switch to macos-15" → build.yml macos-15; release cleanup proposed.
 - User: "commit the CI change; I will delete v1.12.0" → committed.
+- User: "pushed and deleted v1.12.0" → checking releases and CI.
+- CI 48659262438 (de0a293): Windows, Ubuntu, Fedora, macOS (macos-15) green; Plan CI row closed. Releases: 1.14.0, 1.13.0 (2, no cleanup needed).

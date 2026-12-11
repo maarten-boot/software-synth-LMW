@@ -1,0 +1,5 @@
+# Conversation 2026-12-11
+
+- User: "ok continue" → CI row closed; next phase to choose (L48 recommended).
+- User: 5 items for the Plan: PLAYER as recorder; RESONATOR in the filter colour; MIX 2 a 4th input; Terms / Change history windows resizable; custom contrast 2 still clipped to 4.5 for cables at rest → asked: contrast (clamp to 4.5..21 is by design, S6.3) → "allow below 4.5 everywhere"; MIX 2 → "add In 4, keep normals". Noted as Plan L49–L53.
+- User: random variation on A, D, R and a delay before the attack (DADSR)? → one Vary knob and a Delay per ENV proposed. User: "yes, note it as L54 and commit the plan notes" → L54; committed. User also asked about Pigments-style A / D curves and a default / advanced ENV view (right-click) → discussing.
