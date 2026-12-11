@@ -447,12 +447,23 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         }
         juce::StringArray sets;
         for (const auto* s : lmw::dsp::sinesSetNames) sets.add(s);
-        items.push_back(addChoice(P::sinesSet, "Set", sets,
+        // S5.42: one column — the VCO shown, its Set, and Same as VCO 1 (VCO 2 / 3) — so the panel keeps its width.
+        auto vco = addViewChoice("VCO", {"VCO 1", "VCO 2", "VCO 3"},
+            "Which VCO's sines the faders show: each VCO set to the wave Sines has its own registration (like the manuals "
+            "of an organ). Only VCOs set to Sines can be chosen.");
+        auto set = addChoice(P::sinesSet, "Set", sets,
             "The sines' pitches. Organ: the drawbars 16' to 1'. Harmonic: 1 to 9 times the pitch. Odd: odd harmonics "
-            "(hollow, clarinet-like). Bell: the partials of a bell (not harmonic)"));
+            "(hollow, clarinet-like). Bell: the partials of a bell (not harmonic)");
+        auto link = addChoice(P::sinesLink[1], "Same", {"Own", "As VCO 1"},
+            "As VCO 1: this VCO plays VCO 1's sines (the faders show them, greyed). Own: its own registration");
+        sinesVcoChoice = vco.choice; sinesSetChoice = set.choice; sinesLinkChoice = link.choice;
+        vco.choice->box.setSelectedId(1, juce::dontSendNotification);
+        vco.choice->box.onChange = [this] { showSinesBank(std::max(0, sinesVcoChoice->box.getSelectedId() - 1)); };
+        items.push_back(stacked(vco, set, link));
         items.push_back(addFader(P::sinesChain, "Chain", [] {
             return juce::String("Each sine bends the phase of the next one: 0 = pure sines, more = brighter, FM-like");
         }));
+        sinesChainFader = items.back().fader;
         sinesGroup = static_cast<int>(groups.size());
         groups.push_back({"SINES", 3, std::move(items), {}});
     }
@@ -1131,7 +1142,8 @@ void LMWSynthEditor::showGroups() {
     for (std::size_t i = 0; i < groups.size(); ++i) {
         const bool show = currentTab == 0 && !groupHidden(i);
         juce::Component* keep = nullptr;                   // Spec S5.36: a collapsed sequencer keeps Run / On
-        if (groups[i].collapsed) keep = static_cast<int>(i) == seqGroup ? static_cast<juce::Component*>(&seqRunButton)
+        if (groups[i].collapsed && static_cast<int>(i) == sinesGroup) keep = nullptr;   // S5.42: only the title
+        else if (groups[i].collapsed) keep = static_cast<int>(i) == seqGroup ? static_cast<juce::Component*>(&seqRunButton)
                                       : static_cast<int>(i) == playerGroup ? static_cast<juce::Component*>(&playerLoadButton)
                                                                            : &groups[i].items.back().choice->box;
         for (auto* c : groupComponents(i)) c->setVisible(show && (!groups[i].collapsed || c == keep || c == headers[i].get()));
@@ -1238,7 +1250,21 @@ void LMWSynthEditor::timerCallback() {
         const auto runText = processor.seqRunning() ? juce::String("Stop") : juce::String("Run");
         if (seqRunButton.getButtonText() != runText) seqRunButton.setButtonText(runText);
     }
-    if (const int set = std::clamp(juce::roundToInt(processor.state().getRawParameterValue(lmw::param::sinesSet)->load()), 0, 3);
+    if (sinesSource() != sinesBound) showSinesBank(sinesShown);   // S5.42: Same as VCO 1 switched (or undo / 9P)
+    if (sinesVcoChoice != nullptr) {                       // S5.42: only VCOs set to Sines can be chosen (VCO 1 when none)
+        std::array<bool, 3> on{};
+        bool any = false;
+        for (std::size_t n = 0; n < 3; ++n)
+            any |= on[n] = juce::roundToInt(processor.state().getRawParameterValue(lmw::param::vcoWave[n])->load())
+                           == static_cast<int>(lmw::dsp::Waveform::Sines);
+        if (any && !on[static_cast<std::size_t>(sinesShown)])   // the shown VCO is not Sines: the first that is
+            for (int n = 0; n < 3; ++n)
+                if (on[static_cast<std::size_t>(n)]) { showSinesBank(n); break; }
+        for (int n = 0; n < 3; ++n)
+            sinesVcoChoice->box.setItemEnabled(n + 1, on[static_cast<std::size_t>(n)] || (!any && n == 0));
+    }
+    if (const int set = std::clamp(juce::roundToInt(processor.state().getRawParameterValue(
+            lmw::param::sinesSetOf[static_cast<std::size_t>(sinesSource())])->load()), 0, 3);
         set != shownSinesSet) {                            // Spec S5.34: the SINES faders named by the set
         shownSinesSet = set;
         for (std::size_t k = 0; k < sinesFaders.size(); ++k)
@@ -1371,11 +1397,18 @@ bool LMWSynthEditor::seqCabled(int which) const {
 
 void LMWSynthEditor::updateSeqCollapse() {
     bool changed = false;
-    for (int q = 0; q < 3; ++q) {
-        const int g = q == 0 ? seqGroup : q == 1 ? seq2Group : playerGroup;
+    for (int q = 0; q < 4; ++q) {
+        const int g = q == 0 ? seqGroup : q == 1 ? seq2Group : q == 2 ? playerGroup : sinesGroup;
         if (g < 0) continue;
         const auto qi = static_cast<std::size_t>(q);
-        const bool used = q == 2 ? processor.playerSong() != nullptr     // S5.37: a file loaded
+        const auto anySines = [this] {                                     // S5.42: a VCO set to the wave Sines
+            for (std::size_t n = 0; n < 3; ++n)
+                if (juce::roundToInt(processor.state().getRawParameterValue(lmw::param::vcoWave[n])->load())
+                    == static_cast<int>(lmw::dsp::Waveform::Sines)) return true;
+            return false;
+        };
+        const bool used = q == 3 ? anySines()
+                        : q == 2 ? processor.playerSong() != nullptr     // S5.37: a file loaded
                         : (q == 0 ? processor.seqRunning()
                                   : processor.state().getRawParameterValue(lmw::param::seq2On)->load() >= 0.5f) || seqCabled(q);
         if (used) seqOpened[qi] = false;
@@ -1390,9 +1423,61 @@ void LMWSynthEditor::updateSeqCollapse() {
     if (changed) { resized(); showGroups(); rackArea->repaint(); }
 }
 
+// Spec S5.42: the registration the SINES faders show: VCO 1 (sines.*), or VCO 2 / 3's own unless Same as VCO 1.
+int LMWSynthEditor::sinesSource() const {
+    if (sinesShown == 0) return 0;
+    const auto* link = processor.state().getRawParameterValue(lmw::param::sinesLink[static_cast<std::size_t>(sinesShown)]);
+    return link != nullptr && link->load() >= 0.5f ? 0 : sinesShown;
+}
+
+void LMWSynthEditor::showSinesBank(int vco) {
+    if (sinesSetChoice == nullptr || sinesChainFader == nullptr || sinesLinkChoice == nullptr) return;
+    namespace P = lmw::param;
+    sinesShown = std::clamp(vco, 0, 2);
+    const int src = sinesSource();
+    const auto s = static_cast<std::size_t>(src);
+    const bool own = src == sinesShown;
+    auto& state = processor.state();
+    const auto rebindFader = [&](Fader& f, const char* id) {
+        if (f.paramId != id) {
+            f.attachment.reset();
+            f.paramId = id;
+            f.attachment = std::make_unique<SliderAttachment>(state, id, f.slider);
+        }
+        f.slider.setEnabled(own);
+        f.slider.setAlpha(own ? 1.0f : 0.5f);             // greyed: VCO 1's values (disabled controls)
+    };
+    for (std::size_t k = 0; k < sinesFaders.size(); ++k)
+        if (sinesFaders[k] != nullptr) rebindFader(*sinesFaders[k], P::sinesLevelOf[s][k]);
+    rebindFader(*sinesChainFader, P::sinesChainOf[s]);
+    if (sinesSetChoice->paramId != P::sinesSetOf[s]) {
+        sinesSetChoice->attachment.reset();
+        sinesSetChoice->paramId = P::sinesSetOf[s];
+        sinesSetChoice->attachment = std::make_unique<ComboAttachment>(state, P::sinesSetOf[s], sinesSetChoice->box);
+    }
+    sinesSetChoice->box.setEnabled(own);
+    sinesSetChoice->box.setAlpha(own ? 1.0f : 0.5f);
+    auto& link = *sinesLinkChoice;                         // VCO 1 has no Same as VCO 1
+    const juce::String linkId = sinesShown == 0 ? juce::String() : juce::String(P::sinesLink[static_cast<std::size_t>(sinesShown)]);
+    if (link.paramId != linkId) {
+        link.attachment.reset();
+        link.paramId = linkId;
+        if (linkId.isNotEmpty()) link.attachment = std::make_unique<ComboAttachment>(state, linkId, link.box);
+        else link.box.setSelectedId(0, juce::dontSendNotification);
+    }
+    link.box.setEnabled(sinesShown != 0);
+    if (sinesVcoChoice->box.getSelectedId() != sinesShown + 1) sinesVcoChoice->box.setSelectedId(sinesShown + 1, juce::dontSendNotification);
+    if (sinesGroup >= 0)                                   // module presets go to the shown VCO (S5.42 E a)
+        headers[static_cast<std::size_t>(sinesGroup)]->setPresetModule(sinesShown == 0 ? "sines" : "sines" + juce::String(sinesShown + 1));
+    sinesBound = src;
+    shownSinesSet = -1;                                    // the names follow this registration's Set
+    updatePresetLabels();
+    if (sinesGroup >= 0) headers[static_cast<std::size_t>(sinesGroup)]->repaint();
+}
+
 void LMWSynthEditor::openSeqPanel(int group) {
-    if (group != seqGroup && group != seq2Group && group != playerGroup) return;
-    seqOpened[group == playerGroup ? 2 : group == seq2Group ? 1 : 0] = true;
+    if (group != seqGroup && group != seq2Group && group != playerGroup && group != sinesGroup) return;
+    seqOpened[group == sinesGroup ? 3 : group == playerGroup ? 2 : group == seq2Group ? 1 : 0] = true;
     updateSeqCollapse();
 }
 

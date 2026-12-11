@@ -87,7 +87,9 @@ so a held note stays.
 7. *VCO 1 › Wave* **Sines**: the VCO now plays the 9 sines of the **SINES** panel (a 4th row, below OUT;
    [sines](../Terms.md#sines)), like the drawbars of an organ ([drawbar](../Terms.md#drawbar)). Raise *16'*
    and *4'* next to *8'*: a fuller organ. *SINES › Set* Bell: bell partials; *Chain* up: brighter, FM-like.
-   *SINES › Presets › Jazz 888000000*, or *Presets › Keyboards › Church organ*.
+   *SINES › Presets › Jazz 888000000*, or *Presets › Keyboards › Church organ*. Two manuals: *VCO 2 › Wave* Sines,
+   *MIXER › VCO 2* up, then on SINES pick *VCO 2* and set *Same* to *Own*: VCO 2 gets its own registration (e.g. 16' only
+   under VCO 1's flutes). While no VCO uses Sines, the SINES panel is one column (a click opens it).
 
    ![The SINES panel with the Church organ preset](../images/lesson2-sines.png)
 

@@ -39,3 +39,4 @@
 - User: "the plugin question was claude plugins, it has been resolved, thanks".
 - User: "what is the amount of work for the L49, L54, L55, L56?" → estimates (L55 1 phase, L54 1–1½, L49 2, L56 3–4). User: "ok continue with L555 and then L54" (L555 read as L55) → S5.42 proposed.
 - User: "all recommended; commit the spec and start 74; possibly we could make the sines a candidate for collapse also like player and seq" → J a (collapse) added; S5.42 committed; 74 started.
+- CI 48886997638 (73) and 48888690567 (crosscheck): all green incl. deb install.

@@ -189,6 +189,7 @@ private:
         void resized() override;
         void setNote(const juce::String& n) { setTooltip(n.isEmpty() ? baseTip : n + "\n" + baseTip); }   // S6.26
         void setCollapsed(bool c) { collapsed = c; if (presets) presets->setVisible(!c); repaint(); }   // S5.36
+        void setPresetModule(const juce::String& m) { if (presets) presets->module = m; }   // S5.42: SINES per VCO
     private:
         juce::String baseTip;
         LMWSynthEditor& editor;
@@ -367,6 +368,7 @@ private:
     bool wideCols() const { return m.sx >= 1.0f; }                 // not Compact H / Compact
 
     Item addFader(const char* paramId, const juce::String& text, std::function<juce::String()> tip = {});
+    Item addViewChoice(const juce::String& text, const juce::StringArray& options, const juce::String& tip);   // S5.42: no parameter
     Item addChoice(const char* paramId, const juce::String& text, const juce::StringArray& options,
                    const juce::String& tip = {});
     void layoutItem(const Item&, juce::Rectangle<int> column) const;
@@ -502,6 +504,7 @@ private:
     static juce::File presetFolder(lmw::presets::Kind);
     // "VCO 2" -> "vco2", "VCF 1" -> "vcf1", "ENV 1 -> VCA" -> "env1", "COMB" -> "comb", "REVERB" -> "reverb"; else empty.
     static juce::String presetModuleOf(const juce::String& panelTitle);
+    juce::String panelPresetModule(int group) const;   // S5.42: SINES: the shown VCO's (sines, sines2, sines3)
     // Spec S7.5: "Flute", "Flute*" (changed since), "Default", "Default*" for a module; updated by the timer.
     juce::String computePresetLabel(const juce::String& module) const;
     bool moduleMatches(const juce::String& module, const lmw::presets::Preset&) const;
@@ -523,7 +526,7 @@ private:
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
     std::array<Fader, 142> faders;                         // exactly the faders made (142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
-    std::array<Choice, 34> choices;                        // 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike)
+    std::array<Choice, 36> choices;                        // 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike), 36 since S5.42 (SINES VCO, Same as VCO 1)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -628,7 +631,7 @@ private:
     // Spec S5.36 (user 2026-11-29: "collapsing the sequencers if not used to a 1 unit width"): SEQ while not running
     // and without cables, SEQ 2 while off and without cables, shrink to one column (title, Run / On); a click opens
     // one until it is used (then it collapses again once unused).
-    std::array<bool, 3> seqOpened{false, false, false};   // SEQ, SEQ 2, PLAYER (S5.37: collapsed without a file)
+    std::array<bool, 4> seqOpened{false, false, false, false};   // SEQ, SEQ 2, PLAYER (S5.37: collapsed without a file), SINES (S5.42)
     // Spec S5.37: PLAYER — file info, Load..., Play / Stop, a position bar (click or drag to jump); Tempo, Transpose,
     // Loop over Target as items.
     int playerGroup = -1;
@@ -657,6 +660,15 @@ private:
     void toggleSeqRun();
     std::array<Fader*, 9> sinesFaders{};
     int shownSinesSet = -1;                               // the labels follow the set
+    // Spec S5.42: the SINES panel shows VCO 1, 2 or 3's registration (a view, not stored); with Same as VCO 1 the faders
+    // show VCO 1's, greyed. sinesSource(): the registration the faders are bound to.
+    void showSinesBank(int vco);
+    int sinesSource() const;
+    int sinesShown = 0, sinesBound = -1;
+    Choice* sinesVcoChoice = nullptr;
+    Choice* sinesSetChoice = nullptr;
+    Choice* sinesLinkChoice = nullptr;
+    Fader* sinesChainFader = nullptr;
     void setScope(bool on);
     std::unique_ptr<class AssistantView> assistant;       // Spec S12: the Assistant tab (standalone only)
     // Spec S7.4: the Effects tab — fixed panels (not part of the rack), one so far: REVERB.

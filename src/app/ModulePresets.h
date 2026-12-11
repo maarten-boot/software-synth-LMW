@@ -41,7 +41,7 @@ inline std::optional<Kind> kindOf(std::string_view module) {
     if (module == "comb") return Kind::Comb;          // S7.6
     if (module == "delay") return Kind::Delay;        // S7.8
     if (module == "ensemble") return Kind::Ensemble;  // S7.11
-    if (module == "sines") return Kind::Sines;        // S5.34
+    if (module == "sines" || module == "sines2" || module == "sines3") return Kind::Sines;   // S5.34, S5.42: VCO 2 / 3
     if (module == "seq" || module == "seq2") return Kind::Seq;   // S5.35, S5.36
     if (module == "res") return Kind::Res;            // S5.38: RESONATOR
     return std::nullopt;

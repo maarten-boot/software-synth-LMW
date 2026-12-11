@@ -85,6 +85,10 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.layerMode = get(P::layerMode); r.layerSplit = get(P::layerSplit);
     for (std::size_t k = 0; k < 9; ++k) r.sinesLevel[k] = get(P::sinesLevel[k]);   // S5.34
     r.sinesSet = get(P::sinesSet); r.sinesChain = get(P::sinesChain);
+    for (std::size_t v = 0; v < 2; ++v) {                                                // S5.42
+        for (std::size_t k = 0; k < 9; ++k) r.sinesLevelX[v][k] = get(P::sinesLevelOf[v + 1][k]);
+        r.sinesSetX[v] = get(P::sinesSetOf[v + 1]); r.sinesChainX[v] = get(P::sinesChainOf[v + 1]); r.sinesLinkX[v] = get(P::sinesLink[v + 1]);
+    }
     for (std::size_t k = 0; k < 16; ++k) { r.seqNote[k] = get(P::seqNote[k]); r.seqGate[k] = get(P::seqGate[k]); r.seqAccent[k] = get(P::seqAccent[k]); }   // S5.35
     r.seqLength = get(P::seqLength); r.seqTempo = get(P::seqTempo); r.seqRate = get(P::seqRate);
     r.seqSwing = get(P::seqSwing); r.seqGateLen = get(P::seqGateLen); r.seqMode = get(P::seqMode); r.seqHumanize = get(P::seqHumanize);

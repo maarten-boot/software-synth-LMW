@@ -292,5 +292,18 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
     // Spec S5.41: DRUMS Key start (added last).
     l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::drumsKeyStart, 1}, "Drums Key start",
                                                        juce::StringArray{"Off", "On"}, 0));
+    // Spec S5.42: VCO 2 and VCO 3's own SINES registrations, each with Link "Same as VCO 1" [On] (added last).
+    for (std::size_t v = 1; v < 3; ++v) {
+        const juce::String name = "Sines " + juce::String(static_cast<int>(v) + 1) + " ";
+        for (std::size_t k = 0; k < 9; ++k)
+            l.add(f(P::sinesLevelOf[v][k], (name + lmw::dsp::organFootages[k] + " Level").toRawUTF8(),
+                    Range(0.0f, 1.0f), k == 2 ? 1.0f : 0.0f, percent));
+        juce::StringArray sets;
+        for (const auto* s : lmw::dsp::sinesSetNames) sets.add(s);
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::sinesSetOf[v], 1}, name + "Set", sets, 0));
+        l.add(f(P::sinesChainOf[v], (name + "Chain").toRawUTF8(), Range(0.0f, 1.0f), 0.0f, percent));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::sinesLink[v], 1}, name + "Same as VCO 1",
+                                                           juce::StringArray{"Off", "On"}, 1));
+    }
     return l;
 }

@@ -111,7 +111,9 @@ See also: [Sines](#sines), [VCO](#vco)
 ### Sines
 A VCO wave made of 9 sines at set ratios to the note (Organ: the drawbar pitches; Harmonic; Odd; Bell), each
 with its own level on the SINES panel; Shape tilts towards the high ones, Chain lets each sine bend the next
-(brighter, FM-like). Used for organs and bells.
+(brighter, FM-like). Used for organs and bells. Each VCO can have its own sines (like the two manuals of an
+organ): pick the VCO on the SINES panel and set Same to Own; As VCO 1 plays VCO 1's sines. The panel shrinks to
+one column while no VCO uses Sines (a click opens it).
 
 Where: VCO 1–3 › Wave › Sines; the SINES panel.
 

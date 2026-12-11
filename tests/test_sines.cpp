@@ -2,6 +2,7 @@
 // T-S5.34-sines (unit): the wave Sines — the partials of each set at their ratios, the levels summed as set, one
 // sine at 100 % as loud as the Sine wave and as pure (Chain 0), Shape tilting towards the high sines, sines above
 // 0.45 x the sample rate left out, Chain adding overtones; the cost per voice with three Sines VCOs.
+// T-S5.42: each VCO its own registration.
 #include "dsp/Engine.h"
 #include "dsp/Oscillator.h"
 #include <chrono>
@@ -96,13 +97,34 @@ int main() {
         std::printf("Chain 1: 3x partial %.4f (Chain 0: %.4f)\n", chained, pure);
         CHECK(pure < 0.002 && chained > 0.02);
     }
+    {   // T-S5.42-sinespervco: each VCO plays its own registration (ModParams::sines[i]); VCO 2 alone in the mix.
+        // VCO 1: 8' (1x); VCO 2: Harmonic, only the 3rd (3x). VCO 2 sounds at 3x, not at 1x; with VCO 1's bank, at 1x.
+        auto play = [&](bool own) {
+            Engine e;
+            e.prepare(sr);
+            VoiceParams vp; vp.waves = {Waveform::Sines, Waveform::Sines, Waveform::Sines};
+            e.setParams(vp);
+            ModParams m; m.mixVco = {0.0f, 0.5f, 0.0f};
+            m.sines[1] = m.sines[0];                                     // the default: 8' only
+            if (own) { m.sines[1].set = SinesSet::Harmonic; m.sines[1].level = {0, 0, 1, 0, 0, 0, 0, 0, 0}; }
+            e.setModParams(m);
+            e.noteOn(45, 0.8f);                                          // A2, 110 Hz
+            std::vector<float> l(48000), r(48000);
+            for (int i = 0; i < 48000; i += 512) e.render(l.data() + i, r.data() + i, std::min(512, 48000 - i));
+            return std::vector<float>(l.begin() + 12000, l.end());
+        };
+        const auto shared = play(false), own = play(true);
+        const double s1 = amplitude(shared, f), s3 = amplitude(shared, 3 * f), o1 = amplitude(own, f), o3 = amplitude(own, 3 * f);
+        std::printf("VCO 2 with VCO 1's sines: 1x %.4f 3x %.4f; its own (3rd harmonic): 1x %.4f 3x %.4f\n", s1, s3, o1, o3);
+        CHECK(s1 > 10.0 * s3 && o3 > 10.0 * o1);
+    }
     {   // Cost: 8 voices, VCO 1-3 all Sines with all 9 sines, 1 s of sound, against the same with Saw.
         auto timeFor = [](Waveform w) {
             Engine e;
             e.prepare(sr);
             VoiceParams vp; vp.waves = {w, w, w};
             e.setParams(vp);
-            ModParams m; m.mixVco = {0.3f, 0.3f, 0.3f}; m.sines.level.fill(1.0f);
+            ModParams m; m.mixVco = {0.3f, 0.3f, 0.3f}; for (auto& b : m.sines) b.level.fill(1.0f);
             e.setModParams(m);
             e.setVoiceCount(8);
             for (int k = 0; k < 8; ++k) e.noteOn(48 + 3 * k, 0.8f);

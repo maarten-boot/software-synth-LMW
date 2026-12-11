@@ -395,7 +395,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 299);   // 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 323);   // 323 since S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -945,6 +945,49 @@ int main(int argc, char* argv[]) {
         CHECK(write9P(sock, {"cables"}, "mix2.in4=vcf1.out").empty());
         CHECK(read9P(sock, {"cables"}).find("mix2.in4=vcf1.out") != std::string::npos);
         CHECK(write9P(sock, {"cables"}, "mix2.in4=").empty());
+        // T-S5.42-sinespervco: VCO 2's own registration. Defaults: Same as VCO 1 On, 8' at 100 %. VCO 2 alone, A4 (440 Hz):
+        // VCO 1's sines set to 16' only -> VCO 2 (Same as VCO 1) at 220 Hz; Same Off -> its own 8' at 440 Hz.
+        CHECK(read9P(sock, {"params", "sines2", "link"}) == "On\n" && read9P(sock, {"params", "sines3", "level3"}) == "1\n");
+        {
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Sines\n\n[parameters]\n").empty());
+            for (const char* w : {"vco1", "vco2", "vco3"}) CHECK(write9P(sock, {"params", w, "wave"}, "Sines").empty());
+            CHECK(write9P(sock, {"params", "mix", "vco1"}, "0").empty() && write9P(sock, {"params", "mix", "vco3"}, "0").empty()
+                  && write9P(sock, {"params", "mix", "vco2"}, "0.8").empty());
+            CHECK(write9P(sock, {"params", "sines", "level1"}, "1").empty() && write9P(sock, {"params", "sines", "level3"}, "0").empty());
+            const auto play = [&] {
+                a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+                std::vector<float> out;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < 60; ++blk) {
+                    juce::MidiBuffer midi;
+                    if (blk == 0) midi.addEvent(juce::MidiMessage::noteOn(1, 69, static_cast<juce::uint8>(100)), 0);
+                    buffer.clear();
+                    a->processBlock(buffer, midi);
+                    if (blk >= 20) for (int i = 0; i < blockSize; ++i) out.push_back(buffer.getSample(0, i));
+                }
+                juce::AudioBuffer<float> buffer2(2, blockSize);
+                juce::MidiBuffer off; off.addEvent(juce::MidiMessage::noteOff(1, 69), 0);
+                a->processBlock(buffer2, off);
+                return out;
+            };
+            const auto amp = [&](const std::vector<float>& x, double hz) {   // Hann-windowed component amplitude
+                double re = 0, im = 0, w = 0;
+                for (std::size_t i = 0; i < x.size(); ++i) {
+                    const double h = 0.5 - 0.5 * std::cos(2.0 * juce::MathConstants<double>::pi * double(i) / double(x.size() - 1));
+                    const double ph = 2.0 * juce::MathConstants<double>::pi * hz * double(i) / sampleRate;
+                    re += x[i] * h * std::cos(ph); im += x[i] * h * std::sin(ph); w += h;
+                }
+                return 2.0 * std::sqrt(re * re + im * im) / w;
+            };
+            const auto linked = play();
+            CHECK(write9P(sock, {"params", "sines2", "link"}, "Off").empty());
+            const auto own = play();
+            std::printf("sines per VCO: VCO 2 Same as VCO 1: 220 Hz %.4f, 440 Hz %.4f; own: 220 Hz %.4f, 440 Hz %.4f\n",
+                        amp(linked, 220.0), amp(linked, 440.0), amp(own, 220.0), amp(own, 440.0));
+            CHECK(amp(linked, 220.0) > 10.0 * amp(linked, 440.0) && amp(own, 440.0) > 10.0 * amp(own, 220.0));
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Default\n\n[parameters]\n").empty());
+            CHECK(read9P(sock, {"params", "sines2", "link"}) == "On\n");   // a patch without it: Same as VCO 1
+        }
         {
             const auto ports = read9P(sock, {"ports"});
             CHECK(ports.find("input  out.out -> comb.in  audio\n") != std::string::npos

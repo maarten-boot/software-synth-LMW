@@ -318,9 +318,16 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     m.glideMode   = static_cast<lmw::dsp::GlideMode>(static_cast<int>((isLayer ? raw : r).glideMode->load()));
     for (std::size_t k = 0; k < 4; ++k) { m.mix2Level[k] = r.mix2Level[k]->load(); m.mix2Pan[k] = r.mix2Pan[k]->load(); }   // S5.26, S5.40
     for (std::size_t k = 0; k < 3; ++k) m.mvcaLevel[k] = r.mvcaLevel[k]->load();   // S5.32
-    for (std::size_t k = 0; k < 9; ++k) m.sines.level[k] = r.sinesLevel[k]->load();   // S5.34
-    m.sines.set = static_cast<lmw::dsp::SinesSet>(std::clamp(static_cast<int>(r.sinesSet->load() + 0.5f), 0, 3));
-    m.sines.chain = r.sinesChain->load();
+    const auto bank = [](lmw::dsp::SineBank& b, const auto& levels, std::atomic<float>* set, std::atomic<float>* chain) {
+        for (std::size_t k = 0; k < 9; ++k) b.level[k] = levels[k]->load();
+        b.set = static_cast<lmw::dsp::SinesSet>(std::clamp(static_cast<int>(set->load() + 0.5f), 0, 3));
+        b.chain = chain->load();
+    };
+    bank(m.sines[0], r.sinesLevel, r.sinesSet, r.sinesChain);                          // S5.34: VCO 1 (sines.*)
+    for (std::size_t v = 0; v < 2; ++v) {                                               // S5.42: VCO 2, 3: own or VCO 1's
+        if (r.sinesLinkX[v]->load() >= 0.5f) m.sines[v + 1] = m.sines[0];
+        else bank(m.sines[v + 1], r.sinesLevelX[v], r.sinesSetX[v], r.sinesChainX[v]);
+    }
     m.res.model = static_cast<lmw::dsp::ResModel>(std::clamp(static_cast<int>(r.resModel->load() + 0.5f), 0, 4));   // S5.38
     m.res.tune = r.resTune->load(); m.res.key = r.resKey->load(); m.res.decay = r.resDecay->load();
     m.res.damping = r.resDamping->load(); m.res.spread = r.resSpread->load(); m.res.position = r.resPosition->load();

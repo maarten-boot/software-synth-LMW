@@ -60,6 +60,9 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   bends the next (brighter, FM-like). With Sines, `vcoN.shape` tilts towards the high sines. Jazz organ
   888000000 = level1-3 at 1; Gospel 888800000; church organ: all up, reverb Cathedral (presets "Church
   organ", "Jazz organ", "Tubular bells": set Bell). Costs more CPU than the other waves (9 sines per VCO).
+  Per VCO (Spec S5.42): `sines.*` is VCO 1's registration; `sines2.*` / `sines3.*` (level1-9, set, chain) VCO 2 / 3's,
+  used only with `sines2.link` / `sines3.link` Off (default On = Same as VCO 1). E.g. two manuals: VCO 1 flutes 8' 4',
+  VCO 2 (link Off) 16' only.
 - **MIXER** (`mix.vco1..3`, `mix.noise` 0-1): VCO 1 at 1, the others 0 by default; noise 0.03-0.08 adds
   breath. **NOISE** `noise.colour` White / Pink / Brown; `noise.rand` output: random steps at
   `noise.rate` Hz (sample & hold), smoothed by `noise.smooth`.

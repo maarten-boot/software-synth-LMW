@@ -56,6 +56,19 @@ LMWSynthEditor::Item LMWSynthEditor::addFader(const char* paramId, const juce::S
     return {&k, nullptr};
 }
 
+// Spec S5.42: a choice box that is a view setting, not a parameter (no attachment, empty paramId).
+LMWSynthEditor::Item LMWSynthEditor::addViewChoice(const juce::String& text, const juce::StringArray& options, const juce::String& tip) {
+    if (usedChoices >= choices.size()) { std::fprintf(stderr, "LMW-Synth: choices[] too small\n"); std::abort(); }
+    Choice& c = choices[usedChoices++];
+    c.box.addItemList(options, 1);
+    c.box.setTooltip(tip);
+    c.label.setText(text, juce::dontSendNotification);
+    c.label.setJustificationType(juce::Justification::centred);
+    rackArea->addAndMakeVisible(c.box);
+    rackArea->addAndMakeVisible(c.label);
+    return {nullptr, &c, nullptr};
+}
+
 LMWSynthEditor::Item LMWSynthEditor::addChoice(const char* paramId, const juce::String& text,
                                                const juce::StringArray& options, const juce::String& tip) {
     if (usedChoices >= choices.size()) { std::fprintf(stderr, "LMW-Synth: choices[] too small\n"); std::abort(); }
@@ -182,7 +195,7 @@ LMWSynthEditor::PanelPopup::PanelPopup(LMWSynthEditor& e, int groupIndex) : grou
     setTitle(grp.title + " panel");
     setWantsKeyboardFocus(true);
     for (const auto& item : grp.items) copyItem(item);
-    if (const auto module = presetModuleOf(grp.title); module.isNotEmpty()) {
+    if (const auto module = editor.panelPresetModule(group); module.isNotEmpty()) {   // S5.42: SINES per shown VCO
         presets = std::make_unique<PresetButton>(editor, module, grp.title);
         addAndMakeVisible(*presets);
     }
@@ -262,7 +275,11 @@ void LMWSynthEditor::PanelPopup::copyItem(const Item& src) {
         k.paramId = c->paramId;
         for (int i = 0; i < c->box.getNumItems(); ++i) k.box.addItem(c->box.getItemText(i), c->box.getItemId(i));
         k.box.setTooltip(const_cast<juce::ComboBox&>(c->box).getTooltip());
-        k.attachment = std::make_unique<ComboAttachment>(editor.processor.state(), k.paramId, k.box);
+        if (k.paramId.isNotEmpty()) k.attachment = std::make_unique<ComboAttachment>(editor.processor.state(), k.paramId, k.box);
+        else {                                           // S5.42: a view box (SINES VCO): shows the panel's choice
+            k.box.setSelectedId(c->box.getSelectedId(), juce::dontSendNotification);
+            k.box.setEnabled(false);
+        }
         k.label.setText(c->label.getText(), juce::dontSendNotification);
         k.label.setFont(juce::FontOptions(m.labelFont));
         k.label.setJustificationType(juce::Justification::centred);
@@ -327,7 +344,7 @@ void LMWSynthEditor::PanelPopup::paint(juce::Graphics& g) {
     const juce::FontOptions titleFont(m.titleFont, juce::Font::bold);
     g.setFont(titleFont);
     g.drawText(title, bar, juce::Justification::centred);
-    if (const auto label = editor.presetLabel(presetModuleOf(title)); label.isNotEmpty()) {   // S7.5
+    if (const auto label = editor.presetLabel(editor.panelPresetModule(group)); label.isNotEmpty()) {   // S7.5, S5.42
         const int room = (bar.getWidth() - juce::roundToInt(juce::GlyphArrangement::getStringWidth(titleFont, title))) / 2 - 10;
         if (room > 16) {
             g.setFont(juce::FontOptions(m.titleFont * 0.85f));
@@ -410,7 +427,7 @@ void LMWSynthEditor::PanelHeader::paint(juce::Graphics& g) {
     g.setFont(titleFont);
     g.drawText(title, getLocalBounds(), juce::Justification::centred);
     // Spec S7.5: the module's preset ("Flute", "Flute*" when changed since) in the space left of the title.
-    if (const auto label = editor.presetLabel(presetModuleOf(title)); label.isNotEmpty()) {
+    if (const auto label = editor.presetLabel(editor.panelPresetModule(panel)); label.isNotEmpty()) {   // S5.42
         const int titleWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(titleFont, title));
         const int room = (getWidth() - titleWidth) / 2 - 10;
         if (room > 16) {
@@ -424,7 +441,7 @@ void LMWSynthEditor::PanelHeader::paint(juce::Graphics& g) {
 
 void LMWSynthEditor::PanelHeader::mouseDown(const juce::MouseEvent& e) {
     grabKeyboardFocus();
-    if (collapsed && !e.mods.isPopupMenu()) { editor.openSeqPanel(panel); return; }   // Spec S5.36
+    if (collapsed && !e.mods.isPopupMenu()) { editor.openSeqPanel(panel); return; }   // Spec S5.36, S5.42 (SINES)
     if (e.mods.isPopupMenu()) editor.showPanelMenu(panel);
 }
 
@@ -1046,6 +1063,7 @@ void LMWSynthEditor::resized() {
                 for (const auto& item : grp.items) layoutItem(item, inner.removeFromLeft(m.colW));
                 continue;
             }
+            if (index == sinesGroup && grp.collapsed) continue;   // S5.42: one column, only the title and the hint
             if (index == seqGroup || index == seq2Group) {    // Spec S5.35, S5.36: 16 half-column steps, then the settings
                 const auto qi = static_cast<std::size_t>(index == seq2Group ? 1 : 0);
                 if (grp.collapsed) {                          // S5.36: one column — Run (SEQ) or On (SEQ 2) at the top

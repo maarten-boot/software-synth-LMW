@@ -127,6 +127,15 @@ inline constexpr std::array<const char*, 9> sinesLevel{"sines.level1", "sines.le
                                                        "sines.level6", "sines.level7", "sines.level8", "sines.level9"};
 inline constexpr const char* sinesSet   = "sines.set";
 inline constexpr const char* sinesChain = "sines.chain";
+// Spec S5.42: VCO 2 and VCO 3's own registrations and their Link ("Same as VCO 1") (added last); [0] = VCO 1 (sines.*).
+inline constexpr std::array<std::array<const char*, 9>, 3> sinesLevelOf{{sinesLevel,
+    {"sines2.level1", "sines2.level2", "sines2.level3", "sines2.level4", "sines2.level5", "sines2.level6", "sines2.level7",
+     "sines2.level8", "sines2.level9"},
+    {"sines3.level1", "sines3.level2", "sines3.level3", "sines3.level4", "sines3.level5", "sines3.level6", "sines3.level7",
+     "sines3.level8", "sines3.level9"}}};
+inline constexpr std::array<const char*, 3> sinesSetOf{sinesSet, "sines2.set", "sines3.set"};
+inline constexpr std::array<const char*, 3> sinesChainOf{sinesChain, "sines2.chain", "sines3.chain"};
+inline constexpr std::array<const char*, 3> sinesLink{nullptr, "sines2.link", "sines3.link"};
 // Spec S5.35: SEQ (added last): per step note, gate, accent; then the settings.
 inline constexpr std::array<const char*, 16> seqNote{"seq.note1", "seq.note2", "seq.note3", "seq.note4", "seq.note5", "seq.note6",
     "seq.note7", "seq.note8", "seq.note9", "seq.note10", "seq.note11", "seq.note12", "seq.note13", "seq.note14", "seq.note15", "seq.note16"};
@@ -595,6 +604,8 @@ private:
             *drumsOn{}, *drumsRate{}, *drumsSwing{}, *drumsLevel{}, *drumsKeyStart{};   // Spec S5.39, S5.41
         std::array<std::atomic<float>*, 8> drumSound{}, drumTune{}, drumDecay{}, drumLevel{}, drumPan{}, drumMute{};
         std::array<std::atomic<float>*, 9> sinesLevel{};
+        std::array<std::array<std::atomic<float>*, 9>, 2> sinesLevelX{};   // Spec S5.42: VCO 2, VCO 3
+        std::array<std::atomic<float>*, 2> sinesSetX{}, sinesChainX{}, sinesLinkX{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
         std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};   // Spec S5.36
         std::array<std::atomic<float>*, 2> cutoff{}, resonance{}, vcfEnv{}, vcfKey{}, vcfSlope{}, vcfType{};

@@ -35,6 +35,9 @@ juce::String moduleTitle(const juce::String& module) {
 // parameter's unit, clipped to its range; choices by name. Keys the preset lacks stay as they are.
 void LMWSynthEditor::applyPreset(const juce::String& module, const lmw::presets::Preset& preset) {
     const LMWSynthProcessor::ScopedStep step(processor, moduleTitle(module) + " preset " + juce::String::fromUTF8(preset.name.c_str()));
+    if (module == "sines2" || module == "sines3")       // S5.42 (E a): a preset for VCO 2 / 3 gives it its own registration
+        if (auto* l = dynamic_cast<juce::RangedAudioParameter*>(processor.state().getParameter(module + ".link")))
+            LMWSynthProcessor::setNormalised(*l, 0.0f);
     juce::StringArray bad;
     for (const auto& [key, value] : preset.values) {
         auto* r = dynamic_cast<juce::RangedAudioParameter*>(processor.state().getParameter(module + "." + juce::String(key)));
@@ -118,7 +121,7 @@ juce::String LMWSynthEditor::computePresetLabel(const juce::String& module) cons
 
 void LMWSynthEditor::updatePresetLabels() {
     for (std::size_t i = 0; i < groups.size(); ++i)
-        if (const auto module = presetModuleOf(groups[i].title); module.isNotEmpty())
+        if (const auto module = panelPresetModule(static_cast<int>(i)); module.isNotEmpty())
             if (auto label = computePresetLabel(module); presetLabels[module] != label) {
                 presetLabels[module] = label;
                 headers[i]->repaint();
@@ -130,6 +133,12 @@ void LMWSynthEditor::updatePresetLabels() {
                 presetLabels[module] = label;
                 repaint(grp.bounds.withHeight(m.header));
             }
+}
+
+juce::String LMWSynthEditor::panelPresetModule(int group) const {
+    if (group < 0 || group >= static_cast<int>(groups.size())) return {};
+    if (group == sinesGroup && sinesShown > 0) return "sines" + juce::String(sinesShown + 1);   // S5.42
+    return presetModuleOf(groups[static_cast<std::size_t>(group)].title);
 }
 
 juce::String LMWSynthEditor::presetLabel(const juce::String& module) const {
