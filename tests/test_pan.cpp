@@ -148,6 +148,24 @@ int main() {
         CHECK(ra == 0.0 && lb == 0.0 && energy(a.l, 1000) > 0.0 && energy(b.r, 1000) > 0.0);
         CHECK(energy(both.l, 1000) > 0.0 && energy(both.r, 1000) > 0.0 && both.l != both.r);
     }
+    // T-S5.40-mix2in4: In 4 at Level 0 changes nothing (even patched); alone at 100 % it is In 1; panned, stereo.
+    {
+        auto run = [](ModParams m, bool cable) {
+            Engine e = makeEngine(m);
+            if (cable) e.connect(In::Mix2In4, Out::Formant);
+            e.noteOn(57, 0.9f);
+            return render(e, 9600);
+        };
+        const auto base = run(ModParams{}, false), idle = run(ModParams{}, true);
+        CHECK(base.l == idle.l && base.r == idle.r && energy(base.l, 1000) > 0.0);
+        ModParams four; four.mix2Level = {0.0f, 0.0f, 0.0f, 1.0f};
+        const auto alone = run(four, true);
+        CHECK(alone.l == base.l && alone.r == base.r);
+        four.mix2Pan[3] = -1.0f;
+        const auto left = run(four, true);
+        double r = 0; for (size_t i = 1000; i < left.r.size(); ++i) r = std::fmax(r, std::fabs(left.r[i]));
+        CHECK(r == 0.0 && energy(left.l, 1000) > 0.0);
+    }
     // A cable on vca.in from another source makes the voice mono from the VCA on.
     {
         ModParams m; m.mix2Pan[0] = -1.0f;

@@ -352,7 +352,7 @@ makes a cable.
    ([pan](../Terms.md#pan)); a cable from *LFO 2 › Out* to *OUT › Pan* makes it wander (auto-pan).
    One voice can be stereo too: **MIX 2** (after the filters) has a Pan for each input — *Presets › Woodwinds ›
    Choral flute* sends VCO 1 through VCF 1 to the left and VCO 2 through VCF 2 to the right
-   ([MIX 2](../Terms.md#mix-2)).
+   ([MIX 2](../Terms.md#mix-2)). Its In 3 and In 4 are free for cables: each filter can get its own input.
 
 Each effect has its own **Presets** in its title bar, e.g. *DELAY › Presets › Ping-pong* or
 *COMB › Presets › Hollow tube*.

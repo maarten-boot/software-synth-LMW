@@ -23,7 +23,7 @@ enum class Out : std::uint8_t { KeysPitch, KeysGate, KeysVel, KeysMod, Vco1, Vco
 enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vco2Pm, Vco3Pitch, Vco3Fm, Vco3Pm,   // PM: S5.20
                                 Env1Gate, Env2Gate,
                                 MixIn1, MixIn2, MixIn3, MixIn4, Vcf1In, Vcf1Cutoff, Vcf1Res, Vcf2In, Vcf2Cutoff, Vcf2Res,
-                                FormantIn, FormantVowel, Mix2In1, Mix2In2, Mix2In3, VcaIn, VcaCv,   // MIX 2: Spec S5.26
+                                FormantIn, FormantVowel, Mix2In1, Mix2In2, Mix2In3, Mix2In4, VcaIn, VcaCv,   // MIX 2: Spec S5.26, In 4 S5.40
                                 VcaMod, VcaVel,                          // velocity input: Spec S5.22
                                 OutIn, Lfo1Rate, Lfo2Rate,               // LFO rate inputs: Spec S5.19
                                 OutPan,                                  // pan per voice: Spec S5.25
@@ -59,7 +59,7 @@ inline constexpr std::array<std::string_view, numInputs> inputNames{
     "vco1.pitch", "vco1.fm", "vco1.pm", "vco2.pitch", "vco2.fm", "vco2.pm", "vco3.pitch", "vco3.fm", "vco3.pm",
     "env1.gate", "env2.gate",
     "mix.in1", "mix.in2", "mix.in3", "mix.in4", "vcf1.in", "vcf1.cutoff", "vcf1.res", "vcf2.in", "vcf2.cutoff", "vcf2.res",
-    "formant.in", "formant.vowel", "mix2.in1", "mix2.in2", "mix2.in3", "vca.in", "vca.cv",
+    "formant.in", "formant.vowel", "mix2.in1", "mix2.in2", "mix2.in3", "mix2.in4", "vca.in", "vca.cv",
     "vca.mod", "vca.vel", "out.in", "lfo1.rate", "lfo2.rate", "out.pan",
     "vco1.shape", "vco2.shape", "vco3.shape", "lfo1.shape", "lfo2.shape",   // S5.28
     "formant.res",                                                          // S5.29
@@ -77,7 +77,7 @@ inline constexpr std::array<Out, numInputs> normalled{
     Out::KeysPitch, Out::Lfo1, noSource, Out::KeysPitch, Out::Lfo1, noSource, Out::KeysPitch, Out::Lfo1, noSource,
     Out::KeysGate, Out::KeysGate,
     Out::Vco1, Out::Vco2, Out::Vco3, Out::Noise, Out::Mix, Out::Env2, noSource, Out::Vcf1, Out::Env2, noSource,
-    Out::Vcf2, noSource, Out::Formant, Out::Res, noSource,       // S5.26: FORMANT -> MIX 2 in 1; S5.38: RESONATOR -> in 2
+    Out::Vcf2, noSource, Out::Formant, Out::Res, noSource, noSource,   // S5.26: FORMANT -> MIX 2 in 1; S5.38: RESONATOR -> in 2; S5.40: in 3, in 4 free
     Out::Mix2, Out::Env1, Out::Lfo2,                              // S5.26: MIX 2 -> VCA (was FORMANT -> VCA)
     Out::KeysVel,                                                 // S5.22: velocity -> VCA, as before but patchable
     Out::Vca, noSource, noSource,
@@ -425,7 +425,7 @@ struct UseParams {
 inline constexpr bool audioInput(In i) noexcept {
     switch (i) {
         case In::Vcf1In: case In::Vcf2In: case In::MixIn1: case In::MixIn2: case In::MixIn3: case In::MixIn4:
-        case In::FormantIn: case In::Mix2In1: case In::Mix2In2: case In::Mix2In3: case In::VcaIn: case In::OutIn:
+        case In::FormantIn: case In::Mix2In1: case In::Mix2In2: case In::Mix2In3: case In::Mix2In4: case In::VcaIn: case In::OutIn:
         case In::Mvca1In: case In::Mvca2In: case In::Mvca3In:   // S5.32
         case In::ResIn:                                           // S5.38
         case In::CombIn: case In::EnsembleIn: case In::DelayIn: case In::ReverbIn: case In::MainIn:

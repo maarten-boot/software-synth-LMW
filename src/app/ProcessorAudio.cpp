@@ -316,7 +316,7 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     m.spreadMode  = static_cast<lmw::dsp::SpreadMode>(static_cast<int>(r.spreadMode->load()));
     m.glide       = (isLayer ? raw : r).glide->load();   // S5.33: the layer glides as the main sound                                       // Spec S5.27
     m.glideMode   = static_cast<lmw::dsp::GlideMode>(static_cast<int>((isLayer ? raw : r).glideMode->load()));
-    for (std::size_t k = 0; k < 3; ++k) { m.mix2Level[k] = r.mix2Level[k]->load(); m.mix2Pan[k] = r.mix2Pan[k]->load(); }   // S5.26
+    for (std::size_t k = 0; k < 4; ++k) { m.mix2Level[k] = r.mix2Level[k]->load(); m.mix2Pan[k] = r.mix2Pan[k]->load(); }   // S5.26, S5.40
     for (std::size_t k = 0; k < 3; ++k) m.mvcaLevel[k] = r.mvcaLevel[k]->load();   // S5.32
     for (std::size_t k = 0; k < 9; ++k) m.sines.level[k] = r.sinesLevel[k]->load();   // S5.34
     m.sines.set = static_cast<lmw::dsp::SinesSet>(std::clamp(static_cast<int>(r.sinesSet->load() + 0.5f), 0, 3));

@@ -166,7 +166,7 @@ inline Settings parseConfig(std::string_view text) {
             double r = 0;
             const std::string v(value);
             if (std::sscanf(v.c_str(), "%lf", &r) == 1 && r > 0) s.customRatio = minimumRatio(ContrastPreset::Custom, r);
-        } else if (const auto* k = std::find(textWindowKeys.begin(), textWindowKeys.end(), key); k != textWindowKeys.end()) {
+        } else if (const auto k = std::find(textWindowKeys.begin(), textWindowKeys.end(), key); k != textWindowKeys.end()) {
             if (auto sz = parseWindowSize(value)) s.textWindow[static_cast<std::size_t>(k - textWindowKeys.begin())] = *sz;
         } else if (key == "ninep_tcp") {
             s.ninepTcp = std::string(value);

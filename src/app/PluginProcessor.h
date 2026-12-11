@@ -89,8 +89,8 @@ inline constexpr const char* glide       = "keys.glide";      // Spec S6.24, S5.
 inline constexpr const char* glideMode   = "keys.glidemode";
 inline constexpr const char* bendRange   = "keys.bendrange";
 inline constexpr const char* spreadMode  = "out.spreadmode";
-inline constexpr std::array<const char*, 3> mix2Level{"mix2.level1", "mix2.level2", "mix2.level3"};   // Spec S5.26
-inline constexpr std::array<const char*, 3> mix2Pan{"mix2.pan1", "mix2.pan2", "mix2.pan3"};
+inline constexpr std::array<const char*, 4> mix2Level{"mix2.level1", "mix2.level2", "mix2.level3", "mix2.level4"};   // Spec S5.26, S5.40
+inline constexpr std::array<const char*, 4> mix2Pan{"mix2.pan1", "mix2.pan2", "mix2.pan3", "mix2.pan4"};
 inline constexpr std::array<const char*, 3> mvcaLevel{"mvca1.level", "mvca2.level", "mvca3.level"};   // Spec S5.32
 inline constexpr auto scopeTime = "scope.time";                                                       // Spec S6.32
 // Spec S7.4: Effects tab, reverb after the voices (and the soft limiter), before the output.
@@ -592,7 +592,7 @@ private:
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
         std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};   // Spec S5.36
         std::array<std::atomic<float>*, 2> cutoff{}, resonance{}, vcfEnv{}, vcfKey{}, vcfSlope{}, vcfType{};
-        std::array<std::atomic<float>*, 3> mix2Level{}, mix2Pan{};   // Spec S5.26
+        std::array<std::atomic<float>*, 4> mix2Level{}, mix2Pan{};   // Spec S5.26, S5.40
         std::array<std::atomic<float>*, 3> mvcaLevel{};              // Spec S5.32
         std::array<std::atomic<float>*, 3> wave{}, fm{}, pm{}, octave{}, tune{}, mixVco{}, shape{};
     } raw;

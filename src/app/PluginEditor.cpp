@@ -396,12 +396,12 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
              "A signal on the Res input adds to it: 1.0 = the whole range.")),
          addFader(P::formantMix, "Mix", inputTip(In::FormantIn,
              "0 = off (the input passes unchanged), 100 % = only the formants"))}, {}});
-    // Spec S5.26: MIX 2 after FORMANT, before the VCA: three inputs with level and pan; the voice is stereo from
+    // Spec S5.26: MIX 2 after FORMANT, before the VCA: three (S5.40: four) inputs with level and pan; the voice is stereo from
     // here while an input is panned. Created last: saved layouts keep their panel numbers (it joins row 2).
     const std::size_t mix2Panel = groups.size();
     {
         std::vector<Item> items;
-        for (int k = 0; k < 3; ++k) {
+        for (int k = 0; k < 4; ++k) {
             const auto i = static_cast<std::size_t>(k);
             const auto in = static_cast<In>(static_cast<int>(In::Mix2In1) + k);
             items.push_back(addFader(P::mix2Level[i], "Level " + juce::String(k + 1),
@@ -647,9 +647,9 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             const std::vector<std::vector<juce::String>> order{
                 {"KEYS", "LFO 1", "NOISE", "VCO 1", "VCO 2", "VCO 3"},
                 {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
-                {"MIX 2", "ENV 2", "LFO 2", "ENV 1", "VCA", "OUT"},
-                {"SINES", "SEQ", "RESONATOR"},                                                    // S5.34, S5.35, S5.38: a 4th row
-                {"SEQ 2", "PLAYER"}};                                                             // S5.36, S5.37: a 5th row
+                {"MIX 2", "ENV 2", "ENV 1", "VCA", "OUT"},                                        // S5.40: LFO 2 to row 4 (MIX 2 wider)
+                {"SINES", "RESONATOR", "LFO 2"},                                                  // S5.34, S5.38: a 4th row
+                {"SEQ", "SEQ 2", "PLAYER"}};                                                      // S5.35-S5.37: the sequencers, a 5th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
             for (std::size_t r = 0; r < order.size(); ++r)
@@ -706,7 +706,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             {formantPanel, 2, false, in(In::FormantRes), "Res"},   // S5.29
             {formantPanel, 3, true, out(Out::Formant), "Out"},
             {mix2Panel, 0, false, in(In::Mix2In1), "In 1"},   {mix2Panel, 2, false, in(In::Mix2In2), "In 2"},   // S5.26
-            {mix2Panel, 4, false, in(In::Mix2In3), "In 3"},   {mix2Panel, 5, true, out(Out::Mix2), "Out"},
+            {mix2Panel, 4, false, in(In::Mix2In3), "In 3"},   {mix2Panel, 6, false, in(In::Mix2In4), "In 4"},   // S5.40
+            {mix2Panel, 7, true, out(Out::Mix2), "Out"},
         };
         for (int n = 0; n < lmw::dsp::numMvcas; ++n) {        // Spec S5.32: In | CV | Out sharing the one column
             const auto g = mvcaPanel[static_cast<std::size_t>(n)];

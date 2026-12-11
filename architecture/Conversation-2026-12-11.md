@@ -20,3 +20,5 @@
 - 71 built (Mix2In4 after Mix2In3 in the port list: patches and states store names), ctest 60/60, host all passed; row 3 now 2037 px wide (OUT cut off at 1920): layout choice asked.
 - User chose: SEQ to row 5, LFO 2 to row 4 → done, rows within 1887 px; Schematic MIX 2 in1–in4; docs. User: "can we also build a debian13 deb installable?" → to propose as a phase spec.
 - User: "all recommended; commit the spec as phase 72; if a ubu 24 also installs on deb 13 and ubu 26 that would be my preferred choice" → S9.9: one .deb from the ubuntu-24.04 job, install tests on Ubuntu 24.04, Debian 13, Ubuntu 26.04 (a Debian 13 build only if one fails); committed.
+- u24 build of 71: 60/60; pictures retaken; to the user.
+- User: "tested ok, commit; I will push; note, i tested the Drums, it constantly plays a note while the drums work, that makes playing along impossible, can we try to come up with a different way to run the drums?" → 71 committed (with the Config.h MSVC fix for Windows CI); drums: options to propose.

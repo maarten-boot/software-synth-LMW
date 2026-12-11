@@ -286,5 +286,8 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         l.add(f(P::drumsSwing, "Drums Swing", Range(0.0f, 0.75f), 0.0f, percent));
         l.add(f(P::drumsLevel, "Drums Level", Range(0.0f, 1.0f), 0.7f, percent));
     }
+    // Spec S5.40: MIX 2 In 4 (added last: saved states keep their parameters).
+    l.add(f(P::mix2Level[3], "MIX 2 Level 4", Range(0.0f, 1.0f), 0.0f, percent),
+          f(P::mix2Pan[3], "MIX 2 Pan 4", Range(-1.0f, 1.0f), 0.0f, percent));
     return l;
 }

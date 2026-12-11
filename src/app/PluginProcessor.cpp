@@ -61,7 +61,7 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.outPan = get(P::outPan); r.outSpread = get(P::outSpread); r.spreadMode = get(P::spreadMode);
     r.glide = get(P::glide); r.glideMode = get(P::glideMode); r.bendRange = get(P::bendRange);
     for (std::size_t k = 0; k < 3; ++k) r.mvcaLevel[k] = get(P::mvcaLevel[k]);   // Spec S5.32
-    for (std::size_t k = 0; k < 3; ++k) { r.mix2Level[k] = get(P::mix2Level[k]); r.mix2Pan[k] = get(P::mix2Pan[k]); } r.tremolo = get(P::vcaTremolo);
+    for (std::size_t k = 0; k < 4; ++k) { r.mix2Level[k] = get(P::mix2Level[k]); r.mix2Pan[k] = get(P::mix2Pan[k]); } r.tremolo = get(P::vcaTremolo);
     r.vcaVelocity = get(P::vcaVelocity);
     r.revMix = get(P::reverbMix); r.revSize = get(P::reverbSize);
     r.revDamping = get(P::reverbDamping); r.revWidth = get(P::reverbWidth);
@@ -334,6 +334,7 @@ lmw::dsp::UseParams LMWSynthProcessor::useParams() const {
         set(static_cast<In>(static_cast<int>(In::MixIn1) + n), v(raw.mixVco[k]));
         set(static_cast<In>(static_cast<int>(In::Mix2In1) + n), v(raw.mix2Level[k]));
     }
+    set(In::Mix2In4, v(raw.mix2Level[3]));                                  // S5.40
     set(In::MixIn4, v(raw.mixNoise));
     set(In::Vcf1Cutoff, v(raw.vcfEnv[0]));
     set(In::Vcf2Cutoff, v(raw.vcfEnv[1]));

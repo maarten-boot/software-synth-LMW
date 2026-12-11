@@ -553,7 +553,7 @@ std::string gainName(lmw::dsp::In i) {                     // the fader that sca
     using lmw::dsp::In;
     switch (i) {
         case In::MixIn1: case In::MixIn2: case In::MixIn3: case In::MixIn4: return "MIXER level";
-        case In::Mix2In1: case In::Mix2In2: case In::Mix2In3: return "MIX 2 level";
+        case In::Mix2In1: case In::Mix2In2: case In::Mix2In3: case In::Mix2In4: return "MIX 2 level";
         case In::Vco1Fm: case In::Vco2Fm: case In::Vco3Fm: return "FM";
         case In::Vco1Pm: case In::Vco2Pm: case In::Vco3Pm: return "PM";
         case In::Vcf1Cutoff: case In::Vcf2Cutoff: return "Env";

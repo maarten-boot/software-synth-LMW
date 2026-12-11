@@ -74,16 +74,16 @@ struct ModParams {
     float pan = 0.0f;                           // out.pan, -1 (left) .. +1 (right) (Spec S5.25)
     float spread = 0.0f;                        // out.spread, 0 .. 1
     SpreadMode spreadMode = SpreadMode::Keys;   // out.spreadmode
-    std::array<float, 3> mix2Level{1.0f, 0.0f, 0.0f};   // mix2.level1..3 (Spec S5.26)
+    std::array<float, 4> mix2Level{1.0f, 0.0f, 0.0f, 0.0f};   // mix2.level1..4 (Spec S5.26, S5.40)
     std::array<float, numMvcas> mvcaLevel{1.0f, 1.0f, 1.0f};   // mvca1..3.level, 0..1 [1] (Spec S5.32, Phase 55b)
-    std::array<float, 3> mix2Pan{};                      // mix2.pan1..3, -1 .. +1
+    std::array<float, 4> mix2Pan{};                      // mix2.pan1..4, -1 .. +1
     float glide = 0.0f;                                  // keys.glide (s, Spec S5.27): 0 = off
     GlideMode glideMode = GlideMode::Always;             // keys.glidemode
     SineBank sines;                                      // Spec S5.34: the SINES panel
     ResParams res;                                       // Spec S5.38: RESONATOR
     bool resUsed = false;                                // set by the engine: MIX 2 Level 2 above 0 or res.out patched
     bool mix2Panned() const noexcept {                   // a MIX 2 input off the centre: the voice is stereo
-        for (std::size_t k = 0; k < 3; ++k) if (mix2Pan[k] != 0.0f && mix2Level[k] != 0.0f) return true;
+        for (std::size_t k = 0; k < 4; ++k) if (mix2Pan[k] != 0.0f && mix2Level[k] != 0.0f) return true;
         return false;
     }
     float tremolo = 0.0f;                       // vca.tremolo: depth of vca.mod, 0..1 (0 = off)
@@ -298,12 +298,12 @@ public:
             out[o(Out::Res)] = 0.0f;
         }
 
-        // MIX 2 (Spec S5.26): three inputs with a level each; while one with a level is panned off the centre the
+        // MIX 2 (Spec S5.26; four since S5.40): inputs with a level each; while one with a level is panned off the centre the
         // voice is stereo from here (a left and a right sum, equal power, centre = 1 on both sides); mix2.out is
         // their average. With the defaults (In 1 100 %, the others 0 %) it is exactly formant.out, as before.
         float mono = 0.0f, mixL = 0.0f, mixR = 0.0f;
         const bool panned = mp.mix2Panned();
-        for (int k = 0; k < 3; ++k) {
+        for (int k = 0; k < 4; ++k) {
             const auto i = static_cast<std::size_t>(k);
             if (mp.mix2Level[i] == 0.0f) continue;
             const float x = read(static_cast<In>(static_cast<int>(In::Mix2In1) + k), g, patch) * mp.mix2Level[i];

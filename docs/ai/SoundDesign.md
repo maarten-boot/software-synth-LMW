@@ -20,8 +20,8 @@ Sitar, Oud, Kalimba, Gamelan, Steel pan, Didgeridoo — good starting points for
 Synth presets: Pad (slow), PWM strings, Acid bass, Filter sine (a self-oscillating VCF), Hollow lead, Ping-pong pluck,
 Wobble pad, Shimmer space. Velocity to brightness: `vcf1.cutoff=env2.out+keys.vel@0.4` (keeps ENV 2, adds velocity).
 The presets are levelled to within ±2 dB with `out.gain`; keep a new sound near that level.
-MIX 2 (after FORMANT, before the VCA): `mix2.level1-3` [1, 0, 0], `mix2.pan1-3` -1..1 [0]; `mix2.in1` is
-normalled from formant.out, in2 / in3 take cables. Panning an input makes the voice stereo, e.g. cables
+MIX 2 (after FORMANT, before the VCA): `mix2.level1-4` [1, 0, 0, 0], `mix2.pan1-4` -1..1 [0]; `mix2.in1` is
+normalled from formant.out, in2 from res.out, in3 / in4 take cables. Panning an input makes the voice stereo, e.g. cables
 vcf1.in=vco1.out, vcf2.in=vco2.out, mix2.in1=vcf1.out (pan -0.7), mix2.in2=vcf2.out (pan 0.7): see "Choral flute".
 
 ## Signal flow (normalled: connected without cables)
