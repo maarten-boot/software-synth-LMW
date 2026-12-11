@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-11: RESONATOR now has the yellow of the other filters (VCF, FORMANT, COMB) on its panel, in the Matrix and on the Schematic. The Terms, Change history and tutorial lesson windows can be resized (on Linux by any edge or corner, as the main window; on macOS and Windows by the corner grip) and open again at the size you left them. Menu › Contrast › Custom now accepts ratios below 4.5, down to 1 (no correction): faint cables and soft theme colours stay as you set them; the menu then says "(below AA)". Cables at rest keep the transparency you set: a cable colour too light for the contrast is darkened instead of made solid, and below 4.5 the cables lose their white edge, so faders and lines behind them show through.
 
 ## 1.14.0 (2026-12-10)
 - 2026-12-10: Patches and saved settings from 1.13.0 load unchanged: RESONATOR is silent (MIX 2 › In 2 at Level 0), the drum pattern is empty, and the LAYER sound now shows as Synth 2 on the Sound routing page (same settings). A patch saved in 1.14.0 opens in 1.13.0 too — without its RESONATOR and DRUMS settings and drum pattern — unless it has a cable to or from RESONATOR (In, Out): 1.13.0 does not know those sockets and refuses the patch.

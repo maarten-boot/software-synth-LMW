@@ -36,7 +36,7 @@ double minimumRatio(ContrastPreset p, double custom) noexcept {
         case ContrastPreset::Max: return 21.0;
         case ContrastPreset::Custom: break;
     }
-    return std::clamp(custom, 4.5, 21.0);   // never below AA (Spec S6.2): contrast can only be raised
+    return std::clamp(custom, 1.0, 21.0);   // Spec S6.42 (E a): 1 (no correction) .. 21; AA 4.5 is the default, not a floor
 }
 
 std::optional<ContrastPreset> parsePreset(std::string_view s) noexcept {

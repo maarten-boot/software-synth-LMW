@@ -6,6 +6,7 @@
 #pragma once
 #include "ui/Contrast.h"
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <optional>
 #include <string_view>
@@ -66,7 +67,7 @@ inline constexpr Unit unitOf(std::string_view name) noexcept {
     const std::string_view k(c, 3);
     if (k == "vco") return Unit::Vco;
     if (k == "noi") return Unit::Noise;
-    if (k == "vcf" || k == "for" || k == "com") return Unit::Vcf;   // FORMANT (S5.16) and COMB (S7.6) are filters too
+    if (k == "vcf" || k == "for" || k == "com" || k == "res") return Unit::Vcf;   // FORMANT (S5.16), COMB (S7.6), RESONATOR (S6.42) are filters too
     if (k == "del" || k == "rev" || k == "ens") return Unit::Effect;   // DELAY (S7.8), REVERB, ENSEMBLE (S7.11)
     if (k == "vca" || k == "mvc") return Unit::Vca;                     // MVCA 1-3 (S5.32): the VCA green
     if (k == "env") return Unit::Env;
@@ -285,8 +286,32 @@ inline Palette palette(double minRatio, const Colours& c = Colours{}) noexcept {
         };
         Rgb ink = c.cable;
         float a = std::clamp(c.cableOpacity, 0.2f, 1.0f);
-        if (contrastRatio(ink, bg) < minRatio) ink = enforceContrast(ink, bg, minRatio);
-        while (a < 1.0f && contrastRatio(over(ink, a), bg) < minRatio) a = std::min(1.0f, a + 0.01f);
+        if (minRatio < 7.0) {
+            // Spec S6.42: the chosen opacity is kept; the ink moves towards black (white on a dark page) just
+            // as far as the look needs. Only when even that extreme is too faint at this opacity: as before (the
+            // ink kept, the opacity raised).
+            if (contrastRatio(over(ink, a), bg) < minRatio) {
+                const Rgb target = contrastRatio(Rgb{0, 0, 0}, bg) >= contrastRatio(Rgb{255, 255, 255}, bg) ? Rgb{0, 0, 0} : Rgb{255, 255, 255};
+                auto toward = [&](double f) {
+                    auto m = [f](std::uint8_t x, std::uint8_t y) { return static_cast<std::uint8_t>(std::lround(x + (y - x) * f)); };
+                    return Rgb{m(ink.r, target.r), m(ink.g, target.g), m(ink.b, target.b)};
+                };
+                if (contrastRatio(over(target, a), bg) >= minRatio) {
+                    double lo = 0.0, hi = 1.0;
+                    for (int i = 0; i < 20; ++i) {
+                        const double mid = (lo + hi) / 2;
+                        (contrastRatio(over(toward(mid), a), bg) >= minRatio ? hi : lo) = mid;
+                    }
+                    ink = toward(hi);
+                } else {                                     // as before: the ink kept (to the ratio), opacity raised
+                    if (contrastRatio(ink, bg) < minRatio) ink = enforceContrast(ink, bg, minRatio);
+                    while (a < 1.0f && contrastRatio(over(ink, a), bg) < minRatio) a = std::min(1.0f, a + 0.01f);
+                }
+            }
+        } else {
+            if (contrastRatio(ink, bg) < minRatio) ink = enforceContrast(ink, bg, minRatio);
+            while (a < 1.0f && contrastRatio(over(ink, a), bg) < minRatio) a = std::min(1.0f, a + 0.01f);
+        }
         const Rgb look = over(ink, a);
         if (minRatio >= 7.0) { p.cable = enforceContrast(look, bg, minRatio); p.cableInk = p.cable; p.cableOpacity = 1.0f; }
         else { p.cable = look; p.cableInk = ink; p.cableOpacity = a; }

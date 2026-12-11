@@ -142,7 +142,8 @@ void LMWSynthEditor::CableLayer::paint(juce::Graphics& g) {
     // cable grey on white); from AAA up the cable grey itself, opaque.
     const float alpha = editor.palette.cableAlpha();
     const auto rest = toJuce(editor.palette.cableDrawn());   // S6.13: the theme's cable colour
-    const auto draw = [&g](juce::Point<float> a, juce::Point<float> b, juce::Colour colour, bool hot) {
+    const bool restEdge = editor.palette.minRatio >= 4.5;     // Spec S6.42: below AA no white edge at rest (see-through)
+    const auto draw = [&g, restEdge](juce::Point<float> a, juce::Point<float> b, juce::Colour colour, bool hot) {
         const float sag = 15.0f + 0.2f * a.getDistanceFrom(b);   // the middle hangs lowest
         juce::Path path;
         path.startNewSubPath(a);
@@ -150,8 +151,10 @@ void LMWSynthEditor::CableLayer::paint(juce::Graphics& g) {
         const float w = hot ? 4.0f : 3.0f;
         const juce::PathStrokeType edge(w + 4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
         const juce::PathStrokeType core(w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
-        g.setColour(kBg);
-        g.strokePath(path, edge);
+        if (hot || restEdge) {
+            g.setColour(kBg);
+            g.strokePath(path, edge);
+        }
         g.setColour(colour);
         g.strokePath(path, core);
         for (auto p : {a, b}) g.fillEllipse(juce::Rectangle<float>(w + 6.0f, w + 6.0f).withCentre(p));   // plugs

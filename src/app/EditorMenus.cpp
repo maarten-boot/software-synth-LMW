@@ -131,10 +131,7 @@ void LMWSynthEditor::showLesson(int number) {
     o.content.setOwned(text.release());
     o.componentToCentreAround = this;
     o.escapeKeyTriggersCloseButton = true;
-    o.useNativeTitleBar = false;
-    o.resizable = true;
-    lessonWindow = o.launchAsync();
-    if (lessonWindow != nullptr) lessonWindow->setLookAndFeel(&lookAndFeel);
+    lessonWindow = launchTextWindow(o, 2);
 }
 
 // Spec S6.11 (user 2026-11-24: "add a change history to the options menu", what's new per version): Changes.md
@@ -161,10 +158,49 @@ void LMWSynthEditor::showChanges() {
     o.content.setOwned(text.release());
     o.componentToCentreAround = this;
     o.escapeKeyTriggersCloseButton = true;
+    changesWindow = launchTextWindow(o, 1);
+}
+
+// Spec S6.42 (B a, C a, D a): a text window. Linux: the window manager's frame (as the main window, S6.16: any
+// edge or corner, maximise); macOS / Windows: the LMW frame with a visible corner grip (JUCE's 4 px edge alone
+// could not be found). Opened at the size kept in config.ini, fitted to the screen, at least 420 x 320.
+juce::DialogWindow* LMWSynthEditor::launchTextWindow(juce::DialogWindow::LaunchOptions& o, int which) {
+    auto* content = o.content.get();
+    const auto saved = settings.textWindow[static_cast<std::size_t>(which)];
+    int w = saved.first > 0 ? saved.first : content->getWidth(), h = saved.first > 0 ? saved.second : content->getHeight();
+    if (const auto* d = juce::Desktop::getInstance().getDisplays().getDisplayForRect(getScreenBounds())) {
+        const auto area = d->userArea;
+        w = std::min(w, area.getWidth() - 40);
+        h = std::min(h, area.getHeight() - 80);                  // room for the title bar
+    }
+    content->setSize(std::max(w, lmw::ui::textWindowMinW), std::max(h, lmw::ui::textWindowMinH));
+   #if JUCE_LINUX
+    o.useNativeTitleBar = true;
+    o.useBottomRightCornerResizer = false;
+   #else
     o.useNativeTitleBar = false;
+    o.useBottomRightCornerResizer = true;
+   #endif
     o.resizable = true;
-    changesWindow = o.launchAsync();
-    if (changesWindow != nullptr) changesWindow->setLookAndFeel(&lookAndFeel);
+    auto* window = o.launchAsync();
+    if (window == nullptr) return nullptr;
+    window->setLookAndFeel(&lookAndFeel);
+    window->setResizeLimits(lmw::ui::textWindowMinW, lmw::ui::textWindowMinH, 10000, 10000);
+    auto& keeper = textWindowKeepers[static_cast<std::size_t>(which)];
+    if (keeper == nullptr) keeper = std::make_unique<TextWindowKeeper>(*this, which);
+    content->addComponentListener(keeper.get());
+    return window;
+}
+
+void LMWSynthEditor::TextWindowKeeper::componentMovedOrResized(juce::Component& c, bool, bool wasResized) {
+    if (!wasResized || c.getWidth() < lmw::ui::textWindowMinW / 2) return;   // ignore the layout pass before it shows
+    editor.settings.textWindow[static_cast<std::size_t>(which)] = {std::max(c.getWidth(), lmw::ui::textWindowMinW),
+                                                                   std::max(c.getHeight(), lmw::ui::textWindowMinH)};
+}
+
+void LMWSynthEditor::TextWindowKeeper::componentBeingDeleted(juce::Component& c) {
+    c.removeComponentListener(this);
+    editor.saveConfig();                                         // the size, once, when the window closes
 }
 
 // Spec S7.10 (Phase 27b): the Terms window — Find, "N of M terms", Show all, the terms by topic, See also.
@@ -178,12 +214,8 @@ void LMWSynthEditor::showTerms() {
     o.content.setOwned(view.release());
     o.componentToCentreAround = this;
     o.escapeKeyTriggersCloseButton = true;
-    o.useNativeTitleBar = false;
-    o.resizable = true;
-    termsWindow = o.launchAsync();
+    termsWindow = launchTextWindow(o, 0);
     if (termsWindow == nullptr) return;
-    termsWindow->setLookAndFeel(&lookAndFeel);
-    termsWindow->setResizeLimits(420, 320, 4000, 4000);
     juce::Component::SafePointer<TermsView> safe(raw);
     juce::MessageManager::callAsync([safe] { if (safe != nullptr) safe->findField().grabKeyboardFocus(); });
 }
@@ -214,7 +246,8 @@ void LMWSynthEditor::addMenuItems(juce::PopupMenu& m) const {
     contrast.addItem(menuFirstId + 12, "AAA 7:1", true, c == lmw::ui::ContrastPreset::AAA);
     contrast.addItem(menuFirstId + 13, "Max 21:1", true, c == lmw::ui::ContrastPreset::Max);
     char text[48];
-    if (c == lmw::ui::ContrastPreset::Custom) std::snprintf(text, sizeof text, "Custom %.1f:1...", settings.customRatio);
+    if (c == lmw::ui::ContrastPreset::Custom)            // Spec S6.42 (G a): a ratio under AA says so
+        std::snprintf(text, sizeof text, settings.customRatio < 4.5 ? "Custom %.1f:1 (below AA)..." : "Custom %.1f:1...", settings.customRatio);
     else std::snprintf(text, sizeof text, "Custom...");
     contrast.addItem(menuFirstId + 14, text, true, c == lmw::ui::ContrastPreset::Custom);
     m.addSubMenu("Contrast", contrast);
@@ -474,7 +507,8 @@ void LMWSynthEditor::applyContrast() {
 
 void LMWSynthEditor::askCustomRatio() {
     auto* w = new juce::AlertWindow("Custom contrast",
-                                    "Minimum contrast ratio for every colour pair, 4.5 (AA) to 21 (black/white):",
+                                    "Minimum contrast ratio for every colour pair, 1 (no correction) to 21 (black/white); "
+                                    "4.5 is AA, below 4.5 some text may be hard to read:",
                                     juce::MessageBoxIconType::NoIcon, this);
     w->setLookAndFeel(&lookAndFeel);
     w->addTextEditor("ratio", juce::String(settings.customRatio, 1), "Ratio");

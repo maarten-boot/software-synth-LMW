@@ -6,3 +6,9 @@
 - User: "yes, add to L54 and commit the plan" → L54 extended (A / D / R curves, envelope drawing, two-page ENV panel Basic / Shape via the header menu and a header button); committed.
 - User: "pushed" (d20819e).
 - User: "yes, make the phase 70 spec" → S6.42 A–I (L50 RESONATOR colour, L52 text windows resizable: only an invisible 4 px edge today, L53 contrast 1–21). User: "all recommended; commit the spec and start 70" → committed; 70 started.
+- 70 built: RESONATOR VCF yellow (unitOf "res"), launchTextWindow (Linux WM frame, else corner grip; size kept in config.ini on close), Custom contrast 1–21 ("(below AA)" in the menu); ctest 60/60, host all passed, Xvfb + xfwm4 checks; docs.
+- u24 build of 70: 60/60; pictures retaken (RESONATOR yellow); to the user.
+- User: transparency not visible (contrast 1.5, opacity 20 %), lines behind do not shine through — intentional? → not reproduced on Xvfb (Choral flute: black panel edge shows through a 20 % cable); asked where and what Edit colours shows.
+- User: "it says drawn at 99%" → cause: a light cable colour, the opacity raised to meet the ratio; proposed: keep the opacity, darken the ink. User: "yes remove the white edge below contrast 4.5" → both done (fallback to the old way when even black is too faint, so the blue-at-40 % case is unchanged); ctest 60/60; Xvfb: 1.5, #AAAAAA, 20 %: see-through, no edge. u24 build.
+- u24 build (cable fix): 60/60; to the user.
+- User: "tested ok, commit; I will push" → Phase 70 committed (70, L50, L52, L53 to Plan-done.md).

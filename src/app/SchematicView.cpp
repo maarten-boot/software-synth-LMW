@@ -366,8 +366,10 @@ void SchematicView::paint(juce::Graphics& g) {
                 && static_cast<int>(c.from) == grab->detachedSource) continue;          // being moved
             const auto path = pathOf(c);
             const float w = lineW * (pass == 1 ? 2.4f : 1.8f);
-            g.setColour(kBg);
-            g.strokePath(path, juce::PathStrokeType(w + 2.0f * std::max(1.0f, 0.12f * s)));
+            if (pass == 1 || palette.minRatio >= 4.5) {       // Spec S6.42: below AA no white edge at rest
+                g.setColour(kBg);
+                g.strokePath(path, juce::PathStrokeType(w + 2.0f * std::max(1.0f, 0.12f * s)));
+            }
             g.setColour(pass == 1 ? kFg : colour(palette.cableDrawn()));
             if (fromUnused(c)) {                               // S6.26: dotted, as thick as a cable
                 juce::Path dotted;

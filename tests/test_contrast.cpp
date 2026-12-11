@@ -24,7 +24,48 @@ int main() {
     CHECK(minimumRatio(ContrastPreset::Max) == 21.0);
     CHECK(minimumRatio(ContrastPreset::Custom, 10.0) == 10.0);
     CHECK(minimumRatio(ContrastPreset::Custom, 99.0) == 21.0);
-    CHECK(minimumRatio(ContrastPreset::Custom, 2.0) == 4.5);       // contrast can only be raised
+    // T-S6.42-contrast: Custom 1 .. 21 (1 = no correction); AA is the default, not a floor.
+    CHECK(minimumRatio(ContrastPreset::Custom, 2.0) == 2.0);
+    CHECK(minimumRatio(ContrastPreset::Custom, 0.5) == 1.0);
+    CHECK(minimumRatio(ContrastPreset::Custom) == 4.5);
+    {
+        lmw::ui::theme::Colours c;
+        c.cable = black;
+        c.cableOpacity = 0.4f;                                      // #999999 on white, about 2.8:1
+        const auto low = lmw::ui::theme::palette(2.0, c), aa = lmw::ui::theme::palette(4.5, c);
+        CHECK(low.cableOpacity == 0.4f && low.cableInk.r == 0);    // kept at 2:1
+        CHECK(aa.cableOpacity > 0.4f && contrastRatio(aa.cable, white) >= 4.5);   // raised at AA, as before
+        const auto d2 = lmw::ui::theme::palette(2.0), d45 = lmw::ui::theme::palette(4.5);   // design colours unchanged
+        CHECK(d2.unit == d45.unit && d2.socket == d45.socket && d2.foreground.r == d45.foreground.r
+              && d2.cable.r == d45.cable.r && d2.cableOpacity == d45.cableOpacity);
+        for (const auto& [fg, bg] : d2.pairs()) CHECK(contrastRatio(fg, bg) >= 2.0 - 1e-9);
+        {   // the chosen opacity is kept below AAA: a light ink is darkened instead (contrast 1.5, 20 %)
+            lmw::ui::theme::Colours g;
+            g.cable = Rgb{0xAA, 0xAA, 0xAA};
+            g.cableOpacity = 0.2f;
+            const auto p = lmw::ui::theme::palette(1.5, g);
+            CHECK(p.cableOpacity == 0.2f && p.cableInk.r < 0xAA && contrastRatio(p.cable, white) >= 1.5);
+            g.cable = Rgb{0x80, 0x80, 0x80};
+            g.cableOpacity = 0.58f;
+            const auto q = lmw::ui::theme::palette(4.5, g);                     // AA: 58 % kept, ink darker
+            CHECK(q.cableOpacity == 0.58f && q.cableInk.r < 0x80 && contrastRatio(q.cable, white) >= 4.5);
+            g.cableOpacity = 0.2f;
+            const auto r = lmw::ui::theme::palette(4.5, g);                     // even black at 20 % too faint: as before
+            CHECK(r.cableInk.r < 0x80 && r.cableOpacity > 0.2f && contrastRatio(r.cable, white) >= 4.5);
+        }
+        auto st = lmw::ui::parseConfig("contrast = Custom\ncontrast_ratio = 2\n");
+        CHECK(st.minRatio() == 2.0 && lmw::ui::parseConfig(lmw::ui::writeConfig(st)).minRatio() == 2.0);
+        CHECK(lmw::ui::parseConfig("contrast = Custom\ncontrast_ratio = 0.3\n").minRatio() == 1.0);
+    }
+    {   // T-S6.42-windows: text window sizes round trip, at least 420 x 320; unreadable ignored.
+        auto st = lmw::ui::parseConfig("terms_window = 900 x 700\nchanges_window=1000x800\nlesson_window = 100 x 50\n");
+        CHECK(st.textWindow[0] == std::make_pair(900, 700) && st.textWindow[1] == std::make_pair(1000, 800)
+              && st.textWindow[2] == std::make_pair(420, 320));
+        const auto back = lmw::ui::parseConfig(lmw::ui::writeConfig(st));
+        CHECK(back.textWindow == st.textWindow);
+        CHECK(lmw::ui::parseConfig("terms_window = big\n").textWindow[0].first == 0);
+        CHECK(lmw::ui::writeConfig(lmw::ui::Settings{}).find("terms_window") == std::string::npos);
+    }
     CHECK(parsePreset("aaa") == ContrastPreset::AAA);
     CHECK(!parsePreset("xyz"));
 
@@ -52,7 +93,7 @@ int main() {
               && unitOf("noise.rand") == Unit::Noise && unitOf("VCF 2") == Unit::Vcf && unitOf("vcf1") == Unit::Vcf
               && unitOf("VCA") == Unit::Vca && unitOf("ENV 1 \xe2\x86\x92 VCA") == Unit::Env && unitOf("env2.gate") == Unit::Env
               && unitOf("LFO 2") == Unit::Lfo && unitOf("MIXER") == Unit::Mix && unitOf("mix.in1") == Unit::Mix && unitOf("keys") == Unit::None
-              && unitOf("OUT") == Unit::None && unitOf("REVERB") == Unit::Effect && unitOf("delay.in") == Unit::Effect && unitOf("COMB") == Unit::Vcf && unitOf("SYNTH") == Unit::None && unitOf("main.in") == Unit::None && unitOf("") == Unit::None);
+              && unitOf("OUT") == Unit::None && unitOf("REVERB") == Unit::Effect && unitOf("delay.in") == Unit::Effect && unitOf("COMB") == Unit::Vcf && unitOf("RESONATOR") == Unit::Vcf && unitOf("res.out") == Unit::Vcf && unitOf("Reso") == Unit::Vcf && unitOf("SYNTH") == Unit::None && unitOf("main.in") == Unit::None && unitOf("") == Unit::None);
         for (double r : {4.5, 7.0}) {
             const auto p = lmw::ui::theme::palette(r);
             for (std::size_t i = 0; i < p.unit.size(); ++i) {
@@ -196,7 +237,7 @@ int main() {
         CHECK(near(c.minRatio(), 12.0) && !c.compact.has_value());
         const auto bad = parseConfig("contrast = purple\ncontrast_ratio = x\ncompact = maybe\n= 3\nnonsense");
         CHECK(bad.contrast == ContrastPreset::AA && near(bad.customRatio, 7.0) && !bad.compact);
-        CHECK(near(parseConfig("contrast=custom\ncontrast_ratio=2").minRatio(), 4.5));   // floor AA
+        CHECK(near(parseConfig("contrast=custom\ncontrast_ratio=2").minRatio(), 2.0));   // S6.42: below AA allowed
         const auto round = parseConfig(writeConfig(c));
         CHECK(round.contrast == c.contrast && near(round.customRatio, c.customRatio) && round.compact == c.compact);
         Settings w; w.contrast = ContrastPreset::Max; w.compact = ViewSize::Normal;

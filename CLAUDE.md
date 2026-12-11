@@ -50,5 +50,5 @@ Plan-done.md history; Changes.md, Conversation-YYYY-MM-DD.md. docs/ (Terms.md, t
 
 ## Rules (see also the global ~/.claude/CLAUDE.md)
 - Temporary files only in the session scratchpad; rm with "${S:?}/…"; kill only own processes by PID.
-- GUI: white / black, contrast ≥ 4.5:1. CI actions pinned by SHA.
+- GUI: white / black, contrast ≥ 4.5:1 by default (the user may choose a lower Custom ratio, S6.42). CI actions pinned by SHA.
 - Keep the default sound bit-identical when a new module is unused (not run while unused).

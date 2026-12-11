@@ -1159,7 +1159,7 @@ LMWSynthEditor::~LMWSynthEditor() {
     juce::PopupMenu::dismissAllActiveMenus();             // their level rows point at menuNoteKeys (S3.2)
     juce::Desktop::getInstance().removeFocusChangeListener(this);
     if (auto* w = colourWindow.getComponent()) { w->setLookAndFeel(nullptr); delete w; }   // uses our look-and-feel
-    for (auto* w : {assistantWindow.getComponent(), lessonWindow.getComponent()})
+    for (auto* w : {assistantWindow.getComponent(), lessonWindow.getComponent(), changesWindow.getComponent(), termsWindow.getComponent()})
         if (w != nullptr) { w->setLookAndFeel(nullptr); delete w; }
     chooser.reset();
     setLookAndFeel(nullptr);

@@ -951,7 +951,9 @@ See also: [lmw-mcp](#lmw-mcp)
 
 ### Contrast
 How strongly colours stand out against the text (black, or light in a dark theme): AA 4.5:1 (default),
-AAA 7:1, Max 21:1 (only black and white), or your own ratio.
+AAA 7:1, Max 21:1 (only black and white), or your own ratio from 1 to 21 (1: no correction, your colours as
+you chose them). Below 4.5 the menu says "(below AA)": faint cables and soft theme colours stay as you set
+them, but some text may be hard to read.
 
 Where: Menu › Contrast.
 

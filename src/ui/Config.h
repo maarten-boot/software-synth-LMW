@@ -2,7 +2,8 @@
 // User config file (Spec S6.3, S6.4): plain "key = value" lines; '#' starts a comment at a line's start or
 // before a space ("# note"), so a colour "#RRGGBB" is a value.
 //   contrast       = AA | AAA | Max | Custom
-//   contrast_ratio = 4.5 .. 21          (used with Custom)
+//   contrast_ratio = 1 .. 21            (used with Custom; Spec S6.42: below 4.5 allowed, 1 = no correction)
+//   terms_window, changes_window, lesson_window = W x H   (Spec S6.42: size of the text windows; at least 420 x 320)
 //   compact        = large | no | h | v | yes   (Spec S6.34: view size for a new window; a saved state overrides it;
 //                                       the old true / false read as yes / no)
 //   gap            = 0 | 2 | 5 | 10        (Spec S6.34: space between panels and rack rows, px; default 5)
@@ -37,6 +38,8 @@ namespace lmw::ui {
 struct Settings {
     ContrastPreset contrast = ContrastPreset::AA;
     double customRatio = 7.0;
+    // Spec S6.42 (D a): sizes of the text windows (Terms, Change history, Tutorial lesson); 0 x 0 = never resized.
+    std::array<std::pair<int, int>, 3> textWindow{};
     std::optional<ViewSize> compact;           // Spec S6.34: the view size (S6.4: Compact)
     int gap = defaultPanelGap;                 // Spec S6.34: panel gap, px (2, 5, 10)
     std::optional<bool> keyboard;              // Spec S6.12: shown (true) / hidden
@@ -128,6 +131,18 @@ inline std::string hexColour(Rgb c) {
     return b;
 }
 
+// Spec S6.42: the config keys of the text windows, in Settings::textWindow order.
+inline constexpr std::array<std::string_view, 3> textWindowKeys{"terms_window", "changes_window", "lesson_window"};
+inline constexpr int textWindowMinW = 420, textWindowMinH = 320;
+// "760 x 640" / "760x640" -> size (each at least the minimum, at most 10000); anything else nothing.
+inline std::optional<std::pair<int, int>> parseWindowSize(std::string_view v) {
+    int w = 0, h = 0;
+    const std::string s = detail::lower(v);
+    if (std::sscanf(s.c_str(), "%d x %d", &w, &h) != 2 && std::sscanf(s.c_str(), "%dx%d", &w, &h) != 2) return std::nullopt;
+    if (w <= 0 || h <= 0) return std::nullopt;
+    return std::make_pair(std::clamp(w, textWindowMinW, 10000), std::clamp(h, textWindowMinH, 10000));
+}
+
 inline Settings parseConfig(std::string_view text) {
     Settings s;
     while (!text.empty()) {
@@ -151,6 +166,8 @@ inline Settings parseConfig(std::string_view text) {
             double r = 0;
             const std::string v(value);
             if (std::sscanf(v.c_str(), "%lf", &r) == 1 && r > 0) s.customRatio = minimumRatio(ContrastPreset::Custom, r);
+        } else if (const auto* k = std::find(textWindowKeys.begin(), textWindowKeys.end(), key); k != textWindowKeys.end()) {
+            if (auto sz = parseWindowSize(value)) s.textWindow[static_cast<std::size_t>(k - textWindowKeys.begin())] = *sz;
         } else if (key == "ninep_tcp") {
             s.ninepTcp = std::string(value);
         } else if (key == "compact") {
@@ -215,9 +232,14 @@ inline std::string writeConfig(const Settings& s) {
     std::snprintf(ratio, sizeof ratio, "%.2f", s.customRatio);
     std::string out =
         "# LMW-Synth settings. Edit while LMW-Synth is closed, or reopen its window afterwards.\n"
-        "# contrast: AA (4.5:1), AAA (7:1), Max (21:1) or Custom (uses contrast_ratio, 4.5 .. 21)\n";
+        "# contrast: AA (4.5:1), AAA (7:1), Max (21:1) or Custom (uses contrast_ratio, 1 .. 21; below 4.5 some text\n"
+        "# may be hard to read, 1 = no correction)\n";
     out += "contrast = " + std::string(names[static_cast<int>(s.contrast)]) + "\n";
     out += "contrast_ratio = " + std::string(ratio) + "\n";
+    for (std::size_t i = 0; i < textWindowKeys.size(); ++i)
+        if (s.textWindow[i].first > 0)
+            out += std::string(textWindowKeys[i]) + " = " + std::to_string(s.textWindow[i].first) + " x "
+                 + std::to_string(s.textWindow[i].second) + "\n";
     out += "# ninep_tcp: also serve 9P over TCP, e.g. 5640 or 127.0.0.1:5640 (no authentication: keep it local)\n";
     out += "ninep_tcp = " + s.ninepTcp + "\n";
     if (s.compact) out += std::string("# compact: view size for a new window, large, no, h, v or yes (a saved state overrides it)\ncompact = ")

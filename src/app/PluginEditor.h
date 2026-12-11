@@ -407,6 +407,17 @@ private:
     juce::Component::SafePointer<juce::DialogWindow> assistantWindow, lessonWindow, changesWindow, termsWindow;
     void showChanges();                                   // Spec S6.11: Change history...
     void showTerms();                                     // Spec S7.10: Terms...
+    // Spec S6.42 (B a, C a, D a): Terms (0), Change history (1), Tutorial lesson (2) — Linux: the window manager's
+    // frame, macOS / Windows: the LMW frame with a corner grip; the size kept in config.ini.
+    juce::DialogWindow* launchTextWindow(juce::DialogWindow::LaunchOptions& o, int which);
+    struct TextWindowKeeper : juce::ComponentListener {
+        TextWindowKeeper(LMWSynthEditor& e, int w) : editor(e), which(w) {}
+        void componentMovedOrResized(juce::Component& c, bool, bool wasResized) override;
+        void componentBeingDeleted(juce::Component& c) override;
+        LMWSynthEditor& editor;
+        int which;
+    };
+    std::array<std::unique_ptr<TextWindowKeeper>, 3> textWindowKeepers;
     std::optional<std::string> keyCache;
     std::string assistantKey();
     void showAssistantSettings();
