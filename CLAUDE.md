@@ -21,6 +21,7 @@ Plan-done.md history; Changes.md, Conversation-YYYY-MM-DD.md. docs/ (Terms.md, t
   (prints "loudness …" per instrument preset: each must be within ±2 dB; set out.gain in InstrumentPresets.h)
 - Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh` (starts its own Xvfb: stop yours first)
 - Ubuntu 24 binary (container, slow): `scripts/build-ubuntu24.sh` in the background → build-u24/Standalone/LMW-Synth
+- .deb (S9.9): `scripts/build-deb.sh --no-build --test` after that → build-u24/LMW-Synth-<version>-amd64.deb, installed in Ubuntu 24.04 / Debian 13 / Ubuntu 26.04 containers
 - Drive a running standalone: `build/lmw9p "unix!/run/user/1000/lmw-synth/<pid>-1.sock" cat|write <file> …`
   (/view, /preset, /params/…, /cables, /seq, /player, /drums, /layer, /snapshot)
 - CI: `gh run list`, `gh run watch <id> --exit-status` in the background (the token is read-only: the user re-runs).

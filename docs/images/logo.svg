@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- LMW-Synth logo (user 2026-12-11); text colours darkened for WCAG AA: SOFTWARE SYNTH 5.6:1, LMW large text >= 3:1. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 140" width="420" height="140">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff" />
+      <stop offset="100%" stop-color="#ecfdf5" />
+    </linearGradient>
+
+    <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+
+    <linearGradient id="waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0ea5e9" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+
+    <linearGradient id="textGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0369a1" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+  </defs>
+
+  <rect x="4" y="4" width="412" height="132" rx="22" fill="url(#bgGrad)" stroke="#bae6fd" stroke-width="2" />
+
+  <g stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3" opacity="0.7">
+    <line x1="24" y1="45" x2="144" y2="45" />
+    <line x1="24" y1="70" x2="144" y2="70" />
+    <line x1="24" y1="95" x2="144" y2="95" />
+    <line x1="64" y1="24" x2="64" y2="116" />
+    <line x1="104" y1="24" x2="104" y2="116" />
+  </g>
+
+  <rect x="24" y="24" width="120" height="92" rx="14" fill="#ffffff" stroke="#a7f3d0" stroke-width="2" />
+
+  <path d="M 34 45 Q 46.5 28, 59 45 T 84 45 T 109 45 T 134 45" 
+        fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" />
+
+  <path d="M 34 70 L 34 59 L 50.6 59 L 50.6 81 L 67.3 81 L 67.3 59 L 84 59 L 84 81 L 100.6 81 L 100.6 59 L 117.3 59 L 117.3 81 L 134 81 L 134 70" 
+        fill="none" stroke="url(#waveGrad2)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+
+  <path d="M 34 103 L 59 87 L 59 103 L 84 87 L 84 103 L 109 87 L 109 103 L 134 87 L 134 103" 
+        fill="none" stroke="#10b981" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+
+  <text x="166" y="76" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" 
+        font-size="44" font-weight="800" letter-spacing="3" fill="url(#textGrad)">
+    LMW
+  </text>
+
+  <text x="168" y="102" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" 
+        font-size="13" font-weight="700" letter-spacing="2.8" fill="#0369a1">
+    SOFTWARE SYNTH
+  </text>
+
+  <rect x="334" y="42" width="56" height="24" rx="12" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1.5" />
+  <text x="362" y="58" text-anchor="middle" font-family="monospace, sans-serif" 
+        font-size="12" font-weight="700" fill="#047857">
+    9P/VST
+  </text>
+</svg>

@@ -110,6 +110,7 @@ if "$pluginval" --strictness-level 10 ${gui[@]+"${gui[@]}"} --validate-in-proces
     echo "SUCCESS ($(grep -c 'Starting tests' "$work/pluginval.log") test groups${gui:+, no display: editor tests skipped})"
 else
     grep -E 'FAILED|!!!' "$work/pluginval.log" | head -20 || true; tail -20 "$work/pluginval.log"; status=1
+    grep -m1 'Random seed' "$work/pluginval.log" || true   # to repeat: --seed <value>
 fi
 echo "logs: $work/validator.log, $work/pluginval.log"
 exit $status

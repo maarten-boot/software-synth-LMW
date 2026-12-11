@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- LMW-Synth icon (Spec S9.9): the waveform box of docs/images/logo.svg, square, lines thicker for 24-48 px. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="22" fill="#ffffff" stroke="#10b981" stroke-width="5"/>
+  <path d="M 20 30 Q 32 12, 44 30 T 68 30 T 92 30 T 108 30" fill="none" stroke="#0ea5e9" stroke-width="7" stroke-linecap="round"/>
+  <path d="M 20 68 L 20 56 L 40 56 L 40 78 L 60 78 L 60 56 L 80 56 L 80 78 L 100 78 L 100 56 L 108 56" fill="none" stroke="url(#g)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M 20 108 L 49 92 L 49 108 L 78 92 L 78 108 L 108 92 L 108 108" fill="none" stroke="#059669" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

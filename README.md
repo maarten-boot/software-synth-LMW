@@ -1,5 +1,7 @@
 # LMW-Synth
 
+![LMW-Synth logo](docs/images/logo.svg)
+
 A software synth with GUI and VST, using 9P for remote control.
 
 A semi-modular polyphonic software synthesizer (standalone + VST3), C++20 / JUCE 9.
@@ -11,9 +13,11 @@ More views: [Schematic](docs/images/schematic.png) (the whole patch as a drawing
 
 ## Download
 
-Releases (GitHub → Releases): LMW-Synth-<version>-setup.exe for Windows, -windows.zip, -macos.tar.gz, -ubuntu-24.04.tar.gz and -fedora-45.tar.gz, with SHA256SUMS.txt. The two newest releases are always kept; older ones are removed after 14 days (their tags stay, so every version can be rebuilt from source).
+Releases (GitHub → Releases): LMW-Synth-<version>-setup.exe for Windows, LMW-Synth-<version>-amd64.deb for Debian 13 and Ubuntu 24.04 / 26.04, -windows.zip, -macos.tar.gz, -ubuntu-24.04.tar.gz and -fedora-45.tar.gz, with SHA256SUMS.txt. The two newest releases are always kept; older ones are removed after 14 days (their tags stay, so every version can be rebuilt from source).
 
 Every CI run (Actions tab → a green "build" run → Artifacts) offers LMW-Synth-ubuntu-24.04, -fedora-45, -macos and -windows: the standalone app, the LMW-Synth.vst3 plugin, the lmw9p client and docs/ (this read-me, the tutorial and the terms as web pages). Linux/macOS builds are a .tar.gz inside the zip. The builds are not code-signed, so Windows and macOS warn on first start. Install the plugin by copying LMW-Synth.vst3 to ~/.vst3 (Linux) or ~/Library/Audio/Plug-Ins/VST3 (macOS).
+
+Debian 13, Ubuntu 24.04 and 26.04: `sudo apt install ./LMW-Synth-<version>-amd64.deb` installs the app (in the menu, or `lmw-synth`), `lmw9p`, `lmw-mcp` and the VST3 plugin in /usr/lib/vst3, where every DAW looks; apt fetches the libraries it needs. `sudo apt remove lmw-synth` removes it again; your patches and settings stay. The CI build's LMW-Synth-ubuntu-24.04 download holds the .deb too.
 
 Windows: the -windows download also holds LMW-Synth-<version>-setup.exe. It installs the app (Start menu, with the tutorial, the terms and this read-me as web pages; Apps & features) and the VST3 plugin, either just for you (no administrator rights; the plugin goes to %LOCALAPPDATA%\Programs\Common\VST3, which some DAWs must be told to scan) or for all users (administrator rights; the plugin goes to C:\Program Files\Common Files\VST3, where every DAW looks). Running a newer setup updates LMW-Synth in place; uninstall in Settings → Apps. Patches and presets in Documents stay. The setup is not signed: SmartScreen asks first (More info → Run anyway). Silent: `LMW-Synth-<version>-setup.exe /S [/CURRENTUSER|/ALLUSERS]`.
 
@@ -59,5 +63,6 @@ To build for **Ubuntu 24.04 and newer** from any Linux host (needs podman or doc
 scripts/build-ubuntu24.sh          # result in build-u24/Standalone and build-u24/VST3
 scripts/build-ubuntu24.sh --clean  # full rebuild
 scripts/validate-vst3.sh           # Steinberg validator + pluginval, built from source (after a build in build/)
+scripts/build-deb.sh --test        # the .deb (build-u24/LMW-Synth-<version>-amd64.deb), installed in Ubuntu 24.04, Debian 13, Ubuntu 26.04 containers
 scripts/pictures.sh                # retakes the README and tutorial pictures (Linux: Xvfb, ImageMagick; after a build)
 ```

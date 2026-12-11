@@ -26,9 +26,9 @@ for a in "$@"; do
 done
 say() { [ "$quiet" = 1 ] || echo "$@"; }
 
-# Required: compiler, CMake, Ninja, git, curl, pkg-config, Python 3 (scripts/md2html.py, S9.8); JUCE's Linux libraries (ALSA, FreeType, libcurl for HTTPS (S12.2),
+# Required: compiler, CMake, Ninja, git, curl, pkg-config, Python 3 (scripts/md2html.py, S9.8); apt: dpkg-dev (the .deb, S9.9); JUCE's Linux libraries (ALSA, FreeType, libcurl for HTTPS (S12.2),
 # fontconfig, X11 + extensions, OpenGL/EGL).
-apt_required=(cmake ninja-build g++ git curl ca-certificates pkg-config python3
+apt_required=(cmake ninja-build g++ git curl ca-certificates pkg-config python3 dpkg-dev
     libasound2-dev libfreetype-dev libfontconfig-dev libx11-dev libxrandr-dev libcurl4-openssl-dev
     libxinerama-dev libxcursor-dev libxext-dev libgl-dev libxi-dev libegl-dev)
 apt_optional=(xvfb xdotool imagemagick podman)

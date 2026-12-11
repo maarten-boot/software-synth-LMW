@@ -7,7 +7,7 @@
 # links, images, bare https:// links and backslash escapes.
 #
 # Usage: md2html.py <out folder>
-# Writes README.html, Tutorial.html, THIRD_PARTY.html, Terms.html and images/*.png from the repository this script
+# Writes README.html, Tutorial.html, THIRD_PARTY.html, Terms.html and images/*.png, *.svg from the repository this script
 # lives in. Links between these documents point to the HTML copies, images to images/, any other link
 # into the repository to its page on GitHub. Black on white (Spec S6.2; links 8.6:1).
 import html
@@ -202,7 +202,7 @@ def main():
         with open(os.path.join(out, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(convert(source))
     for name in sorted(os.listdir(os.path.join(ROOT, IMAGES))):
-        if name.lower().endswith(".png"):
+        if name.lower().endswith((".png", ".svg")):   # .svg: the logo (S9.9)
             shutil.copyfile(os.path.join(ROOT, IMAGES, name), os.path.join(out, "images", name))
 
 

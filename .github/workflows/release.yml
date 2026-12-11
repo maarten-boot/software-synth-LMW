@@ -2,7 +2,7 @@ name: release
 # Spec S9.6: a release is made by pushing a tag vX.Y.Z (git tag v1.0.0 && git push origin v1.0.0).
 # The tag must match project(VERSION) in CMakeLists.txt. The full build of build.yml (all four platforms,
 # tests, validators, the Windows installer and its test) runs first; only when everything passes is the
-# GitHub Release published, with the downloads renamed to carry the version, SHA-256 checksums and the
+# GitHub Release published, with the downloads (and the .deb, S9.9) renamed to carry the version, SHA-256 checksums and the
 # notes from the version's section in architecture/Changes.md.
 on:
   push:
@@ -54,6 +54,7 @@ jobs:
           done
           (cd artifacts/LMW-Synth-windows && zip -qr "../../release/LMW-Synth-$v-windows.zip" LMW-Synth-windows)
           cp "artifacts/LMW-Synth-windows/LMW-Synth-$v-setup.exe" release/
+          cp "artifacts/LMW-Synth-ubuntu-24.04/LMW-Synth-$v-amd64.deb" release/   # Spec S9.9
           (cd release && sha256sum * > SHA256SUMS.txt)
           ls -l release
           cat release/SHA256SUMS.txt
@@ -67,7 +68,9 @@ jobs:
             echo
             echo "**Windows:** LMW-Synth-$v-setup.exe installs or updates the app and the VST3 plugin (just for you, or for all users). Not signed: SmartScreen asks first (More info → Run anyway)."
             echo
-            echo "**macOS, Linux:** unpack the .tar.gz; copy LMW-Synth.vst3 to ~/Library/Audio/Plug-Ins/VST3 (macOS) or ~/.vst3 (Linux). Not signed: macOS asks first (right-click → Open)."
+            echo "**Debian 13, Ubuntu 24.04 / 26.04:** sudo apt install ./LMW-Synth-$v-amd64.deb (the app in the menu, lmw-synth, lmw9p, lmw-mcp; the VST3 plugin in /usr/lib/vst3). Remove: sudo apt remove lmw-synth."
+            echo
+            echo "**macOS, other Linux:** unpack the .tar.gz; copy LMW-Synth.vst3 to ~/Library/Audio/Plug-Ins/VST3 (macOS) or ~/.vst3 (Linux). Not signed: macOS asks first (right-click → Open)."
             echo
             echo "Checksums: SHA256SUMS.txt. Source: ${{ github.server_url }}/${{ github.repository }}/tree/v$v"
             echo

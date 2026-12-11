@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LMW-Synth
+GenericName=Software Synthesizer
+Comment=Semi-modular software synthesizer
+Exec=lmw-synth
+Icon=lmw-synth
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Music;
+Keywords=synth;synthesizer;modular;music;midi;

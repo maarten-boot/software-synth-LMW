@@ -133,9 +133,59 @@ jobs:
           if [ "${{ runner.os }}" != "Windows" ]; then (cd dist && tar czf "$d.tar.gz" "$d" && rm -rf "$d"); fi
           if [ "${{ runner.os }}" = "Windows" ]; then cp build/LMW-Synth-*-setup.exe dist/; fi   # Spec S9.5
           ls -R dist | head -40
+      # Spec S9.9: the .deb (Ubuntu 24.04 build; installs on Ubuntu 24.04, Debian 13, Ubuntu 26.04), in the same artifact.
+      - name: Debian package
+        if: matrix.name == 'ubuntu-24.04'
+        run: |
+          set -euo pipefail
+          a=build/LMWSynth_artefacts/Release
+          python3 -I scripts/md2html.py "$RUNNER_TEMP/docs" >/dev/null
+          bash scripts/make-deb.sh "$a/Standalone/LMW-Synth" "$a/VST3/LMW-Synth.vst3" build/lmw9p build/lmw-mcp "$RUNNER_TEMP/docs" dist
+          dpkg-deb --contents dist/*.deb | awk '{print $6}' | grep -v '/$'
       - name: Upload build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LMW-Synth-${{ matrix.name }}
           path: dist/
           if-no-files-found: error
+      # The Steinberg validator for the .deb install test (built above for Ubuntu 24.04; runs on the newer systems too).
+      - name: Upload the VST3 validator
+        if: matrix.name == 'ubuntu-24.04'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vst3-validator-linux
+          path: .validators/bin/validator
+          retention-days: 1
+          if-no-files-found: error
+
+  # Spec S9.9 / T-S9.9-deb: the .deb installed in clean containers (pinned by digest, as in scripts/test-deb.sh):
+  # apt install, lmw-synth --version, files, VST3 validator, apt remove leaves nothing.
+  deb-test:
+    name: deb install (${{ matrix.name }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ubuntu-24.04
+            image: docker.io/library/ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+          - name: debian-13
+            image: docker.io/library/debian:13@sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9
+          - name: ubuntu-26.04
+            image: docker.io/library/ubuntu:26.04@sha256:59ece4bf6b7ecc5850550e13c2703fd252715fa4b0108bddb402651f68274c4c
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: LMW-Synth-ubuntu-24.04
+          path: pkg
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vst3-validator-linux
+          path: validator
+      - name: Install, check, remove
+        run: |
+          chmod +x validator/validator
+          bash scripts/test-deb.sh --inside pkg/LMW-Synth-*-amd64.deb "$PWD/validator/validator"

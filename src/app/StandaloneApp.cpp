@@ -7,6 +7,7 @@
 
 #if JucePlugin_Build_Standalone
 #include <memory>
+#include <cstdio>
 #include <optional>
 #include <vector>
 #if JUCE_LINUX
@@ -231,7 +232,15 @@ public:
     bool moreThanOneInstanceAllowed() override                 { return true; }
     void anotherInstanceStarted(const juce::String&) override  {}
 
-    void initialise(const juce::String&) override {
+    void initialise(const juce::String& commandLine) override {
+        // Spec S9.9: "lmw-synth --version" prints the version and quits (install test of the .deb; no window, no audio).
+        if (juce::StringArray::fromTokens(commandLine, true).contains("--version")) {
+            std::printf("LMW-Synth %s\n", JucePlugin_VersionString);
+            std::fflush(stdout);
+            setApplicationReturnValue(0);
+            quit();
+            return;
+        }
        #if !JUCE_WINDOWS
         for (int sig : {SIGTERM, SIGINT, SIGHUP}) std::signal(sig, onQuitSignal);
        #endif

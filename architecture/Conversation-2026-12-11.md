@@ -23,3 +23,9 @@
 - u24 build of 71: 60/60; pictures retaken; to the user.
 - User: "tested ok, commit; I will push; note, i tested the Drums, it constantly plays a note while the drums work, that makes playing along impossible, can we try to come up with a different way to run the drums?" → 71 committed (with the Config.h MSVC fix for Windows CI); drums: options to propose.
 - User: "yes, note it as L57 and commit the plan" → L57 DRUMS run on their own noted, committed.
+- User: "ok, keep the url as maintainer" (the .deb Maintainer field: the issues URL, no name / email).
+- 72 built: scripts/make-deb.sh, build-deb.sh, test-deb.sh; lmw-synth --version; icon; Depends + run-time X11 / curl libraries; CI deb-test job, release .deb; local install tests pass on Ubuntu 24.04, Debian 13, Ubuntu 26.04.
+- CI 48861404863 (Phase 71): Ubuntu, macOS, Windows green (MSVC fix works); Fedora: pluginval segfault after its last test (Fuzz parameters), at unload; Steinberg validator passed. Locally (Ubuntu 26) pluginval strictness 10 passes, 8 seeds too: likely flaky on Fedora; validate-vst3.sh now prints the seed on failure.
+- User: "do we have a official logo or did you improvise one?" → improvised (none existed). User: "would the file ./tmp/software-synth-lmw-logo.svg help?" → yes; wide logo 420×140; square icon proposal from its waveform box (thicker lines) in tmp/icon-proposal.svg / .png; choices asked.
+- User: "all recommended" (icon / logo): square icon from the logo for the .deb (packaging/linux/lmw-synth.svg); logo as docs/images/logo.svg at the top of the README, text colours darkened for AA; L58 icon everywhere noted. User: "p.s. the deb install worked flawless on ubu 24". Rebuilt .deb: install tests pass on the three (one retry: Ubuntu mirror sync).
+- User: "tested ok, commit; I will push" → Phase 72 committed (stays in Plan until CI deb-test passes).
