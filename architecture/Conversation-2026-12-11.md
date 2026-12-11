@@ -22,3 +22,4 @@
 - User: "all recommended; commit the spec as phase 72; if a ubu 24 also installs on deb 13 and ubu 26 that would be my preferred choice" → S9.9: one .deb from the ubuntu-24.04 job, install tests on Ubuntu 24.04, Debian 13, Ubuntu 26.04 (a Debian 13 build only if one fails); committed.
 - u24 build of 71: 60/60; pictures retaken; to the user.
 - User: "tested ok, commit; I will push; note, i tested the Drums, it constantly plays a note while the drums work, that makes playing along impossible, can we try to come up with a different way to run the drums?" → 71 committed (with the Config.h MSVC fix for Windows CI); drums: options to propose.
+- User: "yes, note it as L57 and commit the plan" → L57 DRUMS run on their own noted, committed.
