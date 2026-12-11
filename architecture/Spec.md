@@ -115,6 +115,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S6.39 Sound routing page (Synth 1 + Synth 2)
 - S6.40 Choice lists drop straight down
 - S6.41 A strip on Synth 1's pages too
+- S6.42 Three interface fixes (RESONATOR colour, resizable text windows, contrast below AA)
 
 ## S7 Persistence → spec/S7.md
 - S7.1 Save/load patches
