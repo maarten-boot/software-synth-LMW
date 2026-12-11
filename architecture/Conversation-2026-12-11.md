@@ -29,3 +29,5 @@
 - User: "do we have a official logo or did you improvise one?" → improvised (none existed). User: "would the file ./tmp/software-synth-lmw-logo.svg help?" → yes; wide logo 420×140; square icon proposal from its waveform box (thicker lines) in tmp/icon-proposal.svg / .png; choices asked.
 - User: "all recommended" (icon / logo): square icon from the logo for the .deb (packaging/linux/lmw-synth.svg); logo as docs/images/logo.svg at the top of the README, text colours darkened for AA; L58 icon everywhere noted. User: "p.s. the deb install worked flawless on ubu 24". Rebuilt .deb: install tests pass on the three (one retry: Ubuntu mirror sync).
 - User: "tested ok, commit; I will push" → Phase 72 committed (stays in Plan until CI deb-test passes).
+- CI 48873258599 (Phase 72): all green — four builds (Fedora pluginval passes again: the earlier crash was flaky), deb install on Ubuntu 24.04, Debian 13, Ubuntu 26.04 → 72 to Plan-done. User: "make the phase 73 spec for L57" → S5.41 proposed (A–L).
+- User: "all recommended; commit the spec and start 73" → S5.41 committed (with 72 to Plan-done); 73 started.
