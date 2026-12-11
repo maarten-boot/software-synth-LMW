@@ -34,3 +34,5 @@
 - 73 built: own drums Run (drumRun / drumArmed), joinBeat bar join, Key start, Space / Shift+Space, /drums run, drums.keystart (299); test_drumsrun, host test, Xvfb; docs. u24 build next.
 - u24 build of 73: 61/61; to the user.
 - User: "tested ok, commit; I will push" → 73 committed (73, L57 to Plan-done).
+- User: "do the crosscheck first" → crosscheck 70–73: S6.5 row-3 sentence, SEQ Run tooltip and Terms Sequencer (Space on the Drums tab) fixed; rest matched.
+- User: "yes commit; I will push" → crosscheck fixes committed.

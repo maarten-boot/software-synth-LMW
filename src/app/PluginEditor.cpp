@@ -513,7 +513,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             groups.push_back({two ? "SEQ 2" : "SEQ", two ? 4 : 3, std::move(items), {}, 15});
         }
         seqRunButton.setClickingTogglesState(false);
-        seqRunButton.setTooltip("Start or stop the sequencers (Space; 9P /seq). In a DAW they also follow the host's play / stop.");
+        seqRunButton.setTooltip("Start or stop the sequencers (Space; on the Drums tab Space is the drums' Run; 9P /seq). In a DAW they also follow the host's play / stop.");
         seqRunButton.onClick = [this] { toggleSeqRun(); };
         rackArea->addAndMakeVisible(seqRunButton);
     }

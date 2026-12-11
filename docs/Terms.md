@@ -719,7 +719,7 @@ See also: [Resonator](#resonator)
 ### Sequencer
 A device that plays notes by itself, step by step, in time. SEQ has 16 steps, each with a note, a gate
 (On, Tie or a rest) and an accent; Length, Tempo, Rate (the step length), Swing, Gate length and Humanize (a little random
-timing and loudness) set how it plays. Run (or Space) starts it; in a DAW it follows the host's tempo and play / stop. Mode Key: holding a key
+timing and loudness) set how it plays. Run (or Space; on the Drums tab Space starts the drums instead) starts it; in a DAW it follows the host's tempo and play / stop. Mode Key: holding a key
 plays the pattern transposed. Its sockets seq.pitch, seq.gate and seq.accent can drive anything else.
 
 An unused sequencer (SEQ not running, SEQ 2 off, no cables) shrinks to one column; click it to open it.
