@@ -36,3 +36,6 @@
 - User: "tested ok, commit; I will push" → 73 committed (73, L57 to Plan-done).
 - User: "do the crosscheck first" → crosscheck 70–73: S6.5 row-3 sentence, SEQ Run tooltip and Terms Sequencer (Space on the Drums tab) fixed; rest matched.
 - User: "yes commit; I will push" → crosscheck fixes committed.
+- User: "the plugin question was claude plugins, it has been resolved, thanks".
+- User: "what is the amount of work for the L49, L54, L55, L56?" → estimates (L55 1 phase, L54 1–1½, L49 2, L56 3–4). User: "ok continue with L555 and then L54" (L555 read as L55) → S5.42 proposed.
+- User: "all recommended; commit the spec and start 74; possibly we could make the sines a candidate for collapse also like player and seq" → J a (collapse) added; S5.42 committed; 74 started.

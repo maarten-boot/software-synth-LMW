@@ -64,6 +64,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S5.39 DRUMS — a percussion sequencer with its own drum voices
 - S5.40 MIX 2 fourth input
 - S5.41 DRUMS run on their own
+- S5.42 SINES per VCO
 
 ## S5a Parameters → spec/S5a.md
 - S5a.1 Parameter IDs are dotted paths that map 1:1 to 9P files
