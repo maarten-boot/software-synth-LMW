@@ -31,3 +31,6 @@
 - User: "tested ok, commit; I will push" → Phase 72 committed (stays in Plan until CI deb-test passes).
 - CI 48873258599 (Phase 72): all green — four builds (Fedora pluginval passes again: the earlier crash was flaky), deb install on Ubuntu 24.04, Debian 13, Ubuntu 26.04 → 72 to Plan-done. User: "make the phase 73 spec for L57" → S5.41 proposed (A–L).
 - User: "all recommended; commit the spec and start 73" → S5.41 committed (with 72 to Plan-done); 73 started.
+- 73 built: own drums Run (drumRun / drumArmed), joinBeat bar join, Key start, Space / Shift+Space, /drums run, drums.keystart (299); test_drumsrun, host test, Xvfb; docs. u24 build next.
+- u24 build of 73: 61/61; to the user.
+- User: "tested ok, commit; I will push" → 73 committed (73, L57 to Plan-done).

@@ -395,7 +395,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 298);   // 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 299);   // 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -703,7 +703,7 @@ int main(int argc, char* argv[]) {
         // starts); /drums reads and writes the pattern; with Run and On the pattern plays (louder than without).
         {
             CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Drums\n\n[parameters]\n").empty());
-            CHECK(read9P(sock, {"drums"}).rfind("off\nt1 = ................\n", 0) == 0);
+            CHECK(read9P(sock, {"drums"}).rfind("off\nstopped\nt1 = ................\n", 0) == 0);   // S5.41: the Run line
             a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
             const auto renderMidi = [&](int blocks, bool snare) {
                 std::vector<float> out;
@@ -722,16 +722,42 @@ int main(int argc, char* argv[]) {
             CHECK(rms(hit, 0, hit.size()) > 0.005 && rms(hit, 0, 100) == 0.0);   // from its sample, not before
             CHECK(write9P(sock, {"drums"}, "t1 = x...x...x...x...\nt2 = ....X.......X...\nt3 = xoxoxoxoxoxoxoxo").empty());
             CHECK(read9P(sock, {"drums"}).find("\nt2 = ....X.......X...\n") != std::string::npos);
-            CHECK(write9P(sock, {"drums"}, "x").find("drums: on, off") != std::string::npos);
+            CHECK(write9P(sock, {"drums"}, "x").find("drums: run, stop, toggle, on, off") != std::string::npos);
             CHECK(read9P(sock, {"patch"}).find("\n[drums]\nt1 = x...x...x...x...\n") != std::string::npos);
             for (int k = 1; k <= 16; ++k) CHECK(write9P(sock, {"params", "seq", "gate" + std::to_string(k)}, "Off").empty());   // SEQ silent
+            // T-S5.41-drumsrun: SEQ's Run no longer starts the drums (On or not); /drums run does, switches On on,
+            // and leaves SEQ stopped (no synth notes); stop, toggle; Key start arms until a note is played.
+            CHECK(write9P(sock, {"drums"}, "on").empty());
             CHECK(write9P(sock, {"seq"}, "run").empty());
-            const auto offRun = renderMidi(94, false);
-            CHECK(write9P(sock, {"drums"}, "on").empty() && read9P(sock, {"drums"}).rfind("on\n", 0) == 0);
-            const auto onRun = renderMidi(94, false);
+            const auto seqRun = renderMidi(94, false);
             CHECK(write9P(sock, {"seq"}, "stop").empty() && write9P(sock, {"drums"}, "off").empty());
-            std::printf("drums: Run without On rms %.5f, with On %.4f\n", rms(offRun, 0, offRun.size()), rms(onRun, 0, onRun.size()));
-            CHECK(rms(offRun, 0, offRun.size()) < 1e-4 && rms(onRun, 0, onRun.size()) > 0.01);
+            CHECK(write9P(sock, {"drums"}, "run").empty());
+            CHECK(read9P(sock, {"drums"}).rfind("on\nrunning\n", 0) == 0);          // Run switched On on
+            CHECK(read9P(sock, {"seq"}) == "stopped\n");
+            const auto drumRun = renderMidi(94, false);
+            CHECK(write9P(sock, {"drums"}, "stop").empty() && read9P(sock, {"drums"}).rfind("on\nstopped\n", 0) == 0);
+            CHECK(write9P(sock, {"drums"}, "toggle").empty() && read9P(sock, {"drums"}).rfind("on\nrunning\n", 0) == 0);
+            CHECK(write9P(sock, {"drums"}, "toggle").empty() && read9P(sock, {"drums"}).rfind("on\nstopped\n", 0) == 0);
+            std::printf("drums: SEQ Run rms %.5f, DRUMS Run %.4f\n", rms(seqRun, 0, seqRun.size()), rms(drumRun, 0, drumRun.size()));
+            CHECK(rms(seqRun, 0, seqRun.size()) < 1e-4 && rms(drumRun, 0, drumRun.size()) > 0.01);
+            CHECK(write9P(sock, {"params", "drums", "keystart"}, "On").empty());
+            CHECK(write9P(sock, {"drums"}, "run").empty() && read9P(sock, {"drums"}).rfind("on\narmed\n", 0) == 0);
+            renderMidi(200, false);                                                   // the last hits ring out
+            const auto armed = renderMidi(20, false);
+            std::printf("drums: armed rms %.6f\n", rms(armed, 0, armed.size()));
+            CHECK(rms(armed, 0, armed.size()) < 1e-4);
+            CHECK(read9P(sock, {"drums"}).rfind("on\narmed\n", 0) == 0);
+            {
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                juce::MidiBuffer midi;
+                midi.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 200);
+                buffer.clear(); a->processBlock(buffer, midi);
+                juce::MidiBuffer off; off.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+                buffer.clear(); a->processBlock(buffer, off);
+            }
+            CHECK(read9P(sock, {"drums"}).rfind("on\nrunning\n", 0) == 0);          // the note started them
+            CHECK(write9P(sock, {"drums"}, "stop").empty() && write9P(sock, {"drums"}, "off").empty());
+            CHECK(write9P(sock, {"params", "drums", "keystart"}, "Off").empty());
             // The PLAYER: a file with only drum hits (channel 10) plays them on DRUMS.
             const auto be = [](std::uint32_t v, int n) { std::string r; for (int i = n - 1; i >= 0; --i) r += static_cast<char>((v >> (8 * i)) & 0xFF); return r; };
             std::string body;

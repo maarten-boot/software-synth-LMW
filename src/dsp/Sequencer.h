@@ -92,6 +92,7 @@ public:
         for (int i = 0; i < n; ++i) {
             const double pair = 2.0 * stepBeats;
             const double b = beatPos + 1e-9;                       // the sum of per-sample steps lands a hair early
+            if (b < 0.0) { beatPos += perSample; continue; }       // S5.41: waiting for the drums' next bar
             const double pairIndex = std::floor(b / pair);
             const double u = (b - pairIndex * pair) / pair;
             const bool second = u >= split;

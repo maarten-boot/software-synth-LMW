@@ -197,6 +197,13 @@ inline DrumPattern parseDrumPattern(std::string_view text, DrumPattern base = {}
 }
 
 // The clock: one beat position, steps in pairs (Swing as SEQ), each track at step k % its length.
+// Spec S5.41 (choice B a): one beat clock for SEQ and DRUMS. A clock started while the other runs joins at the other's
+// next bar: it starts at a negative beat (other's beat - its next bar) and stays silent until 0. barBeats: 4 (4/4).
+inline double joinBeat(double otherBeat, double barBeats = 4.0) noexcept {
+    const double next = std::ceil((otherBeat - 1e-9) / barBeats) * barBeats;
+    return otherBeat - next;                             // <= 0; 0 when the other is exactly at a bar
+}
+
 class DrumSequencer {
 public:
     void prepare(double sr) noexcept { sampleRate = sr > 0.0 ? sr : 48000.0; }
@@ -207,12 +214,14 @@ public:
     double beat() const noexcept { return beatPos; }
     int step(int track) const noexcept { return shown[static_cast<std::size_t>(track)]; }
     // emit(offset, track, velocity) for every step that sounds.
-    template <typename Emit> void process(int n, const DrumPattern& p, double bpm, double stepBeats, double swing, Emit&& emit) noexcept {
+    // from: the first sample to run (S5.41 Key start: the note's sample; the clock stands still before it).
+    template <typename Emit> void process(int n, const DrumPattern& p, double bpm, double stepBeats, double swing, Emit&& emit, int from = 0) noexcept {
         if (!run) return;
         const double perSample = std::clamp(bpm, 20.0, 400.0) / 60.0 / sampleRate;
         const double split = 0.5 + std::clamp(swing, 0.0, 0.75) / 3.0;
-        for (int i = 0; i < n; ++i) {
+        for (int i = std::max(0, from); i < n; ++i) {
             const double pair = 2.0 * stepBeats, b = beatPos + 1e-9;
+            if (b < 0.0) { beatPos += perSample; continue; }   // S5.41: waiting for the bar to join
             const double pairIndex = std::floor(b / pair);
             const bool second = (b - pairIndex * pair) / pair >= split;
             const long long k = static_cast<long long>(pairIndex) * 2 + (second ? 1 : 0);

@@ -289,5 +289,8 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
     // Spec S5.40: MIX 2 In 4 (added last: saved states keep their parameters).
     l.add(f(P::mix2Level[3], "MIX 2 Level 4", Range(0.0f, 1.0f), 0.0f, percent),
           f(P::mix2Pan[3], "MIX 2 Pan 4", Range(-1.0f, 1.0f), 0.0f, percent));
+    // Spec S5.41: DRUMS Key start (added last).
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::drumsKeyStart, 1}, "Drums Key start",
+                                                       juce::StringArray{"Off", "On"}, 0));
     return l;
 }

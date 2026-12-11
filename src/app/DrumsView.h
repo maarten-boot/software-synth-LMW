@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Spec S5.39 (Phase 65, choice G a): the Drums tab — on top Run, On, Rate, Swing, Level, Tempo, the four pages and
+// Spec S5.39 (Phase 65, choice G a): the Drums tab — on top Run (S5.41: the drums' own) and Key start, On, Rate, Swing, Level, Tempo, the four pages and
 // Presets (the classic rhythms); per track its Sound, Mute, Tune, Decay, Level, Pan, Length and the page's 16 steps
 // (a click: off → on → accent → ghost → off; right-click: off); the step each track is at lit.
 #pragma once
@@ -57,9 +57,13 @@ public:
             };
             addAndMakeVisible(row.length);
         }
-        run.setTooltip("Start or stop (Space; the same Run as SEQ). Drums play while On");
-        run.onClick = [this] { proc.setSeqRunning(!proc.seqRunning()); };
+        run.setTooltip("Start or stop the drums (Space on this tab, Shift+Space on any tab). SEQ has its own Run; "
+                       "started while SEQ plays, the drums join at its next bar");   // Spec S5.41
+        run.onClick = [this] { proc.setDrumsRunning(!proc.drumsRunning()); };
         addAndMakeVisible(run);
+        keyStart.setTooltip("Key start: Run arms the drums, the first note you play starts them");
+        keyStartA = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(st, P::drumsKeyStart, keyStart);
+        addAndMakeVisible(keyStart);
         on.addItemList({"Off", "On"}, 1);
         on.setTooltip("On: the pattern plays with Run");
         onA = std::make_unique<CA>(st, P::drumsOn, on);
@@ -98,7 +102,7 @@ public:
         auto r = getLocalBounds().reduced(8);
         auto top = r.removeFromTop(30);
         const auto take = [&](juce::Component& c, int w) { c.setBounds(top.removeFromLeft(w).reduced(2, 2)); top.removeFromLeft(4); };
-        take(run, 70); take(on, 70);
+        take(run, 76); take(keyStart, 100); take(on, 70);
         take(rateL, 38); take(rate, 80);
         take(swingL, 48); take(swing, 170);
         take(levelTopL, 44); take(level, 170);
@@ -182,7 +186,8 @@ private:
 
     void timerCallback() override {
         if (proc.drumVersion() != shownVersion) refresh();
-        const auto runText = proc.seqRunning() ? juce::String("Stop") : juce::String("Run");
+        const int state = proc.drumsState();             // S5.41: stopped / armed / running
+        const auto runText = state == 2 ? juce::String("Stop") : state == 1 ? juce::String("Armed") : juce::String("Run");
         if (run.getButtonText() != runText) run.setButtonText(runText);
         for (std::size_t t = 0; t < 8; ++t) {
             const bool muted = proc.state().getRawParameterValue(lmw::param::drumMute[t])->load() >= 0.5f;
@@ -230,6 +235,8 @@ public:
 private:
     LMWSynthProcessor& proc;
     std::array<Row, 8> rows;
+    juce::ToggleButton keyStart{"Key start"};
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> keyStartA;
     juce::TextButton run{"Run"}, presets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
     std::array<juce::TextButton, 4> pages;
     juce::ComboBox on, rate;

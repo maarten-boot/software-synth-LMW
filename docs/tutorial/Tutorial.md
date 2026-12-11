@@ -300,7 +300,9 @@ that you hear new overtones instead of vibrato.
 
    ![The RESONATOR with the Marimba (resonator) preset](../images/lesson8-resonator.png)
 7. **A drum machine**: the **Drums** tab ([drum machine](../Terms.md#drum-machine)). *Presets › Rock*, then *Run*
-   (or Space): eight tracks, each its own drum sound. A click on a step cycles on, accent, ghost
+   (or Space on this tab, Shift+Space on any tab): eight tracks, each its own drum sound, without the synth — to play
+   along, play the keys over them. Tick *Key start* and press *Run*: the drums wait ("Armed") for your first note. SEQ
+   has its own Run; started while the drums play, it joins at the next bar. A click on a step cycles on, accent, ghost
    ([ghost note](../Terms.md#ghost-note)) and off. Set a track's *Length* to 12 while the others stay 16: it drifts
    against them ([polymeter](../Terms.md#polymeter)). Try *Presets › Bossa nova*, *Son clave 3-2*, *Teental*. A MIDI
    keyboard on channel 10 plays the drums too, and the PLAYER plays a MIDI file's drum part on them.

@@ -194,6 +194,7 @@ inline constexpr const char* drumsOn    = "drums.on";
 inline constexpr const char* drumsRate  = "drums.rate";
 inline constexpr const char* drumsSwing = "drums.swing";
 inline constexpr const char* drumsLevel = "drums.level";
+inline constexpr const char* drumsKeyStart = "drums.keystart";   // Spec S5.41
 }
 
 class LMWSynthProcessor final : public juce::AudioProcessor,
@@ -457,6 +458,11 @@ public:
     // runs at (the host's in a DAW, else seq.tempo).
     void setSeqRunning(bool on) noexcept { seqRun.store(on, std::memory_order_relaxed); }
     bool seqRunning() const noexcept { return seqRun.load(std::memory_order_relaxed); }
+    // Spec S5.41: DRUMS' own Run (not stored). On: switches drums.on on as well (message thread); with Key start (and no
+    // host clock) Run arms: the first note played starts the drums. drumsState: 0 stopped, 1 armed, 2 running.
+    void setDrumsRunning(bool on);
+    bool drumsRunning() const noexcept { return drumRun.load(std::memory_order_relaxed); }
+    int drumsState() const noexcept { return !drumsRunning() ? 0 : drumArmed.load(std::memory_order_relaxed) ? 1 : 2; }
     int seqStep(int which = 0) const noexcept { return (which == 1 ? seqShownStep2 : seqShownStep).load(std::memory_order_relaxed); }
     // Spec S5.37 (Phase 63): PLAYER — a MIDI file played on the synth (message thread, but the atomics).
     bool loadPlayerFile(const juce::File& f, juce::String& error);
@@ -586,7 +592,7 @@ private:
             *playerTempo{}, *playerLoop{}, *playerTranspose{}, *playerTarget{},   // Spec S5.37
             *resModel{}, *resTune{}, *resKey{}, *resDecay{}, *resDamping{}, *resSpread{}, *resPosition{}, *resStrike{},
             *resHardness{}, *resLevel{},                                       // Spec S5.38
-            *drumsOn{}, *drumsRate{}, *drumsSwing{}, *drumsLevel{};            // Spec S5.39
+            *drumsOn{}, *drumsRate{}, *drumsSwing{}, *drumsLevel{}, *drumsKeyStart{};   // Spec S5.39, S5.41
         std::array<std::atomic<float>*, 8> drumSound{}, drumTune{}, drumDecay{}, drumLevel{}, drumPan{}, drumMute{};
         std::array<std::atomic<float>*, 9> sinesLevel{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
@@ -622,6 +628,9 @@ private:
     std::array<lmw::dsp::SeqEvent, 256> seqEvents{};
     int seqEventCount = 0;
     std::atomic<bool> seqRun{false}, seqFromHost{false};
+    std::atomic<bool> drumRun{false}, drumArmed{false};   // Spec S5.41
+    int drumKeyAt = -1;                               // S5.41: this block's first played note (Key start), -1 none
+    double seqBlockBeat = 0.0;                        // S5.41: SEQ's beat at the block start (DRUMS join its bar)
     std::atomic<int> seqShownStep{-1}, seqShownStep2{-1};
     lmw::dsp::Sequencer sequencer2;                   // Spec S5.36: SEQ 2 (side by side; chained, SEQ 1 plays both)
     std::array<lmw::dsp::SeqEvent, 256> seqEvents2{};

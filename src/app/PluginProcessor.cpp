@@ -101,7 +101,7 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
         r.drumSound[k] = get(P::drumSound[k]); r.drumTune[k] = get(P::drumTune[k]); r.drumDecay[k] = get(P::drumDecay[k]);
         r.drumLevel[k] = get(P::drumLevel[k]); r.drumPan[k] = get(P::drumPan[k]); r.drumMute[k] = get(P::drumMute[k]);
     }
-    r.drumsOn = get(P::drumsOn); r.drumsRate = get(P::drumsRate); r.drumsSwing = get(P::drumsSwing); r.drumsLevel = get(P::drumsLevel);
+    r.drumsOn = get(P::drumsOn); r.drumsRate = get(P::drumsRate); r.drumsSwing = get(P::drumsSwing); r.drumsLevel = get(P::drumsLevel); r.drumsKeyStart = get(P::drumsKeyStart);
 }
 
 LMWSynthProcessor::~LMWSynthProcessor() {

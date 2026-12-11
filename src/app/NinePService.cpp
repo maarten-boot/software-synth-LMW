@@ -280,25 +280,31 @@ void NinePService::build() {
             const std::string copy(text);
             return withEditor([copy](LMWSynthEditor& e) { return e.applyView(copy); }, "no window open").value_or("busy");
         });
-    // Spec S5.39: /drums — the pattern: reads "on" or "off", then a line "tN = x..X..o." per track; takes on, off, or
-    // such lines (they replace those tracks; one undo step).
+    // Spec S5.39: /drums — the pattern: reads "on" or "off", then (S5.41) "running", "armed" or "stopped", then a line
+    // "tN = x..X..o." per track; takes run, stop, toggle (S5.41: the drums' own Run), on, off, or such lines (they
+    // replace those tracks; one undo step).
     tree.file("drums",
         [this] {
             return onMessageThread([](LMWSynthProcessor& p) {
                 const bool on = p.state().getRawParameterValue(lmw::param::drumsOn)->load() >= 0.5f;
-                return std::string(on ? "on\n" : "off\n") + lmw::dsp::drumPatternText(p.drumPattern());
+                static constexpr const char* states[] = {"stopped\n", "armed\n", "running\n"};   // S5.41
+                return std::string(on ? "on\n" : "off\n") + states[p.drumsState()] + lmw::dsp::drumPatternText(p.drumPattern());
             }).value_or("");
         },
         [this](std::string_view text) -> std::string {
             std::string t(text);
             while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
             return onMessageThread([t](LMWSynthProcessor& p) -> std::string {
+                if (t == "run" || t == "stop" || t == "toggle") {   // S5.41: the drums' own Run
+                    p.setDrumsRunning(t == "run" || (t == "toggle" && !p.drumsRunning()));
+                    return {};
+                }
                 if (t == "on" || t == "off") {
                     if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p.state().getParameter(lmw::param::drumsOn)))
                         LMWSynthProcessor::setNormalised(*r, t == "on" ? 1.0f : 0.0f);
                     return {};
                 }
-                if (t.find('=') == std::string::npos) return "drums: on, off, or lines t1 = x...X...o... (t1 to t8)";
+                if (t.find('=') == std::string::npos) return "drums: run, stop, toggle, on, off, or lines t1 = x...X...o... (t1 to t8)";
                 const LMWSynthProcessor::ScopedStep step(p, "Drum pattern");
                 p.setDrumPattern(lmw::dsp::parseDrumPattern(t, p.drumPattern()));
                 return {};

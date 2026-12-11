@@ -667,7 +667,9 @@ See also: [MIDI file](#midi-file), [Layer](#layer)
 ### Drum machine
 DRUMS, on the Drums tab: eight tracks of steps (up to 64 each), each track its own drum sound (kick, snare,
 hi-hats, toms, clap, cowbell, conga, tabla, gong …, made like the RESONATOR plus noise), with Tune, Decay,
-Level and Pan; classic rhythms as presets. It runs with Run (SEQ's tempo); MIDI channel 10 plays it too.
+Level and Pan; classic rhythms as presets. It has its own Run (Space on the Drums tab, Shift+Space anywhere), at
+SEQ's tempo: started while SEQ plays it joins at the next bar, and SEQ joins it the same way. With Key start, Run
+waits for the first note you play. MIDI channel 10 plays it too.
 
 Where: the Drums tab; 9P /drums.
 

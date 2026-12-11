@@ -1438,7 +1438,13 @@ void LMWSynthEditor::toggleSeqRun() {                  // Spec S5.35: Run, the b
 }
 
 bool LMWSynthEditor::keyPressed(const juce::KeyPress& key) {
-    if (!isTypingText() && key == juce::KeyPress(juce::KeyPress::spaceKey)) { toggleSeqRun(); return true; }   // S5.35
+    if (!isTypingText() && key.getKeyCode() == juce::KeyPress::spaceKey) {   // S5.35; S5.41: the drums on their tab, Shift: anywhere
+        const auto mods = key.getModifiers();
+        if (mods.isCommandDown() || mods.isAltDown()) return false;
+        if (mods.isShiftDown() || currentTab == 6) processor.setDrumsRunning(!processor.drumsRunning());
+        else toggleSeqRun();
+        return true;
+    }
     if (panelPopup && key.isKeyCode(juce::KeyPress::escapeKey)) { closePanelPopup(); return true; }   // Spec S6.35
     if (!isTypingText()) {                                    // Spec S6.14; text boxes keep their own undo
         const auto mods = key.getModifiers();

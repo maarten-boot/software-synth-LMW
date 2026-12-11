@@ -344,6 +344,7 @@ void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSe
 
 void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSeq, int target) noexcept {
     using K = lmw::dsp::NoteEvent::Kind;
+    if (!fromSeq && e.kind == K::On && drumKeyAt < 0) drumKeyAt = midiOffset;   // S5.41: a played note (Key start)
     if (!fromSeq && seqRunning() && seqMode() == lmw::dsp::SeqMode::Key && e.kind != K::AllOff) {
         const auto n = static_cast<std::size_t>(std::clamp(static_cast<int>(e.note), 0, 127));
         if (e.kind == K::On && !seqKeys[n]) { seqKeys[n] = true; ++seqKeyCount; seqLastKey = e.note; }
@@ -431,9 +432,11 @@ void LMWSynthProcessor::runSequencer(int n) noexcept {
         if (sequencer.running()) sequencer.stop(0, emit);
         seqKeyStarted = false;
     } else {
-        if (!sequencer.running()) sequencer.start(startBeat);
+        // S5.41: started while the drums run (no host clock): SEQ joins the drums' next bar.
+        if (!sequencer.running()) sequencer.start(!hostClock && drumClock.running() ? lmw::dsp::joinBeat(drumClock.beat()) : startBeat);
         else if (!key && hostClock) sequencer.setBeat(*host->getPpqPosition());   // follow the host's position
         blockBeat = sequencer.beat();
+        seqBlockBeat = blockBeat;
         sequencer.process(n, s, transpose, emit);
     }
     // Spec S5.36: SEQ 2 side by side (on, not chained), on the same clock.
@@ -511,18 +514,29 @@ void LMWSynthProcessor::drumHit(int offset, int note, float velocity) noexcept {
 // Spec S5.39: the pattern's steps (while Run and DRUMS On; in a DAW while the host plays, at its position), the hits,
 // the voices — added x DRUMS Level to the output (out.out), before the effects.
 void LMWSynthProcessor::runDrums(float* left, float* right, int n) noexcept {
-    const bool want = seqRunning() && raw.drumsOn->load() >= 0.5f && (!hostClockNow || hostPlayingNow);
+    // S5.41: DRUMS' own Run (not SEQ's); armed (Key start) until a note is played.
+    int from = 0;
+    bool keyStart = false;
+    if (drumRun.load(std::memory_order_relaxed) && drumArmed.load(std::memory_order_relaxed)) {
+        if (hostClockNow) drumArmed.store(false, std::memory_order_relaxed);          // in a DAW: the host's transport
+        else if (drumKeyAt >= 0) { from = drumKeyAt; keyStart = true; drumArmed.store(false, std::memory_order_relaxed); }
+    }
+    const bool want = drumRun.load(std::memory_order_relaxed) && !drumArmed.load(std::memory_order_relaxed)
+                   && raw.drumsOn->load() >= 0.5f && (!hostClockNow || hostPlayingNow);
     const auto& pattern = drumBuffers[static_cast<std::size_t>(drumActive.load(std::memory_order_acquire))];
     if (!want && drumClock.running()) drumClock.stop();
     if (want) {
-        if (!drumClock.running()) drumClock.start(hostClockNow && hostBeatNow >= 0.0 ? hostBeatNow : 0.0);
+        // S5.41: the host's position; else joined to SEQ's next bar while SEQ runs (not on Key start: at the note).
+        if (!drumClock.running())
+            drumClock.start(hostClockNow && hostBeatNow >= 0.0 ? hostBeatNow
+                            : !keyStart && sequencer.running() ? lmw::dsp::joinBeat(seqBlockBeat) : 0.0);
         else if (hostClockNow && hostBeatNow >= 0.0) drumClock.setBeat(hostBeatNow);
         const double bpm = hostClockNow ? hostBpmNow : raw.seqTempo->load();
         const auto rate = static_cast<std::size_t>(std::clamp(static_cast<int>(raw.drumsRate->load() + 0.5f), 0, 4));
         drumClock.process(n, pattern, bpm, lmw::dsp::seqRateBeats[rate], raw.drumsSwing->load(), [&](int off, int t, float v) {
             if (raw.drumMute[static_cast<std::size_t>(t)]->load() >= 0.5f || drumTriggerCount >= static_cast<int>(drumTriggers.size())) return;
             drumTriggers[static_cast<std::size_t>(drumTriggerCount++)] = {off, t, -1, v};
-        });
+        }, from);
     }
     for (int t = 0; t < lmw::dsp::drumTracks; ++t)
         drumShown[static_cast<std::size_t>(t)].store(drumClock.running() ? drumClock.step(t) : -1, std::memory_order_relaxed);
@@ -556,6 +570,14 @@ void LMWSynthProcessor::runDrums(float* left, float* right, int n) noexcept {
         if (right != nullptr) { left[i] += l * level; right[i] += r * level; }
         else left[i] += 0.5f * (l + r) * level;
     }
+}
+
+// Spec S5.41: DRUMS' own Run (message thread). Run switches On on (so Run always sounds); Key start arms.
+void LMWSynthProcessor::setDrumsRunning(bool on) {
+    if (on && raw.drumsOn->load() < 0.5f)
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(apvts.getParameter(lmw::param::drumsOn))) setNormalised(*r, 1.0f);
+    drumArmed.store(on && raw.drumsKeyStart->load() >= 0.5f, std::memory_order_relaxed);
+    drumRun.store(on, std::memory_order_relaxed);
 }
 
 void LMWSynthProcessor::setDrumPattern(const lmw::dsp::DrumPattern& p) {   // message thread
@@ -732,6 +754,8 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     }
     layerWasOn = layerNow;
 
+    drumKeyAt = -1;                                      // S5.41: Key start's note, this block
+    midiOffset = 0;                                      // on-screen notes at the block start
     lmw::dsp::NoteEvent e;                               // on-screen / QWERTY notes, lock-free
     while (guiToAudio.pop(e)) applyNoteEvent(e);
     // Spec S6.24: the on-screen wheels (or 9P), then the bend at the current range (the range may have changed).
