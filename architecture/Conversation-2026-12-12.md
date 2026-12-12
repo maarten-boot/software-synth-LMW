@@ -49,3 +49,8 @@
 - Next: ask the user which item next, or release 1.16.0.
 - CI run 48991834377 after the Fedora re-run: all green (four builds, deb install on Ubuntu 24.04 / 26.04, Debian 13): the pluginval crash was the intermittent one again.
 - User: "yes commit; I will push" → crosscheck committed; ready for /clear.
+
+(After /clear.)
+- User: "read the handoff" → Handoff 2 read; main at a4fbc24, clean. CI check: 3 releases (1.15.0, 1.14.0, 1.13.0), no artifacts older than 14 days: no cleanup.
+- User: "start L56, the Recorder and Flute instruments" → existing Flute / Recorder are subtractive (VCO + noise + COMB); S5.44 ADDITIVE proposed (A–N, phases 77–79), waiting for the letters.
+- User: "all recommended" → S5.44 in spec/S5.md, Spec index, Plan 77 / 78 / 79 (replace L56), T-S5.44-additive / -macros / -breath planned; Tests index lacked T-S5.40 … T-S5.43: added. Spec committed; Phase 77 next.

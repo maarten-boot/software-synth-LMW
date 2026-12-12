@@ -66,6 +66,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S5.41 DRUMS run on their own
 - S5.42 SINES per VCO
 - S5.43 ENV Delay, Vary and Curves; paged ENV panel
+- S5.44 ADDITIVE — 9 sines with an envelope and an LFO each
 
 ## S5a Parameters → spec/S5a.md
 - S5a.1 Parameter IDs are dotted paths that map 1:1 to 9P files
