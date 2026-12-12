@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-12 (after Phase 76: S9.10 against the code, the Spec / Tests indexes and the docs; fixed: S9.10 (A) named only the 1024 px PNG (all sizes committed), S9.5 and S9.9 did not mention the icon, the T-S9.9-deb row was missing from the Tests index; noted: the VST3 carries the 128 px PNG unused (5.6 kB), the macOS .icns has no test). Before that: after Phase 75 (S5.42, S5.43).
+Last crosscheck 2026-12-12 (after Phase 77: S5.44 against the code, the Spec / Tests indexes and the docs; fixed: S5a.1 lacked the additive.* parameters (412), S9.2 counts (412; 2493 host, measured), S6.5 row 4 and S6.37 tab order without ADDITIVE / Additive, Terms Tab without Additive, Changes did not say that older versions refuse a patch with a cable to or from an ADDITIVE socket). Before that: after Phase 76 (S9.10). (after Phase 76: S9.10 against the code, the Spec / Tests indexes and the docs; fixed: S9.10 (A) named only the 1024 px PNG (all sizes committed), S9.5 and S9.9 did not mention the icon, the T-S9.9-deb row was missing from the Tests index; noted: the VST3 carries the 128 px PNG unused (5.6 kB), the macOS .icns has no test). Before that: after Phase 75 (S5.42, S5.43).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|

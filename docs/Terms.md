@@ -40,7 +40,7 @@ See also: [Module](#module), [Rack](#rack), [Fader](#fader)
 
 ### Tab
 One page of the window: Synth, Matrix, Schematic, [Synth 2](#synth-2) / Matrix 2 / Schematic 2 for the layer,
-[Sound routing](#sound-routing), Effects, Drums, Notes and (in the standalone app) Assistant. Choose one in the tab
+[Sound routing](#sound-routing), Effects, Drums, Notes, (in the standalone app) Assistant and [Additive](#additive). Choose one in the tab
 box at the left of the header, or with Ctrl+1 … Ctrl+9, Ctrl+0 for the first ten (in the box's order; on the
 Schematic Ctrl+0 resets the zoom); Ctrl+PageDown / Ctrl+PageUp go to the next / previous one.
 

@@ -59,3 +59,13 @@
 - User: "tested ok, commit; I will push; the full screen view of the Additive is a good begin but perhaps we could shrink it to the width of the text parts on the top and reduce the height also" → Phase 77 committed; Additive tab size next.
 - Additive tab: bars and drawing as wide as the top line (to Presets), bars at most 240 px, drawing 180 px; pictures retaken; Plan 77 to Plan-done. Waiting for the user.
 - User: "tested ok, commit; I will push" → Additive tab size committed.
+- User: "pushed; do the crosscheck first" → crosscheck after Phase 77 (S5.44): S5a.1 additive.* parameters (412), S9.2 counts (412; 2493 host, measured), S6.5 row 4 with ADDITIVE, S6.37 Additive last in the tab box, Terms Tab, Changes (older versions refuse a patch with a cable to / from ADDITIVE); Plan "Last crosscheck". Not committed yet.
+
+## Handoff 3 (for a fresh session after /clear)
+- State: main at fae7581 (pushed) + the crosscheck edits above (architecture/spec/S5a.md, S6.md, S8-S12.md, Plan.md, Changes.md, docs/Terms.md, this log).
+- L56 = Phases 77–79 (S5.44 ADDITIVE). 77 done (Plan-done): engine src/dsp/Additive.h, ports, 412 parameters, rack panel, Additive tab src/app/AdditiveView.h (compact), presets src/app/AdditivePresets.h (Init, Recorder, Flute), instruments Recorder / Flute (additive), test_additive (RUN_SERIAL), host checks.
+- Next: Phase 78 (S5.44 H, J, K): macros Spread, Chiff, Key tilt, Velocity, Vary, Vibrato (about 9 parameters, added last); module presets Pan flute, Ocarina, Organ-like, Bell-like; instruments Pan flute (additive), Ocarina (volumes measured by host test 4h-2). Then 79 (I): Breath, additive.bright, additive.mix inputs.
+- Since 1.15.0: Phase 76 (icon), 77 (ADDITIVE); Changes "Unreleased" has both.
+- Open Plan items: L47, L48, L49, L59, L60 (module reference docs with pictures), 19, 20, 22e, L3, L4, L6, L17 rest.
+- Test setup: Xvfb :141 (start / stop by pid); u24 build scripts/build-ubuntu24.sh; pictures LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh.
+- User: "yes commit; I will push" → crosscheck committed; ready for /clear.
