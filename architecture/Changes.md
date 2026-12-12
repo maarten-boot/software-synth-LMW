@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-12: New module ADDITIVE (4th row of the Synth tab) and a new Additive tab: 9 sines per voice, each with its own level, envelope (Delay, Attack, Decay, Sustain, Release) and LFO (depth and delay), drawn as bars; a drawing shows the nine envelopes over time. For recorder and flute sounds: Presets › Woodwinds › Recorder (additive) and Flute (additive). It sounds through MIX 2 › In 3 (Level 3) and is Off in older patches, which sound as before. Sockets Pitch, FM, Gate and Out. Older versions ignore the ADDITIVE settings of a patch.
 - 2026-12-12: LMW-Synth has its own icon everywhere: the program (Windows taskbar, Start menu and desktop shortcut, the macOS Dock, the Linux title bar and task switcher), the Windows installer and uninstaller, and the Linux applications menu (also on desktops and docks that show no SVG icons).
 
 ## 1.15.0 (2026-12-12)

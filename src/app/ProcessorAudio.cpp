@@ -336,6 +336,16 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     m.res.damping = r.resDamping->load(); m.res.spread = r.resSpread->load(); m.res.position = r.resPosition->load();
     m.res.strike = static_cast<lmw::dsp::ResStrike>(std::clamp(static_cast<int>(r.resStrike->load() + 0.5f), 0, 2));
     m.res.hardness = r.resHardness->load(); m.res.level = r.resLevel->load();
+    m.additive.on = r.additiveOn->load() >= 0.5f;                                      // S5.44
+    if (m.additive.on) {
+        m.additive.level = r.additiveLevel->load();
+        m.additive.set = static_cast<lmw::dsp::SinesSet>(std::clamp(static_cast<int>(r.additiveSet->load() + 0.5f), 0, 3));
+        m.additive.lfoRate = r.additiveLfoRate->load();
+        m.additive.attackCurve = r.additiveCurve[0]->load(); m.additive.decayCurve = r.additiveCurve[1]->load();
+        m.additive.releaseCurve = r.additiveCurve[2]->load();
+        for (std::size_t row = 0; row < 8; ++row)
+            for (std::size_t k = 0; k < 9; ++k) m.additive.table[row][k] = r.additiveTable[row][k]->load();
+    }
     m.tremolo     = r.tremolo->load();
     m.vcaVelocity = r.vcaVelocity->load();
     m.noiseColour = static_cast<lmw::dsp::NoiseColour>(static_cast<int>(r.noiseColour->load()));

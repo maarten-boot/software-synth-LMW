@@ -119,6 +119,18 @@ Where: VCO 1–3 › Wave › Sines; the SINES panel.
 
 See also: [Drawbar](#drawbar), [Waveform](#waveform), [PM](#pm)
 
+### Additive
+Building a sound from sines added together, each its own overtone with its own loudness over time. ADDITIVE
+(per voice) has 9 sines at the ratios of a Set (Harmonic: 1, 2, 3 … × the note), and for each a Level, an
+envelope (Delay, Attack, Decay, Sustain, Release) and an LFO that makes its loudness waver (Depth, and a Delay
+before it starts). So the overtones can come in one after the other and breathe, as in a flute or recorder;
+unlike [Sines](#sines), where all nine follow the one envelope of the VCA.
+
+Where: ADDITIVE (Synth tab, 4th row: On, Level, Edit...) and the Additive tab (the bars and the drawing of the nine
+envelopes); it sounds through MIX 2 › Level 3. Presets › Woodwinds › Recorder (additive), Flute (additive).
+
+See also: [Sines](#sines), [Envelope](#envelope), [Drawbar](#drawbar)
+
 ### VCO
 Voltage-controlled oscillator: makes the raw tone, a wave repeating at the note's pitch. LMW-Synth
 has three per voice (VCO 1–3), mixed in the MIXER.

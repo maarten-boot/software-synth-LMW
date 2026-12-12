@@ -210,6 +210,22 @@ inline constexpr const char* drumsRate  = "drums.rate";
 inline constexpr const char* drumsSwing = "drums.swing";
 inline constexpr const char* drumsLevel = "drums.level";
 inline constexpr const char* drumsKeyStart = "drums.keystart";   // Spec S5.41
+// Spec S5.44: ADDITIVE (added last): On, Level, Set, LFO rate, the shared curves, and the table, row by row
+// (dsp::AddRow order) and sine 1-9.
+inline constexpr const char* additiveOn      = "additive.on";
+inline constexpr const char* additiveLevel   = "additive.level";
+inline constexpr const char* additiveSet     = "additive.set";
+inline constexpr const char* additiveLfoRate = "additive.lforate";
+inline constexpr std::array<const char*, 3> additiveCurve{"additive.attackcurve", "additive.decaycurve", "additive.releasecurve"};
+inline constexpr std::array<std::array<const char*, 9>, 8> additiveTable{{
+    {"additive.level1", "additive.level2", "additive.level3", "additive.level4", "additive.level5", "additive.level6", "additive.level7", "additive.level8", "additive.level9"},
+    {"additive.delay1", "additive.delay2", "additive.delay3", "additive.delay4", "additive.delay5", "additive.delay6", "additive.delay7", "additive.delay8", "additive.delay9"},
+    {"additive.attack1", "additive.attack2", "additive.attack3", "additive.attack4", "additive.attack5", "additive.attack6", "additive.attack7", "additive.attack8", "additive.attack9"},
+    {"additive.decay1", "additive.decay2", "additive.decay3", "additive.decay4", "additive.decay5", "additive.decay6", "additive.decay7", "additive.decay8", "additive.decay9"},
+    {"additive.sustain1", "additive.sustain2", "additive.sustain3", "additive.sustain4", "additive.sustain5", "additive.sustain6", "additive.sustain7", "additive.sustain8", "additive.sustain9"},
+    {"additive.release1", "additive.release2", "additive.release3", "additive.release4", "additive.release5", "additive.release6", "additive.release7", "additive.release8", "additive.release9"},
+    {"additive.lfodepth1", "additive.lfodepth2", "additive.lfodepth3", "additive.lfodepth4", "additive.lfodepth5", "additive.lfodepth6", "additive.lfodepth7", "additive.lfodepth8", "additive.lfodepth9"},
+    {"additive.lfodelay1", "additive.lfodelay2", "additive.lfodelay3", "additive.lfodelay4", "additive.lfodelay5", "additive.lfodelay6", "additive.lfodelay7", "additive.lfodelay8", "additive.lfodelay9"}}};
 }
 
 class LMWSynthProcessor final : public juce::AudioProcessor,
@@ -612,6 +628,9 @@ private:
         std::array<std::atomic<float>*, 9> sinesLevel{};
         std::array<std::array<std::atomic<float>*, 9>, 2> sinesLevelX{};   // Spec S5.42: VCO 2, VCO 3
         std::array<std::atomic<float>*, 2> envDelay{}, envVary{}, envAttackCurve{}, envDecayCurve{}, envReleaseCurve{};   // S5.43
+        std::atomic<float> *additiveOn{}, *additiveLevel{}, *additiveSet{}, *additiveLfoRate{};   // Spec S5.44
+        std::array<std::atomic<float>*, 3> additiveCurve{};
+        std::array<std::array<std::atomic<float>*, 9>, 8> additiveTable{};
         std::array<std::atomic<float>*, 2> sinesSetX{}, sinesChainX{}, sinesLinkX{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
         std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};   // Spec S5.36

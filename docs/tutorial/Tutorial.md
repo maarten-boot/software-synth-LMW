@@ -93,6 +93,15 @@ so a held note stays.
 
    ![The SINES panel with the Church organ preset](../images/lesson2-sines.png)
 
+8. **Every overtone its own envelope**: *Presets › Woodwinds › Recorder (additive)*. The **ADDITIVE** panel
+   (4th row) adds 9 sines per voice ([additive](../Terms.md#additive)); unlike SINES, each has its own envelope
+   and LFO. *ADDITIVE › Edit...* opens the **Additive** tab: pick a row (*Level*, *Delay*, *Attack* …) and drag
+   across the bars to draw it for all nine; the drawing below shows each sine's level over time. Raise the
+   *Delay* of the upper sines: the tone gets brighter just after the start. *LFO depth* on a few upper sines with an
+   *LFO delay*: the overtones start to breathe once the note is held. It sounds through *MIX 2 › Level 3*.
+
+   ![The Additive tab with the Recorder (additive) preset](../images/lesson2-additive.png)
+
 **Listen for:** how much character the wave alone gives — before any filter.
 **Try yourself:** VCO 1, 2 and 3 all on Saw, Tune 0, +0.1 and −0.08, mixer 100/80/60 %: a string
 section from three oscillators.

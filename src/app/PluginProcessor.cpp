@@ -89,6 +89,11 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
         r.envDelay[k] = get(P::envDelay[k]); r.envVary[k] = get(P::envVary[k]); r.envAttackCurve[k] = get(P::envAttackCurve[k]);
         r.envDecayCurve[k] = get(P::envDecayCurve[k]); r.envReleaseCurve[k] = get(P::envReleaseCurve[k]);
     }
+    r.additiveOn = get(P::additiveOn); r.additiveLevel = get(P::additiveLevel);                 // S5.44
+    r.additiveSet = get(P::additiveSet); r.additiveLfoRate = get(P::additiveLfoRate);
+    for (std::size_t c = 0; c < 3; ++c) r.additiveCurve[c] = get(P::additiveCurve[c]);
+    for (std::size_t row = 0; row < 8; ++row)
+        for (std::size_t k = 0; k < 9; ++k) r.additiveTable[row][k] = get(P::additiveTable[row][k]);
     for (std::size_t v = 0; v < 2; ++v) {                                                // S5.42
         for (std::size_t k = 0; k < 9; ++k) r.sinesLevelX[v][k] = get(P::sinesLevelOf[v + 1][k]);
         r.sinesSetX[v] = get(P::sinesSetOf[v + 1]); r.sinesChainX[v] = get(P::sinesChainOf[v + 1]); r.sinesLinkX[v] = get(P::sinesLink[v + 1]);

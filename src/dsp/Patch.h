@@ -18,6 +18,7 @@ enum class Out : std::uint8_t { KeysPitch, KeysGate, KeysVel, KeysMod, Vco1, Vco
                                 SeqPitch, SeqGate, SeqAccent,             // Spec S5.35: the step sequencer
                                 Seq2Pitch, Seq2Gate, Seq2Accent,          // Spec S5.36: SEQ 2
                                 Res,                                      // Spec S5.38: RESONATOR
+                                Additive,                                 // Spec S5.44: ADDITIVE
                                 OutOut, CombOut, EnsembleOut, DelayOut, ReverbOut,   // effects (Spec S7.6, S7.8, S7.11): after OUT
                                 Count };
 enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vco2Pm, Vco3Pitch, Vco3Fm, Vco3Pm,   // PM: S5.20
@@ -32,6 +33,7 @@ enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vc
                                 Mvca1In, Mvca1Cv, Mvca2In, Mvca2Cv, Mvca3In, Mvca3Cv,   // Spec S5.32
                                 ScopeIn,                                 // Spec S6.32: the oscilloscope
                                 ResIn,                                   // Spec S5.38: RESONATOR (any audio excites it)
+                                AdditivePitch, AdditiveFm, AdditiveGate, // Spec S5.44: ADDITIVE
                                 CombIn, EnsembleIn, DelayIn, ReverbIn, MainIn,   // effects (Spec S7.6, S7.8, S7.11)
                                 Count };
 
@@ -54,6 +56,7 @@ inline constexpr std::array<std::string_view, numOutputs> outputNames{
     "seq.pitch", "seq.gate", "seq.accent",                                  // S5.35
     "seq2.pitch", "seq2.gate", "seq2.accent",                               // S5.36
     "res.out",                                                              // S5.38
+    "additive.out",                                                         // S5.44
     "out.out", "comb.out", "ensemble.out", "delay.out", "reverb.out"};
 inline constexpr std::array<std::string_view, numInputs> inputNames{
     "vco1.pitch", "vco1.fm", "vco1.pm", "vco2.pitch", "vco2.fm", "vco2.pm", "vco3.pitch", "vco3.fm", "vco3.pm",
@@ -66,6 +69,7 @@ inline constexpr std::array<std::string_view, numInputs> inputNames{
     "mvca1.in", "mvca1.cv", "mvca2.in", "mvca2.cv", "mvca3.in", "mvca3.cv",   // S5.32
     "scope.in",                                                             // S6.32
     "res.in",                                                               // S5.38
+    "additive.pitch", "additive.fm", "additive.gate",                       // S5.44
     "comb.in", "ensemble.in", "delay.in", "reverb.in", "main.in"};
 
 // An input without a normalled source reads 0 until a cable is plugged in (Spec S5.13: vcfN.res).
@@ -77,7 +81,7 @@ inline constexpr std::array<Out, numInputs> normalled{
     Out::KeysPitch, Out::Lfo1, noSource, Out::KeysPitch, Out::Lfo1, noSource, Out::KeysPitch, Out::Lfo1, noSource,
     Out::KeysGate, Out::KeysGate,
     Out::Vco1, Out::Vco2, Out::Vco3, Out::Noise, Out::Mix, Out::Env2, noSource, Out::Vcf1, Out::Env2, noSource,
-    Out::Vcf2, noSource, Out::Formant, Out::Res, noSource, noSource,   // S5.26: FORMANT -> MIX 2 in 1; S5.38: RESONATOR -> in 2; S5.40: in 3, in 4 free
+    Out::Vcf2, noSource, Out::Formant, Out::Res, Out::Additive, noSource,   // S5.26: FORMANT -> MIX 2 in 1; S5.38: RESONATOR -> in 2; S5.44: ADDITIVE -> in 3; S5.40: in 4 free
     Out::Mix2, Out::Env1, Out::Lfo2,                              // S5.26: MIX 2 -> VCA (was FORMANT -> VCA)
     Out::KeysVel,                                                 // S5.22: velocity -> VCA, as before but patchable
     Out::Vca, noSource, noSource,
@@ -87,6 +91,7 @@ inline constexpr std::array<Out, numInputs> normalled{
     noSource, noSource, noSource, noSource, noSource, noSource,   // S5.32: the mini VCAs, nothing until patched
     noSource,                                                     // S6.32: scope.in, a free socket
     noSource,                                                     // S5.38: res.in (its own strike while free)
+    Out::KeysPitch, noSource, Out::KeysGate,                      // S5.44: additive.pitch, additive.fm, additive.gate
     Out::OutOut, Out::CombOut, Out::EnsembleOut, Out::DelayOut, Out::ReverbOut};   // S7.6, S7.8, S7.11: out.out -> COMB -> ENSEMBLE -> DELAY -> REVERB -> main.in
 
 // Name of an output, or "none" for noSource (hover texts, 9P /ports).
@@ -248,6 +253,7 @@ inline constexpr bool bipolar(In i) noexcept {
         case In::FormantRes:                                                                                 // S5.29
         case In::Mvca1Cv: case In::Mvca2Cv: case In::Mvca3Cv:                                               // S5.32
         case In::ScopeIn:                                     // S6.32: any signal; a negative level shows it inverted
+        case In::AdditivePitch: case In::AdditiveFm:          // S5.44
             return true;
         default:
             return false;
@@ -259,7 +265,7 @@ inline constexpr float minLevel(In i) noexcept { return bipolar(i) ? -1.0f : 0.0
 // Patching stays free within a domain (S7.6); the type is shown as a ring and named in the hover text and /ports.
 enum class SignalType : std::uint8_t { Audio, Cv, Gate };
 inline constexpr SignalType typeOf(In i) noexcept {
-    if (i == In::Env1Gate || i == In::Env2Gate) return SignalType::Gate;
+    if (i == In::Env1Gate || i == In::Env2Gate || i == In::AdditiveGate) return SignalType::Gate;   // S5.44: additive.gate
     return bipolar(i) ? SignalType::Cv : SignalType::Audio;
 }
 inline constexpr SignalType typeOf(Out o) noexcept {
@@ -274,7 +280,7 @@ inline constexpr SignalType typeOf(Out o) noexcept {
 // FM and PM: CV inputs that also take audio (audio-rate FM / PM, S5.20).
 inline constexpr bool alsoTakesAudio(In i) noexcept {
     for (int n = 0; n < numVcos; ++n) if (i == vcoFmIn(n) || i == vcoPmIn(n)) return true;
-    return false;
+    return i == In::AdditiveFm;                                  // S5.44
 }
 inline constexpr std::string_view typeName(SignalType t) noexcept {
     return t == SignalType::Audio ? "audio" : t == SignalType::Cv ? "cv" : "gate";

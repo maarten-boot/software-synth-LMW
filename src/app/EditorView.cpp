@@ -91,6 +91,7 @@ void LMWSynthEditor::showPage(int tab) {
                                             &bendLabel, &modLabel, &glideLabel, &bendRangeLabel};
     for (auto* child : getChildren()) {
         if (child == &notesEditor || child == matrix.get() || child == schematic.get() || child == assistant.get() || child == drumsView.get()
+            || child == additiveView.get()
             || child == routingView.get()
             || child == &rackView || child == &schematicView || std::find(std::begin(alwaysShown), std::end(alwaysShown), child) != std::end(alwaysShown))
             continue;
@@ -109,6 +110,7 @@ void LMWSynthEditor::showPage(int tab) {
     schematicView.setVisible(tab == 4);
     notesEditor.setVisible(tab == 3);
     if (drumsView) drumsView->setVisible(tab == 6);          // Spec S5.39
+    if (additiveView) additiveView->setVisible(tab == additiveTab);   // Spec S5.44
     if (routingView) { routingView->setVisible(tab == 10); if (tab == 10) routingView->refresh(); }   // Spec S6.39
     if (assistant) assistant->setVisible(tab == 5);
     resetLayoutButton.setEnabled(true);
@@ -431,7 +433,7 @@ std::string LMWSynthEditor::viewText() const {
     const auto rect = [](juce::Rectangle<int> r) {
         return std::to_string(r.getX()) + " " + std::to_string(r.getY()) + " " + std::to_string(r.getWidth()) + " " + std::to_string(r.getHeight());
     };
-    std::string s = "tab " + std::string(tabNames[static_cast<std::size_t>(std::clamp(shownTab, 0, 10))]) + "\n";
+    std::string s = "tab " + std::string(tabNames[static_cast<std::size_t>(std::clamp(shownTab, 0, 11))]) + "\n";
     s += "size " + std::to_string(getWidth()) + " " + std::to_string(getHeight()) + "\n";
     s += std::string("compact ") + lmw::ui::viewSizeViewName(viewSize) + "\n";     // Spec S6.34: off|h|v|on|large
     s += "gap " + std::to_string(panelGap) + "\n";
@@ -456,6 +458,7 @@ std::string LMWSynthEditor::viewText() const {
     if (currentTab == 2 && matrix != nullptr) s += "area " + rect(matrix->getBounds()) + " matrix\n";
     if (currentTab == 6 && drumsView != nullptr) s += "area " + rect(drumsView->getBounds()) + " drums\n";   // S5.39
     if (currentTab == 10 && routingView != nullptr) s += "area " + rect(routingView->getBounds()) + " routing\n";   // S6.39
+    if (currentTab == additiveTab && additiveView != nullptr) s += "area " + rect(additiveView->getBounds()) + " additive row " + std::to_string(additiveView->shownRow()) + "\n";   // S5.44
     if (currentTab == 1 && fxSchematic != nullptr)          // Spec S6.31: the effects Schematic, editor pixels
         s += "area " + rect(getLocalArea(rackArea.get(), fxSchematic->getBounds())) + " fxschematic\n";
     if (currentTab == 1 && fxMatrix != nullptr)   // Spec S6.25: the effects matrix, editor pixels
@@ -475,7 +478,7 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
         const auto key = line.substr(0, space), value = space == std::string::npos ? std::string() : trimmedText(line.substr(space + 1));
         if (key == "tab") {
             const auto it = std::find_if(tabNames.begin(), tabNames.end(), [&](const char* n) { return sameText(n, value); });
-            if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums, Synth 2, Matrix 2, Schematic 2, Sound routing)";
+            if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums, Synth 2, Matrix 2, Schematic 2, Sound routing, Additive)";
             if (it - tabNames.begin() >= 7 && it - tabNames.begin() <= 9 && !processor.layerSound() && !processor.editingLayer())
                 return "choose a Synth 2 sound first (Sound routing > Synth 2 > Sound)";   // S6.38, S6.39
             if (it - tabNames.begin() == 5 && assistant == nullptr) return "no Assistant tab here";

@@ -12,6 +12,7 @@
 #include "SchematicView.h"
 #include "ScopeView.h"
 #include "DrumsView.h"
+#include "AdditiveView.h"
 #include "ModulePresets.h"
 #include <map>
 #include "ui/RackLayout.h"
@@ -500,7 +501,8 @@ private:
     void askCustomRatio();
     // Spec S7: tabs (Synth, Effects, Matrix, Notes) and patch files.
     void showTab(int tab);                                // 0 = synth, 1 = effects, 2 = matrix, 3 = notes, 4 = schematic, 5 = assistant,
-                                                          // 6 = drums; S6.38: 7 / 8 / 9 = Synth 2 / Matrix 2 / Schematic 2
+                                                          // 6 = drums; S6.38: 7 / 8 / 9 = Synth 2 / Matrix 2 / Schematic 2; 10 = Sound routing; 11 = Additive (S5.44)
+    static constexpr int additiveTab = 11;
     void showPage(int page);                              // the page itself (0..6), no Synth 2 change
     int shownTab = 0;                                     // S6.38: the box's choice (0..9); currentTab the page (0..6)
     static int pageOf(int tab) noexcept { return tab == 7 ? 0 : tab == 8 ? 2 : tab == 9 ? 4 : tab; }   // 10: Sound routing
@@ -555,8 +557,8 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 152> faders;                         // exactly the faders made (152 since S5.43: ENV pages; 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
-    std::array<Choice, 36> choices;                        // 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike), 36 since S5.42 (SINES VCO, Same as VCO 1)
+    std::array<Fader, 153> faders;                         // exactly the faders made (153 since S5.44: ADDITIVE Level; 152 since S5.43: ENV pages; 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
+    std::array<Choice, 37> choices;                        // 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike), 36 since S5.42 (SINES VCO, Same as VCO 1), 37 since S5.44 (ADDITIVE On)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -611,8 +613,9 @@ private:
     // Spec S6.37: the tabs as one choice box (item id = showTab index + 1, in the header's order tabOrder);
     // Ctrl+1 … Ctrl+7 and Ctrl+PageDown / PageUp (keyPressed) pick one.
     juce::ComboBox tabBox;
-    // Synth, Matrix, Schematic, Synth 2, Matrix 2, Schematic 2 (S6.38), Sound routing (S6.39), Effects, Drums, Notes, Assistant
-    static constexpr std::array<int, 11> tabOrder{0, 2, 4, 7, 8, 9, 10, 1, 6, 3, 5};
+    // Synth, Matrix, Schematic, Synth 2, Matrix 2, Schematic 2 (S6.38), Sound routing (S6.39), Effects, Drums, Notes, Assistant,
+    // Additive (S5.44: last, so Ctrl+1 … 0 keep their tabs)
+    static constexpr std::array<int, 12> tabOrder{0, 2, 4, 7, 8, 9, 10, 1, 6, 3, 5, 11};
     std::vector<int> tabsHere() const;                    // tabOrder without the Assistant when there is none
     bool tabKey(const juce::KeyPress& key);               // Ctrl+1 … 7, Ctrl+PageDown / PageUp; true when used
     struct TabKeys final : juce::KeyListener {            // on every text box (they would take Ctrl+digits)
@@ -672,7 +675,14 @@ private:
     // Loop over Target as items.
     int playerGroup = -1;
     int resGroup = -1;                                    // Spec S5.38: RESONATOR
+    int additiveGroup = -1;                               // Spec S5.44: ADDITIVE
+    struct ButtonColumn final : juce::Component {          // S5.44: a button in the middle of a panel column
+        ButtonColumn() { addAndMakeVisible(button); }
+        void resized() override { button.setBounds(getLocalBounds().withSizeKeepingCentre(getWidth() - 4, std::min(getHeight(), 30))); }
+        juce::TextButton button{"Edit..."};
+    } additiveEdit;                                       // S5.44: opens the Additive tab
     std::unique_ptr<DrumsView> drumsView;                 // Spec S5.39: the Drums tab (tab 6)
+    std::unique_ptr<AdditiveView> additiveView;           // Spec S5.44: the Additive tab (tab 11)
     std::unique_ptr<RoutingView> routingView;             // Spec S6.39: the Sound routing page (tab 10)
     friend class RoutingView;
     class PositionBar final : public juce::Component, public juce::SettableTooltipClient {

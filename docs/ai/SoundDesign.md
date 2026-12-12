@@ -151,6 +151,17 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   (0.5 = the model), `res.position`, `res.strike` Click / Mallet / Noise, `res.hardness`, `res.level`. ENV 1 should
   hold (sustain 1) so the ring is not cut. Presets in Percussion: Hand drum, Tabla, Marimba (resonator),
   Glockenspiel, Gamelan gong, Wood block; module presets Kick, Tom, Snare body, Conga, Cowbell, Gong, Triangle …
+- **ADDITIVE (Spec S5.44)**: 9 sines per voice, heard through MIX 2 In 3 (`mix2.level3` 1; `mix2.level1` 0 to hear
+  it alone; `additive.on` On — Off computes nothing). `additive.set` Harmonic / Organ / Odd / Bell (ratios as SINES),
+  `additive.level`, `additive.lforate` (Hz, one for all; each sine starts at its own phase), shared curves
+  `additive.attackcurve` / `decaycurve` / `releasecurve` (-1..1). Per sine N = 1-9: `additive.levelN` 0-1,
+  `additive.delayN` / `attackN` / `decayN` (s), `additive.sustainN` 0-1, `additive.releaseN` (s), `additive.lfodepthN`
+  0-1 (its loudness swings down by up to this), `additive.lfodelayN` (s, faded in from half of it). ENV 1 should hold
+  (sustain 1, release at least the sines' longest) as the sines shape the note. Sockets: additive.pitch (keys.pitch),
+  additive.fm (1.0 = an octave; the cable level sets the depth), additive.gate (keys.gate), additive.out. Recorder /
+  flute: sine 1 strong, upper sines a few ms later and softer, a soft attack curve (+0.4..0.6), LFO depth 0.1-0.3 on
+  upper sines after 0.4-0.6 s, breath via `mix.noise` 0.04 Pink with `mix.vco1` 0. Presets Recorder (additive),
+  Flute (additive).
 - **DRUMS, a drum machine (Spec S5.39)**: 9P /drums — read "on/off", "running/armed/stopped" (S5.41) and lines `t1 = x...X...o...` ('.' off, 'x' on,
   'X' accent, 'o' ghost; the line's length the track's, up to 64); write such lines, or on / off, or run / stop / toggle (its own Run, S5.41; run switches On on). Per track
   `drums.soundN` (Kick, Snare, Rimshot, Clap, Closed hat, Open hat, Low / Mid / High tom, Conga, Bongo, Tabla,

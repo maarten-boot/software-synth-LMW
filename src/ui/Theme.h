@@ -65,7 +65,7 @@ inline constexpr Unit unitOf(std::string_view name) noexcept {
         c[i] = (ch >= 'A' && ch <= 'Z') ? static_cast<char>(ch - 'A' + 'a') : ch;
     }
     const std::string_view k(c, 3);
-    if (k == "vco") return Unit::Vco;
+    if (k == "vco" || k == "add") return Unit::Vco;                    // ADDITIVE (S5.44): a sound source as the VCOs
     if (k == "noi") return Unit::Noise;
     if (k == "vcf" || k == "for" || k == "com" || k == "res") return Unit::Vcf;   // FORMANT (S5.16), COMB (S7.6), RESONATOR (S6.42) are filters too
     if (k == "del" || k == "rev" || k == "ens") return Unit::Effect;   // DELAY (S7.8), REVERB, ENSEMBLE (S7.11)

@@ -314,5 +314,27 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
               f(P::envDecayCurve[k], (n + " Decay curve").toRawUTF8(), Range(-1.0f, 1.0f), 0.0f, percent),
               f(P::envReleaseCurve[k], (n + " Release curve").toRawUTF8(), Range(-1.0f, 1.0f), 0.0f, percent));
     }
+    {                                                                        // Spec S5.44: ADDITIVE (added last)
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::additiveOn, 1}, "Additive On",
+                                                           juce::StringArray{"Off", "On"}, 0));
+        l.add(f(P::additiveLevel, "Additive Level", Range(0.0f, 1.0f), 1.0f, percent));
+        juce::StringArray sets;
+        for (const auto* s : lmw::dsp::sinesSetNames) sets.add(s);
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::additiveSet, 1}, "Additive Set", sets,
+                                                           static_cast<int>(lmw::dsp::SinesSet::Harmonic)));
+        l.add(f(P::additiveLfoRate, "Additive LFO rate", logRange(0.05f, 20.0f, 3.0f), 5.0f, hertz));
+        const std::array<const char*, 3> curve{"Additive Attack curve", "Additive Decay curve", "Additive Release curve"};
+        for (std::size_t c = 0; c < 3; ++c) l.add(f(P::additiveCurve[c], curve[c], Range(-1.0f, 1.0f), 0.0f, percent));
+        for (int row = 0; row < lmw::dsp::addRows; ++row) {
+            const auto& rr = lmw::dsp::addRowRange[static_cast<std::size_t>(row)];
+            for (int k = 0; k < lmw::dsp::numSines; ++k) {
+                const auto name = juce::String("Additive ") + lmw::dsp::addRowNames[static_cast<std::size_t>(row)] + " " + juce::String(k + 1);
+                const char* id = P::additiveTable[static_cast<std::size_t>(row)][static_cast<std::size_t>(k)];
+                const float def = lmw::dsp::addInitValue(row, k);
+                l.add(rr.time ? f(id, name.toRawUTF8(), time(rr.hi), def, seconds)
+                              : f(id, name.toRawUTF8(), Range(rr.lo, rr.hi), def, percent));
+            }
+        }
+    }
     return l;
 }

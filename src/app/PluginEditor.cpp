@@ -570,6 +570,19 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 return juce::String("Its level; it sounds through MIX 2 In 2 (raise MIX 2 Level 2) or a cable from Out");
             })}, {}});
     }
+    {   // Spec S5.44: ADDITIVE — On, Level and Edit... (the Additive tab); after RESONATOR in the 4th row.
+        Item edit; edit.custom = &additiveEdit;
+        additiveEdit.button.setTooltip("Open the Additive tab: the nine sines, each with its own envelope and LFO");
+        additiveEdit.button.onClick = [this] { showTab(additiveTab); };
+        rackArea->addAndMakeVisible(additiveEdit);
+        additiveGroup = static_cast<int>(groups.size());
+        groups.push_back({"ADDITIVE", 3, {
+            addChoice(P::additiveOn, "On", {"Off", "On"},
+                      "On: nine sines per voice, each with its own envelope and LFO (edit them on the Additive tab). They "
+                      "sound through MIX 2 In 3 (raise MIX 2 Level 3) or a cable from Out. Off: nothing is computed"),
+            addFader(P::additiveLevel, "Level", [] { return juce::String("Its level; the nine sines together never above it"); }),
+            edit}, {}, 4});
+    }
     {   // Spec S5.37: PLAYER — the music box, next to SEQ 2.
         std::vector<Item> items{
             addFader(P::playerTempo, "Tempo", [] { return juce::String("Tempo: the file's tempo x this (25 % to 200 %)"); }),
@@ -678,7 +691,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 {"KEYS", "LFO 1", "NOISE", "VCO 1", "VCO 2", "VCO 3"},
                 {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "ENV 1", "VCA", "OUT"},                                        // S5.40: LFO 2 to row 4 (MIX 2 wider)
-                {"SINES", "RESONATOR", "LFO 2"},                                                  // S5.34, S5.38: a 4th row
+                {"SINES", "RESONATOR", "ADDITIVE", "LFO 2"},                                      // S5.34, S5.38, S5.44: a 4th row
                 {"SEQ", "SEQ 2", "PLAYER"}};                                                      // S5.35-S5.37: the sequencers, a 5th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
@@ -751,6 +764,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         ports.push_back({static_cast<std::size_t>(seqGroup), 11, true, out(Out::SeqAccent), "Accent"});
         ports.push_back({static_cast<std::size_t>(resGroup), 0, false, in(In::ResIn), "In"});    // Spec S5.38
         ports.push_back({static_cast<std::size_t>(resGroup), 8, true, out(Out::Res), "Out"});
+        ports.push_back({static_cast<std::size_t>(additiveGroup), 0, false, in(In::AdditivePitch), "Pitch"});   // Spec S5.44
+        ports.push_back({static_cast<std::size_t>(additiveGroup), 1, false, in(In::AdditiveFm), "FM"});
+        ports.push_back({static_cast<std::size_t>(additiveGroup), 2, false, in(In::AdditiveGate), "Gate"});
+        ports.push_back({static_cast<std::size_t>(additiveGroup), 3, true, out(Out::Additive), "Out"});
         ports.push_back({static_cast<std::size_t>(seq2Group), 9, true, out(Out::Seq2Pitch), "Pitch"});   // Spec S5.36
         ports.push_back({static_cast<std::size_t>(seq2Group), 10, true, out(Out::Seq2Gate), "Gate"});
         ports.push_back({static_cast<std::size_t>(seq2Group), 11, true, out(Out::Seq2Accent), "Accent"});
@@ -804,6 +821,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     tabBox.onChange = [this] { if (const int id = tabBox.getSelectedId(); id > 0 && id - 1 != shownTab) showTab(id - 1); };
     drumsView = std::make_unique<DrumsView>(processor);
     addChildComponent(*drumsView);
+    additiveView = std::make_unique<AdditiveView>(processor);   // Spec S5.44
+    addChildComponent(*additiveView);
     if (processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone) {   // Spec S12.1: standalone only
         assistant = std::make_unique<AssistantView>(processor);
         addChildComponent(*assistant);

@@ -1,0 +1,305 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Spec S5.44 (Phase 77, choice E a): the Additive tab — on top On, Level, Set, LFO rate and Presets; the shared curves;
+// the row buttons (Level, Delay, Attack, Decay, Sustain, Release, LFO depth, LFO delay) and the shown row as 9 bars
+// (drag across to draw, double-click resets a bar, the hover text gives its value); below, the 9 envelopes over time.
+#pragma once
+#include <juce_audio_processors/juce_audio_processors.h>
+#include "app/PluginProcessor.h"
+#include "app/AdditivePresets.h"
+#include "app/ThemeInk.h"
+#include "dsp/Additive.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+class AdditiveView final : public juce::Component, private juce::Timer {
+public:
+    using Preset = lmw::additive::Preset;
+    static const std::vector<Preset>& presetList() { return lmw::additive::presets(); }
+
+    explicit AdditiveView(LMWSynthProcessor& p) : proc(p), bars(*this), drawing(*this) {
+        using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
+        using CA = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
+        namespace P = lmw::param;
+        auto& st = proc.state();
+        const auto slider = [&](juce::Slider& s, const char* id, std::unique_ptr<SA>& a, const juce::String& tip) {
+            s.setSliderStyle(juce::Slider::LinearHorizontal);
+            s.setTextBoxStyle(juce::Slider::TextBoxRight, false, 64, 20);
+            s.setTooltip(tip);
+            a = std::make_unique<SA>(st, id, s);
+            addAndMakeVisible(s);
+        };
+        on.addItemList({"Off", "On"}, 1);
+        on.setTooltip("On: nine sines per voice. They sound through MIX 2 In 3 (raise MIX 2 Level 3) or a cable from "
+                      "ADDITIVE Out. Off: nothing is computed");
+        onA = std::make_unique<CA>(st, P::additiveOn, on);
+        addAndMakeVisible(on);
+        for (const auto* s : lmw::dsp::sinesSetNames) set.addItem(s, set.getNumItems() + 1);
+        set.setTooltip("The sines' ratios to the note: Harmonic 1-9 (flutes, recorders), Organ (drawbar footages), "
+                       "Odd 1, 3, 5 ... (clarinet-like), Bell (inharmonic)");
+        setA = std::make_unique<CA>(st, P::additiveSet, set);
+        set.onChange = [this] { bars.repaint(); };
+        addAndMakeVisible(set);
+        slider(level, P::additiveLevel, levelA, "Its level: the nine sines together never above it");
+        slider(lfoRate, P::additiveLfoRate, lfoRateA, "The LFO's rate, for all nine (each sine starts at its own phase)");
+        const juce::String curveTip = " curve for all nine: 0 straight; + fast at first, then slow; - slow at first, then fast";
+        slider(attackCurve, P::additiveCurve[0], curveA[0], "Attack" + curveTip);
+        slider(decayCurve, P::additiveCurve[1], curveA[1], "Decay" + curveTip);
+        slider(releaseCurve, P::additiveCurve[2], curveA[2], "Release" + curveTip);
+        for (int r = 0; r < lmw::dsp::addRows; ++r) {
+            auto& b = rowButtons[static_cast<std::size_t>(r)];
+            b.setButtonText(lmw::dsp::addRowNames[static_cast<std::size_t>(r)]);
+            b.setRadioGroupId(78);
+            b.setClickingTogglesState(true);
+            b.setTooltip("Show and draw each sine's " + juce::String(lmw::dsp::addRowNames[static_cast<std::size_t>(r)]).toLowerCase());
+            b.onClick = [this, r] { if (rowButtons[static_cast<std::size_t>(r)].getToggleState()) { row = r; bars.repaint(); } };
+            addAndMakeVisible(b);
+        }
+        rowButtons[0].setToggleState(true, juce::dontSendNotification);
+        presets.setTooltip("Presets: they set all of ADDITIVE (On stays as it is)");
+        presets.onClick = [this] { showPresets(); };
+        addAndMakeVisible(presets);
+        for (auto* l : {&onL, &levelL, &setL, &rateL, &curveL, &attackL, &decayL, &releaseL, &rowL, &drawL}) {
+            l->setJustificationType(juce::Justification::centredLeft);
+            addAndMakeVisible(*l);
+        }
+        addAndMakeVisible(bars);
+        addAndMakeVisible(drawing);
+        startTimerHz(15);
+    }
+    ~AdditiveView() override { stopTimer(); }
+
+    void resized() override {
+        auto r = getLocalBounds().reduced(8);
+        auto top = r.removeFromTop(30);
+        const auto take = [](juce::Rectangle<int>& line, juce::Component& c, int w) { c.setBounds(line.removeFromLeft(w).reduced(2, 2)); line.removeFromLeft(4); };
+        take(top, onL, 28); take(top, on, 70);
+        take(top, levelL, 42); take(top, level, 180);
+        take(top, setL, 30); take(top, set, 100);
+        take(top, rateL, 62); take(top, lfoRate, 190);
+        take(top, presets, 100);
+        r.removeFromTop(4);
+        auto second = r.removeFromTop(30);
+        take(second, curveL, 52);
+        take(second, attackL, 50); take(second, attackCurve, 190);
+        take(second, decayL, 50); take(second, decayCurve, 190);
+        take(second, releaseL, 60); take(second, releaseCurve, 190);
+        r.removeFromTop(4);
+        auto buttons = r.removeFromTop(30);
+        take(buttons, rowL, 40);
+        for (auto& b : rowButtons) take(buttons, b, 84);
+        r.removeFromTop(6);
+        const int drawH = std::max(80, r.getHeight() * 2 / 5);
+        drawing.setBounds(r.removeFromBottom(drawH));
+        drawL.setBounds(r.removeFromBottom(20));
+        r.removeFromBottom(4);
+        bars.setBounds(r);
+    }
+    void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); }
+    void setFontSize(float px) {
+        for (auto* l : {&onL, &levelL, &setL, &rateL, &curveL, &attackL, &decayL, &releaseL, &rowL, &drawL}) l->setFont(juce::FontOptions(px));
+        fontPx = px;
+    }
+    int shownRow() const noexcept { return row; }
+    void showRow(int r) { if (r >= 0 && r < lmw::dsp::addRows) rowButtons[static_cast<std::size_t>(r)].setToggleState(true, juce::sendNotification); }
+    void applyPreset(const Preset& p);
+
+    juce::RangedAudioParameter* cellParam(int r, int k) const {
+        return dynamic_cast<juce::RangedAudioParameter*>(
+            proc.state().getParameter(lmw::param::additiveTable[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]));
+    }
+    float value(const char* id) const { return proc.state().getRawParameterValue(id)->load(); }
+    float cell(int r, int k) const { return value(lmw::param::additiveTable[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]); }
+
+private:
+    // The shown row as 9 bars (bar height = the parameter's travel, so times show on their skewed scale).
+    class Bars final : public juce::Component, public juce::SettableTooltipClient {
+    public:
+        explicit Bars(AdditiveView& v) : view(v) {
+            setTooltip("Drag across the bars to draw; double-click a bar: back to its Init value");
+        }
+        void paint(juce::Graphics& g) override {
+            using lmw::app::kFg;
+            const float cw = getWidth() / 9.0f, bottom = static_cast<float>(getHeight()) - labelH;
+            const auto set = static_cast<std::size_t>(std::clamp(static_cast<int>(view.value(lmw::param::additiveSet) + 0.5f), 0, 3));
+            g.setFont(lmw::app::smallFont(view.fontPx));
+            for (int k = 0; k < 9; ++k) {
+                auto* p = view.cellParam(view.row, k);
+                const float v = p != nullptr ? p->getValue() : 0.0f;
+                auto col = juce::Rectangle<float>(k * cw, 0.0f, cw, bottom).reduced(6.0f, 2.0f);
+                g.setColour(kFg);
+                g.drawRect(col, 1.0f);
+                g.fillRect(col.withTop(col.getBottom() - col.getHeight() * v));
+                const auto ratio = lmw::dsp::sinesRatios[set][static_cast<std::size_t>(k)];
+                g.drawText(juce::String(k + 1) + juce::String::fromUTF8("  \xc3\x97") + juce::String(ratio, ratio == std::floor(ratio) ? 0 : 2),
+                           juce::Rectangle<float>(k * cw, bottom, cw, labelH / 2), juce::Justification::centred);
+                if (p != nullptr)
+                    g.drawText(p->getCurrentValueAsText(), juce::Rectangle<float>(k * cw, bottom + labelH / 2, cw, labelH / 2),
+                               juce::Justification::centred);
+            }
+        }
+        void mouseMove(const juce::MouseEvent& e) override {
+            const int k = column(e.position.x);
+            if (auto* p = view.cellParam(view.row, k))
+                setTooltip("Sine " + juce::String(k + 1) + " " + juce::String(lmw::dsp::addRowNames[static_cast<std::size_t>(view.row)])
+                           + ": " + p->getCurrentValueAsText() + "\nDrag across the bars to draw; double-click a bar: back to its Init value");
+        }
+        void mouseDown(const juce::MouseEvent& e) override {
+            step = std::make_unique<LMWSynthProcessor::ScopedStep>(view.proc, "Additive " + juce::String(lmw::dsp::addRowNames[static_cast<std::size_t>(view.row)]));
+            last = column(e.position.x);
+            draw(e.position);
+        }
+        void mouseDrag(const juce::MouseEvent& e) override { draw(e.position); }
+        void mouseUp(const juce::MouseEvent&) override { step.reset(); }
+        void mouseDoubleClick(const juce::MouseEvent& e) override {
+            const int k = column(e.position.x);
+            if (auto* p = view.cellParam(view.row, k)) {
+                const LMWSynthProcessor::ScopedStep s(view.proc, "Additive reset");
+                LMWSynthProcessor::setNormalised(*p, p->convertTo0to1(lmw::dsp::addInitValue(view.row, k)));
+            }
+            repaint();
+        }
+    private:
+        static constexpr float labelH = 34.0f;
+        int column(float x) const { return std::clamp(static_cast<int>(x / (getWidth() / 9.0f)), 0, 8); }
+        // Sets the bar under the mouse, and every bar passed since the last point (a fast drag skips none).
+        void draw(juce::Point<float> at) {
+            const float bottom = static_cast<float>(getHeight()) - labelH;
+            const float v = std::clamp((bottom - 2.0f - at.y) / std::max(1.0f, bottom - 4.0f), 0.0f, 1.0f);
+            const int k = column(at.x);
+            for (int c = std::min(k, last); c <= std::max(k, last); ++c)
+                if (auto* p = view.cellParam(view.row, c)) LMWSynthProcessor::setNormalised(*p, v);
+            last = k;
+            repaint();
+        }
+        AdditiveView& view;
+        std::unique_ptr<LMWSynthProcessor::ScopedStep> step;
+        int last = 0;
+    };
+    // The nine envelopes over time (a note held 1 s, then let go), each sine's level x its envelope; its number at
+    // its peak.
+    class Drawing final : public juce::Component, public juce::SettableTooltipClient {
+    public:
+        explicit Drawing(AdditiveView& v) : view(v) {
+            setTooltip("Each sine's level over time: the key held 1 s (the dashed line), then let go");
+        }
+        void paint(juce::Graphics& g) override;
+    private:
+        AdditiveView& view;
+    };
+
+    void timerCallback() override {
+        std::array<float, 8 * 9 + 5> now{};
+        std::size_t i = 0;
+        for (int r = 0; r < lmw::dsp::addRows; ++r) for (int k = 0; k < 9; ++k) now[i++] = cell(r, k);
+        now[i++] = value(lmw::param::additiveSet);
+        for (const auto* id : lmw::param::additiveCurve) now[i++] = value(id);
+        now[i++] = value(lmw::param::additiveLevel);
+        if (now != shown) { shown = now; bars.repaint(); drawing.repaint(); }
+    }
+    void showPresets() {
+        juce::PopupMenu m;
+        const auto& list = presetList();
+        for (std::size_t i = 0; i < list.size(); ++i) m.addItem(static_cast<int>(i) + 1, juce::String(list[i].name));
+        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&presets),
+            [safe = juce::Component::SafePointer<AdditiveView>(this)](int r) {
+                if (safe == nullptr || r <= 0) return;
+                safe->applyPreset(presetList()[static_cast<std::size_t>(r - 1)]);
+            });
+    }
+
+    LMWSynthProcessor& proc;
+    int row = 0;
+    float fontPx = 13.0f;
+    std::array<float, 8 * 9 + 5> shown{};
+    juce::ComboBox on, set;
+    juce::Slider level, lfoRate, attackCurve, decayCurve, releaseCurve;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> onA, setA;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> levelA, lfoRateA;
+    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 3> curveA;
+    std::array<juce::TextButton, lmw::dsp::addRows> rowButtons;
+    juce::TextButton presets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
+    juce::Label onL{{}, "On"}, levelL{{}, "Level"}, setL{{}, "Set"}, rateL{{}, "LFO rate"}, curveL{{}, "Curves"},
+        attackL{{}, "Attack"}, decayL{{}, "Decay"}, releaseL{{}, "Release"},
+        rowL{{}, "Row"}, drawL{{}, "The nine envelopes: each sine's level over time (key held 1 s; square-root scale, so the soft ones show)"};
+    Bars bars;
+    Drawing drawing;
+};
+
+inline void AdditiveView::Drawing::paint(juce::Graphics& g) {
+    using lmw::app::kFg;
+    namespace P = lmw::param;
+    using lmw::dsp::AddRow;
+    const auto area = getLocalBounds().toFloat().reduced(1.0f);
+    g.setColour(kFg);
+    g.drawRect(area, 1.0f);
+    // Simulated at 400 Hz with the real envelope code (Delay, curves as played).
+    constexpr double rate = 400.0;
+    constexpr int held = 400;
+    float longest = 0.0f;
+    std::array<std::vector<float>, 9> curves;
+    const auto c0 = view.value(P::additiveCurve[0]), c1 = view.value(P::additiveCurve[1]), c2 = view.value(P::additiveCurve[2]);
+    for (int k = 0; k < 9; ++k) {
+        const float level = view.cell(static_cast<int>(AddRow::Level), k);
+        if (level <= 0.0f) continue;
+        lmw::dsp::Adsr e;
+        e.setSampleRate(rate);
+        e.setShape(view.cell(static_cast<int>(AddRow::Delay), k), 0.0f, c0, c1, c2);
+        e.setParameters(view.cell(static_cast<int>(AddRow::Attack), k), view.cell(static_cast<int>(AddRow::Decay), k),
+                        view.cell(static_cast<int>(AddRow::Sustain), k), view.cell(static_cast<int>(AddRow::Release), k));
+        e.noteOn();
+        auto& c = curves[static_cast<std::size_t>(k)];
+        for (int i = 0; i < held + 4000 && (i < held || e.isActive()); ++i) {
+            if (i == held) e.noteOff();
+            c.push_back(level * e.next());
+        }
+        longest = std::max(longest, static_cast<float>(c.size()));
+    }
+    if (longest <= 0.0f) {
+        g.drawText("No sine has a Level above 0", area, juce::Justification::centred);
+        return;
+    }
+    const auto inner = area.reduced(6.0f, 14.0f);
+    const float sx = inner.getWidth() / longest;
+    const auto y = [&](float v) { return inner.getBottom() - inner.getHeight() * std::sqrt(std::max(0.0f, v)); };
+    const float keyUp = inner.getX() + held * sx;
+    const float dash[] = {4.0f, 4.0f};
+    g.drawDashedLine(juce::Line<float>(keyUp, inner.getY(), keyUp, inner.getBottom()), dash, 2, 1.0f);
+    g.setFont(lmw::app::smallFont(view.fontPx - 1.0f));
+    g.drawText(juce::String(longest / rate, 1) + " s", area.withTop(area.getBottom() - 14.0f).reduced(4.0f, 0.0f), juce::Justification::centredRight);
+    for (int k = 0; k < 9; ++k) {
+        const auto& c = curves[static_cast<std::size_t>(k)];
+        if (c.empty()) continue;
+        juce::Path p;
+        p.startNewSubPath(inner.getX(), y(c[0]));
+        std::size_t peakAt = 0;
+        for (std::size_t i = 1; i < c.size(); ++i) {
+            p.lineTo(inner.getX() + static_cast<float>(i) * sx, y(c[i]));
+            if (c[i] > c[peakAt]) peakAt = i;
+        }
+        g.strokePath(p, juce::PathStrokeType(1.5f));
+        const float px = inner.getX() + static_cast<float>(peakAt) * sx;
+        g.drawText(juce::String(k + 1), juce::Rectangle<float>(px - 8.0f, y(c[peakAt]) - 14.0f, 16.0f, 13.0f), juce::Justification::centred);
+    }
+}
+
+// A preset: every ADDITIVE value but On to Init, then the preset's; one undo step.
+inline void AdditiveView::applyPreset(const Preset& pr) {
+    const LMWSynthProcessor::ScopedStep step(proc, "Additive preset " + juce::String(pr.name));
+    auto& st = proc.state();
+    const auto set = [&st](const std::string& id, const juce::String& text) {
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(st.getParameter(id)))
+            if (const auto v = LMWSynthProcessor::parseValue(*p, text)) LMWSynthProcessor::setNormalised(*p, *v);
+    };
+    for (const auto* id : {lmw::param::additiveLevel, lmw::param::additiveSet, lmw::param::additiveLfoRate,
+                           lmw::param::additiveCurve[0], lmw::param::additiveCurve[1], lmw::param::additiveCurve[2]})
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(st.getParameter(id))) LMWSynthProcessor::setNormalised(*p, p->getDefaultValue());
+    for (int r = 0; r < lmw::dsp::addRows; ++r)
+        for (int k = 0; k < 9; ++k)
+            if (auto* p = cellParam(r, k)) LMWSynthProcessor::setNormalised(*p, p->getDefaultValue());
+    for (const auto& [id, text] : pr.values) set(id, juce::String(text));
+}

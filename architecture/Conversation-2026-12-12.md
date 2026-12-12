@@ -54,3 +54,6 @@
 - User: "read the handoff" → Handoff 2 read; main at a4fbc24, clean. CI check: 3 releases (1.15.0, 1.14.0, 1.13.0), no artifacts older than 14 days: no cleanup.
 - User: "start L56, the Recorder and Flute instruments" → existing Flute / Recorder are subtractive (VCO + noise + COMB); S5.44 ADDITIVE proposed (A–N, phases 77–79), waiting for the letters.
 - User: "all recommended" → S5.44 in spec/S5.md, Spec index, Plan 77 / 78 / 79 (replace L56), T-S5.44-additive / -macros / -breath planned; Tests index lacked T-S5.40 … T-S5.43: added. Spec committed; Phase 77 next.
+- Phase 77 built (see Plan 77). User, while it ran: "for later: make sure we have in our documentation each module, with a picture ... (like adsr) and a description of all settings and in/out ports ... also the effects module and the routing" → noted as L60.
+- u24 build of 77: ctest all pass; to the user. Scratch files removed.
+- User: "tested ok, commit; I will push; the full screen view of the Additive is a good begin but perhaps we could shrink it to the width of the text parts on the top and reduce the height also" → Phase 77 committed; Additive tab size next.

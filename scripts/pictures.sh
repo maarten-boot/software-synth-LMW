@@ -248,6 +248,11 @@ sleep 1.2
 shot lesson4-player.png PLAYER
 p9 write player stop
 p9 write view "scroll 0 0"
+echo "ADDITIVE (S5.44): the Additive tab with Recorder (additive)"
+p9 write preset "Recorder (additive)"
+p9 write view "tab Additive"
+shot lesson2-additive.png
+p9 write view "tab Synth"
 echo "RESONATOR (S5.38): Marimba (resonator)"
 p9 write preset "Marimba (resonator)"
 p9 write view "tab Synth"

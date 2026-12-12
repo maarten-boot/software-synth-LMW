@@ -6,6 +6,7 @@
 // names, plus what makes the instrument: voices, mixer, vibrato, breath noise, comb body, reverb.
 // Pure C++ (no JUCE).
 #pragma once
+#include "app/AdditivePresets.h"
 #include "app/ModulePresets.h"
 #include <array>
 #include <string>
@@ -115,6 +116,17 @@ inline const std::vector<Instrument>& builtIn() {
         v.push_back(fromModules("Flute", join({solo, glideShort, legato, soloSpread, byVoices, vibrato, delayed, {"mix.noise", "0.06"}, {"noise.colour", "Pink"}},
                                               join(comb("Flute"), reverb("Chamber")))));
         v.push_back(fromModules("Recorder", join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.04"}, {"noise.colour", "Pink"}}, reverb("Small room"))));
+        // Spec S5.44 (choice J a): the additive Recorder and Flute — the nine sines of the ADDITIVE preset of the name
+        // through MIX 2 In 3; VCO 1 off, the breath noise through VCF 1 as in the plain ones; ENV 1 only holds the VCA
+        // open (its release longer than the sines'), the sines' own envelopes shape the note.
+        const auto additive = [&](std::string_view preset) {
+            return join({{"additive.on", "On"}, {"mix2.level3", "1"}, {"mix.vco1", "0"}, {"env1.attack", "0.005"},
+                         {"env1.decay", "0.1"}, {"env1.sustain", "1"}, {"env1.release", "0.4"}}, lmw::additive::valuesOf(preset));
+        };
+        v.push_back(detail::like("Recorder (additive)", "Recorder", join(join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.04"},
+                                                                       {"noise.colour", "Pink"}}, additive("Recorder")), reverb("Small room")), {}, ""));
+        v.push_back(detail::like("Flute (additive)", "Flute", join(join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.05"},
+                                                                 {"noise.colour", "Pink"}}, additive("Flute")), reverb("Chamber")), {}, ""));
         v.push_back(fromModules("Oboe", join(join({solo, glideShort, legato, soloSpread, byVoices, vibrato, delayed, {"vco1.shape", "0.1"}}, reedBreath),
                                              join(comb("Oboe"), reverb("Chamber")))));   // S7.16: Shape 10 % (a little more nasal), breath
         v.push_back(fromModules("Clarinet", join(join({solo, glideShort, legato, soloSpread, byVoices, vibrato, delayed, {"vco1.shape", "0.1"}}, reedBreath),
@@ -310,7 +322,7 @@ inline const std::vector<Instrument>& builtIn() {
         }
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
-            {"Woodwinds", {"Flute", "Recorder", "Oboe", "Clarinet", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk"}},
+            {"Woodwinds", {"Flute", "Recorder", "Recorder (additive)", "Flute (additive)", "Oboe", "Clarinet", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk"}},
             {"Brass", {"Trumpet", "French horn", "Didgeridoo"}},
             {"Strings", {"Violin", "Violin (PM vibrato)", "String section", "Erhu"}},
             {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells"}},   // S5.34
@@ -373,7 +385,9 @@ inline const std::vector<Instrument>& builtIn() {
             {"Marimba (resonator)", "2.660"},
             {"Glockenspiel", "0.851"},
             {"Gamelan gong", "0.881"},
-            {"Wood block", "3.020"}};
+            {"Wood block", "3.020"},
+            {"Recorder (additive)", "0.408"},  // S5.44 (measured in Phase 77)
+            {"Flute (additive)", "0.462"}};
         for (auto& i : v)
             for (const auto& [name, gain] : volume) if (i.name == name) i.values.emplace_back("out.gain", std::string(gain));
         for (auto& i : v)

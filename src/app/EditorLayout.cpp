@@ -1072,6 +1072,7 @@ void LMWSynthEditor::resized() {
     area.removeFromBottom(m.gap);
     notesEditor.setBounds(area);                             // Notes tab: the area of the panels
     if (drumsView) { drumsView->setBounds(area); drumsView->setFontSize(m.labelFont - 1.0f); }   // Spec S5.39
+    if (additiveView) { additiveView->setBounds(area); additiveView->setFontSize(m.labelFont - 1.0f); }   // Spec S5.44
     if (matrix) { matrix->setBounds(area); matrix->setFontSize(m.labelFont - 2.0f); }   // Matrix tab
     if (routingView) routingView->setBounds(area);       // Spec S6.39
     schematicView.setBounds(area);                          // Schematic tab (S6.22: in its view)
