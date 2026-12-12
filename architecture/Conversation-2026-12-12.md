@@ -36,3 +36,16 @@
 - Phase 76 built: scripts/make-icons.sh (rsvg-convert in the Ubuntu 24 container; ImageMagick's SVG renderer drew blank) → packaging/icons PNG 16 … 1024 + lmw-synth.ico; ICON_BIG / ICON_SMALL; Linux window icon (peer setIcon, 128 px); NSIS MUI_ICON / MUI_UNICON; .deb hicolor 48 / 128 / 256 PNG; test_icons (first try compared with JUCE's rescale, far off at 1024 → 16: now area average), test-installer.ps1 icon checks, test-deb.sh paths. ctest 63/63; Xvfb: _NET_WM_ICON 128 x 128, xfwm4 title bar shows it. Tests index lacked T-S9.9-deb: added.
 - Ubuntu 24 build (ctest 63/63) and .deb: install tests pass on Ubuntu 24.04, Debian 13, Ubuntu 26.04 with the hicolor PNGs. Ready for the user's test.
 - User: "tested ok, commit; I will push" → Phase 76 committed.
+- User: "pushed" → CI run 48991834377: Windows (installer test all passed: setup.exe 0.00, LMW-Synth.exe 0.08, uninstall.exe 0.00 mean difference to the ICO), Ubuntu 24.04, macOS green; Fedora 45: Steinberg 47/47, pluginval segfault in "Fuzz parameters" (seed 0x37225fe) — the intermittent crash of 2026-11-20 (re-run was green then); the VST3 has no icon code. Asked the user to re-run the failed job.
+- User: "re-run started, do the crosscheck" → crosscheck after Phase 76 (S9.10): S9.10 (A) now names all committed PNG sizes, Xvfb check marked by hand; S9.5 and S9.9 point to the icon; T-S9.10-icon row with the Windows CI result; Plan "Last crosscheck"; noted: the VST3 carries the 128 px PNG unused, the macOS .icns has no test.
+
+## Handoff 2 (for a fresh session after /clear)
+- State: main at 783e672 (Phase 76, pushed) + the crosscheck edits above (architecture/spec/S8-S12.md, tests/S8-S12.md, Plan.md, this log).
+- CI run 48991834377: all green after the Fedora re-run (intermittent pluginval segfault, seed 0x37225fe).
+- Since 1.15.0: Phase 76 (S9.10 program icon), for 1.16.0. Changes.md "Unreleased" has the icon line.
+- Open Plan items: L47, L48, L49, L56 (Recorder / Flute with the ENV curves and Delay), L59 (Shape audible with Sines), 19, 20, 22e, L3, L4, L6, L17 rest.
+- Icons: edit packaging/linux/lmw-synth.svg, run scripts/make-icons.sh (rsvg-convert via the Ubuntu 24 container), commit packaging/icons.
+- Test setup: Xvfb :141 + xfwm4 (start / stop by pid); u24 build scripts/build-ubuntu24.sh; .deb scripts/build-deb.sh --no-build --test.
+- Next: ask the user which item next, or release 1.16.0.
+- CI run 48991834377 after the Fedora re-run: all green (four builds, deb install on Ubuntu 24.04 / 26.04, Debian 13): the pluginval crash was the intermittent one again.
+- User: "yes commit; I will push" → crosscheck committed; ready for /clear.
