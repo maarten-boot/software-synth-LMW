@@ -57,7 +57,7 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
 - **SINES** (Spec S5.34; for every VCO set to the wave Sines): `sines.level1`-`sines.level9` 0-1, the organ
   drawbars 16', 5 1/3', 8', 4', 2 2/3', 2', 1 3/5', 1 1/3', 1' (a drawbar n = n/8; default 8' only);
   `sines.set` Organ / Harmonic (1-9 x) / Odd (1, 3 ... 17 x) / Bell (bell partials); `sines.chain` 0-1 each sine
-  bends the next (brighter, FM-like). With Sines, `vcoN.shape` tilts towards the high sines. Jazz organ
+  bends the next (brighter, FM-like). With Sines, `vcoN.shape` tilts towards the high sines (no effect with only one sines level up). Jazz organ
   888000000 = level1-3 at 1; Gospel 888800000; church organ: all up, reverb Cathedral (presets "Church
   organ", "Jazz organ", "Tubular bells": set Bell). Costs more CPU than the other waves (9 sines per VCO).
   Per VCO (Spec S5.42): `sines.*` is VCO 1's registration; `sines2.*` / `sines3.*` (level1-9, set, chain) VCO 2 / 3's,

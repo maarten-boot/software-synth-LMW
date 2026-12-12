@@ -246,6 +246,7 @@ LMWSynthEditor::EnvDrawing::EnvDrawing(LMWSynthEditor& e, int envIndex) : editor
     setTitle("ENV " + juce::String(env + 1) + " drawing");
     setTooltip("The envelope as set: Delay, Attack, Decay, Sustain, Release (with their curves).");
     setInterceptsMouseClicks(true, false);
+    setOpaque(false);                                    // only the box is painted
 }
 
 void LMWSynthEditor::EnvDrawing::update() {
@@ -262,37 +263,46 @@ void LMWSynthEditor::EnvDrawing::update() {
 }
 
 void LMWSynthEditor::EnvDrawing::paint(juce::Graphics& g) {
-    g.fillAll(kBg);
+    // Half the column's height, centred (user 2026-12-12: a tall narrow drawing hid the change near the top); only
+    // the box is painted, the panel's background shows above and below it.
+    const auto box = getLocalBounds().withSizeKeepingCentre(getWidth(), getHeight() / 2);
+    g.setColour(kBg);
+    g.fillRect(box);
     g.setColour(kFg);
-    g.drawRect(getLocalBounds(), 1);
-    const auto [delay, a, d, s, r, ca, cd, cr] = values;
-    // The times on one axis, each at least a sliver so every part shows; the held sustain a fixed quarter.
-    const float total = std::max(0.001f, delay + a + d + r);
-    const auto area = getLocalBounds().toFloat().reduced(4.0f, 6.0f);
-    const float timeW = area.getWidth() * 0.75f, holdW = area.getWidth() * 0.25f;
-    const auto x = [&](float t) { return area.getX() + timeW * t / total; };
+    g.drawRect(box, 1);
+    const auto [delay, a, d, sustain, r, ca, cd, cr] = values;
+    const float s = 0.75f * sustain;                      // user 2026-12-12: 100 % sustain at 3/4, so the decay always shows
+    // User 2026-12-12: the peak always at a quarter of the width — Delay and Attack share that quarter by their times;
+    // Decay and Release share half the width by their times; the held sustain the last quarter.
+    const auto area = box.toFloat().reduced(4.0f, 6.0f);
+    const float w = area.getWidth(), x0 = area.getX();
+    const float before = delay + a, fall = d + r;
+    const float delayEnd = x0 + (before > 0.0f ? 0.25f * w * delay / before : 0.0f);
+    const float peak = x0 + 0.25f * w;
+    const float decayEnd = peak + (fall > 0.0f ? 0.5f * w * d / fall : 0.0f);
+    const float holdEnd = decayEnd + 0.25f * w;
+    const float releaseW = fall > 0.0f ? 0.5f * w * r / fall : 0.0f;
     const auto y = [&](float level) { return area.getBottom() - area.getHeight() * level; };
     juce::Path p;
-    p.startNewSubPath(area.getX(), y(0.0f));
-    p.lineTo(x(delay), y(0.0f));
+    p.startNewSubPath(x0, y(0.0f));
+    p.lineTo(delayEnd, y(0.0f));
     constexpr int n = 32;
     for (int i = 1; i <= n; ++i) {                        // attack 0 -> 1
         const float q = static_cast<float>(i) / n;
-        p.lineTo(x(delay + a * q), y(ca == 0.0f ? q : lmw::dsp::Adsr::shape(q, ca)));
+        p.lineTo(delayEnd + (peak - delayEnd) * q, y(ca == 0.0f ? q : lmw::dsp::Adsr::shape(q, ca)));
     }
     for (int i = 1; i <= n; ++i) {                        // decay 1 -> sustain
         const float q = static_cast<float>(i) / n;
-        p.lineTo(x(delay + a + d * q), y(1.0f - (1.0f - s) * (cd == 0.0f ? q : lmw::dsp::Adsr::shape(q, cd))));
+        p.lineTo(peak + (decayEnd - peak) * q, y(1.0f - (1.0f - s) * (cd == 0.0f ? q : lmw::dsp::Adsr::shape(q, cd))));
     }
-    const float holdEnd = x(delay + a + d) + holdW;
     p.lineTo(holdEnd, y(s));
     for (int i = 1; i <= n; ++i) {                        // release sustain -> 0
         const float q = static_cast<float>(i) / n;
-        p.lineTo(holdEnd + timeW * r * q / total, y(s * (1.0f - (cr == 0.0f ? q : lmw::dsp::Adsr::shape(q, cr)))));
+        p.lineTo(holdEnd + releaseW * q, y(s * (1.0f - (cr == 0.0f ? q : lmw::dsp::Adsr::shape(q, cr)))));
     }
     g.strokePath(p, juce::PathStrokeType(2.0f));
     if (delay > 0.0f) {                                   // the delay marked by a short tick
-        g.drawVerticalLine(juce::roundToInt(x(delay)), y(0.0f) - 4.0f, y(0.0f) + 2.0f);
+        g.drawVerticalLine(juce::roundToInt(delayEnd), y(0.0f) - 4.0f, y(0.0f) + 2.0f);
     }
 }
 

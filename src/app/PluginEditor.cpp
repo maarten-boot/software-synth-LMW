@@ -260,6 +260,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
              addFader(P::vcoShape[i], "Shape", inputTip(lmw::dsp::vcoShapeIn(n),   // Spec S5.28, above its socket
                       "Shape of the wave: Square narrows to a pulse (PWM), Triangle leans to a saw, Saw doubles\n"
                       "(an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave.\n"
+                      "Sines: turns up the high sines against the low ones - only heard with two or more SINES faders up.\n"
                       "Shape input: added to the fader (an LFO here gives pulse-width modulation)")),
              stacked(addChoice(P::vcoWave[i], "Wave", {"Sine", "Saw", "Square", "Triangle", "Pulse", "Sines"},
                                "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells)"),
