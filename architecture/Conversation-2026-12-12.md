@@ -12,3 +12,12 @@
 - User chose "Sustain max at 3/4" → sustain line at sustain x 3/4 of the height.
 - User: "the white box ... above the box we still have a leftover from the previous long box ... not yet colored with the gradient color" → EnvDrawing paints only its box (not opaque).
 - User: "tested ok, commit; I will push" → committed (ENV drawing, Sines Shape text, L59).
+- User: "pushed; do the crosscheck first and prepare for a /clear after each crosscheck" → crosscheck after Phase 75 (S5.42, S5.43): S5a.1 parameter list completed (S5.38–S5.43, 333), S9.2 counts (2414 host, measured), S6.5 SINES collapse; Plan "Last crosscheck 2026-12-12". Not committed yet (waiting for the user's "commit").
+
+## Handoff (for a fresh session after /clear)
+- State: main at b975526 (pushed) + the crosscheck edits above (architecture/spec/S5a.md, S6.md, S8-S12.md, Plan.md, this log), committed (user: "yes commit; I will push").
+- Done since release 1.14: Phases 70–75 (S6.42, S5.40, S9.9 .deb, S5.41 drums Run, S5.42 SINES per VCO, S5.43 ENV Delay / Vary / curves + pages). Release 1.15.0 not made yet.
+- Open Plan items: L47, L48, L49, L56 (Recorder / Flute instruments: can now use the ENV curves and Delay), L58 (icon everywhere), L59 (Shape audible with Sines), 19, 20, 22e, L3, L4, L6, L17 rest.
+- Test setup: Xvfb :141 + xfwm4 (start and stop by pid; :77 is someone else's); 9P via build/lmw9p "unix!/run/user/1000/lmw-synth/<pid>-1.sock"; u24 build scripts/build-ubuntu24.sh; pictures LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh.
+- Next: ask the user which item next (L56 is a natural follow-up to S5.43), or the release.
+- User: "yes commit; I will push" → crosscheck committed; ready for /clear.
