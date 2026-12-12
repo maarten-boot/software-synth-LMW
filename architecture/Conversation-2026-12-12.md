@@ -28,3 +28,8 @@
 - Release 1.15.0 prepared: CMakeLists 1.15.0, Changes 1.15.0 with the upgrade note (1.14.0 patches load unchanged; Drums Run no longer starts SEQ; 1.14.0 opens 1.15.0 patches without ENV Delay / Vary / curves, own sines of VCO 2 / 3, Key start, refuses a cable into MIX 2 › In 4), S6.10, Plan-done 70–75 "released in 1.15.0"; build, ctest 62/62; pictures retaken (title LMW-Synth 1.15.0). Not committed yet.
 - User: "can we add the logo to all releases from this release or do we need more preparations for that ?" → L58 is a small phase (ICON_BIG / ICON_SMALL, .ico for NSIS, Linux window setIcon, Spec, CI); A release now, B L58 first.
 - User: "A, icons in 1.16.0" → L58 marked for 1.16.0; Release 1.15.0 committed.
+- User: "pushed and tagged v1.15.0" → release run 48977254936 and build run 48977207685 green (Windows, Ubuntu 24.04, Fedora 45, macOS; deb install on Ubuntu 24.04 / 26.04, Debian 13); release LMW-Synth 1.15.0 published with 7 assets. Releases: 1.15.0, 1.14.0, 1.13.0; no artifacts older than 14 days: no cleanup.
+
+(After /clear.)
+- User: "start L58, the program icon" → spec S9.10 proposed (A make-icons.sh + committed PNG / ICO, B ICON_BIG / ICON_SMALL + Linux window icon, C NSIS icons, D .deb hicolor PNG, E none in About, F none for VST3, G tests, H docs).
+- User: "all recommended" → S9.10 in spec/S8-S12.md, Spec index, Plan 76 (replaces L58), T-S9.10-icon planned; spec committed.

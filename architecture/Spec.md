@@ -154,6 +154,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S9.7 Cleanup monitor
 - S9.8 Documents as HTML
 - S9.9 Linux .deb package (Ubuntu 24.04, Debian 13, Ubuntu 26.04)
+- S9.10 Program icon (standalone, Windows installer, .deb)
 
 ## S10 GUI / engine split → spec/S8-S12.md
 - S10.1 Engine and GUI communicate over 9P2000
