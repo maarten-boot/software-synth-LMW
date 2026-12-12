@@ -21,3 +21,10 @@
 - Test setup: Xvfb :141 + xfwm4 (start and stop by pid; :77 is someone else's); 9P via build/lmw9p "unix!/run/user/1000/lmw-synth/<pid>-1.sock"; u24 build scripts/build-ubuntu24.sh; pictures LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh.
 - Next: ask the user which item next (L56 is a natural follow-up to S5.43), or the release.
 - User: "yes commit; I will push" → crosscheck committed; ready for /clear.
+
+(After /clear.)
+- CI check: 2 releases (1.14.0, 1.13.0), no artifacts older than 14 days: no cleanup.
+- User: "make release 1.15.0 first" → found Plan-done.md clobbered in b669903 (Spec S5.41 commit: 173 lines lost, later phases each overwrote the one row): restored from 0fcac31 plus the rows of 72, 73 / L57, 74 / L55, 75 / L54; no other file shrank since v1.14.0.
+- Release 1.15.0 prepared: CMakeLists 1.15.0, Changes 1.15.0 with the upgrade note (1.14.0 patches load unchanged; Drums Run no longer starts SEQ; 1.14.0 opens 1.15.0 patches without ENV Delay / Vary / curves, own sines of VCO 2 / 3, Key start, refuses a cable into MIX 2 › In 4), S6.10, Plan-done 70–75 "released in 1.15.0"; build, ctest 62/62; pictures retaken (title LMW-Synth 1.15.0). Not committed yet.
+- User: "can we add the logo to all releases from this release or do we need more preparations for that ?" → L58 is a small phase (ICON_BIG / ICON_SMALL, .ico for NSIS, Linux window setIcon, Spec, CI); A release now, B L58 first.
+- User: "A, icons in 1.16.0" → L58 marked for 1.16.0; Release 1.15.0 committed.
