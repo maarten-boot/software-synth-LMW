@@ -270,6 +270,9 @@ Function RunApp
 FunctionEnd
 
 !define MUI_ABORTWARNING
+; Spec S9.10: the program icon for the installer and the uninstaller (copied into the stage by CMake).
+!define MUI_ICON "${STAGE}${SEP}lmw-synth.ico"
+!define MUI_UNICON "${STAGE}${SEP}lmw-synth.ico"
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Start ${PRODUCT}"
 !define MUI_FINISHPAGE_RUN_FUNCTION RunApp

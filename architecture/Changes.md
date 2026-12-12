@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-12: LMW-Synth has its own icon everywhere: the program (Windows taskbar, Start menu and desktop shortcut, the macOS Dock, the Linux title bar and task switcher), the Windows installer and uninstaller, and the Linux applications menu (also on desktops and docks that show no SVG icons).
 
 ## 1.15.0 (2026-12-12)
 - 2026-12-12: Patches and saved settings from 1.14.0 load unchanged: the envelopes have no Delay, Vary or curves, VCO 2 and 3 play VCO 1's sines (As VCO 1), MIX 2 › In 4 is at Level 0. One change in use: Run on the Drums tab starts only the drums, no longer SEQ. A patch saved in 1.15.0 opens in 1.14.0 too — without the envelope Delay, Vary and curves, the own sines of VCO 2 and 3 and Key start (so it can sound different) — unless it has a cable into MIX 2 › In 4: 1.14.0 does not know that socket and refuses the patch.

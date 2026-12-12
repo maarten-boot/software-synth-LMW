@@ -64,5 +64,6 @@ scripts/build-ubuntu24.sh          # result in build-u24/Standalone and build-u2
 scripts/build-ubuntu24.sh --clean  # full rebuild
 scripts/validate-vst3.sh           # Steinberg validator + pluginval, built from source (after a build in build/)
 scripts/build-deb.sh --test        # the .deb (build-u24/LMW-Synth-<version>-amd64.deb), installed in Ubuntu 24.04, Debian 13, Ubuntu 26.04 containers
+scripts/make-icons.sh              # the program icon (packaging/icons) from packaging/linux/lmw-synth.svg; commit the result
 scripts/pictures.sh                # retakes the README and tutorial pictures (Linux: Xvfb, ImageMagick; after a build)
 ```

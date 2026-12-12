@@ -4,6 +4,8 @@
 # T-S9.5-pages (after the 1.2.0 bug: Next on "Install for" did nothing): the installer's pages clicked
 # through with window messages — Welcome, License, Install for (Just me), Components, Folder, Install,
 # Finish — then the result is checked and removed. Needs a desktop session (the CI runner has one).
+# T-S9.10-icon: setup.exe, the installed LMW-Synth.exe and uninstall.exe show the program icon
+# (packaging/icons/lmw-synth.ico, 32 px), not NSIS's or Windows' default.
 # Usage: pwsh scripts/test-installer.ps1 <path to LMW-Synth-<version>-setup.exe>
 param([Parameter(Mandatory = $true)][string]$Setup)
 $ErrorActionPreference = 'Stop'
@@ -20,6 +22,29 @@ $version = [regex]::Match((Split-Path $Setup -Leaf), 'LMW-Synth-(.+)-setup\.exe'
 Check ($version -ne '') "version from the file name: $version"
 $key = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\LMW-Synth'
 $vstBinary = 'LMW-Synth.vst3\Contents\x86_64-win\LMW-Synth.vst3'
+
+# Mean difference per channel (0 ... 255, alpha-weighted colour plus alpha) between a file's 32 px shell icon
+# and the 32 px frame of the program icon.
+Add-Type -AssemblyName System.Drawing
+$iconFile = Join-Path $PSScriptRoot '..\packaging\icons\lmw-synth.ico'
+$want = (New-Object System.Drawing.Icon($iconFile, 32, 32)).ToBitmap()
+function IconDiff([string]$file) {
+    $got = [System.Drawing.Icon]::ExtractAssociatedIcon($file).ToBitmap()
+    if ($got.Width -ne 32 -or $got.Height -ne 32) { return 255 }
+    $sum = 0.0
+    for ($y = 0; $y -lt 32; $y++) { for ($x = 0; $x -lt 32; $x++) {
+        $p = $got.GetPixel($x, $y); $q = $want.GetPixel($x, $y)
+        $pa = $p.A / 255.0; $qa = $q.A / 255.0
+        $sum += [math]::Abs($p.R * $pa - $q.R * $qa) + [math]::Abs($p.G * $pa - $q.G * $qa) +
+                [math]::Abs($p.B * $pa - $q.B * $qa) + [math]::Abs($p.A - $q.A)
+    } }
+    return $sum / (4 * 32 * 32)
+}
+function CheckIcon([string]$file, [string]$what) {
+    $d = IconDiff $file
+    Check ($d -lt 8) ("{0} shows the program icon (mean difference {1:N2})" -f $what, $d)
+}
+CheckIcon $Setup 'setup.exe'
 
 function Uninstall([string]$dir) {
     # _?= runs the uninstaller in place, so Start-Process can wait for it.
@@ -43,6 +68,10 @@ foreach ($mode in @('CURRENTUSER', 'ALLUSERS')) {
     Check ((Run $Setup @('/S', "/$mode")) -eq 0) "$mode install exit code 0"
     Check (Test-Path "$app\LMW-Synth.exe") "$mode app in $app"
     Check (Test-Path "$app\uninstall.exe") "$mode uninstaller"
+    if ($mode -eq 'CURRENTUSER') {
+        CheckIcon "$app\LMW-Synth.exe" 'LMW-Synth.exe'
+        CheckIcon "$app\uninstall.exe" 'uninstall.exe'
+    }
     Check (-not (Test-Path "$app\lmw9p.exe") -and -not (Test-Path "$app\lmw-mcp.exe")) "$mode command-line tools not installed by default"
     Check (Test-Path "$vst\$vstBinary") "$mode VST3 plugin in $vst"
     Check (Test-Path $menu) "$mode Start menu entry"

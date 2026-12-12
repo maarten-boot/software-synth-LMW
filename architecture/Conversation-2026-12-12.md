@@ -33,3 +33,6 @@
 (After /clear.)
 - User: "start L58, the program icon" → spec S9.10 proposed (A make-icons.sh + committed PNG / ICO, B ICON_BIG / ICON_SMALL + Linux window icon, C NSIS icons, D .deb hicolor PNG, E none in About, F none for VST3, G tests, H docs).
 - User: "all recommended" → S9.10 in spec/S8-S12.md, Spec index, Plan 76 (replaces L58), T-S9.10-icon planned; spec committed.
+- Phase 76 built: scripts/make-icons.sh (rsvg-convert in the Ubuntu 24 container; ImageMagick's SVG renderer drew blank) → packaging/icons PNG 16 … 1024 + lmw-synth.ico; ICON_BIG / ICON_SMALL; Linux window icon (peer setIcon, 128 px); NSIS MUI_ICON / MUI_UNICON; .deb hicolor 48 / 128 / 256 PNG; test_icons (first try compared with JUCE's rescale, far off at 1024 → 16: now area average), test-installer.ps1 icon checks, test-deb.sh paths. ctest 63/63; Xvfb: _NET_WM_ICON 128 x 128, xfwm4 title bar shows it. Tests index lacked T-S9.9-deb: added.
+- Ubuntu 24 build (ctest 63/63) and .deb: install tests pass on Ubuntu 24.04, Debian 13, Ubuntu 26.04 with the hicolor PNGs. Ready for the user's test.
+- User: "tested ok, commit; I will push" → Phase 76 committed.

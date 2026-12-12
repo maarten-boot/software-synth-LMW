@@ -24,6 +24,8 @@ inside() {
     [ "$got" = "lmw-mcp $version" ] || { echo "FAIL: lmw-mcp --version gave '$got'"; exit 1; }
     for f in /usr/bin/lmw-synth /usr/bin/lmw9p /usr/bin/lmw-mcp /usr/lib/vst3/LMW-Synth.vst3/Contents/x86_64-linux/LMW-Synth.so \
              /usr/share/applications/lmw-synth.desktop /usr/share/icons/hicolor/scalable/apps/lmw-synth.svg \
+             /usr/share/icons/hicolor/48x48/apps/lmw-synth.png /usr/share/icons/hicolor/128x128/apps/lmw-synth.png \
+             /usr/share/icons/hicolor/256x256/apps/lmw-synth.png \
              /usr/share/doc/lmw-synth/copyright; do
         [ -e "$f" ] || { echo "FAIL: missing $f"; exit 1; }
     done

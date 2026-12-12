@@ -18,6 +18,7 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
 #include "PluginEditor.h"
+#include "LMWIcon.h"
 #include "ninep/Transport.h"
 #include <atomic>
 #if !JUCE_WINDOWS
@@ -266,6 +267,10 @@ public:
        #if JUCE_LINUX || JUCE_BSD
         mainWindow->useNativeFrame();
         mainWindow->setVisible(true);
+        // Spec S9.10: the program icon in the title bar and task switcher (_NET_WM_ICON); Windows and macOS take it
+        // from the .exe / app bundle (ICON_BIG / ICON_SMALL).
+        if (auto* peer = mainWindow->getPeer())
+            peer->setIcon(juce::ImageCache::getFromMemory(LMWIcon::lmwsynth128_png, LMWIcon::lmwsynth128_pngSize));
         mainWindow->maximise();
        #else
         fillScreen(*mainWindow);

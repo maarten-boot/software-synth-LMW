@@ -67,7 +67,13 @@ if(LMW_BUILD_PLUGIN)
         PLUGIN_MANUFACTURER_CODE Lmwb
         PLUGIN_CODE              Lmw1
         FORMATS                  Standalone VST3
+        ICON_BIG                 ${CMAKE_SOURCE_DIR}/packaging/icons/lmw-synth-1024.png   # Spec S9.10: .exe icon, macOS .icns
+        ICON_SMALL               ${CMAKE_SOURCE_DIR}/packaging/icons/lmw-synth-32.png     #   (scripts/make-icons.sh)
         COPY_PLUGIN_AFTER_BUILD  FALSE)
+
+    # Spec S9.10: the Linux window icon (JUCE's ICON_BIG is not used on Linux).
+    juce_add_binary_data(lmw_icon NAMESPACE LMWIcon HEADER_NAME LMWIcon.h
+        SOURCES packaging/icons/lmw-synth-128.png)
 
     # Spec S6.10: version and git commit, shown in the title bar, the About dialog and 9P /version.
     add_custom_target(lmw_version
@@ -111,6 +117,7 @@ if(LMW_BUILD_PLUGIN)
         PRIVATE
             lmw_ui_core
             lmw_dsp
+            lmw_icon
             juce::juce_audio_utils
             juce::juce_dsp
         PUBLIC
@@ -140,6 +147,7 @@ if(LMW_BUILD_PLUGIN)
                         "$<TARGET_GENEX_EVAL:LMWSynth_VST3,$<TARGET_PROPERTY:LMWSynth_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
                         ${lmw_stage}/LMW-Synth.vst3
                 COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/LICENSE ${lmw_stage}/LICENSE.txt
+                COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/packaging/icons/lmw-synth.ico ${lmw_stage}/   # S9.10
                 COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/scripts/md2html.py ${lmw_stage}/docs
                 COMMAND ${LMW_MAKENSIS} -V2 -DVERSION=${PROJECT_VERSION} -DSTAGE=${lmw_stage_native}
                         -DOUTFILE=${lmw_setup_native} ${CMAKE_SOURCE_DIR}/installer/LMW-Synth.nsi
@@ -162,6 +170,17 @@ if(LMW_BUILD_PLUGIN)
         juce::juce_audio_processors juce::juce_audio_utils
         juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
     add_dependencies(LMWHostTest LMWSynth_VST3)
+
+    # T-S9.10-icon: the committed program icon (packaging/icons) loads, sizes, ICO frames equal to the PNGs.
+    if(LMW_BUILD_TESTS)
+        juce_add_console_app(test_icons PRODUCT_NAME "test_icons")
+        target_sources(test_icons PRIVATE tests/test_icons.cpp)
+        target_compile_definitions(test_icons PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+            LMW_ICON_DIR="${CMAKE_SOURCE_DIR}/packaging/icons")
+        target_link_libraries(test_icons PRIVATE juce::juce_graphics
+            juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+        add_test(NAME T-S9.10-icon COMMAND test_icons)
+    endif()
     if(LMW_BUILD_TESTS)
         add_test(NAME T-S9.2-host
                  COMMAND LMWHostTest "$<TARGET_GENEX_EVAL:LMWSynth_VST3,$<TARGET_PROPERTY:LMWSynth_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")

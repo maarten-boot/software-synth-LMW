@@ -22,6 +22,9 @@ install -m 755 "$mcp" "$pkg/usr/bin/lmw-mcp"
 cp -R "$vst3" "$pkg/usr/lib/vst3/"
 install -m 644 "$root/packaging/linux/lmw-synth.desktop" "$pkg/usr/share/applications/"
 install -m 644 "$root/packaging/linux/lmw-synth.svg" "$pkg/usr/share/icons/hicolor/scalable/apps/"
+for n in 48 128 256; do                         # Spec S9.10: PNG for desktops and docks that skip the SVG
+    install -D -m 644 "$root/packaging/icons/lmw-synth-$n.png" "$pkg/usr/share/icons/hicolor/${n}x$n/apps/lmw-synth.png"
+done
 install -m 644 "$root/LICENSE" "$root/README.md" "$root/THIRD_PARTY.md" "$pkg/usr/share/doc/lmw-synth/"
 gzip -9n -c "$root/architecture/Changes.md" > "$pkg/usr/share/doc/lmw-synth/changelog.gz"
 [ "$docs" = - ] || cp -R "$docs" "$pkg/usr/share/doc/lmw-synth/html"
