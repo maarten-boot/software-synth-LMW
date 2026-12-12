@@ -139,6 +139,8 @@ the key is let go.
 2. *ENV 1 › Sustain* 0 %, *Decay* 400 ms: a pluck. *Release* 1 s: it rings on after the key.
 3. Now the filter: *ENV 2 › Decay* 300 ms, *Sustain* 0 %. Each note starts bright and closes: the
    brightness moves, not only the loudness. Try *VCF 1 › Env 2* at −2 oct: opening instead of closing.
+   More: the button *Basic ▸* in the ENV title shows the page *Shape* — *A curve* +60 % with *Attack* 150 ms: the soft
+   swell of a flute — and *Time*: *Delay* 300 ms (the note waits), *Vary* 30 % (every note a little different).
 4. Choose *ENV 1 › Presets › Piano*, then *Pad (slow)*: the panel's presets set all four faders at
    once; the title bar shows the preset name, with "\*" once you change a fader.
 5. **See it** ([scope](../Terms.md#scope)): *Menu › Scope* (or *SCOPE › On*), a cable *ENV 1 › Out →

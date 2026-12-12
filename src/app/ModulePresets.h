@@ -83,7 +83,8 @@ inline std::string_view folderName(Kind k) {        // Documents/LMW-Synth Prese
 
 // The parameters a preset of this kind sets, in panel order.
 inline const std::vector<std::string_view>& keys(Kind k) {
-    static const std::vector<std::string_view> env{"attack", "decay", "sustain", "release"};
+    static const std::vector<std::string_view> env{"attack", "decay", "sustain", "release",   // S5.43: + delay ... releasecurve
+                                                   "delay", "vary", "attackcurve", "decaycurve", "releasecurve"};
     static const std::vector<std::string_view> vcf{"cutoff", "res", "env", "key", "slope", "type"};
     static const std::vector<std::string_view> vco{"wave", "octave", "tune", "fm", "pm", "shape"};   // pm: S5.20, shape: S5.28
     static const std::vector<std::string_view> reverb{"mix", "size", "damping", "width", "predelay", "type"};   // S7.15: + predelay, type
@@ -123,6 +124,7 @@ inline const std::vector<std::string_view>& keys(Kind k) {
 namespace detail {
 inline Preset make(std::string name, Kind k, std::vector<std::string> values) {
     Preset p{std::move(name), {}};
+    if (k == Kind::Env) while (values.size() < keys(k).size()) values.emplace_back("0");   // S5.43: as before
     const auto& ks = keys(k);
     for (std::size_t i = 0; i < ks.size() && i < values.size(); ++i) p.values.emplace_back(std::string(ks[i]), values[i]);
     return p;
@@ -363,6 +365,10 @@ inline std::optional<Preset> parse(Kind k, std::string_view text, std::string* e
     }
     if (!format) return fail("Not an LMW-Synth module preset (no \"format = 1\" line).");
     if (!module) return fail("The preset does not say which module it is for (no \"module =\" line).");
+    if (k == Kind::Env)                                  // S5.43: an older ENV preset (A D S R only): Delay, Vary, curves 0
+        for (const auto key : {"delay", "vary", "attackcurve", "decaycurve", "releasecurve"})
+            if (std::none_of(p.values.begin(), p.values.end(), [&](const auto& kv) { return kv.first == key; }))
+                p.values.emplace_back(key, "0");
     return p;
 }
 

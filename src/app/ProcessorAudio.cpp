@@ -276,6 +276,9 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     p.sustain     = r.e1s->load(); p.release    = r.e1r->load();
     p.env2Attack  = r.e2a->load(); p.env2Decay  = r.e2d->load();
     p.env2Sustain = r.e2s->load(); p.env2Release = r.e2r->load();
+    for (std::size_t k = 0; k < 2; ++k)                  // S5.43: the curves -100..+100 % as -1..+1
+        p.envShape[k] = {r.envDelay[k]->load(), r.envVary[k]->load(), r.envAttackCurve[k]->load(),
+                         r.envDecayCurve[k]->load(), r.envReleaseCurve[k]->load()};
     e.setParams(p);
 
     lmw::dsp::ModParams m;

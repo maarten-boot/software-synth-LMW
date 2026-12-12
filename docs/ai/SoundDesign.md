@@ -91,6 +91,11 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   loudness and tone over time. Winds: attack 0.03-0.1, sustain 0.85-0.9, release 0.1-0.15. Strings:
   attack 0.15-0.4. Pads: attack 1-2, release 2-4. Plucked and struck (piano, guitar, marimba): attack
   0.001-0.002, decay 0.6-3, sustain 0. Organ: attack 0.005, sustain 1, release 0.02.
+  Spec S5.43 (all 0 = as before): `envN.delay` 0-5 s before the attack (a key let go in it: no note), `envN.vary` 0-1
+  (each note its own A, D, R within ±25 % x vary; 0.1-0.3 for wind and string realism), `envN.attackcurve`,
+  `decaycurve`, `releasecurve` -1..+1 (0 straight; + fast then slow, - slow then fast). Flute / recorder: attackcurve
+  0.4-0.6; natural decays and tails: decaycurve / releasecurve -0.3 to -0.6. Delayed vibrato: an ENV with delay 0.5 into
+  the LFO depth.
 - **LFO 1 / LFO 2** (`lfoN.rate` 0.05-20 Hz, `lfoN.wave` Sine / Triangle / Saw / Square; Rate inputs):
   vibrato 5-6 Hz, slow movement 0.1-0.5 Hz. A cable `lfo1.rate=env2.out` makes the vibrato speed up.
   `lfoN.delay` 0-5 s (0 = at once): per note the LFO fades in after the start (nothing for half the

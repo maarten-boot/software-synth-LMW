@@ -339,14 +339,32 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                           return juce::String("Number of voices. Keyboard, computer keys and MIDI play the voices;\n"
                                               "the sockets below give each voice's pitch, gate and velocity.");
                       })}, {}, 2});
+    // Spec S5.43: ENV pages Basic (A D S R), Shape (the three curves and the drawing), Time (Delay, Vary).
+    const auto envPages = [this](std::size_t k) {
+        envDrawings[k] = std::make_unique<EnvDrawing>(*this, static_cast<int>(k));
+        rackArea->addAndMakeVisible(*envDrawings[k]);
+        const juce::String curveTip = "Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast.";
+        Item drawing; drawing.custom = envDrawings[k].get();
+        return std::array<std::vector<Item>, 2>{
+            std::vector<Item>{addFader(P::envAttackCurve[k], "A curve", [curveTip] { return "Attack " + curveTip + "\n+ : the soft swell of flutes and recorders."; }),
+                              addFader(P::envDecayCurve[k], "D curve", [curveTip] { return "Decay " + curveTip; }),
+                              addFader(P::envReleaseCurve[k], "R curve", [curveTip] { return "Release " + curveTip + "\n- : a long natural tail."; }),
+                              drawing},
+            std::vector<Item>{addFader(P::envDelay[k], "Delay", [] { return juce::String("Time from the key to the attack. A key let go in the delay plays nothing."); }),
+                              addFader(P::envVary[k], "Vary", [] { return juce::String("Each note its own Attack, Decay and Release: up to +-25 % at 100 %."); })}};
+    };
     const std::size_t env1Panel = groups.size();
     groups.push_back({"ENV 1 " + arrow + " VCA", 2,
         {addFader(P::env1Attack, "Attack"), addFader(P::env1Decay, "Decay"),
          addFader(P::env1Sustain, "Sustain"), addFader(P::env1Release, "Release")}, {}});
+    groups.back().morePages = envPages(0);
     const std::size_t env2Panel = groups.size();
     groups.push_back({"ENV 2 " + arrow + " VCF", 2,
         {addFader(P::env2Attack, "Attack"), addFader(P::env2Decay, "Decay"),
          addFader(P::env2Sustain, "Sustain"), addFader(P::env2Release, "Release")}, {}});
+    groups.back().morePages = envPages(1);
+    envGroups = {static_cast<int>(env1Panel), static_cast<int>(env2Panel)};
+    for (std::size_t k = 0; k < 2; ++k) groups[static_cast<std::size_t>(envGroups[k])].page = std::clamp(settings.envPage[k], 0, 2);
     const std::size_t lfo2Panel = groups.size();
     groups.push_back({"LFO 2", 2, {boxOver(addChoice(P::lfo2Wave, "Wave", {"Sine", "Triangle", "Saw", "Square"}),
                                            addFader(P::lfo2Shape, "Shape", inputTip(In::Lfo2Shape, lfoShapeTip))),
@@ -1117,9 +1135,10 @@ void LMWSynthEditor::updateHidden(bool force) {
 
 std::vector<juce::Component*> LMWSynthEditor::groupComponents(std::size_t i) {
     std::vector<juce::Component*> c{headers[i].get()};
-    for (const auto& item : groups[i].items) {
+    for (const auto& item : groups[i].shown()) {          // S5.43: the components of the page shown
         if (item.fader) { c.push_back(&item.fader->slider); c.push_back(&item.fader->label); c.push_back(&item.fader->tag); }
         for (auto* ch : {item.choice, item.choice2, item.choice3}) if (ch) { c.push_back(&ch->box); c.push_back(&ch->label); }
+        if (item.custom) c.push_back(item.custom);
     }
     for (auto* j : groupJacks[i]) c.push_back(j);
     if (const int g = static_cast<int>(i); g == seqGroup || g == seq2Group) {   // Spec S5.35, S5.36: the steps
@@ -1139,6 +1158,15 @@ std::vector<juce::Component*> LMWSynthEditor::groupComponents(std::size_t i) {
 }
 
 void LMWSynthEditor::showGroups() {
+    for (const auto& grp : groups)                        // S5.43: pages not shown
+        for (std::size_t q = 0; q < 3; ++q) {
+            const auto& page = q == 0 ? grp.items : grp.morePages[q - 1];
+            if (&page == &grp.shown() || (q > 0 && page.empty())) continue;
+            for (const auto& item : page) {
+                if (item.fader) { item.fader->slider.setVisible(false); item.fader->label.setVisible(false); item.fader->tag.setVisible(false); }
+                if (item.custom) item.custom->setVisible(false);
+            }
+        }
     for (std::size_t i = 0; i < groups.size(); ++i) {
         const bool show = currentTab == 0 && !groupHidden(i);
         juce::Component* keep = nullptr;                   // Spec S5.36: a collapsed sequencer keeps Run / On
@@ -1214,6 +1242,7 @@ void LMWSynthEditor::timerCallback() {
     if (routingView != nullptr && routingView->isVisible()) routingView->refresh();   // Spec S6.39
     if (editStrip.isVisible()) updateStripText();          // Spec S6.41: a new patch name
     updateSeqCollapse();                                   // Spec S5.36
+    for (auto& d : envDrawings) if (d && d->isShowing()) d->update();   // Spec S5.43
     {                                                      // Spec S5.35: the buttons follow the parameters; the step lit
         for (int q = 0; q < 2; ++q) {
             const auto qi = static_cast<std::size_t>(q);

@@ -29,6 +29,9 @@ struct VoiceParams {
     std::array<Waveform, numVcos> waves{Waveform::Saw, Waveform::Saw, Waveform::Saw};   // vcoN.wave
     float attack = 0.01f, decay = 0.2f, sustain = 0.7f, release = 0.3f;              // ENV1 -> VCA
     float env2Attack = 0.01f, env2Decay = 0.3f, env2Sustain = 0.0f, env2Release = 0.3f; // ENV2 -> VCF
+    // Spec S5.43: per ENV delay (s), vary (0..1), attack / decay / release curves (-1..+1); 0 = as before.
+    struct EnvShape { float delay = 0.0f, vary = 0.0f, attackCurve = 0.0f, decayCurve = 0.0f, releaseCurve = 0.0f; };
+    std::array<EnvShape, 2> envShape{};
 };
 
 // Spec S5.27: glide on every new note, or only while another key is held (legato).
@@ -129,6 +132,10 @@ public:
         env1.setSampleRate(sr); env2.setSampleRate(sr); vcf.setSampleRate(sr); vcf2.setSampleRate(sr);
         formant.setSampleRate(sr);
         env1.reset(); env2.reset(); vcf.reset(); vcf2.reset(); formant.reset(); out.fill(0.0f);
+        {                                                // S5.43: each voice its own Vary draws
+            const auto seed = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(this) >> 4) * 2654435761u;
+            env1.setSeed(seed); env2.setSeed(seed ^ 0x5bd1e995u);
+        }
         resonator.prepare(sr);                           // Spec S5.38
         vcf2Wet = 0.0f; vcf2WetStep = static_cast<float>(1.0 / (0.02 * sr));
         formantWet = 0.0f; formantActive = false;
@@ -139,6 +146,10 @@ public:
         for (std::size_t n = 0; n < osc.size(); ++n) osc[n].setWaveform(p.waves[n]);
         env1.setParameters(p.attack, p.decay, p.sustain, p.release);
         env2.setParameters(p.env2Attack, p.env2Decay, p.env2Sustain, p.env2Release);
+        for (std::size_t k = 0; k < 2; ++k) {              // S5.43
+            const auto& s = p.envShape[k];
+            (k == 0 ? env1 : env2).setShape(s.delay, s.vary, s.attackCurve, s.decayCurve, s.releaseCurve);
+        }
     }
     void setResonance(float r, float r2) noexcept { vcf.setResonance(r); vcf2.setResonance(r2); }
     void setFilterMode(FilterSlope slope, FilterType type, FilterSlope slope2, FilterType type2) noexcept {

@@ -85,6 +85,10 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.layerMode = get(P::layerMode); r.layerSplit = get(P::layerSplit);
     for (std::size_t k = 0; k < 9; ++k) r.sinesLevel[k] = get(P::sinesLevel[k]);   // S5.34
     r.sinesSet = get(P::sinesSet); r.sinesChain = get(P::sinesChain);
+    for (std::size_t k = 0; k < 2; ++k) {                                                // S5.43
+        r.envDelay[k] = get(P::envDelay[k]); r.envVary[k] = get(P::envVary[k]); r.envAttackCurve[k] = get(P::envAttackCurve[k]);
+        r.envDecayCurve[k] = get(P::envDecayCurve[k]); r.envReleaseCurve[k] = get(P::envReleaseCurve[k]);
+    }
     for (std::size_t v = 0; v < 2; ++v) {                                                // S5.42
         for (std::size_t k = 0; k < 9; ++k) r.sinesLevelX[v][k] = get(P::sinesLevelOf[v + 1][k]);
         r.sinesSetX[v] = get(P::sinesSetOf[v + 1]); r.sinesChainX[v] = get(P::sinesChainOf[v + 1]); r.sinesLinkX[v] = get(P::sinesLink[v + 1]);

@@ -305,5 +305,14 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::sinesLink[v], 1}, name + "Same as VCO 1",
                                                            juce::StringArray{"Off", "On"}, 1));
     }
+    // Spec S5.43: per ENV Delay, Vary and the curves (added last; 0 = as before).
+    for (std::size_t k = 0; k < 2; ++k) {
+        const juce::String n = "Env" + juce::String(static_cast<int>(k) + 1);
+        l.add(f(P::envDelay[k], (n + " Delay").toRawUTF8(), time(5.0f), 0.0f, seconds),
+              f(P::envVary[k], (n + " Vary").toRawUTF8(), Range(0.0f, 1.0f), 0.0f, percent),
+              f(P::envAttackCurve[k], (n + " Attack curve").toRawUTF8(), Range(-1.0f, 1.0f), 0.0f, percent),
+              f(P::envDecayCurve[k], (n + " Decay curve").toRawUTF8(), Range(-1.0f, 1.0f), 0.0f, percent),
+              f(P::envReleaseCurve[k], (n + " Release curve").toRawUTF8(), Range(-1.0f, 1.0f), 0.0f, percent));
+    }
     return l;
 }

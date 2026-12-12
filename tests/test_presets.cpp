@@ -52,7 +52,8 @@ int main() {
              "attack = 0.5\nrelease = 2\n");
     std::string error;
     auto p = parse(Kind::Env, "# mine\r\nformat = 1\r\nmodule = env\r\n\r\nattack=0.2\nsustain = 50%\nwhatever = 3\nattack = 0.3\n", &error);
-    CHECK(p && p->name.empty() && p->values.size() == 2);             // unknown key ignored, attack once
+    CHECK(p && p->name.empty() && p->values.size() == 2 + 5);         // unknown key ignored, attack once; S5.43: + delay ... releasecurve 0
+    CHECK(p && p->values[2] == std::make_pair(std::string("delay"), std::string("0")) && p->values[6].first == "releasecurve");
     CHECK(p && p->values[0] == std::make_pair(std::string("attack"), std::string("0.3")) && p->values[1].second == "50%");
     CHECK(!parse(Kind::Vcf, "format = 1\nmodule = env\nattack = 1\n", &error) && error.find("another kind") != std::string::npos);
     CHECK(!parse(Kind::Env, "module = env\nattack = 1\n", &error) && error.find("format") != std::string::npos);

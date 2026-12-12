@@ -303,7 +303,11 @@ See also: [Slope](#slope), [Volume](#volume)
 
 ### Envelope
 A shape that runs once per note: it rises when the key goes down and falls when it is released.
-ENV 1 shapes the loudness (into the VCA), ENV 2 the filter.
+ENV 1 shapes the loudness (into the VCA), ENV 2 the filter. Each ENV panel has three pages (the button at the left
+of its title, or right-click › Page): Basic (Attack, Decay, Sustain, Release), Shape (a curve for Attack, Decay and
+Release, and a drawing of the envelope) and Time (Delay: a wait before the attack, a key let go in it plays nothing;
+Vary: each note its own A, D and R, up to ±25 %, so repeated notes sound less mechanical). Curve 0 is a straight line;
++ rises fast and then slowly (the soft swell of flutes and recorders), − starts slowly; on a fall − gives a long tail.
 
 Where: the ENV 1 → VCA and ENV 2 → VCF panels.
 

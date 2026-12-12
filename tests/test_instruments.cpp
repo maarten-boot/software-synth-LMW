@@ -38,7 +38,7 @@ int main() {
             int modules = 0;
             for (const auto& [id, value] : i.values)
                 modules += (id.rfind("env1.", 0) == 0 || id.rfind("env2.", 0) == 0 || id.rfind("vcf1.", 0) == 0 || id.rfind("vco1.", 0) == 0) ? 1 : 0;
-            CHECK(modules == 4 + 4 + 6 + 6);   // VCO: + shape (S5.28)
+            CHECK(modules == 9 + 9 + 6 + 6);   // VCO: + shape (S5.28); ENV: + delay, vary, 3 curves (S5.43)
             bool solo = false; for (const auto& [id, value] : i.values) solo = solo || (id == "voice.count" && value == "1");
             CHECK(solo);
         }

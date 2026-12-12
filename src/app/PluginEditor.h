@@ -116,6 +116,7 @@ private:
         Choice* choice2 = nullptr;      // stacked below `choice`
         Choice* choice3 = nullptr;      // a third box below, without its label (S5.17: VCF routing)
         bool boxOnTop = false;          // S5.28: the choice box above a short fader (LFO Wave over Shape)
+        juce::Component* custom = nullptr;   // S5.43: a component filling the column (the ENV drawing)
     };
     static Item stacked(Item top, Item bottom) { return {nullptr, top.choice, bottom.choice}; }
     // Spec S5.25: a fader with a choice box (no label) under it in the same column (OUT: Spread and its mode).
@@ -131,6 +132,12 @@ private:
         int minColumns = 0;             // wider than its items, to give its sockets room
         bool collapsed = false;         // Spec S5.36 (user 2026-11-29): an unused sequencer, one column wide
         int columns() const { return collapsed ? 1 : std::max(static_cast<int>(items.size()), minColumns); }
+        // Spec S5.43: more pages of the same width (ENV: Shape, Time); `page` 0 shows `items`.
+        std::array<std::vector<Item>, 2> morePages{};
+        int page = 0;
+        const std::vector<Item>& shown() const {
+            return page > 0 && !morePages[static_cast<std::size_t>(page - 1)].empty() ? morePages[static_cast<std::size_t>(page - 1)] : items;
+        }
     };
     // Spec S7.5: the "Presets" button at the right of a panel's title bar; it opens the preset menu
     // (built-in, Default, the user's own, Save as preset...). Black text and frame on the title colour.
@@ -163,6 +170,28 @@ private:
         juce::String module, panelTitle;
     private:
         LMWSynthEditor& editor;
+    };
+    // Spec S5.43: the page button of an ENV panel ("Basic", "Shape", "Time" and a right arrow): a click shows the next page.
+    class PageButton final : public juce::Button {
+    public:
+        PageButton(LMWSynthEditor& e, int env);
+        void paintButton(juce::Graphics&, bool highlighted, bool down) override;
+        void clicked() override;
+        int preferredWidth() const;
+    private:
+        LMWSynthEditor& editor;
+        int env;
+    };
+    // Spec S5.43 (H a): the envelope as set — Delay, Attack, Decay with their curves, Sustain, Release — black on white.
+    class EnvDrawing final : public juce::Component, public juce::SettableTooltipClient {
+    public:
+        EnvDrawing(LMWSynthEditor& e, int env);
+        void paint(juce::Graphics&) override;
+        void update();                          // repaints when a value changed
+    private:
+        LMWSynthEditor& editor;
+        int env;
+        std::array<float, 8> values{};
     };
     // Spec S6.10: the title "LMW-Synth <version>" in bold, as a button that opens the About dialog
     // (underlined on hover; a frame when focused). Its hover text gives the 9P address (S10.5).
@@ -197,6 +226,7 @@ private:
         bool collapsed = false;
         bool dragging = false;
         std::unique_ptr<PresetButton> presets;   // Spec S7.5, for ENV, VCF and VCO panels
+        std::unique_ptr<PageButton> pageButton;  // Spec S5.43: ENV panels
     };
     // Spec S7.14: the title of an effect panel (COMB, ENSEMBLE, DELAY, REVERB) on the Effects tab, over the title the
     // tab draws: drag it left / right to move the effect in the chain; when focused, Left / Right move it; right-click,
@@ -525,7 +555,7 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 142> faders;                         // exactly the faders made (142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
+    std::array<Fader, 152> faders;                         // exactly the faders made (152 since S5.43: ENV pages; 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
     std::array<Choice, 36> choices;                        // 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike), 36 since S5.42 (SINES VCO, Same as VCO 1)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
@@ -602,6 +632,12 @@ private:
     juce::ToggleButton scopeOnButton{"On"};               // Spec S6.32: its on / off (as Menu > Scope)
     int scopeGroup = -1;                                  // the SCOPE panel's group
     int sinesGroup = -1;                                  // Spec S5.34: SINES
+    // Spec S5.43: the ENV panels' groups, their drawings; the page shown (kept in the config file).
+    std::array<int, 2> envGroups{-1, -1};
+    std::array<std::unique_ptr<EnvDrawing>, 2> envDrawings;
+    static constexpr std::array<const char*, 3> envPageTitles{"Basic", "Shape", "Time"};
+    void setEnvPage(int env, int page);
+    int envOfGroup(int group) const { return group == envGroups[0] ? 0 : group == envGroups[1] ? 1 : -1; }
     // Spec S5.35: SEQ — 16 note faders (half a column each) with a Gate (On / Tie / Off) and an Accent button under
     // each, the settings on the right, Run in the title bar; the playing step's Gate button lit.
     int seqGroup = -1;

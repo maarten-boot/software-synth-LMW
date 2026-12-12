@@ -20,6 +20,7 @@
 #include "LMWVersion.h"
 #include "NinePService.h"
 #include "EditorShared.h"
+#include "dsp/Adsr.h"
 
 LMWSynthEditor::Item LMWSynthEditor::addFader(const char* paramId, const juce::String& text,
                                               std::function<juce::String()> tip) {
@@ -186,6 +187,113 @@ LMWSynthEditor::PanelHeader::PanelHeader(LMWSynthEditor& e, int panelIndex) : ed
         presets = std::make_unique<PresetButton>(editor, module, title);
         addAndMakeVisible(*presets);
     }
+    if (const int env = editor.envOfGroup(panel); env >= 0) {   // Spec S5.43
+        pageButton = std::make_unique<PageButton>(editor, env);
+        addAndMakeVisible(*pageButton);
+    }
+}
+
+// ---- Spec S5.43: ENV pages and the drawing ----
+
+LMWSynthEditor::PageButton::PageButton(LMWSynthEditor& e, int envIndex) : juce::Button("Page"), editor(e), env(envIndex) {
+    setTitle("ENV " + juce::String(env + 1) + " page");
+    setDescription("Shows the next page of the panel: Basic, Shape, Time.");
+    setTooltip("Page: Basic (A D S R), Shape (curves and a drawing), Time (Delay, Vary).\nClick: the next page; right-click the title: Page.");
+    setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    setWantsKeyboardFocus(true);
+}
+
+int LMWSynthEditor::PageButton::preferredWidth() const {
+    return juce::roundToInt(juce::GlyphArrangement::getStringWidth(juce::FontOptions(editor.m.titleFont * 0.85f), "Shape")
+                            + editor.m.titleFont * 1.6f) + 4;
+}
+
+void LMWSynthEditor::PageButton::paintButton(juce::Graphics& g, bool highlighted, bool down) {   // like the Presets button
+    const auto b = getLocalBounds();
+    if (down) g.fillAll(kFg);
+    g.setColour(down ? kBg : kFg);
+    g.drawRect(b, highlighted || hasKeyboardFocus(false) ? 2 : 1);
+    const float h = editor.m.titleFont * 0.85f;
+    auto area = b.toFloat().reduced(4.0f, 0.0f);
+    const auto arrowArea = area.removeFromRight(h * 0.7f);
+    g.setFont(juce::FontOptions(h));
+    const int page = editor.groups[static_cast<std::size_t>(editor.envGroups[static_cast<std::size_t>(env)])].page;
+    g.drawText(envPageTitles[static_cast<std::size_t>(page)], area, juce::Justification::centred, false);
+    juce::Path triangle;                                 // pointing right: the next page
+    const float cx = arrowArea.getCentreX(), cy = arrowArea.getCentreY(), w = h * 0.28f;
+    triangle.addTriangle(cx - w * 0.5f, cy - w, cx - w * 0.5f, cy + w, cx + w * 0.6f, cy);
+    g.fillPath(triangle);
+}
+
+void LMWSynthEditor::PageButton::clicked() {
+    const int page = editor.groups[static_cast<std::size_t>(editor.envGroups[static_cast<std::size_t>(env)])].page;
+    editor.setEnvPage(env, (page + 1) % 3);
+}
+
+void LMWSynthEditor::setEnvPage(int env, int page) {
+    if (env < 0 || env > 1) return;
+    auto& grp = groups[static_cast<std::size_t>(envGroups[static_cast<std::size_t>(env)])];
+    grp.page = std::clamp(page, 0, 2);
+    settings.envPage[static_cast<std::size_t>(env)] = grp.page;
+    saveConfig();
+    resized();                                            // places the page's controls
+    showGroups();
+    if (envDrawings[static_cast<std::size_t>(env)]) envDrawings[static_cast<std::size_t>(env)]->update();
+    headers[static_cast<std::size_t>(envGroups[static_cast<std::size_t>(env)])]->repaint();
+}
+
+LMWSynthEditor::EnvDrawing::EnvDrawing(LMWSynthEditor& e, int envIndex) : editor(e), env(envIndex) {
+    setTitle("ENV " + juce::String(env + 1) + " drawing");
+    setTooltip("The envelope as set: Delay, Attack, Decay, Sustain, Release (with their curves).");
+    setInterceptsMouseClicks(true, false);
+}
+
+void LMWSynthEditor::EnvDrawing::update() {
+    namespace P = lmw::param;
+    const auto k = static_cast<std::size_t>(env);
+    const std::array<const char*, 8> ids{P::envDelay[k], env == 0 ? P::env1Attack : P::env2Attack,
+                                         env == 0 ? P::env1Decay : P::env2Decay, env == 0 ? P::env1Sustain : P::env2Sustain,
+                                         env == 0 ? P::env1Release : P::env2Release, P::envAttackCurve[k], P::envDecayCurve[k],
+                                         P::envReleaseCurve[k]};
+    std::array<float, 8> now{};
+    for (std::size_t i = 0; i < ids.size(); ++i)
+        if (auto* v = editor.processor.state().getRawParameterValue(ids[i])) now[i] = v->load();
+    if (now != values) { values = now; repaint(); }
+}
+
+void LMWSynthEditor::EnvDrawing::paint(juce::Graphics& g) {
+    g.fillAll(kBg);
+    g.setColour(kFg);
+    g.drawRect(getLocalBounds(), 1);
+    const auto [delay, a, d, s, r, ca, cd, cr] = values;
+    // The times on one axis, each at least a sliver so every part shows; the held sustain a fixed quarter.
+    const float total = std::max(0.001f, delay + a + d + r);
+    const auto area = getLocalBounds().toFloat().reduced(4.0f, 6.0f);
+    const float timeW = area.getWidth() * 0.75f, holdW = area.getWidth() * 0.25f;
+    const auto x = [&](float t) { return area.getX() + timeW * t / total; };
+    const auto y = [&](float level) { return area.getBottom() - area.getHeight() * level; };
+    juce::Path p;
+    p.startNewSubPath(area.getX(), y(0.0f));
+    p.lineTo(x(delay), y(0.0f));
+    constexpr int n = 32;
+    for (int i = 1; i <= n; ++i) {                        // attack 0 -> 1
+        const float q = static_cast<float>(i) / n;
+        p.lineTo(x(delay + a * q), y(ca == 0.0f ? q : lmw::dsp::Adsr::shape(q, ca)));
+    }
+    for (int i = 1; i <= n; ++i) {                        // decay 1 -> sustain
+        const float q = static_cast<float>(i) / n;
+        p.lineTo(x(delay + a + d * q), y(1.0f - (1.0f - s) * (cd == 0.0f ? q : lmw::dsp::Adsr::shape(q, cd))));
+    }
+    const float holdEnd = x(delay + a + d) + holdW;
+    p.lineTo(holdEnd, y(s));
+    for (int i = 1; i <= n; ++i) {                        // release sustain -> 0
+        const float q = static_cast<float>(i) / n;
+        p.lineTo(holdEnd + timeW * r * q / total, y(s * (1.0f - (cr == 0.0f ? q : lmw::dsp::Adsr::shape(q, cr)))));
+    }
+    g.strokePath(p, juce::PathStrokeType(2.0f));
+    if (delay > 0.0f) {                                   // the delay marked by a short tick
+        g.drawVerticalLine(juce::roundToInt(x(delay)), y(0.0f) - 4.0f, y(0.0f) + 2.0f);
+    }
 }
 
 // ---- Spec S6.35 (Phase 59): a module's panel from the Schematic ----
@@ -194,7 +302,7 @@ LMWSynthEditor::PanelPopup::PanelPopup(LMWSynthEditor& e, int groupIndex) : grou
     const auto& grp = editor.groups[static_cast<std::size_t>(group)];
     setTitle(grp.title + " panel");
     setWantsKeyboardFocus(true);
-    for (const auto& item : grp.items) copyItem(item);
+    for (const auto& item : grp.shown()) copyItem(item);   // S5.43: the page shown
     if (const auto module = editor.panelPresetModule(group); module.isNotEmpty()) {   // S5.42: SINES per shown VCO
         presets = std::make_unique<PresetButton>(editor, module, grp.title);
         addAndMakeVisible(*presets);
@@ -415,6 +523,7 @@ void LMWSynthEditor::closePanelPopup() {
 
 void LMWSynthEditor::PanelHeader::resized() {
     if (presets) presets->setBounds(getLocalBounds().withTrimmedBottom(1).removeFromRight(presets->preferredWidth()).reduced(2));
+    if (pageButton) pageButton->setBounds(getLocalBounds().withTrimmedBottom(1).removeFromLeft(pageButton->preferredWidth()).reduced(2));   // S5.43
 }
 
 void LMWSynthEditor::PanelHeader::paint(juce::Graphics& g) {
@@ -429,10 +538,11 @@ void LMWSynthEditor::PanelHeader::paint(juce::Graphics& g) {
     // Spec S7.5: the module's preset ("Flute", "Flute*" when changed since) in the space left of the title.
     if (const auto label = editor.presetLabel(editor.panelPresetModule(panel)); label.isNotEmpty()) {   // S5.42
         const int titleWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(titleFont, title));
-        const int room = (getWidth() - titleWidth) / 2 - 10;
+        const int left = pageButton ? pageButton->getRight() + 3 : 5;   // S5.43: right of the page button
+        const int room = (getWidth() - titleWidth) / 2 - 5 - left;
         if (room > 16) {
             g.setFont(juce::FontOptions(editor.m.titleFont * 0.85f));
-            g.drawText(label, juce::Rectangle<int>(5, 0, room, getHeight() - 1), juce::Justification::centredLeft, true);
+            g.drawText(label, juce::Rectangle<int>(left, 0, room, getHeight() - 1), juce::Justification::centredLeft, true);
         }
     }
     g.fillRect(0, getHeight() - 1, getWidth(), 1);
@@ -708,6 +818,13 @@ void LMWSynthEditor::showPanelMenu(int panel) {
     menu.addSectionHeader(groups[static_cast<std::size_t>(panel)].title);
     // Only possible moves are listed: greyed-out items would fall below the 4.5:1 contrast minimum.
     const char* names[] = {"Move left", "Move right", "Move up", "Move down"};
+    if (const int env = envOfGroup(panel); env >= 0) {   // Spec S5.43 (F a): the page
+        juce::PopupMenu pages;
+        for (int q = 0; q < 3; ++q)
+            pages.addItem(20 + q, envPageTitles[static_cast<std::size_t>(q)], true, groups[static_cast<std::size_t>(panel)].page == q);
+        menu.addSubMenu("Page", pages);
+        menu.addSeparator();
+    }
     if (hideUnused) menu.addItem(6, "Show all (to move panels)");   // Spec S6.33
     else {
         for (int i = 0; i < 4; ++i)
@@ -726,6 +843,8 @@ void LMWSynthEditor::showPanelMenu(int panel) {
                                safe->layoutChanged(panel);
                            } else if (result == 6) {
                                safe->setHideUnused(false);
+                           } else if (result >= 20 && result <= 22) {   // S5.43
+                               safe->setEnvPage(safe->envOfGroup(panel), result - 20);
                            }
                        });
 }
@@ -844,6 +963,7 @@ void LMWSynthEditor::layoutJacks(const std::vector<Jack*>& js, int columns, juce
 
 void LMWSynthEditor::layoutItem(const Item& item, juce::Rectangle<int> column) const {
     column.reduce(byW(4, 2), 0);
+    if (item.custom != nullptr) { item.custom->setBounds(column.reduced(0, m.gap / 2)); return; }   // S5.43
     if (item.fader != nullptr && item.choice != nullptr && item.boxOnTop) {   // S5.28: the box with its label, then the fader
         item.choice->label.setBounds(column.removeFromTop(m.labelH));
         item.choice->box.setBounds(column.removeFromTop(m.boxH + 2).reduced(2, 0));
@@ -1010,7 +1130,7 @@ void LMWSynthEditor::resized() {
             auto inner = grp.bounds.reduced(0, 3).withTrimmedTop(m.header);
             auto jackRow = inner.removeFromBottom(m.jackH).withTrimmedTop(2);   // same fader height as on the Synth tab
             layoutJacks(effectGroupJacks[static_cast<std::size_t>(&grp - effectGroups.data())], grp.columns(), jackRow);
-            for (const auto& item : grp.items) layoutItem(item, inner.removeFromLeft(m.colW));
+            for (const auto& item : grp.shown()) layoutItem(item, inner.removeFromLeft(m.colW));
         }
         if (fxMatrix) {                                     // Spec S6.25: right of the last panel, else below
             fxMatrix->setPorts(MatrixView::effectInputs(shownEffectOrder), MatrixView::effectOutputs(shownEffectOrder));
@@ -1060,7 +1180,7 @@ void LMWSynthEditor::resized() {
                 left.removeFromBottom(4);
                 playerInfo.setFont(juce::FontOptions(m.labelFont - 1.0f));
                 playerInfo.setBounds(left);
-                for (const auto& item : grp.items) layoutItem(item, inner.removeFromLeft(m.colW));
+                for (const auto& item : grp.shown()) layoutItem(item, inner.removeFromLeft(m.colW));
                 continue;
             }
             if (index == sinesGroup && grp.collapsed) continue;   // S5.42: one column, only the title and the hint
@@ -1087,7 +1207,7 @@ void LMWSynthEditor::resized() {
                     f->tag.setBounds({});
                     f->slider.setBounds(col);
                 }
-                for (const auto& item : grp.items) layoutItem(item, inner.removeFromLeft(m.colW));
+                for (const auto& item : grp.shown()) layoutItem(item, inner.removeFromLeft(m.colW));
                 continue;
             }
             if (index == scopeGroup && scopeView) {           // Spec S6.32: the screen over both columns, Time and On under it
@@ -1099,7 +1219,7 @@ void LMWSynthEditor::resized() {
                 scopeView->setBounds(inner.reduced(byW(6, 3), 4));
                 continue;
             }
-            for (const auto& item : grp.items) layoutItem(item, inner.removeFromLeft(m.colW));
+            for (const auto& item : grp.shown()) layoutItem(item, inner.removeFromLeft(m.colW));
         }
     }
     if (cables) cables->setBounds(rackArea->getLocalBounds());

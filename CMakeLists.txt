@@ -312,6 +312,9 @@ if(LMW_BUILD_TESTS)
     add_executable(test_drumsrun tests/test_drumsrun.cpp)   # Spec S5.41
     target_link_libraries(test_drumsrun PRIVATE lmw_ui_core)
     add_test(NAME T-S5.41-drumsrun COMMAND test_drumsrun)
+    add_executable(test_envshape tests/test_envshape.cpp)   # Spec S5.43
+    target_link_libraries(test_envshape PRIVATE lmw_ui_core)
+    add_test(NAME T-S5.43-envshape COMMAND test_envshape)
     add_executable(test_outgain tests/test_outgain.cpp)
     target_link_libraries(test_outgain PRIVATE lmw_ui_core)
     add_test(NAME T-S5.31-out COMMAND test_outgain)

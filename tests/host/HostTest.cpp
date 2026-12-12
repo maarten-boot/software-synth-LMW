@@ -125,8 +125,14 @@ struct File9P {
     // "" when written, else the error ("busy", ...). The server may wait 5 s before answering.
     std::string write(const std::string& text) {
         using namespace lmw::ninep;
-        w.start(Twrite, tag++).u32(1).u64(0).u32(static_cast<std::uint32_t>(text.size())).bytes(text.data(), text.size());
-        return ok(c.call(w.take(), 20000), Rwrite) ? std::string() : error;
+        constexpr std::size_t chunk = 8192 - ioHeader;     // in pieces within msize (patches with a layer are larger)
+        for (std::size_t off = 0; off < text.size() || off == 0; off += chunk) {
+            const auto n = std::min(chunk, text.size() - off);
+            w.start(Twrite, tag++).u32(1).u64(off).u32(static_cast<std::uint32_t>(n)).bytes(text.data() + off, n);
+            if (!ok(c.call(w.take(), 20000), Rwrite)) return error;
+            if (text.empty()) break;
+        }
+        return {};
     }
     // Closes the file: "" or the error (files like /notes and /patch apply a write here).
     std::string close() {
@@ -395,7 +401,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 323);   // 323 since S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 333);   // 333 since S5.43 (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -987,6 +993,39 @@ int main(int argc, char* argv[]) {
             CHECK(amp(linked, 220.0) > 10.0 * amp(linked, 440.0) && amp(own, 440.0) > 10.0 * amp(own, 220.0));
             CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Default\n\n[parameters]\n").empty());
             CHECK(read9P(sock, {"params", "sines2", "link"}) == "On\n");   // a patch without it: Same as VCO 1
+        }
+        // T-S5.43-envshape: defaults 0; ENV 1 Delay 0.2 s: the first 0.15 s of a note silent, then sound; a key let go
+        // in the delay: nothing.
+        CHECK(read9P(sock, {"params", "env1", "delay"}).rfind("0", 0) == 0 && read9P(sock, {"params", "env2", "attackcurve"}).rfind("0", 0) == 0);
+        {
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Delay\n\n[parameters]\n").empty());
+            CHECK(write9P(sock, {"params", "env1", "delay"}, "0.2").empty());
+            CHECK(write9P(sock, {"params", "env1", "attackcurve"}, "0.5").empty() && write9P(sock, {"params", "env1", "vary"}, "0.3").empty());
+            const auto peak = [&](int holdBlocks, int blocks) {   // the loudest sample per block
+                a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+                std::vector<float> peaks;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < blocks; ++blk) {
+                    juce::MidiBuffer midi;
+                    if (blk == 0) midi.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 0);
+                    if (blk == holdBlocks) midi.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+                    buffer.clear();
+                    a->processBlock(buffer, midi);
+                    peaks.push_back(buffer.getMagnitude(0, 0, blockSize));
+                }
+                return peaks;
+            };
+            const int inDelay = static_cast<int>(0.15 * sampleRate / blockSize), after = static_cast<int>(0.4 * sampleRate / blockSize);
+            const auto held = peak(1000, after + 2);
+            float early = 0.0f;
+            for (int b = 0; b < inDelay; ++b) early = std::max(early, held[static_cast<std::size_t>(b)]);
+            const auto released = peak(2, after + 2);
+            float any = 0.0f;
+            for (float v : released) any = std::max(any, v);
+            std::printf("env delay: first 0.15 s peak %.6f, at 0.4 s %.4f; released in the delay: peak %.6f\n", early, held.back(), any);
+            CHECK(early < 1e-4f && held.back() > 0.01f && any < 1e-4f);
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Default\n\n[parameters]\n").empty());
+            CHECK(read9P(sock, {"params", "env1", "delay"}).rfind("0", 0) == 0);
         }
         {
             const auto ports = read9P(sock, {"ports"});

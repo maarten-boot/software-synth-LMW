@@ -63,6 +63,12 @@ inline constexpr const char* formantMix   = "formant.mix";
 inline constexpr const char* vcaInitial  = "vca.initial";
 inline constexpr const char* vcaTremolo  = "vca.tremolo";   // Spec S5.12
 inline constexpr const char* vcaVelocity = "vca.velocity";  // Spec S5.22
+// Spec S5.43: per ENV Delay, Vary and the three curves (added last).
+inline constexpr std::array<const char*, 2> envDelay{"env1.delay", "env2.delay"};
+inline constexpr std::array<const char*, 2> envVary{"env1.vary", "env2.vary"};
+inline constexpr std::array<const char*, 2> envAttackCurve{"env1.attackcurve", "env2.attackcurve"};
+inline constexpr std::array<const char*, 2> envDecayCurve{"env1.decaycurve", "env2.decaycurve"};
+inline constexpr std::array<const char*, 2> envReleaseCurve{"env1.releasecurve", "env2.releasecurve"};
 inline constexpr const char* env1Attack  = "env1.attack";
 inline constexpr const char* env1Decay   = "env1.decay";
 inline constexpr const char* env1Sustain = "env1.sustain";
@@ -605,6 +611,7 @@ private:
         std::array<std::atomic<float>*, 8> drumSound{}, drumTune{}, drumDecay{}, drumLevel{}, drumPan{}, drumMute{};
         std::array<std::atomic<float>*, 9> sinesLevel{};
         std::array<std::array<std::atomic<float>*, 9>, 2> sinesLevelX{};   // Spec S5.42: VCO 2, VCO 3
+        std::array<std::atomic<float>*, 2> envDelay{}, envVary{}, envAttackCurve{}, envDecayCurve{}, envReleaseCurve{};   // S5.43
         std::array<std::atomic<float>*, 2> sinesSetX{}, sinesChainX{}, sinesLinkX{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
         std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};   // Spec S5.36

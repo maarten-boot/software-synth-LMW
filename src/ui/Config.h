@@ -4,6 +4,7 @@
 //   contrast       = AA | AAA | Max | Custom
 //   contrast_ratio = 1 .. 21            (used with Custom; Spec S6.42: below 4.5 allowed, 1 = no correction)
 //   terms_window, changes_window, lesson_window = W x H   (Spec S6.42: size of the text windows; at least 420 x 320)
+//   env1_page, env2_page = basic | shape | time   (Spec S5.43: the page each ENV panel shows)
 //   compact        = large | no | h | v | yes   (Spec S6.34: view size for a new window; a saved state overrides it;
 //                                       the old true / false read as yes / no)
 //   gap            = 0 | 2 | 5 | 10        (Spec S6.34: space between panels and rack rows, px; default 5)
@@ -40,6 +41,7 @@ struct Settings {
     double customRatio = 7.0;
     // Spec S6.42 (D a): sizes of the text windows (Terms, Change history, Tutorial lesson); 0 x 0 = never resized.
     std::array<std::pair<int, int>, 3> textWindow{};
+    std::array<int, 2> envPage{};                       // Spec S5.43: 0 Basic, 1 Shape, 2 Time
     std::optional<ViewSize> compact;           // Spec S6.34: the view size (S6.4: Compact)
     int gap = defaultPanelGap;                 // Spec S6.34: panel gap, px (2, 5, 10)
     std::optional<bool> keyboard;              // Spec S6.12: shown (true) / hidden
@@ -134,6 +136,9 @@ inline std::string hexColour(Rgb c) {
 // Spec S6.42: the config keys of the text windows, in Settings::textWindow order.
 inline constexpr std::array<std::string_view, 3> textWindowKeys{"terms_window", "changes_window", "lesson_window"};
 inline constexpr int textWindowMinW = 420, textWindowMinH = 320;
+// Spec S5.43: the ENV panel pages, and their config keys (Settings::envPage).
+inline constexpr std::array<std::string_view, 3> envPageNames{"basic", "shape", "time"};
+inline constexpr std::array<std::string_view, 2> envPageKeys{"env1_page", "env2_page"};
 // "760 x 640" / "760x640" -> size (each at least the minimum, at most 10000); anything else nothing.
 inline std::optional<std::pair<int, int>> parseWindowSize(std::string_view v) {
     int w = 0, h = 0;
@@ -166,6 +171,9 @@ inline Settings parseConfig(std::string_view text) {
             double r = 0;
             const std::string v(value);
             if (std::sscanf(v.c_str(), "%lf", &r) == 1 && r > 0) s.customRatio = minimumRatio(ContrastPreset::Custom, r);
+        } else if (const auto e = std::find(envPageKeys.begin(), envPageKeys.end(), key); e != envPageKeys.end()) {
+            if (const auto n = std::find(envPageNames.begin(), envPageNames.end(), value); n != envPageNames.end())
+                s.envPage[static_cast<std::size_t>(e - envPageKeys.begin())] = static_cast<int>(n - envPageNames.begin());
         } else if (const auto k = std::find(textWindowKeys.begin(), textWindowKeys.end(), key); k != textWindowKeys.end()) {
             if (auto sz = parseWindowSize(value)) s.textWindow[static_cast<std::size_t>(k - textWindowKeys.begin())] = *sz;
         } else if (key == "ninep_tcp") {
@@ -236,6 +244,9 @@ inline std::string writeConfig(const Settings& s) {
         "# may be hard to read, 1 = no correction)\n";
     out += "contrast = " + std::string(names[static_cast<int>(s.contrast)]) + "\n";
     out += "contrast_ratio = " + std::string(ratio) + "\n";
+    for (std::size_t i = 0; i < envPageKeys.size(); ++i)          // S5.43
+        if (s.envPage[i] > 0 && s.envPage[i] < 3)
+            out += std::string(envPageKeys[i]) + " = " + std::string(envPageNames[static_cast<std::size_t>(s.envPage[i])]) + "\n";
     for (std::size_t i = 0; i < textWindowKeys.size(); ++i)
         if (s.textWindow[i].first > 0)
             out += std::string(textWindowKeys[i]) + " = " + std::to_string(s.textWindow[i].first) + " x "
