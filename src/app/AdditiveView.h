@@ -82,6 +82,9 @@ public:
         take(top, setL, 30); take(top, set, 100);
         take(top, rateL, 62); take(top, lfoRate, 190);
         take(top, presets, 100);
+        // User 2026-12-12: not the whole window — the bars and the drawing as wide as the top line, and lower.
+        r = r.withWidth(std::min(r.getWidth(), presets.getRight() - r.getX()));
+        r = r.withHeight(std::min(r.getHeight(), barsH + drawH + 3 * 30 + 4 + 4 + 6 + 20 + 4));
         r.removeFromTop(4);
         auto second = r.removeFromTop(30);
         take(second, curveL, 52);
@@ -93,8 +96,7 @@ public:
         take(buttons, rowL, 40);
         for (auto& b : rowButtons) take(buttons, b, 84);
         r.removeFromTop(6);
-        const int drawH = std::max(80, r.getHeight() * 2 / 5);
-        drawing.setBounds(r.removeFromBottom(drawH));
+        drawing.setBounds(r.removeFromBottom(std::max(80, std::min(drawH, r.getHeight() * 2 / 5))));
         drawL.setBounds(r.removeFromBottom(20));
         r.removeFromBottom(4);
         bars.setBounds(r);
@@ -212,6 +214,7 @@ private:
             });
     }
 
+    static constexpr int barsH = 240, drawH = 180;        // the bars (with their labels) and the drawing, at most
     LMWSynthProcessor& proc;
     int row = 0;
     float fontPx = 13.0f;

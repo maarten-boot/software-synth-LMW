@@ -57,3 +57,5 @@
 - Phase 77 built (see Plan 77). User, while it ran: "for later: make sure we have in our documentation each module, with a picture ... (like adsr) and a description of all settings and in/out ports ... also the effects module and the routing" → noted as L60.
 - u24 build of 77: ctest all pass; to the user. Scratch files removed.
 - User: "tested ok, commit; I will push; the full screen view of the Additive is a good begin but perhaps we could shrink it to the width of the text parts on the top and reduce the height also" → Phase 77 committed; Additive tab size next.
+- Additive tab: bars and drawing as wide as the top line (to Presets), bars at most 240 px, drawing 180 px; pictures retaken; Plan 77 to Plan-done. Waiting for the user.
+- User: "tested ok, commit; I will push" → Additive tab size committed.
