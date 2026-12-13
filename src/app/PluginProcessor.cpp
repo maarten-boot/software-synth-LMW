@@ -92,6 +92,9 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.additiveOn = get(P::additiveOn); r.additiveLevel = get(P::additiveLevel);                 // S5.44
     r.additiveSet = get(P::additiveSet); r.additiveLfoRate = get(P::additiveLfoRate);
     for (std::size_t c = 0; c < 3; ++c) r.additiveCurve[c] = get(P::additiveCurve[c]);
+    r.additiveSpread = get(P::additiveSpread); r.additiveChiff = get(P::additiveChiff); r.additiveKeyTilt = get(P::additiveKeyTilt);   // S5.44 H
+    r.additiveVelocity = get(P::additiveVelocity); r.additiveVary = get(P::additiveVary);
+    r.additiveVibDepth = get(P::additiveVibDepth); r.additiveVibDelay = get(P::additiveVibDelay); r.additiveVibRate = get(P::additiveVibRate);
     for (std::size_t row = 0; row < 8; ++row)
         for (std::size_t k = 0; k < 9; ++k) r.additiveTable[row][k] = get(P::additiveTable[row][k]);
     for (std::size_t v = 0; v < 2; ++v) {                                                // S5.42

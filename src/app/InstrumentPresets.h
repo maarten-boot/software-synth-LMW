@@ -127,6 +127,19 @@ inline const std::vector<Instrument>& builtIn() {
                                                                        {"noise.colour", "Pink"}}, additive("Recorder")), reverb("Small room")), {}, ""));
         v.push_back(detail::like("Flute (additive)", "Flute", join(join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.05"},
                                                                  {"noise.colour", "Pink"}}, additive("Flute")), reverb("Chamber")), {}, ""));
+        // S5.44 (J, Phase 78): Pan flute (additive) and Ocarina — the ADDITIVE presets of the name, with their macros.
+        v.push_back(detail::like("Pan flute (additive)", "Recorder", join(join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.06"},
+                                                                       {"noise.colour", "Pink"}}, additive("Pan flute")), reverb("Chamber")), {}, ""));
+        v.push_back(detail::like("Ocarina", "Recorder", join(join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.02"},
+                                                     {"noise.colour", "Pink"}}, additive("Ocarina")), reverb("Small room")), {}, ""));
+        // User 2026-12-13: Clarinet (additive) — the ADDITIVE preset Clarinet with the plain one's breath and comb body.
+        v.push_back(detail::like("Clarinet (additive)", "Clarinet", join(join(join({solo, glideShort, legato, soloSpread, byVoices}, reedBreath),
+                                                                          additive("Clarinet")), join(comb("Clarinet"), reverb("Chamber"))), {}, ""));
+        // User 2026-12-13 ("add all the presets of the additive also to the main preset menu"): Organ (additive) and
+        // Bells (additive), played with chords (8 voices, no breath); the bells' ENV 1 holds as long as the sines ring.
+        v.push_back(detail::like("Organ (additive)", "Default", join(join({{"voice.count", "8"}}, additive("Organ-like")), reverb("Chamber")), {}, ""));
+        v.push_back(detail::like("Bells (additive)", "Default", join(join(join({{"voice.count", "8"}}, additive("Bell-like")), {{"env1.release", "5"}}),
+                                                                     reverb("Concert hall")), {}, ""));
         v.push_back(fromModules("Oboe", join(join({solo, glideShort, legato, soloSpread, byVoices, vibrato, delayed, {"vco1.shape", "0.1"}}, reedBreath),
                                              join(comb("Oboe"), reverb("Chamber")))));   // S7.16: Shape 10 % (a little more nasal), breath
         v.push_back(fromModules("Clarinet", join(join({solo, glideShort, legato, soloSpread, byVoices, vibrato, delayed, {"vco1.shape", "0.1"}}, reedBreath),
@@ -322,10 +335,10 @@ inline const std::vector<Instrument>& builtIn() {
         }
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
-            {"Woodwinds", {"Flute", "Recorder", "Recorder (additive)", "Flute (additive)", "Oboe", "Clarinet", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk"}},
+            {"Woodwinds", {"Flute", "Recorder", "Recorder (additive)", "Flute (additive)", "Pan flute (additive)", "Ocarina", "Oboe", "Clarinet", "Clarinet (additive)", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk"}},
             {"Brass", {"Trumpet", "French horn", "Didgeridoo"}},
             {"Strings", {"Violin", "Violin (PM vibrato)", "String section", "Erhu"}},
-            {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells"}},   // S5.34
+            {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells", "Organ (additive)", "Bells (additive)"}},   // S5.34
             {"Plucked & mallets", {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan",
                                    "Music box", "Kalliope"}},   // S5.37
             {"Percussion", {"Hand drum", "Tabla", "Marimba (resonator)", "Glockenspiel", "Gamelan gong", "Wood block"}},   // S5.38
@@ -387,7 +400,12 @@ inline const std::vector<Instrument>& builtIn() {
             {"Gamelan gong", "0.881"},
             {"Wood block", "3.020"},
             {"Recorder (additive)", "0.408"},  // S5.44 (measured in Phase 77)
-            {"Flute (additive)", "0.462"}};
+            {"Flute (additive)", "0.462"},
+            {"Pan flute (additive)", "0.330"},  // S5.44 H (measured in Phase 78)
+            {"Ocarina", "0.278"},
+            {"Clarinet (additive)", "0.637"},    // user 2026-12-13 (measured)
+            {"Organ (additive)", "0.637"},       // user 2026-12-13 (measured)
+            {"Bells (additive)", "1.36"}};
         for (auto& i : v)
             for (const auto& [name, gain] : volume) if (i.name == name) i.values.emplace_back("out.gain", std::string(gain));
         for (auto& i : v)

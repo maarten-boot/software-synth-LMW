@@ -3,6 +3,8 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-13: ADDITIVE has six macros on the Additive tab, all off by default (patches sound as before): Spread (the higher overtones start later), Chiff (the short "tu" at the start of a recorder note), Key tilt (higher notes brighter or darker), Velocity (soft notes darker and slower, hard ones brighter and faster), Vary (each note a little different) and Vibrato (depth, delay, rate). New presets on the Additive tab: Pan flute, Ocarina, Organ-like, Bell-like; new instruments Presets › Woodwinds › Pan flute (additive), Ocarina and Clarinet (additive), Presets › Keyboards › Organ (additive) and Bells (additive); the Additive tab has a Clarinet preset too.
+- 2026-12-13: Choosing a preset on the Additive or the Drums tab no longer silences the computer keys until you click the window.
 - 2026-12-12: New module ADDITIVE (4th row of the Synth tab) and a new Additive tab: 9 sines per voice, each with its own level, envelope (Delay, Attack, Decay, Sustain, Release) and LFO (depth and delay), drawn as bars; a drawing shows the nine envelopes over time. For recorder and flute sounds: Presets › Woodwinds › Recorder (additive) and Flute (additive). It sounds through MIX 2 › In 3 (Level 3) and is Off in older patches, which sound as before. Sockets Pitch, FM, Gate and Out. Older versions ignore the ADDITIVE settings of a patch, but refuse a patch with a cable to or from an ADDITIVE socket (they do not know those sockets).
 - 2026-12-12: LMW-Synth has its own icon everywhere: the program (Windows taskbar, Start menu and desktop shortcut, the macOS Dock, the Linux title bar and task switcher), the Windows installer and uninstaller, and the Linux applications menu (also on desktops and docks that show no SVG icons).
 

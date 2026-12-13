@@ -127,7 +127,7 @@ before it starts). So the overtones can come in one after the other and breathe,
 unlike [Sines](#sines), where all nine follow the one envelope of the VCA.
 
 Where: ADDITIVE (Synth tab, 4th row: On, Level, Edit...) and the Additive tab (the bars and the drawing of the nine
-envelopes); it sounds through MIX 2 › Level 3. Presets › Woodwinds › Recorder (additive), Flute (additive).
+envelopes); it sounds through MIX 2 › Level 3. Presets › Woodwinds › Recorder (additive), Flute (additive), Pan flute (additive), Ocarina, Clarinet (additive); Presets › Keyboards › Organ (additive), Bells (additive). Macros on the Additive tab change all nine at once: Spread, Chiff (the short burst of overtones at a note's start), Key tilt, Velocity, Vary, Vibrato.
 
 See also: [Sines](#sines), [Envelope](#envelope), [Drawbar](#drawbar)
 

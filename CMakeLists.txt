@@ -337,7 +337,7 @@ if(LMW_BUILD_TESTS)
     add_executable(test_additive tests/test_additive.cpp)   # Spec S5.44
     target_link_libraries(test_additive PRIVATE lmw_ui_core)
     add_test(NAME T-S5.44-additive COMMAND test_additive)
-    set_tests_properties(T-S5.44-additive PROPERTIES RUN_SERIAL TRUE)   # its CPU check (15 % of a core) needs a quiet machine
+    set_tests_properties(T-S5.44-additive PROPERTIES RUN_SERIAL TRUE)   # its CPU check (20 % of a core) needs a quiet machine
     add_executable(test_outgain tests/test_outgain.cpp)
     target_link_libraries(test_outgain PRIVATE lmw_ui_core)
     add_test(NAME T-S5.31-out COMMAND test_outgain)

@@ -345,6 +345,10 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
         m.additive.releaseCurve = r.additiveCurve[2]->load();
         for (std::size_t row = 0; row < 8; ++row)
             for (std::size_t k = 0; k < 9; ++k) m.additive.table[row][k] = r.additiveTable[row][k]->load();
+        m.additive.spread = r.additiveSpread->load(); m.additive.chiff = r.additiveChiff->load();   // S5.44 H
+        m.additive.keyTilt = r.additiveKeyTilt->load(); m.additive.velocity = r.additiveVelocity->load();
+        m.additive.vary = r.additiveVary->load(); m.additive.vibDepth = r.additiveVibDepth->load();
+        m.additive.vibDelay = r.additiveVibDelay->load(); m.additive.vibRate = r.additiveVibRate->load();
     }
     m.tremolo     = r.tremolo->load();
     m.vcaVelocity = r.vcaVelocity->load();

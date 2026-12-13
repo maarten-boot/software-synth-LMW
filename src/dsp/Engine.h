@@ -17,6 +17,7 @@
 #include "dsp/Scope.h"
 #include "dsp/SoftLimiter.h"
 #include <algorithm>
+#include <type_traits>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -181,7 +182,7 @@ public:
         lastPitch.fill(1e9);                      // force frequency update
         if (keyGated(In::Env1Gate, patch)) env1.noteOn();
         if (keyGated(In::Env2Gate, patch)) env2.noteOn();
-        if (keyGated(In::AdditiveGate, patch)) additive.noteOn();   // S5.44
+        if (keyGated(In::AdditiveGate, patch)) additive.noteOn(vel);   // S5.44 (H: velocity)
     }
     void noteOff(const Patch& patch) noexcept {
         gate = false; keyDown = false;
@@ -405,8 +406,10 @@ private:
         const bool on = read(gateIn, g, patch) > gateThreshold;
         const bool keys = keyGated(gateIn, patch);
         if (!keys) {
-            if (on && !wasOn) env.noteOn();
-            else if (!on && wasOn) env.noteOff();
+            if (on && !wasOn) {
+                if constexpr (std::is_same_v<Env, AdditiveVoice>) env.noteOn(velocity);   // S5.44 H: the last key velocity
+                else env.noteOn();
+            } else if (!on && wasOn) env.noteOff();
         } else if (!wasKeyGated && !gate && env.isActive()) {
             env.noteOff();
         }
@@ -588,6 +591,7 @@ public:
         const int i = allocate(note);
         voices[static_cast<std::size_t>(i)].noteOn(note, velocity, patch, from, static_cast<double>(mod.glide));
         if (mod.resUsed) voices[static_cast<std::size_t>(i)].strikeResonator(mod.res, velocity);   // Spec S5.38
+        if (mod.additiveUsed && mod.additive.velocity > 0.0f) voices[static_cast<std::size_t>(i)].setAdditive(mod.additive);   // S5.44 H: this note's attacks
         lastNote = static_cast<double>(note - keysPitchZeroNote);   // the next note glides from here
         order[static_cast<std::size_t>(i)] = ++counter;
         newestVoice = i;                                // Spec S5.19: per-voice sources of the LFO rate inputs

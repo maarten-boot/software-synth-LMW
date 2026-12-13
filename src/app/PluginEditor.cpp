@@ -822,6 +822,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     drumsView = std::make_unique<DrumsView>(processor);
     addChildComponent(*drumsView);
     additiveView = std::make_unique<AdditiveView>(processor);   // Spec S5.44
+    additiveView->refocus = [this](juce::Component::SafePointer<juce::Component> c) { restoreFocus(c); };   // S3.2
+    drumsView->refocus = [this](juce::Component::SafePointer<juce::Component> c) { restoreFocus(c); };
     addChildComponent(*additiveView);
     if (processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone) {   // Spec S12.1: standalone only
         assistant = std::make_unique<AssistantView>(processor);

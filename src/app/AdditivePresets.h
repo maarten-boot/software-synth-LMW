@@ -13,8 +13,8 @@ namespace lmw::additive {
 
 struct Preset { const char* name; std::vector<std::pair<std::string, std::string>> values; };
 
-// Spec S5.44 (K, Phase 77 part): Init, Recorder, Flute; the others come with Phase 78. Values as the parameters'
-// texts (times in seconds, levels 0..1).
+// Spec S5.44 (K): Init, Recorder, Flute (Phase 77); Pan flute, Ocarina, Organ-like, Bell-like with the macros (Phase
+// 78). Values as the parameters' texts (times in seconds, levels 0..1).
 inline const std::vector<Preset>& presets() {
     static const std::vector<Preset> list = [] {
         using V = std::vector<std::pair<std::string, std::string>>;
@@ -49,6 +49,58 @@ inline const std::vector<Preset>& presets() {
             rowOf("release", {"0.15", "0.12", "0.1", "0.1", "0.08", "0.08", "0.06", "0.06", "0.3"}),
             rowOf("lfodepth", {"0", "0.15", "0.2", "0.25", "0.3", "0.3", "0.3", "0.3", "0"}),
             rowOf("lfodelay", {"0", "0.6", "0.6", "0.6", "0.6", "0.6", "0.6", "0.6", "0"})})});
+        // Pan flute: a stopped pipe, so the odd harmonics (Odd set), a strong chiff at each note, a slow delayed vibrato.
+        l.push_back({"Pan flute", join({
+            {{"additive.set", "Odd"}, {"additive.lforate", "4"}, {"additive.attackcurve", "0.5"}, {"additive.releasecurve", "-0.4"},
+             {"additive.spread", "0.2"}, {"additive.chiff", "0.6"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.4"},
+             {"additive.vary", "0.2"}, {"additive.vibdepth", "0.12"}, {"additive.vibdelay", "0.5"}, {"additive.vibrate", "5"}},
+            rowOf("level", {"1", "0.22", "0.08", "0.03", "0", "0", "0", "0", "0"}),
+            rowOf("attack", {"0.05", "0.04", "0.03", "0.03", "0.01", "0.01", "0.01", "0.01", "0.01"}),
+            rowOf("decay", {"0.2", "0.15", "0.1", "0.1", "0.3", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("sustain", {"1", "0.6", "0.5", "0.4", "1", "1", "1", "1", "1"}),
+            rowOf("release", {"0.2", "0.12", "0.08", "0.06", "0.3", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("lfodepth", {"0", "0.2", "0.25", "0.3", "0", "0", "0", "0", "0"}),
+            rowOf("lfodelay", {"0", "0.5", "0.5", "0.5", "0", "0", "0", "0", "0"})})});
+        // Ocarina: almost a pure sine (a vessel), faint 2nd and 3rd; a soft chiff, a gentle vibrato; darker higher up.
+        l.push_back({"Ocarina", join({
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.5"}, {"additive.releasecurve", "-0.3"},
+             {"additive.chiff", "0.25"}, {"additive.keytilt", "-0.3"}, {"additive.velocity", "0.3"}, {"additive.vary", "0.15"},
+             {"additive.vibdepth", "0.15"}, {"additive.vibdelay", "0.4"}, {"additive.vibrate", "5.5"}},
+            rowOf("level", {"1", "0.06", "0.04", "0.01", "0", "0", "0", "0", "0"}),
+            rowOf("attack", {"0.04", "0.03", "0.03", "0.03", "0.01", "0.01", "0.01", "0.01", "0.01"}),
+            rowOf("decay", {"0.1", "0.1", "0.1", "0.1", "0.3", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("sustain", {"1", "0.8", "0.7", "0.6", "1", "1", "1", "1", "1"}),
+            rowOf("release", {"0.1", "0.08", "0.06", "0.06", "0.3", "0.3", "0.3", "0.3", "0.3"})})});
+        // Clarinet (user 2026-12-13): a cylindrical bore, so the odd harmonics (Odd set: 1, 3, 5 ...), the upper ones
+        // a little later and quicker to fade; a small chiff (tongue), soft notes darker, higher notes purer; no vibrato.
+        l.push_back({"Clarinet", join({
+            {{"additive.set", "Odd"}, {"additive.lforate", "4"}, {"additive.attackcurve", "0.3"}, {"additive.releasecurve", "-0.3"},
+             {"additive.spread", "0.15"}, {"additive.chiff", "0.15"}, {"additive.keytilt", "-0.3"}, {"additive.velocity", "0.5"},
+             {"additive.vary", "0.15"}},
+            rowOf("level", {"1", "0.6", "0.35", "0.22", "0.14", "0.09", "0.06", "0.04", "0.025"}),
+            rowOf("attack", {"0.03", "0.035", "0.04", "0.04", "0.045", "0.05", "0.05", "0.05", "0.05"}),
+            rowOf("decay", {"0.15", "0.15", "0.15", "0.15", "0.15", "0.15", "0.15", "0.15", "0.15"}),
+            rowOf("sustain", {"1", "0.85", "0.8", "0.75", "0.7", "0.65", "0.6", "0.55", "0.5"}),
+            rowOf("release", {"0.1", "0.08", "0.07", "0.06", "0.05", "0.05", "0.04", "0.04", "0.04"}),
+            rowOf("lfodepth", {"0", "0", "0.08", "0", "0.1", "0", "0.12", "0", "0"}),
+            rowOf("lfodelay", {"0", "0", "0.5", "0", "0.5", "0", "0.5", "0", "0"})})});
+        // Organ-like: the Organ set's drawbars 16', 8', 4', 2 2/3', 2' (a "full" registration), instant on and off, a
+        // short key click (Chiff), no LFO.
+        l.push_back({"Organ-like", join({
+            {{"additive.set", "Organ"}, {"additive.chiff", "0.15"}},
+            rowOf("level", {"0.8", "0", "1", "0.8", "0.5", "0.5", "0", "0", "0.3"}),
+            rowOf("attack", {"0.005", "0.005", "0.005", "0.005", "0.005", "0.005", "0.005", "0.005", "0.005"}),
+            rowOf("decay", {"0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1"}),
+            rowOf("release", {"0.04", "0.04", "0.04", "0.04", "0.04", "0.04", "0.04", "0.04", "0.04"})})});
+        // Bell-like: the Bell set, struck (no sustain), the higher partials die sooner; velocity brightens.
+        l.push_back({"Bell-like", join({
+            {{"additive.set", "Bell"}, {"additive.decaycurve", "0.7"}, {"additive.releasecurve", "0.5"},
+             {"additive.velocity", "0.6"}, {"additive.vary", "0.2"}},
+            rowOf("level", {"0.6", "1", "0.5", "0.35", "0.6", "0.3", "0.25", "0.2", "0.15"}),
+            rowOf("attack", {"0.002", "0.002", "0.002", "0.002", "0.001", "0.001", "0.001", "0.001", "0.001"}),
+            rowOf("decay", {"4.5", "3.5", "2.5", "2", "1.6", "1.2", "1", "0.8", "0.5"}),
+            rowOf("sustain", {"0", "0", "0", "0", "0", "0", "0", "0", "0"}),
+            rowOf("release", {"3", "2.5", "2", "1.5", "1.2", "1", "0.8", "0.6", "0.4"})})});
         return l;
     }();
     return list;

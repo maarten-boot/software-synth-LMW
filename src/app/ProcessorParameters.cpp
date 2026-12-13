@@ -336,5 +336,14 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
             }
         }
     }
+    // Spec S5.44 H (Phase 78): the ADDITIVE macros (added last; 0 = as before).
+    l.add(f(P::additiveSpread, "Additive Spread", Range(0.0f, 1.0f), 0.0f, percent),
+          f(P::additiveChiff, "Additive Chiff", Range(0.0f, 1.0f), 0.0f, percent),
+          f(P::additiveKeyTilt, "Additive Key tilt", Range(-1.0f, 1.0f), 0.0f, percent),
+          f(P::additiveVelocity, "Additive Velocity", Range(0.0f, 1.0f), 0.0f, percent),
+          f(P::additiveVary, "Additive Vary", Range(0.0f, 1.0f), 0.0f, percent),
+          f(P::additiveVibDepth, "Additive Vibrato depth", Range(0.0f, 1.0f), 0.0f, percent),
+          f(P::additiveVibDelay, "Additive Vibrato delay", time(5.0f), 0.0f, seconds),
+          f(P::additiveVibRate, "Additive Vibrato rate", logRange(0.5f, 12.0f, 5.5f), 5.5f, hertz));
     return l;
 }

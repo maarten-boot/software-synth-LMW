@@ -69,3 +69,7 @@
 - Open Plan items: L47, L48, L49, L59, L60 (module reference docs with pictures), 19, 20, 22e, L3, L4, L6, L17 rest.
 - Test setup: Xvfb :141 (start / stop by pid); u24 build scripts/build-ubuntu24.sh; pictures LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh.
 - User: "yes commit; I will push" → crosscheck committed; ready for /clear.
+
+(After /clear.)
+- User: handoff 3 summary (Phase 78 next) → CI check: 3 releases (1.15.0, 1.14.0, 1.13.0), 17 artifacts of 2026-11-28 older than 14 days: cleanup proposed (delete release 1.13.0, keep its tag; delete the 17 artifacts). Phase 78 started: 8 macro parameters additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate (420); Additive tab two macro lines; module presets Pan flute, Ocarina, Organ-like, Bell-like; instruments Pan flute (additive), Ocarina; T-S5.44-macros in test_additive.
+- User: "with the full additive ... many woodwind and possibly brass instruments ... would that also work for other types (e.g. now in the world section)" → answered: yes for sustained harmonic (woodwinds, brass, bowed, some plucked); limits 9 sines, 4 fixed Sets (gamelan / steel pan need a Custom ratio row), fixed body formants, noisy / buzzy sounds; proposed L61 (additive instrument set, optional Custom ratios) after Phase 79.

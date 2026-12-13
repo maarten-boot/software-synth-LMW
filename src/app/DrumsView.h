@@ -207,12 +207,16 @@ private:
         const auto& list = lmw::drumpresets::rhythms();
         for (std::size_t i = 0; i < list.size(); ++i) m.addItem(static_cast<int>(i) + 1, juce::String(list[i].name));
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&presets),
-            [safe = juce::Component::SafePointer<DrumsView>(this)](int r) {
-                if (safe == nullptr || r <= 0) return;
-                safe->applyRhythm(lmw::drumpresets::rhythms()[static_cast<std::size_t>(r - 1)]);
+            [safe = juce::Component::SafePointer<DrumsView>(this),
+             back = juce::Component::SafePointer<juce::Component>(juce::Component::getCurrentlyFocusedComponent())](int r) {
+                if (safe == nullptr) return;
+                if (r > 0) safe->applyRhythm(lmw::drumpresets::rhythms()[static_cast<std::size_t>(r - 1)]);
+                if (safe->refocus) safe->refocus(back);    // S3.2: the computer keys keep playing (user 2026-12-13)
             });
     }
 public:
+    // S3.2: a closed popup menu leaves the focus nowhere; the editor gives it back (its restoreFocus).
+    std::function<void(juce::Component::SafePointer<juce::Component>)> refocus;
     // A classic rhythm: the kit, tempo, rate, swing, On and the pattern; one undo step.
     void applyRhythm(const lmw::drumpresets::Rhythm& r) {
         const LMWSynthProcessor::ScopedStep step(proc, "Rhythm " + juce::String(r.name));

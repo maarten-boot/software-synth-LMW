@@ -2,6 +2,7 @@
 // Spec S5.44 (Phase 77, choice E a): the Additive tab — on top On, Level, Set, LFO rate and Presets; the shared curves;
 // the row buttons (Level, Delay, Attack, Decay, Sustain, Release, LFO depth, LFO delay) and the shown row as 9 bars
 // (drag across to draw, double-click resets a bar, the hover text gives its value); below, the 9 envelopes over time.
+// Phase 78 (S5.44 H): two lines of macros — Spread, Chiff, Key tilt, Velocity, Vary; Vibrato depth, delay, rate.
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "app/PluginProcessor.h"
@@ -50,6 +51,16 @@ public:
         slider(attackCurve, P::additiveCurve[0], curveA[0], "Attack" + curveTip);
         slider(decayCurve, P::additiveCurve[1], curveA[1], "Decay" + curveTip);
         slider(releaseCurve, P::additiveCurve[2], curveA[2], "Release" + curveTip);
+        // S5.44 H: the macros.
+        slider(spread, P::additiveSpread, spreadA, "Spread: the higher sines start later (sine 9 up to 0.25 s after sine 1), on top of each Delay");
+        slider(chiff, P::additiveChiff, chiffA, "Chiff: a short burst on the upper sines at the start of each note (the 'tu' of a recorder)");
+        slider(keyTilt, P::additiveKeyTilt, keyTiltA, "Key tilt: per octave above C4 the upper sines louder (+) or softer (-); below C4 the other way");
+        slider(velocity, P::additiveVelocity, velocityA, "Velocity: soft notes darker and slower to start, hard notes brighter and faster");
+        slider(vary, P::additiveVary, varyA, "Vary: each note a little different (attack, decay, release and each sine's level at random)");
+        for (auto* m : {&spread, &chiff, &keyTilt, &velocity, &vary}) m->setTextBoxStyle(juce::Slider::TextBoxRight, false, 48, 20);   // a longer track on the short line
+        slider(vibDepth, P::additiveVibDepth, vibDepthA, "Vibrato depth: the pitch of all nine, 100 % = +-50 cents");
+        slider(vibDelay, P::additiveVibDelay, vibDelayA, "Vibrato delay: none for the first half, then fading in up to this time after the note-on");
+        slider(vibRate, P::additiveVibRate, vibRateA, "Vibrato rate");
         for (int r = 0; r < lmw::dsp::addRows; ++r) {
             auto& b = rowButtons[static_cast<std::size_t>(r)];
             b.setButtonText(lmw::dsp::addRowNames[static_cast<std::size_t>(r)]);
@@ -63,7 +74,7 @@ public:
         presets.setTooltip("Presets: they set all of ADDITIVE (On stays as it is)");
         presets.onClick = [this] { showPresets(); };
         addAndMakeVisible(presets);
-        for (auto* l : {&onL, &levelL, &setL, &rateL, &curveL, &attackL, &decayL, &releaseL, &rowL, &drawL}) {
+        for (auto* l : labels()) {
             l->setJustificationType(juce::Justification::centredLeft);
             addAndMakeVisible(*l);
         }
@@ -84,13 +95,26 @@ public:
         take(top, presets, 100);
         // User 2026-12-12: not the whole window — the bars and the drawing as wide as the top line, and lower.
         r = r.withWidth(std::min(r.getWidth(), presets.getRight() - r.getX()));
-        r = r.withHeight(std::min(r.getHeight(), barsH + drawH + 3 * 30 + 4 + 4 + 6 + 20 + 4));
+        r = r.withHeight(std::min(r.getHeight(), barsH + drawH + 5 * 30 + 4 * 4 + 6 + 20 + 4));
         r.removeFromTop(4);
         auto second = r.removeFromTop(30);
         take(second, curveL, 52);
         take(second, attackL, 50); take(second, attackCurve, 190);
         take(second, decayL, 50); take(second, decayCurve, 190);
         take(second, releaseL, 60); take(second, releaseCurve, 190);
+        r.removeFromTop(4);
+        auto third = r.removeFromTop(30);                  // S5.44 H: the macros
+        take(third, spreadL, 52); take(third, spread, 110);
+        take(third, chiffL, 40); take(third, chiff, 110);
+        take(third, keyTiltL, 54); take(third, keyTilt, 110);
+        take(third, velocityL, 58); take(third, velocity, 110);
+        take(third, varyL, 40); take(third, vary, 110);
+        r.removeFromTop(4);
+        auto fourth = r.removeFromTop(30);
+        take(fourth, vibratoL, 52);
+        take(fourth, vibDepthL, 50); take(fourth, vibDepth, 190);
+        take(fourth, vibDelayL, 50); take(fourth, vibDelay, 190);
+        take(fourth, vibRateL, 60); take(fourth, vibRate, 190);
         r.removeFromTop(4);
         auto buttons = r.removeFromTop(30);
         take(buttons, rowL, 40);
@@ -103,12 +127,15 @@ public:
     }
     void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); }
     void setFontSize(float px) {
-        for (auto* l : {&onL, &levelL, &setL, &rateL, &curveL, &attackL, &decayL, &releaseL, &rowL, &drawL}) l->setFont(juce::FontOptions(px));
+        for (auto* l : labels()) l->setFont(juce::FontOptions(px));
         fontPx = px;
     }
     int shownRow() const noexcept { return row; }
     void showRow(int r) { if (r >= 0 && r < lmw::dsp::addRows) rowButtons[static_cast<std::size_t>(r)].setToggleState(true, juce::sendNotification); }
     void applyPreset(const Preset& p);
+    // S3.2: a closed popup menu leaves the focus nowhere; the editor gives it back (its restoreFocus).
+    std::function<void(juce::Component::SafePointer<juce::Component>)> refocus;
+    static juce::Component::SafePointer<juce::Component> focusNow() { return {juce::Component::getCurrentlyFocusedComponent()}; }
 
     juce::RangedAudioParameter* cellParam(int r, int k) const {
         return dynamic_cast<juce::RangedAudioParameter*>(
@@ -118,6 +145,10 @@ public:
     float cell(int r, int k) const { return value(lmw::param::additiveTable[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]); }
 
 private:
+    std::vector<juce::Label*> labels() {
+        return {&onL, &levelL, &setL, &rateL, &curveL, &attackL, &decayL, &releaseL, &rowL, &drawL,
+                &spreadL, &chiffL, &keyTiltL, &velocityL, &varyL, &vibratoL, &vibDepthL, &vibDelayL, &vibRateL};
+    }
     // The shown row as 9 bars (bar height = the parameter's travel, so times show on their skewed scale).
     class Bars final : public juce::Component, public juce::SettableTooltipClient {
     public:
@@ -195,12 +226,13 @@ private:
     };
 
     void timerCallback() override {
-        std::array<float, 8 * 9 + 5> now{};
+        std::array<float, 8 * 9 + 6> now{};
         std::size_t i = 0;
         for (int r = 0; r < lmw::dsp::addRows; ++r) for (int k = 0; k < 9; ++k) now[i++] = cell(r, k);
         now[i++] = value(lmw::param::additiveSet);
         for (const auto* id : lmw::param::additiveCurve) now[i++] = value(id);
         now[i++] = value(lmw::param::additiveLevel);
+        now[i++] = value(lmw::param::additiveSpread);   // S5.44 H: the drawing shows Spread's delays
         if (now != shown) { shown = now; bars.repaint(); drawing.repaint(); }
     }
     void showPresets() {
@@ -208,9 +240,10 @@ private:
         const auto& list = presetList();
         for (std::size_t i = 0; i < list.size(); ++i) m.addItem(static_cast<int>(i) + 1, juce::String(list[i].name));
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&presets),
-            [safe = juce::Component::SafePointer<AdditiveView>(this)](int r) {
-                if (safe == nullptr || r <= 0) return;
-                safe->applyPreset(presetList()[static_cast<std::size_t>(r - 1)]);
+            [safe = juce::Component::SafePointer<AdditiveView>(this), back = focusNow()](int r) {
+                if (safe == nullptr) return;
+                if (r > 0) safe->applyPreset(presetList()[static_cast<std::size_t>(r - 1)]);
+                if (safe->refocus) safe->refocus(back);    // S3.2: the computer keys keep playing (user 2026-12-13)
             });
     }
 
@@ -218,17 +251,21 @@ private:
     LMWSynthProcessor& proc;
     int row = 0;
     float fontPx = 13.0f;
-    std::array<float, 8 * 9 + 5> shown{};
+    std::array<float, 8 * 9 + 6> shown{};
     juce::ComboBox on, set;
     juce::Slider level, lfoRate, attackCurve, decayCurve, releaseCurve;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> onA, setA;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> levelA, lfoRateA;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 3> curveA;
+    juce::Slider spread, chiff, keyTilt, velocity, vary, vibDepth, vibDelay, vibRate;   // S5.44 H
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> spreadA, chiffA, keyTiltA, velocityA, varyA,
+        vibDepthA, vibDelayA, vibRateA;
     std::array<juce::TextButton, lmw::dsp::addRows> rowButtons;
     juce::TextButton presets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
     juce::Label onL{{}, "On"}, levelL{{}, "Level"}, setL{{}, "Set"}, rateL{{}, "LFO rate"}, curveL{{}, "Curves"},
         attackL{{}, "Attack"}, decayL{{}, "Decay"}, releaseL{{}, "Release"},
-        rowL{{}, "Row"}, drawL{{}, "The nine envelopes: each sine's level over time (key held 1 s; square-root scale, so the soft ones show)"};
+        rowL{{}, "Row"}, spreadL{{}, "Spread"}, chiffL{{}, "Chiff"}, keyTiltL{{}, "Key tilt"}, velocityL{{}, "Velocity"},
+        varyL{{}, "Vary"}, vibratoL{{}, "Vibrato"}, vibDepthL{{}, "Depth"}, vibDelayL{{}, "Delay"}, vibRateL{{}, "Rate"}, drawL{{}, "The nine envelopes: each sine's level over time (key held 1 s; square-root scale, so the soft ones show)"};
     Bars bars;
     Drawing drawing;
 };
@@ -251,7 +288,8 @@ inline void AdditiveView::Drawing::paint(juce::Graphics& g) {
         if (level <= 0.0f) continue;
         lmw::dsp::Adsr e;
         e.setSampleRate(rate);
-        e.setShape(view.cell(static_cast<int>(AddRow::Delay), k), 0.0f, c0, c1, c2);
+        const float spread = view.value(P::additiveSpread) * lmw::dsp::AdditiveParams::spreadMax * static_cast<float>(k) / 8.0f;   // S5.44 H
+        e.setShape(view.cell(static_cast<int>(AddRow::Delay), k) + spread, 0.0f, c0, c1, c2);
         e.setParameters(view.cell(static_cast<int>(AddRow::Attack), k), view.cell(static_cast<int>(AddRow::Decay), k),
                         view.cell(static_cast<int>(AddRow::Sustain), k), view.cell(static_cast<int>(AddRow::Release), k));
         e.noteOn();
@@ -299,7 +337,10 @@ inline void AdditiveView::applyPreset(const Preset& pr) {
             if (const auto v = LMWSynthProcessor::parseValue(*p, text)) LMWSynthProcessor::setNormalised(*p, *v);
     };
     for (const auto* id : {lmw::param::additiveLevel, lmw::param::additiveSet, lmw::param::additiveLfoRate,
-                           lmw::param::additiveCurve[0], lmw::param::additiveCurve[1], lmw::param::additiveCurve[2]})
+                           lmw::param::additiveCurve[0], lmw::param::additiveCurve[1], lmw::param::additiveCurve[2],
+                           lmw::param::additiveSpread, lmw::param::additiveChiff, lmw::param::additiveKeyTilt,   // S5.44 H
+                           lmw::param::additiveVelocity, lmw::param::additiveVary, lmw::param::additiveVibDepth,
+                           lmw::param::additiveVibDelay, lmw::param::additiveVibRate})
         if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(st.getParameter(id))) LMWSynthProcessor::setNormalised(*p, p->getDefaultValue());
     for (int r = 0; r < lmw::dsp::addRows; ++r)
         for (int k = 0; k < 9; ++k)
