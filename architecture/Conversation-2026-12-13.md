@@ -127,3 +127,9 @@
 - CI cleanup: user 2026-12-13 "we will do the cleanup after the next release" (delete release 1.13.0, tag kept; 17 artifacts of 2026-11-28).
 - Test setup: Xvfb :141 (start / stop by pid); scripts/pictures.sh with LMW_PICTURES_DISPLAY=:141 retakes every picture (keep only those that changed in look); scratch HOME; u24 build scripts/build-ubuntu24.sh (in the background, ~ctest 64/64).
 - User: "yes commit; I will push" → crosscheck committed; ready for /clear.
+
+(After /clear.)
+- Handoff read; main at 0ad1fdd, clean.
+- User: "lets make a release now" → Release 1.16.0 prepared: CMakeLists 1.16.0; Changes 1.16.0 with the upgrade note (1.15.0 patches load unchanged, ADDITIVE Off; 1.15.0 opens 1.16.0 patches without the ADDITIVE settings, refuses a cable to or from an ADDITIVE socket); S6.10; Plan-done 76–84 "released in 1.16.0".
+- Build, ctest 64/64; pictures retaken (LMW_PICTURES_DISPLAY=:141): 10 changed only by the title (LMW-Synth 1.16.0) kept; scope and player differ only in live signal / time, reverted with the 18 unchanged ones.
+- User: "yes commit; I will push and tag" → Release 1.16.0 committed.
