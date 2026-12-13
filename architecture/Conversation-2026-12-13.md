@@ -65,3 +65,10 @@
 - CI cleanup proposed, not answered: delete release 1.13.0 (tag kept) and 17 artifacts of 2026-11-28 (user runs, token read-only).
 - Test setup: Xvfb :141 (Additive Presets at 803,81, Drums Presets at 1433,103 with size 1920 1000); scratch HOME keeps preset files out of ~/Documents; u24 build scripts/build-ubuntu24.sh.
 - User: "yes commit; I will push" → crosscheck committed; ready for /clear.
+
+## Phase 82 (L61 part 2: Koto, Kalimba, Erhu)
+- User: "yes start Phase 82 with Koto, Kalimba, Erhu" → ADDITIVE presets Koto (Harmonic, sustain 0, decays 2.2 s down to 0.25 s up the row, Chiff 0.3, Velocity 0.7, Fill 0.3), Kalimba (sine 1 with brief sines 3 and 6 as the tine's ping, until the Custom ratio row), Erhu (2nd / 3rd over sine 1, Spread 0.25, Breath 0.1 at Tone 3 for the bow, vibrato 0.22 at 6.5 Hz after 0.25 s, Fill 0.3); instruments Koto (additive), Kalimba (additive) (Plucked & mallets, 8 voices, by keys, ENV 1 release 1.5 / 0.8 s), Erhu (additive) (Strings, one voice, violin glide), all three also in World (68; World 19).
+- Host loudness first run: Koto −6.7, Kalimba −0.4, Erhu −3.7 dB → OUT Volume 1.73, 0.838, 1.22; second run 68 / 68 within ±2 dB. ctest 64/64. Docs: Spec S5.44 J / K, S7.7, Tests (T-S5.44-plucked, open until ear), Plan L61 row, Changes, Terms, AI guide.
+- A message about a Zim-style tree arrived here by mistake (user: "wrong session, ignore it").
+- u24 build of 82, first try: T-S5.44-additive CPU over 200 ms (+237–248 ms in the container, base 288–344 ms against 260 normally; machine busy; no DSP change in 82); binaries not copied. User: "retry the u24 build later when quiet" → retried when quiet (load 0.3): ctest 64/64; to the user.
+- User: "tested ok, commit; I will push" → Phase 82 committed (82 to Plan-done).

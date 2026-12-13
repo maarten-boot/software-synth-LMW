@@ -163,7 +163,7 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   upper sines after 0.4-0.6 s, breath via `mix.noise` 0.04 Pink with `mix.vco1` 0. Presets Recorder (additive),
   Flute (additive), Pan flute (additive), Ocarina, Clarinet (additive), Organ (additive), Bells (additive),
   Trumpet (additive), French horn (additive), Trombone, Oboe (additive), Shakuhachi (additive), Bansuri (additive),
-  Duduk (additive) (brass: Spread 0.3-0.4, Velocity 0.7-0.8, Fill; oboe: sine 2-4 above sine 1). Macros (all 0 = off): `additive.spread` 0-1 (higher sines up to
+  Duduk (additive), Koto (additive), Kalimba (additive) (plucked: sustain 0, upper sines shorter), Erhu (additive) (brass: Spread 0.3-0.4, Velocity 0.7-0.8, Fill; oboe: sine 2-4 above sine 1). Macros (all 0 = off): `additive.spread` 0-1 (higher sines up to
   0.25 s later), `additive.chiff` 0-1 (burst on the upper sines at note-on), `additive.keytilt` -1..1 (per octave above
   C4 the upper sines louder +, softer -), `additive.velocity` 0-1 (soft notes darker and slower), `additive.vary` 0-1
   (per note A/D/R and levels), `additive.vibdepth` 0-1 (100 % = +-50 cents), `additive.vibdelay` (s), `additive.vibrate`

@@ -149,6 +149,15 @@ inline const std::vector<Instrument>& builtIn() {
         v.push_back(detail::like("Shakuhachi (additive)", "Default", join(join(soloWind, additive("Shakuhachi")), reverb("Concert hall"))));
         v.push_back(detail::like("Bansuri (additive)", "Default", join(join(soloWind, additive("Bansuri")), reverb("Chamber"))));
         v.push_back(detail::like("Duduk (additive)", "Default", join(join(soloWind, additive("Duduk")), reverb("Chamber"))));
+        // Spec S5.44 (L61, Phase 82): plucked Koto and Kalimba (8 voices, spread by keys; ENV 1 holds the VCA while the
+        // sines ring, its release as long as theirs) and bowed Erhu (one voice, the violin's glide); also in World.
+        const auto plucked = [&](std::string_view preset, std::string_view release) {
+            return join(join({{"voice.count", "8"}, {"out.spread", "0.4"}, byKeys}, additive(preset)), {{"env1.release", std::string(release)}});
+        };
+        v.push_back(detail::like("Koto (additive)", "Default", join(plucked("Koto", "1.5"), reverb("Chamber"))));
+        v.push_back(detail::like("Kalimba (additive)", "Default", join(plucked("Kalimba", "0.8"), reverb("Small room"))));
+        v.push_back(detail::like("Erhu (additive)", "Default", join(join({solo, glideViolin, legato, soloSpread, byVoices}, additive("Erhu")),
+                                                                    reverb("Concert hall"))));
         v.push_back(fromModules("Oboe", join(join({solo, glideShort, legato, soloSpread, byVoices, vibrato, delayed, {"vco1.shape", "0.1"}}, reedBreath),
                                              join(comb("Oboe"), reverb("Chamber")))));   // S7.16: Shape 10 % (a little more nasal), breath
         v.push_back(fromModules("Clarinet", join(join({solo, glideShort, legato, soloSpread, byVoices, vibrato, delayed, {"vco1.shape", "0.1"}}, reedBreath),
@@ -347,10 +356,10 @@ inline const std::vector<Instrument>& builtIn() {
             {"Woodwinds", {"Flute", "Recorder", "Recorder (additive)", "Flute (additive)", "Pan flute (additive)", "Ocarina", "Oboe", "Clarinet", "Clarinet (additive)", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk",
                            "Oboe (additive)", "Shakuhachi (additive)", "Bansuri (additive)", "Duduk (additive)"}},   // L61 (Phase 81)
             {"Brass", {"Trumpet", "French horn", "Didgeridoo", "Trumpet (additive)", "French horn (additive)", "Trombone"}},   // L61 (Phase 81)
-            {"Strings", {"Violin", "Violin (PM vibrato)", "String section", "Erhu"}},
+            {"Strings", {"Violin", "Violin (PM vibrato)", "String section", "Erhu", "Erhu (additive)"}},   // L61 (Phase 82)
             {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells", "Organ (additive)", "Bells (additive)"}},   // S5.34
             {"Plucked & mallets", {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan",
-                                   "Music box", "Kalliope"}},   // S5.37
+                                   "Music box", "Kalliope", "Koto (additive)", "Kalimba (additive)"}},   // S5.37; L61 (Phase 82)
             {"Percussion", {"Hand drum", "Tabla", "Marimba (resonator)", "Glockenspiel", "Gamelan gong", "Wood block"}},   // S5.38
             {"Voices", {"Choir (aah)", "Male voice (ooo)"}},
             {"Synth", {"Pad (slow)", "PWM strings", "Acid bass", "Filter sine", "Hollow lead", "Ping-pong pluck", "Wobble pad", "Shimmer space"}}};
@@ -422,7 +431,10 @@ inline const std::vector<Instrument>& builtIn() {
             {"Oboe (additive)", "1.14"},
             {"Shakuhachi (additive)", "0.440"},
             {"Bansuri (additive)", "0.353"},
-            {"Duduk (additive)", "0.800"}};
+            {"Duduk (additive)", "0.800"},
+            {"Koto (additive)", "1.73"},         // L61 (measured in Phase 82)
+            {"Kalimba (additive)", "0.838"},
+            {"Erhu (additive)", "1.22"}};
         for (auto& i : v)
             for (const auto& [name, gain] : volume) if (i.name == name) i.values.emplace_back("out.gain", std::string(gain));
         for (auto& i : v)

@@ -14,7 +14,8 @@ namespace lmw::additive {
 struct Preset { const char* name; std::vector<std::pair<std::string, std::string>> values; };
 
 // Spec S5.44 (K): Init, Recorder, Flute (Phase 77); Pan flute, Ocarina, Organ-like, Bell-like with the macros (Phase
-// 78); Clarinet (user 2026-12-13); Trumpet, French horn, Trombone, Oboe, Shakuhachi, Bansuri, Duduk (L61, Phase 81).
+// 78); Clarinet (user 2026-12-13); Trumpet, French horn, Trombone, Oboe, Shakuhachi, Bansuri, Duduk (L61, Phase 81);
+// Koto, Kalimba, Erhu (L61, Phase 82).
 // Values as the parameters' texts (times in seconds, levels 0..1).
 inline const std::vector<Preset>& presets() {
     static const std::vector<Preset> list = [] {
@@ -193,6 +194,41 @@ inline const std::vector<Preset>& presets() {
             rowOf("decay", {"0.3", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3"}),
             rowOf("sustain", {"1", "0.9", "0.85", "0.8", "0.75", "0.7", "0.65", "0.6", "0.55"}),
             rowOf("release", {"0.2", "0.18", "0.16", "0.14", "0.12", "0.1", "0.1", "0.1", "0.1"})})});
+        // Spec S5.44 (L61, Phase 82): plucked — sustain 0, the upper sines shorter. Koto: a silk string plucked with
+        // a pick, all harmonics, bright and quick at the start (Chiff, Velocity), the top dies first; notes ring on
+        // after the key (release near the decay).
+        l.push_back({"Koto", join({
+            {{"additive.set", "Harmonic"}, {"additive.attackcurve", "0"}, {"additive.decaycurve", "0.6"}, {"additive.releasecurve", "0.4"},
+             {"additive.chiff", "0.3"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.7"}, {"additive.vary", "0.1"},
+             {"additive.fill", "0.3"}},
+            rowOf("level", {"1", "0.7", "0.55", "0.4", "0.3", "0.22", "0.16", "0.12", "0.08"}),
+            rowOf("attack", {"0.002", "0.002", "0.002", "0.002", "0.002", "0.002", "0.002", "0.002", "0.002"}),
+            rowOf("decay", {"2.2", "1.6", "1.2", "0.9", "0.7", "0.55", "0.45", "0.35", "0.25"}),
+            rowOf("sustain", {"0", "0", "0", "0", "0", "0", "0", "0", "0"}),
+            rowOf("release", {"1.5", "1.1", "0.8", "0.6", "0.5", "0.4", "0.3", "0.25", "0.2"})})});
+        // Kalimba: a metal tine on a box — nearly a sine; the tine's high partials (here sines 3 and 6, until the
+        // Custom ratio row) only in the first moments; a soft thumb (no Chiff), a short ring.
+        l.push_back({"Kalimba", join({
+            {{"additive.set", "Harmonic"}, {"additive.attackcurve", "0"}, {"additive.decaycurve", "0.7"}, {"additive.releasecurve", "0.5"},
+             {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.5"}, {"additive.vary", "0.1"}},
+            rowOf("level", {"1", "0.08", "0.25", "0", "0", "0.3", "0", "0", "0"}),
+            rowOf("attack", {"0.002", "0.002", "0.001", "0.01", "0.01", "0.001", "0.01", "0.01", "0.01"}),
+            rowOf("decay", {"1.4", "0.5", "0.15", "0.3", "0.3", "0.06", "0.3", "0.3", "0.3"}),
+            rowOf("sustain", {"0", "0", "0", "0", "0", "0", "0", "0", "0"}),
+            rowOf("release", {"0.8", "0.3", "0.1", "0.3", "0.3", "0.05", "0.3", "0.3", "0.3"})})});
+        // Bowed — Erhu: two strings over a python-skin drum — all harmonics, the 2nd and 3rd strong (nasal), the bow
+        // in Breath (a bright band), a slower attack and Spread, a wide expressive vibrato soon after the start.
+        l.push_back({"Erhu", join({
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.4"}, {"additive.releasecurve", "-0.3"},
+             {"additive.spread", "0.25"}, {"additive.chiff", "0.05"}, {"additive.keytilt", "-0.15"}, {"additive.velocity", "0.6"},
+             {"additive.vary", "0.15"}, {"additive.vibdepth", "0.22"}, {"additive.vibdelay", "0.25"}, {"additive.vibrate", "6.5"},
+             {"additive.fill", "0.3"},
+             {"additive.breath", "0.1"}, {"additive.breathtone", "3"}, {"additive.breathwidth", "1.5"}, {"additive.breathattack", "0.03"}, {"additive.breathdecay", "0.15"}, {"additive.breathsustain", "0.5"}, {"additive.breathrelease", "0.1"}},
+            rowOf("level", {"0.8", "1", "0.85", "0.6", "0.45", "0.35", "0.25", "0.18", "0.12"}),
+            rowOf("attack", {"0.08", "0.085", "0.09", "0.1", "0.1", "0.11", "0.12", "0.12", "0.12"}),
+            rowOf("decay", {"0.2", "0.2", "0.2", "0.2", "0.2", "0.2", "0.2", "0.2", "0.2"}),
+            rowOf("sustain", {"1", "0.95", "0.9", "0.85", "0.8", "0.75", "0.7", "0.65", "0.6"}),
+            rowOf("release", {"0.15", "0.14", "0.12", "0.11", "0.1", "0.09", "0.08", "0.08", "0.08"})})});
         return l;
     }();
     return list;

@@ -4,6 +4,7 @@ Changes between releases.
 
 ## Unreleased
 
+- 2026-12-13: New additive instruments: Presets › Plucked & mallets › Koto (additive), Kalimba (additive); Presets › Strings › Erhu (additive) (all three also under World). The Additive tab's Presets has Koto, Kalimba and Erhu.
 - 2026-12-13: New additive instruments: Presets › Brass › Trumpet (additive), French horn (additive), Trombone; Presets › Woodwinds › Oboe (additive), Shakuhachi (additive), Bansuri (additive), Duduk (additive) (the last three also under World). The Additive tab's Presets has the same seven.
 - 2026-12-13: The Additive and Drums tabs' Presets menus can save your own presets (Save as preset..., Your presets, Show presets folder), as the panels' Presets do; Drums presets keep the pattern and the tempo too. Related controls on those tabs are grouped in boxes (Additive: Curves, Macros, Vibrato, Fill, Breath; Drums: Transport, Timing). The additive Recorder, Flute, Pan flute and Ocarina now breathe with ADDITIVE Breath; Clarinet (additive) and Organ (additive) use Fill.
 
