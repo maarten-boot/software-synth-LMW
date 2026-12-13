@@ -3,6 +3,8 @@
 // Set (DFT); a Delay per sine starts that sine at its sample; LFO depth and delay per sine; the shared curves;
 // additive.pitch / fm / gate; a sine at Level 0 or above 0.45 x the sample rate is left out; the cost of 32 voices.
 // T-S5.44-macros (unit, Phase 78): Spread, Chiff, Key tilt, Velocity, Vary, Vibrato; all at 0 change nothing.
+// T-S5.44-breath (unit, Phase 79): Breath band follows the pitch, its own envelope; Fill harmonics above sine 9 at
+// 9/n on sine 9's envelope (Bell none); additive.bright and additive.mix; all at 0 / unpatched change nothing.
 #include "dsp/Additive.h"
 #include "dsp/Engine.h"
 #include <array>
@@ -197,6 +199,81 @@ int main() {
         e.render(l.data(), r.data(), 9600);
         return l;
     };
+    // T-S5.44-breath (Phase 79).
+    const auto band = [](const std::vector<float>& x, double hz, std::size_t from) {   // mean power over 9 bins around hz
+        double s = 0.0;
+        for (int d = -4; d <= 4; ++d) { const double a = amplitude(x, hz * (1.0 + 0.01 * d), from, 19200); s += a * a; }
+        return s / 9.0;
+    };
+    {   // Breath, Fill at 0 (any Tone, Width, envelope): bit-identical.
+        auto p = flat(); p.lfoRate = 3.0f;
+        for (int k = 0; k < numSines; ++k) { cell(p, AddRow::Level, k) = 0.3f; cell(p, AddRow::LfoDepth, k) = 0.4f; }
+        auto q = p; q.breathTone = 5.0f; q.breathWidth = 12.0f; q.breathAttack = 0.0f; q.breathSustain = 1.0f; q.breathRelease = 2.0f;
+        CHECK(play(p, 9600, 4800) == play(q, 9600, 4800));
+        q.fill = 0.7f; q.set = SinesSet::Bell;              // Bell: Fill has nothing to add
+        auto pb = p; pb.set = SinesSet::Bell;
+        CHECK(play(pb, 9600, 4800) == play(q, 9600, 4800));
+    }
+    {   // Breath alone (no sine): the band at pitch x Tone, an octave up with the note.
+        auto p = flat(); cell(p, AddRow::Level, 0) = 0.0f;
+        p.breath = 1.0f; p.breathTone = 2.0f; p.breathWidth = 10.0f; p.breathAttack = 0.0f; p.breathDecay = 0.0f; p.breathSustain = 1.0f;
+        const auto x = play(p, 28800, 28800), y = play(p, 28800, 28800, 12.0);
+        const double inC4 = band(x, 2 * c4, 4800), offC4 = band(x, 6 * c4, 4800), inC5 = band(y, 4 * c4, 4800), oldC5 = band(y, 2 * c4, 4800);
+        std::printf("breath: C4 at 2x %.2e, at 6x %.2e; C5 at 4x %.2e, at 2x %.2e; rms %.3f\n", inC4, offC4, inC5, oldC5, rms(x, 4800, 28800));
+        CHECK(inC4 > 10 * offC4 && inC5 > 10 * oldC5 && rms(x, 4800, 28800) > 0.02);
+        p.breathRelease = 0.05f; p.breathAttack = 0.1f;     // its own envelope: soft at first, silent after the release
+        const auto z = play(p, 24000, 9600);
+        CHECK(rms(z, 0, 240) < 0.3 * rms(z, 4800, 9600) && rms(z, 9600 + 4800, 24000) == 0.0);
+    }
+    {   // Fill 100 %, sine 1 only: harmonic 10 at 9/10, 20 at 9/20 (half of it), nothing at 25; weight 1 + sum 9/n.
+        auto p = flat(); cell(p, AddRow::Level, 8) = 0.0f; p.fill = 1.0f;
+        const auto x = play(p, 19200, 19200, -12.0);        // C3: harmonic 24 at 3.1 kHz
+        const double c3 = c4 / 2, a1 = amplitude(x, c3, 9600), a10 = amplitude(x, 10 * c3, 9600), a20 = amplitude(x, 20 * c3, 9600), a25 = amplitude(x, 25 * c3, 9600);
+        double w = 1.0; for (int n = 10; n <= 24; ++n) w += 9.0 / n;
+        std::printf("fill: 1st %.4f, 10th %.4f, 20th %.4f, 25th %.5f (weight %.2f)\n", a1, a10, a20, a25, w);
+        CHECK(std::fabs(a1 - 1.0 / w) < 0.01 && std::fabs(a10 - 0.9 / w) < 0.01 && std::fabs(a10 / a20 - 2.0) < 0.1 && a25 < 0.002);
+        p.set = SinesSet::Odd;                              // Odd: 19, 21 ... 47 at 17 / n; no even ones
+        const auto y = play(p, 19200, 19200, -24.0);
+        const double c2 = c4 / 4;
+        CHECK(amplitude(y, 19 * c2, 9600) > 0.04 && amplitude(y, 20 * c2, 9600) < 0.002 && amplitude(y, 47 * c2, 9600) > 0.02);
+        p.set = SinesSet::Harmonic; cell(p, AddRow::Delay, 8) = 0.1f;   // on sine 9's envelope: not before its Delay
+        const auto z = play(p, 14400, 14400, -12.0);
+        CHECK(amplitude(z, 10 * c3, 0, 4000) < 0.002 && amplitude(z, 10 * c3, 4800, 9600) > 0.05);
+    }
+    {   // additive.bright +1: sine 9 x 4 against sine 1, Fill x 2; additive.mix -1: sine 9 silent, sine 1 x 2.
+        auto p = flat(); cell(p, AddRow::Level, 8) = 0.25f;
+        const auto run = [&](float bright, float mix) {
+            AdditiveVoice v; v.prepare(sr); v.set(p); v.noteOn(1.0f);
+            std::vector<float> x(19200);
+            for (std::size_t i = 0; i < x.size(); ++i) x[i] = v.next(p, -12.0, bright, mix);
+            return x;
+        };
+        const double c3 = c4 / 2;
+        const auto n = run(0.0f, 0.0f), b = run(1.0f, 0.0f), m = run(0.0f, -1.0f);
+        const double rn = amplitude(n, 9 * c3, 9600) / amplitude(n, c3, 9600), rb = amplitude(b, 9 * c3, 9600) / amplitude(b, c3, 9600);
+        std::printf("bright: 9th / 1st %.3f -> %.3f; mix -1: 9th %.5f\n", rn, rb, amplitude(m, 9 * c3, 9600));
+        CHECK(std::fabs(rb / rn - 4.0) < 0.1 && amplitude(m, 9 * c3, 9600) < 0.001 && amplitude(m, c3, 9600) > 0.9);
+        CHECK(play(p, 19200, 19200, -12.0) == n);           // unpatched (0, 0): as before
+        p.fill = 0.5f;
+        const auto f0 = run(0.0f, 0.0f), f1 = run(1.0f, 0.0f);
+        const double r0 = amplitude(f0, 12 * c3, 9600) / amplitude(f0, 9 * c3, 9600), r1 = amplitude(f1, 12 * c3, 9600) / amplitude(f1, 9 * c3, 9600);
+        CHECK(std::fabs(r1 / r0 - 0.5) < 0.05);             // Fill x 2 (1 + v), sine 9 x 4 (the tilt): half against sine 9
+    }
+    {   // Engine: additive.bright from ENV 1 (sustain 1, so +1): the 3rd sine x 2^(2 x 2/8) = 1.414 against the 1st.
+        ModParams m; m.mix2Level = {0.0f, 0.0f, 1.0f, 0.0f}; m.additive = flat();
+        cell(m.additive, AddRow::Level, 2) = 0.5f;
+        VoiceParams vp; vp.sustain = 1.0f; vp.attack = 0.0f;
+        const auto run = [&](bool patched) {
+            Engine e; e.prepare(sr);
+            if (patched) e.addPin(In::AdditiveBright, Out::Env1, 1.0f);
+            e.setModParams(m); e.setParams(vp); e.noteOn(60, 0.8f);
+            std::vector<float> l(19200), r(19200); e.render(l.data(), r.data(), 19200);
+            return amplitude(l, 3 * c4, 9600) / amplitude(l, c4, 9600);
+        };
+        const double plainRatio = run(false), brightRatio = run(true);
+        std::printf("engine bright: 3rd / 1st %.3f -> %.3f\n", plainRatio, brightRatio);
+        CHECK(std::fabs(brightRatio / plainRatio - std::sqrt(2.0)) < 0.05);
+    }
     {   // Engine: Off (or On at Level 3 = 0) the default sound bit-identical; On at MIX 2 Level 3 = 1 it adds the sines.
         Engine e; e.prepare(sr); e.setModParams(ModParams{}); VoiceParams vp; vp.sustain = 1.0f; e.setParams(vp); e.noteOn(60, 0.8f);
         std::vector<float> plain(9600), r(9600); e.render(plain.data(), r.data(), 9600);
@@ -226,13 +303,14 @@ int main() {
     }
     {   // Cost: 32 voices, 9 sines each with LFO and all macros, 1 s of audio: under 20 % of a core (200 ms) on top of the
         // plain voices (15 % until Phase 78; user 2026-12-13: "raise CPU limit to 200 ms").
-        auto timeFor = [](bool use) {
+        auto timeFor = [](bool use, bool breathFill = false) {
             Engine e; e.prepare(sr);
             ModParams m; m.mix2Level = {1.0f, 0.0f, use ? 1.0f : 0.0f, 0.0f};
             m.additive = flat();
             for (int k = 0; k < numSines; ++k) { cell(m.additive, AddRow::Level, k) = 0.5f; cell(m.additive, AddRow::LfoDepth, k) = 0.3f; }
             m.additive.chiff = 0.5f; m.additive.keyTilt = 0.3f; m.additive.velocity = 0.5f; m.additive.vary = 0.3f;   // S5.44 H: all macros
             m.additive.spread = 0.5f; m.additive.vibDepth = 0.2f;
+            if (breathFill) { m.additive.breath = 0.3f; m.additive.fill = 0.3f; }   // S5.44 I: 9 + 15 sines and the band noise
             e.setModParams(m); e.setVoiceCount(32);
             for (int k = 0; k < 32; ++k) e.noteOn(36 + k, 0.8f);
             std::vector<float> l(512), r(512);
@@ -240,11 +318,12 @@ int main() {
             for (int b = 0; b < 94; ++b) e.render(l.data(), r.data(), 512);
             return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         };
-        double without = 1e9, with = 1e9;
-        for (int k = 0; k < 5; ++k) { without = std::min(without, timeFor(false)); with = std::min(with, timeFor(true)); }
-        std::printf("32 voices, 1 s: %.1f ms, with ADDITIVE %.1f ms (+%.1f ms)\n", without * 1000, with * 1000, (with - without) * 1000);
-        CHECK(with - without < 0.20);
+        double without = 1e9, with = 1e9, full = 1e9;
+        for (int k = 0; k < 5; ++k) { without = std::min(without, timeFor(false)); with = std::min(with, timeFor(true)); full = std::min(full, timeFor(true, true)); }
+        std::printf("32 voices, 1 s: %.1f ms, with ADDITIVE %.1f ms (+%.1f ms), with Breath and Fill %.1f ms (+%.1f ms)\n",
+                    without * 1000, with * 1000, (with - without) * 1000, full * 1000, (full - without) * 1000);
+        CHECK(with - without < 0.20 && full - without < 0.20);   // S5.44 I: Breath and Fill within the same limit
     }
-    if (failures == 0) std::printf("T-S5.44-additive, T-S5.44-macros: all checks passed\n");
+    if (failures == 0) std::printf("T-S5.44-additive, T-S5.44-macros, T-S5.44-breath: all checks passed\n");
     return failures == 0 ? 0 : 1;
 }

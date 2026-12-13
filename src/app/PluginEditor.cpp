@@ -765,8 +765,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         ports.push_back({static_cast<std::size_t>(resGroup), 0, false, in(In::ResIn), "In"});    // Spec S5.38
         ports.push_back({static_cast<std::size_t>(resGroup), 8, true, out(Out::Res), "Out"});
         ports.push_back({static_cast<std::size_t>(additiveGroup), 0, false, in(In::AdditivePitch), "Pitch"});   // Spec S5.44
-        ports.push_back({static_cast<std::size_t>(additiveGroup), 1, false, in(In::AdditiveFm), "FM"});
-        ports.push_back({static_cast<std::size_t>(additiveGroup), 2, false, in(In::AdditiveGate), "Gate"});
+        ports.push_back({static_cast<std::size_t>(additiveGroup), 0, false, in(In::AdditiveFm), "FM"});
+        ports.push_back({static_cast<std::size_t>(additiveGroup), 1, false, in(In::AdditiveGate), "Gate"});
+        ports.push_back({static_cast<std::size_t>(additiveGroup), 2, false, in(In::AdditiveBright), "Bright"});   // S5.44 I
+        ports.push_back({static_cast<std::size_t>(additiveGroup), 2, false, in(In::AdditiveMix), "Mix"});
         ports.push_back({static_cast<std::size_t>(additiveGroup), 3, true, out(Out::Additive), "Out"});
         ports.push_back({static_cast<std::size_t>(seq2Group), 9, true, out(Out::Seq2Pitch), "Pitch"});   // Spec S5.36
         ports.push_back({static_cast<std::size_t>(seq2Group), 10, true, out(Out::Seq2Gate), "Gate"});

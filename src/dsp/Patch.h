@@ -34,6 +34,7 @@ enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vc
                                 ScopeIn,                                 // Spec S6.32: the oscilloscope
                                 ResIn,                                   // Spec S5.38: RESONATOR (any audio excites it)
                                 AdditivePitch, AdditiveFm, AdditiveGate, // Spec S5.44: ADDITIVE
+                                AdditiveBright, AdditiveMix,             // Spec S5.44 I (Phase 79)
                                 CombIn, EnsembleIn, DelayIn, ReverbIn, MainIn,   // effects (Spec S7.6, S7.8, S7.11)
                                 Count };
 
@@ -70,6 +71,7 @@ inline constexpr std::array<std::string_view, numInputs> inputNames{
     "scope.in",                                                             // S6.32
     "res.in",                                                               // S5.38
     "additive.pitch", "additive.fm", "additive.gate",                       // S5.44
+    "additive.bright", "additive.mix",                                      // S5.44 I
     "comb.in", "ensemble.in", "delay.in", "reverb.in", "main.in"};
 
 // An input without a normalled source reads 0 until a cable is plugged in (Spec S5.13: vcfN.res).
@@ -92,6 +94,7 @@ inline constexpr std::array<Out, numInputs> normalled{
     noSource,                                                     // S6.32: scope.in, a free socket
     noSource,                                                     // S5.38: res.in (its own strike while free)
     Out::KeysPitch, noSource, Out::KeysGate,                      // S5.44: additive.pitch, additive.fm, additive.gate
+    noSource, noSource,                                           // S5.44 I: additive.bright, additive.mix (0 until patched)
     Out::OutOut, Out::CombOut, Out::EnsembleOut, Out::DelayOut, Out::ReverbOut};   // S7.6, S7.8, S7.11: out.out -> COMB -> ENSEMBLE -> DELAY -> REVERB -> main.in
 
 // Name of an output, or "none" for noSource (hover texts, 9P /ports).
@@ -254,6 +257,7 @@ inline constexpr bool bipolar(In i) noexcept {
         case In::Mvca1Cv: case In::Mvca2Cv: case In::Mvca3Cv:                                               // S5.32
         case In::ScopeIn:                                     // S6.32: any signal; a negative level shows it inverted
         case In::AdditivePitch: case In::AdditiveFm:          // S5.44
+        case In::AdditiveBright: case In::AdditiveMix:        // S5.44 I
             return true;
         default:
             return false;

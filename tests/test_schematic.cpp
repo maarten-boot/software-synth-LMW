@@ -356,7 +356,7 @@ int main() {
         CHECK(order[sc::blockJump(mix3, 1)].input && order[sc::blockJump(mix3, 1)].index == static_cast<int>(lmw::dsp::In::Vcf1In));
         CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(mix3, -1)])].name == std::string("NOISE"));
         CHECK(sc::blocks()[sc::blockOf(order[sc::blockJump(0, -1)])].name == std::string("ADDITIVE"));   // LFO 1 up: ADDITIVE (the last; S5.44; RESONATOR before)
-        CHECK(order.size() - sc::blockJump(0, -1) == 4);             // its 3 ins and out (S5.44)
+        CHECK(order.size() - sc::blockJump(0, -1) == 6);             // its 5 ins and out (S5.44; I: Bright, Mix)
     }
     {   // T-S6.31-fxschematic: the two pages.
         using sc::Page;

@@ -101,7 +101,8 @@ so a held note stays.
    *LFO delay*: the overtones start to breathe once the note is held. It sounds through *MIX 2 › Level 3*.
    The macros change all nine at once: raise *Chiff* for the short "tu" at the start of each note, *Vibrato Depth*
    with a *Delay* of 0.5 s for a singing tone, *Velocity* so soft notes sound darker. Try *Presets › Pan flute*
-   and *Ocarina* on the tab.
+   and *Ocarina* on the tab. *Breath* adds the air: noise that follows the note (*Tone*, *Width*, and its own
+   *Air env*). *Fill* adds the overtones above the 9th, for a reedy or organ-pipe tone.
 
    ![The Additive tab with the Recorder (additive) preset](../images/lesson2-additive.png)
 

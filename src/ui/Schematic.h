@@ -103,7 +103,7 @@ inline const std::vector<Block>& blocks() {
         {"SEQ",    Shape::Box,      {14, 56, 10, 10}, {}, {Out::SeqPitch, Out::SeqGate, Out::SeqAccent}},   // Spec S5.35
         {"SEQ 2",  Shape::Box,      {14, 42, 10, 10}, {}, {Out::Seq2Pitch, Out::Seq2Gate, Out::Seq2Accent}},   // Spec S5.36
         {"RESONATOR", Shape::Triangle, {68, 46, 12, 10}, {In::ResIn}, {Out::Res}},   // Spec S5.38: into MIX 2 in 2
-        {"ADDITIVE", Shape::Triangle, {86, 37, 12, 12}, {In::AdditivePitch, In::AdditiveFm, In::AdditiveGate}, {Out::Additive}},   // Spec S5.44: into MIX 2 in 3
+        {"ADDITIVE", Shape::Triangle, {86, 37, 12, 12}, {In::AdditivePitch, In::AdditiveFm, In::AdditiveGate, In::AdditiveBright, In::AdditiveMix}, {Out::Additive}},   // Spec S5.44: into MIX 2 in 3 (I: Bright, Mix)
         // Spec S7.6: the effects rack; MAIN (what is heard) has the line-out symbol OUT had before. Since S6.31 on
         // the Effects tab's page, from SYNTH (out.out, as the Effects tab's SYNTH panel); before at the bottom of the
         // synth page (y 70, user 2026-11-26; y 40 before that).

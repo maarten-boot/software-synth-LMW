@@ -95,6 +95,10 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.additiveSpread = get(P::additiveSpread); r.additiveChiff = get(P::additiveChiff); r.additiveKeyTilt = get(P::additiveKeyTilt);   // S5.44 H
     r.additiveVelocity = get(P::additiveVelocity); r.additiveVary = get(P::additiveVary);
     r.additiveVibDepth = get(P::additiveVibDepth); r.additiveVibDelay = get(P::additiveVibDelay); r.additiveVibRate = get(P::additiveVibRate);
+    r.additiveBreath = get(P::additiveBreath); r.additiveBreathTone = get(P::additiveBreathTone);   // S5.44 I
+    r.additiveBreathWidth = get(P::additiveBreathWidth); r.additiveBreathAttack = get(P::additiveBreathAttack);
+    r.additiveBreathDecay = get(P::additiveBreathDecay); r.additiveBreathSustain = get(P::additiveBreathSustain);
+    r.additiveBreathRelease = get(P::additiveBreathRelease); r.additiveFill = get(P::additiveFill);
     for (std::size_t row = 0; row < 8; ++row)
         for (std::size_t k = 0; k < 9; ++k) r.additiveTable[row][k] = get(P::additiveTable[row][k]);
     for (std::size_t v = 0; v < 2; ++v) {                                                // S5.42

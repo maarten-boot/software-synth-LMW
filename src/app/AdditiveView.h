@@ -3,6 +3,7 @@
 // the row buttons (Level, Delay, Attack, Decay, Sustain, Release, LFO depth, LFO delay) and the shown row as 9 bars
 // (drag across to draw, double-click resets a bar, the hover text gives its value); below, the 9 envelopes over time.
 // Phase 78 (S5.44 H): two lines of macros — Spread, Chiff, Key tilt, Velocity, Vary; Vibrato depth, delay, rate.
+// Phase 79 (S5.44 I): two lines more — Breath level, Tone, Width and Fill; the Breath envelope.
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "app/PluginProcessor.h"
@@ -61,6 +62,18 @@ public:
         slider(vibDepth, P::additiveVibDepth, vibDepthA, "Vibrato depth: the pitch of all nine, 100 % = +-50 cents");
         slider(vibDelay, P::additiveVibDelay, vibDelayA, "Vibrato delay: none for the first half, then fading in up to this time after the note-on");
         slider(vibRate, P::additiveVibRate, vibRateA, "Vibrato rate");
+        // S5.44 I: Breath and Fill.
+        slider(breath, P::additiveBreath, breathA, "Breath: noise through a band filter that follows the pitch (the air of a flute), on its own envelope");
+        slider(breathTone, P::additiveBreathTone, breathToneA, "Breath tone: the band's centre as a multiple of the note's pitch");
+        slider(breathWidth, P::additiveBreathWidth, breathWidthA, "Breath width: the band's Q; low = wide and airy, high = narrow and whistling");
+        slider(fill, P::additiveFill, fillA, "Fill: the harmonics above sine 9 (10-24; Odd: 19-47), softer the higher, on sine 9's envelope; "
+                                             "ADDITIVE Bright moves it. For low reeds and organ pipes. Bell: none");
+        slider(breathAttack, P::additiveBreathAttack, breathAttackA, "Breath attack");
+        slider(breathDecay, P::additiveBreathDecay, breathDecayA, "Breath decay");
+        slider(breathSustain, P::additiveBreathSustain, breathSustainA, "Breath sustain: the air that stays while the key is held");
+        slider(breathRelease, P::additiveBreathRelease, breathReleaseA, "Breath release");
+        for (auto* m : {&breath, &breathTone, &breathWidth, &fill, &breathAttack, &breathDecay, &breathSustain, &breathRelease})
+            m->setTextBoxStyle(juce::Slider::TextBoxRight, false, 52, 20);
         for (int r = 0; r < lmw::dsp::addRows; ++r) {
             auto& b = rowButtons[static_cast<std::size_t>(r)];
             b.setButtonText(lmw::dsp::addRowNames[static_cast<std::size_t>(r)]);
@@ -95,7 +108,7 @@ public:
         take(top, presets, 100);
         // User 2026-12-12: not the whole window — the bars and the drawing as wide as the top line, and lower.
         r = r.withWidth(std::min(r.getWidth(), presets.getRight() - r.getX()));
-        r = r.withHeight(std::min(r.getHeight(), barsH + drawH + 5 * 30 + 4 * 4 + 6 + 20 + 4));
+        r = r.withHeight(std::min(r.getHeight(), barsH + drawH + 7 * 30 + 6 * 4 + 6 + 20 + 4));
         r.removeFromTop(4);
         auto second = r.removeFromTop(30);
         take(second, curveL, 52);
@@ -115,6 +128,19 @@ public:
         take(fourth, vibDepthL, 50); take(fourth, vibDepth, 190);
         take(fourth, vibDelayL, 50); take(fourth, vibDelay, 190);
         take(fourth, vibRateL, 60); take(fourth, vibRate, 190);
+        r.removeFromTop(4);
+        auto fifth = r.removeFromTop(30);                  // S5.44 I: Breath and Fill
+        take(fifth, breathL, 52); take(fifth, breath, 130);
+        take(fifth, breathToneL, 40); take(fifth, breathTone, 130);
+        take(fifth, breathWidthL, 44); take(fifth, breathWidth, 130);
+        take(fifth, fillL, 30); take(fifth, fill, 130);
+        r.removeFromTop(4);
+        auto sixth = r.removeFromTop(30);
+        take(sixth, breathEnvL, 52);
+        take(sixth, breathAttackL, 50); take(sixth, breathAttack, 120);
+        take(sixth, breathDecayL, 46); take(sixth, breathDecay, 120);
+        take(sixth, breathSustainL, 56); take(sixth, breathSustain, 120);
+        take(sixth, breathReleaseL, 56); take(sixth, breathRelease, 120);
         r.removeFromTop(4);
         auto buttons = r.removeFromTop(30);
         take(buttons, rowL, 40);
@@ -147,7 +173,8 @@ public:
 private:
     std::vector<juce::Label*> labels() {
         return {&onL, &levelL, &setL, &rateL, &curveL, &attackL, &decayL, &releaseL, &rowL, &drawL,
-                &spreadL, &chiffL, &keyTiltL, &velocityL, &varyL, &vibratoL, &vibDepthL, &vibDelayL, &vibRateL};
+                &spreadL, &chiffL, &keyTiltL, &velocityL, &varyL, &vibratoL, &vibDepthL, &vibDelayL, &vibRateL,
+                &breathL, &breathToneL, &breathWidthL, &fillL, &breathEnvL, &breathAttackL, &breathDecayL, &breathSustainL, &breathReleaseL};
     }
     // The shown row as 9 bars (bar height = the parameter's travel, so times show on their skewed scale).
     class Bars final : public juce::Component, public juce::SettableTooltipClient {
@@ -260,12 +287,17 @@ private:
     juce::Slider spread, chiff, keyTilt, velocity, vary, vibDepth, vibDelay, vibRate;   // S5.44 H
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> spreadA, chiffA, keyTiltA, velocityA, varyA,
         vibDepthA, vibDelayA, vibRateA;
+    juce::Slider breath, breathTone, breathWidth, fill, breathAttack, breathDecay, breathSustain, breathRelease;   // S5.44 I
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> breathA, breathToneA, breathWidthA, fillA,
+        breathAttackA, breathDecayA, breathSustainA, breathReleaseA;
     std::array<juce::TextButton, lmw::dsp::addRows> rowButtons;
     juce::TextButton presets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
     juce::Label onL{{}, "On"}, levelL{{}, "Level"}, setL{{}, "Set"}, rateL{{}, "LFO rate"}, curveL{{}, "Curves"},
         attackL{{}, "Attack"}, decayL{{}, "Decay"}, releaseL{{}, "Release"},
         rowL{{}, "Row"}, spreadL{{}, "Spread"}, chiffL{{}, "Chiff"}, keyTiltL{{}, "Key tilt"}, velocityL{{}, "Velocity"},
-        varyL{{}, "Vary"}, vibratoL{{}, "Vibrato"}, vibDepthL{{}, "Depth"}, vibDelayL{{}, "Delay"}, vibRateL{{}, "Rate"}, drawL{{}, "The nine envelopes: each sine's level over time (key held 1 s; square-root scale, so the soft ones show)"};
+        varyL{{}, "Vary"}, vibratoL{{}, "Vibrato"}, vibDepthL{{}, "Depth"}, vibDelayL{{}, "Delay"}, vibRateL{{}, "Rate"},
+        breathL{{}, "Breath"}, breathToneL{{}, "Tone"}, breathWidthL{{}, "Width"}, fillL{{}, "Fill"}, breathEnvL{{}, "Air env"},
+        breathAttackL{{}, "Attack"}, breathDecayL{{}, "Decay"}, breathSustainL{{}, "Sustain"}, breathReleaseL{{}, "Release"}, drawL{{}, "The nine envelopes: each sine's level over time (key held 1 s; square-root scale, so the soft ones show)"};
     Bars bars;
     Drawing drawing;
 };
@@ -340,7 +372,10 @@ inline void AdditiveView::applyPreset(const Preset& pr) {
                            lmw::param::additiveCurve[0], lmw::param::additiveCurve[1], lmw::param::additiveCurve[2],
                            lmw::param::additiveSpread, lmw::param::additiveChiff, lmw::param::additiveKeyTilt,   // S5.44 H
                            lmw::param::additiveVelocity, lmw::param::additiveVary, lmw::param::additiveVibDepth,
-                           lmw::param::additiveVibDelay, lmw::param::additiveVibRate})
+                           lmw::param::additiveVibDelay, lmw::param::additiveVibRate,
+                           lmw::param::additiveBreath, lmw::param::additiveBreathTone, lmw::param::additiveBreathWidth,   // S5.44 I
+                           lmw::param::additiveBreathAttack, lmw::param::additiveBreathDecay, lmw::param::additiveBreathSustain,
+                           lmw::param::additiveBreathRelease, lmw::param::additiveFill})
         if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(st.getParameter(id))) LMWSynthProcessor::setNormalised(*p, p->getDefaultValue());
     for (int r = 0; r < lmw::dsp::addRows; ++r)
         for (int k = 0; k < 9; ++k)

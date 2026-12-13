@@ -226,6 +226,15 @@ inline constexpr const char* additiveVary     = "additive.vary";
 inline constexpr const char* additiveVibDepth = "additive.vibdepth";
 inline constexpr const char* additiveVibDelay = "additive.vibdelay";
 inline constexpr const char* additiveVibRate  = "additive.vibrate";
+// Spec S5.44 I (Phase 79): Breath and Fill (added last)
+inline constexpr const char* additiveBreath        = "additive.breath";
+inline constexpr const char* additiveBreathTone    = "additive.breathtone";
+inline constexpr const char* additiveBreathWidth   = "additive.breathwidth";
+inline constexpr const char* additiveBreathAttack  = "additive.breathattack";
+inline constexpr const char* additiveBreathDecay   = "additive.breathdecay";
+inline constexpr const char* additiveBreathSustain = "additive.breathsustain";
+inline constexpr const char* additiveBreathRelease = "additive.breathrelease";
+inline constexpr const char* additiveFill          = "additive.fill";
 inline constexpr std::array<std::array<const char*, 9>, 8> additiveTable{{
     {"additive.level1", "additive.level2", "additive.level3", "additive.level4", "additive.level5", "additive.level6", "additive.level7", "additive.level8", "additive.level9"},
     {"additive.delay1", "additive.delay2", "additive.delay3", "additive.delay4", "additive.delay5", "additive.delay6", "additive.delay7", "additive.delay8", "additive.delay9"},
@@ -641,6 +650,8 @@ private:
         std::array<std::atomic<float>*, 3> additiveCurve{};
         std::atomic<float> *additiveSpread{}, *additiveChiff{}, *additiveKeyTilt{}, *additiveVelocity{}, *additiveVary{},
             *additiveVibDepth{}, *additiveVibDelay{}, *additiveVibRate{};   // S5.44 H
+        std::atomic<float> *additiveBreath{}, *additiveBreathTone{}, *additiveBreathWidth{}, *additiveBreathAttack{},
+            *additiveBreathDecay{}, *additiveBreathSustain{}, *additiveBreathRelease{}, *additiveFill{};   // S5.44 I
         std::array<std::array<std::atomic<float>*, 9>, 8> additiveTable{};
         std::array<std::atomic<float>*, 2> sinesSetX{}, sinesChainX{}, sinesLinkX{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};

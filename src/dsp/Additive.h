@@ -2,7 +2,9 @@
 // Spec S5.44 (Phase 77): ADDITIVE — 9 sines per voice at the ratios of a Set (S5.34), each with its own DADSR
 // (the ENV code, S5.43: a Delay per sine, curves shared) and its own amplitude LFO (depth, delay per sine; one Rate,
 // the sines' phases spread). Phase 78 (S5.44 H): the macros Spread, Chiff, Key tilt, Velocity, Vary and Vibrato; each
-// at 0 changes nothing (bit-identical). Pure C++, no JUCE; audio thread, no allocation.
+// at 0 changes nothing (bit-identical). Phase 79 (S5.44 I): Breath (noise through a band filter at the pitch x Tone, its
+// own envelope), Fill (harmonics above sine 9 on sine 9's envelope and LFO) and the CV inputs additive.bright and
+// additive.mix; each at 0 / unpatched changes nothing. Pure C++, no JUCE; audio thread, no allocation.
 #pragma once
 #include "dsp/Adsr.h"
 #include "dsp/Oscillator.h"
@@ -10,6 +12,8 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <memory>
+#include <vector>
 
 namespace lmw::dsp {
 
@@ -56,10 +60,48 @@ struct AdditiveParams {
     float vibDepth = 0.0f;    // additive.vibdepth 0..1: pitch of all nine, 100 % = +-vibMaxSemis
     float vibDelay = 0.0f;    // additive.vibdelay 0..5 s: faded in as the LFO Delay (S5.24)
     float vibRate = 5.5f;     // additive.vibrate (Hz)
+    // Spec S5.44 I (Phase 79): Breath and Fill, 0 = off.
+    float breath = 0.0f;          // additive.breath 0..1: band noise level
+    float breathTone = 2.0f;      // additive.breathtone 1..8: the band's centre, x the pitch
+    float breathWidth = 3.0f;     // additive.breathwidth 0.5..20: the band's Q
+    float breathAttack = 0.02f, breathDecay = 0.3f, breathSustain = 0.3f, breathRelease = 0.2f;   // its own envelope
+    float fill = 0.0f;            // additive.fill 0..1: harmonics above sine 9 (S5.44 I)
     static constexpr float spreadMax = 0.25f;    // s, for sine 9 at Spread 100 %
     static constexpr float vibMaxSemis = 0.5f;   // Vibrato 100 % = +-50 cents
     float at(AddRow r, int k) const noexcept { return table[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]; }
 };
+
+// Spec S5.44 I Fill: the harmonics above sine 9, as multiples of the Set's fundamental. Harmonic and Organ 10-24,
+// Odd 19, 21 ... 47; Bell none (fillCount 0). Harmonic n sounds at Fill x (sine 9's ratio / n) on sine 9's envelope.
+// For a given Set and highest harmonic (those at or above 0.45 x the sample rate left out) their sum is one fixed
+// waveform: one cycle of it is a shared table (Harmonic / Organ and Odd, 15 lengths each; built once at prepare), read
+// at the fundamental's phase, so the 15 partials cost about one table sine.
+inline constexpr int fillMax = 15;
+inline constexpr int fillCount(SinesSet s) noexcept { return s == SinesSet::Bell ? 0 : fillMax; }
+inline constexpr double fillRatio(SinesSet s, int j) noexcept {
+    return s == SinesSet::Odd ? 19.0 + 2.0 * j : 10.0 + j;
+}
+inline constexpr std::size_t fillTableSize = 4096;
+// [odd][count - 1]: one cycle of sum over the first `count` harmonics n of the family of sin(n x) / n.
+using FillTables = std::array<std::array<std::array<float, fillTableSize + 1>, fillMax>, 2>;
+inline const FillTables& fillTables() {
+    static const auto tables = [] {
+        auto t = std::make_unique<FillTables>();
+        for (int odd = 0; odd < 2; ++odd) {
+            std::vector<double> acc(fillTableSize + 1, 0.0);
+            for (int c = 0; c < fillMax; ++c) {
+                const double n = fillRatio(odd != 0 ? SinesSet::Odd : SinesSet::Harmonic, c);
+                auto& row = (*t)[static_cast<std::size_t>(odd)][static_cast<std::size_t>(c)];
+                for (std::size_t i = 0; i <= fillTableSize; ++i) {
+                    acc[i] += std::sin(2.0 * 3.14159265358979323846 * n * static_cast<double>(i) / static_cast<double>(fillTableSize)) / n;
+                    row[i] = static_cast<float>(acc[i]);
+                }
+            }
+        }
+        return t;
+    }();
+    return *tables;
+}
 
 // One voice's nine sines.
 class AdditiveVoice {
@@ -77,6 +119,8 @@ public:
         chiffFastMul = static_cast<float>(std::exp(-1.0 / (0.001 * sr)));
         chiffSlowMul = static_cast<float>(std::exp(-1.0 / (0.025 * sr)));
         chiffA = chiffB = 0.0f; vibPhase = 0.0; vibMul = 1.0; gain.fill(1.0f);
+        breathEnv.setSampleRate(sr); breathEnv.reset(); bpS1 = bpS2 = 0.0f; breathRng = seed ^ 0x27D4EB2Fu; if (breathRng == 0) breathRng = 1;
+        fillTab = &fillTables(); fillRow = nullptr; fillPhase = 0.0; fillInc = 0.0; fillWSum = 0.0f; cvGain.fill(1.0f); cvOn = false;   // built here, not on the audio thread
     }
     // The table into the envelopes (each block; a sustain change glides as in the ENV).
     // S5.44 H: Spread adds to each sine's Delay, Velocity scales the attacks, Vary goes to the envelopes.
@@ -89,43 +133,63 @@ public:
             e.setParameters(p.at(AddRow::Attack, k) * attackMul, p.at(AddRow::Decay, k), p.at(AddRow::Sustain, k), p.at(AddRow::Release, k));
         }
         macros = p.chiff > 0.0f || p.keyTilt != 0.0f || p.velocity > 0.0f || p.vary > 0.0f || p.vibDepth > 0.0f;
+        breathOn = p.breath > 0.0f;                  // S5.44 I: its envelope only while Breath is up
+        if (breathOn) {
+            breathEnv.setShape(0.0f, p.vary, p.attackCurve, p.decayCurve, p.releaseCurve);
+            breathEnv.setParameters(p.breathAttack * attackMul, p.breathDecay, p.breathSustain, p.breathRelease);
+        } else if (breathEnv.isActive()) {
+            breathEnv.reset();
+        }
     }
     // velocity 0..1 (S5.44 H Velocity); a gate from another source plays with the voice's last key velocity.
     void noteOn(float velocity = 1.0f) noexcept {
         bool any = false;
         for (const auto& e : env) any = any || e.isActive();
-        if (!any) { phase.fill(0.0); lfoPhase = 0.0; vibPhase = 0.0; lfoCountdown = 0; }   // a fresh note starts in phase; a retrigger keeps it (no click)
+        if (!any) { phase.fill(0.0); fillPhase = 0.0; lfoPhase = 0.0; vibPhase = 0.0; lfoCountdown = 0; }   // a fresh note starts in phase; a retrigger keeps it (no click)
         for (auto& e : env) e.noteOn();
+        if (breathOn) breathEnv.noteOn();            // S5.44 I
         sinceOn = 0; lfoCountdown = 0;
         vel = std::clamp(velocity, 0.0f, 1.0f);
         for (auto& r : varyDraw) r = random();       // S5.44 H Vary: this note's level offsets (used only with Vary > 0)
         chiffA = chiffB = 1.0f;                      // S5.44 H Chiff: the burst starts again
         lastSemitones = 1e9;                         // the per-sine gains again (velocity, vary)
     }
-    void noteOff() noexcept { for (auto& e : env) e.noteOff(); }
+    void noteOff() noexcept { for (auto& e : env) e.noteOff(); if (breathOn) breathEnv.noteOff(); }
     bool isActive() const noexcept {
         for (const auto& e : env) if (e.isActive()) return true;
-        return false;
+        return breathOn && breathEnv.isActive();
     }
+    const Adsr& breathEnvelope() const noexcept { return breathEnv; }
     const Adsr& envelope(int k) const noexcept { return env[static_cast<std::size_t>(k)]; }
 
     // One sample. semitones: the pitch from C4 (keys.pitch x 12 plus FM). Sines with level 0 or a silent envelope,
     // and those at or above 0.45 x the sample rate, are not computed (Spec S5.44 M). The frequencies are worked out
-    // again only when the pitch or the Set changes, the LFO gains every lfoBlock samples.
-    float next(const AdditiveParams& p, double semitones) noexcept {
+    // again only when the pitch or the Set changes, the LFO gains every lfoBlock samples. bright and mix: the CV inputs
+    // additive.bright and additive.mix (S5.44 I; 0 while unpatched), taken every lfoBlock samples.
+    float next(const AdditiveParams& p, double semitones, float bright = 0.0f, float mix = 0.0f) noexcept {
         if (semitones != lastSemitones || p.set != lastSet || macros != gainsOn || (macros && p.keyTilt != lastTilt)) {
             lastSemitones = semitones; lastSet = p.set; lastTilt = p.keyTilt; gainsOn = macros;
-            const double f0 = 261.6255653005986 * std::exp2(semitones / 12.0);
+            f0 = 261.6255653005986 * std::exp2(semitones / 12.0);
             const auto& ratio = sinesRatios[static_cast<std::size_t>(p.set)];
             for (std::size_t i = 0; i < inc.size(); ++i) {
                 const double hz = f0 * ratio[i];
                 inc[i] = hz < 0.45 * sampleRate ? hz / sampleRate : 0.0;   // 0: left out
             }
             for (std::size_t i = 0; i < inc.size(); ++i) incV[i] = inc[i] * vibMul;   // S5.44 H: vibrato (1 = exact)
+            {                                        // S5.44 I Fill: which table (how many harmonics fit), their levels' sum
+                int count = 0; double sumW = 0.0;
+                fillTop = ratio[8];
+                while (count < fillCount(p.set) && f0 * fillRatio(p.set, count) < 0.45 * sampleRate) sumW += fillTop / fillRatio(p.set, count++);
+                fillRow = count > 0 && fillTab != nullptr
+                    ? (*fillTab)[p.set == SinesSet::Odd ? 1 : 0][static_cast<std::size_t>(count - 1)].data() : nullptr;
+                fillWSum = static_cast<float>(sumW);
+                fillInc = f0 / sampleRate;
+            }
+            breathHz = -1.0;                         // the band again
             if (macros) gains(p, semitones);
             else gain.fill(1.0f);
         }
-        if (lfoCountdown <= 0) updateLfo(p);
+        if (lfoCountdown <= 0) { cvBright = bright; cvMix = mix; updateLfo(p); }
         --lfoCountdown;
         if (sinceOn < (std::int64_t{1} << 40)) ++sinceOn;
         // S5.44 H Chiff: exp(-t / 25 ms) - exp(-t / 1 ms), a quick swell and a short fall (peak about 0.86 at 3.5 ms).
@@ -138,7 +202,7 @@ public:
         if (burst <= 0.0f) {
             for (std::size_t i = 0; i < inc.size(); ++i) {
                 const float e = env[i].next();
-                const float level = p.table[0][i] * gain[i];
+                const float level = p.table[0][i] * gain[i] * cvGain[i];
                 weight += level;
                 if (level <= 0.0f || e <= 0.0f || incV[i] <= 0.0) continue;
                 sum += level * e * lfoGain[i] * tableSine(phase[i]);
@@ -148,7 +212,7 @@ public:
         } else {                                         // S5.44 H Chiff: the burst also sounds sines at Level 0
             for (std::size_t i = 0; i < inc.size(); ++i) {
                 const float e = env[i].next();
-                const float level = p.table[0][i] * gain[i];
+                const float level = p.table[0][i] * gain[i] * cvGain[i];
                 weight += level;
                 const float b = burst * chiffWeight[i];
                 const bool on = level > 0.0f && e > 0.0f;
@@ -160,10 +224,49 @@ public:
                 if (phase[i] >= 1.0) phase[i] -= 1.0;
             }
         }
-        return p.level * (weight > 1.0f ? sum / weight : sum);   // as Sines: the peak never above Level
+        if (p.fill > 0.0f && fillCount(p.set) > 0) sum += nextFill(p, weight);   // S5.44 I
+        float out = p.level * (weight > 1.0f ? sum / weight : sum);   // as Sines: the peak never above Level
+        if (breathOn) out += p.level * nextBreath(p);                // S5.44 I: on top, not in the weight
+        return out;
     }
 
 private:
+    // S5.44 I Fill: harmonic n at Fill x (sine 9's ratio / n) x sine 9's macro gain, on sine 9's envelope and LFO
+    // (its level adds to the weight, so the peak stays at Level). additive.bright moves Fill by (1 + v).
+    float nextFill(const AdditiveParams& p, float& weight) noexcept {
+        const float amount = p.fill * std::max(0.0f, 1.0f + (std::isfinite(cvBright) ? std::clamp(cvBright, -1.0f, 1.0f) : 0.0f)) * gain[8];
+        if (!(amount > 0.0f) || fillRow == nullptr) return 0.0f;
+        weight += amount * fillWSum;
+        const float e = env[8].getLevel();
+        const double x = fillPhase * static_cast<double>(fillTableSize);
+        const auto i = std::min(static_cast<std::size_t>(x), fillTableSize - 1);
+        const float f = static_cast<float>(x - static_cast<double>(i));
+        const float wave = fillRow[i] + (fillRow[i + 1] - fillRow[i]) * f;
+        fillPhase += fillInc * vibMul;               // the fundamental's phase, with the vibrato
+        if (fillPhase >= 1.0) fillPhase -= 1.0;
+        return e > 0.0f ? amount * static_cast<float>(fillTop) * wave * e * lfoGain[8] : 0.0f;
+    }
+    // S5.44 I Breath: white noise through a band filter (state variable, unity gain at the centre) at the pitch x Tone
+    // with Q = Width, scaled by sqrt(Q) so a narrow band is not much softer, on its own envelope.
+    float nextBreath(const AdditiveParams& p) noexcept {
+        const float e = breathEnv.next();
+        if (e <= 0.0f) return 0.0f;
+        if (breathHz != static_cast<double>(p.breathTone) * f0 || p.breathWidth != lastWidth) {
+            breathHz = static_cast<double>(p.breathTone) * f0; lastWidth = p.breathWidth;
+            const double fc = std::clamp(breathHz, 20.0, 0.45 * sampleRate);
+            bpG = static_cast<float>(std::tan(3.14159265358979323846 * fc / sampleRate));
+            bpK = 1.0f / std::clamp(p.breathWidth, 0.5f, 20.0f);
+            bpA1 = 1.0f / (1.0f + bpG * (bpG + bpK));
+            bpNorm = std::sqrt(bpK);                 // k (unity at the centre) x sqrt(Q)
+        }
+        breathRng ^= breathRng << 13; breathRng ^= breathRng >> 17; breathRng ^= breathRng << 5;
+        const float white = static_cast<float>(breathRng) / 2147483648.0f - 1.0f;
+        const float v1 = bpA1 * (bpS1 + bpG * (white - bpS2));     // TPT state variable filter (Zavalishin)
+        const float v2 = bpS2 + bpG * v1;
+        bpS1 = 2.0f * v1 - bpS1; bpS2 = 2.0f * v2 - bpS2;
+        return p.breath * e * bpNorm * v1;
+    }
+
     static constexpr int lfoBlock = 16;                  // 3 kHz control rate at 48 kHz
     // S5.44 H Chiff: the burst's share per sine — none on the fundamental, most on sines 3-6.
     static constexpr std::array<float, numSines> chiffWeight{0.0f, 0.15f, 0.5f, 0.7f, 0.7f, 0.6f, 0.5f, 0.4f, 0.3f};
@@ -200,6 +303,19 @@ private:
         lfoPhase += static_cast<double>(p.lfoRate) * lfoBlock / sampleRate;
         lfoPhase -= std::floor(lfoPhase);
         lfoCountdown = lfoBlock;
+        // S5.44 I: additive.bright (sine k x 2^(v x 2 x k/8), within -1..+1) and additive.mix (sine k x
+        // clamp(1 + v x (k/4 - 1), 0, 2)); both 0 = exactly 1.
+        if (cvBright != 0.0f || cvMix != 0.0f) {
+            const float b = std::isfinite(cvBright) ? std::clamp(cvBright, -1.0f, 1.0f) : 0.0f;
+            const float m = std::isfinite(cvMix) ? std::clamp(cvMix, -1.0f, 1.0f) : 0.0f;
+            for (std::size_t i = 0; i < cvGain.size(); ++i) {
+                const float pos = static_cast<float>(i) / 8.0f;
+                cvGain[i] = std::exp2(b * 2.0f * pos) * std::clamp(1.0f + m * (static_cast<float>(i) / 4.0f - 1.0f), 0.0f, 2.0f);
+            }
+            cvOn = true;
+        } else if (cvOn) {
+            cvGain.fill(1.0f); cvOn = false;
+        }
         // S5.44 H Vibrato: the pitch of all nine, faded in as the LFO Delay; Depth 0 = exactly 1.
         if (p.vibDepth > 0.0f) {
             const double d = static_cast<double>(p.vibDelay);
@@ -230,6 +346,18 @@ private:
     int lfoCountdown = 0;
     std::array<double, numSines> phase{};
     double lfoPhase = 0.0, sampleRate = 48000.0;
+    // S5.44 I
+    std::array<float, numSines> cvGain{1, 1, 1, 1, 1, 1, 1, 1, 1};   // additive.bright x additive.mix
+    float cvBright = 0.0f, cvMix = 0.0f;
+    bool cvOn = false, breathOn = false;
+    const FillTables* fillTab = nullptr;
+    const float* fillRow = nullptr;                  // this pitch's table (nullptr: none fits, or Bell)
+    float fillWSum = 0.0f;                           // sum of its levels at Fill 100 % (sine 9's ratio / n)
+    double fillPhase = 0.0, fillInc = 0.0, fillTop = 9.0;
+    Adsr breathEnv;
+    std::uint32_t breathRng = 0x27D4EB2Fu;
+    double f0 = 261.6255653005986, breathHz = -1.0;
+    float lastWidth = -1.0f, bpG = 0.0f, bpK = 1.0f, bpA1 = 1.0f, bpNorm = 1.0f, bpS1 = 0.0f, bpS2 = 0.0f;
     std::int64_t sinceOn = 0;
 };
 

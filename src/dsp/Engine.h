@@ -329,7 +329,10 @@ public:
                 if (std::isfinite(fm)) semis += 12.0 * static_cast<double>(std::clamp(fm, -8.0f, 8.0f));
             }
             if (!std::isfinite(semis)) semis = keySemitones;
-            out[o(Out::Additive)] = additive.next(mp.additive, std::clamp(semis, -96.0, 96.0));
+            // S5.44 I: additive.bright and additive.mix, 0 while unpatched (taken every 16 samples by the voice).
+            const float bright = patch.isPatched(In::AdditiveBright) ? read(In::AdditiveBright, g, patch) : 0.0f;
+            const float mixCv = patch.isPatched(In::AdditiveMix) ? read(In::AdditiveMix, g, patch) : 0.0f;
+            out[o(Out::Additive)] = additive.next(mp.additive, std::clamp(semis, -96.0, 96.0), bright, mixCv);
         } else {
             out[o(Out::Additive)] = 0.0f;
         }

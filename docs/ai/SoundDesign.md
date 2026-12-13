@@ -165,7 +165,12 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   0.25 s later), `additive.chiff` 0-1 (burst on the upper sines at note-on), `additive.keytilt` -1..1 (per octave above
   C4 the upper sines louder +, softer -), `additive.velocity` 0-1 (soft notes darker and slower), `additive.vary` 0-1
   (per note A/D/R and levels), `additive.vibdepth` 0-1 (100 % = +-50 cents), `additive.vibdelay` (s), `additive.vibrate`
-  (Hz). Additive-tab presets: Init, Recorder, Flute, Pan flute, Ocarina, Clarinet, Organ-like, Bell-like.
+  (Hz). Breath and Fill (0 = off): `additive.breath` 0-1 (noise in a band at the pitch x `additive.breathtone` 1-8,
+  Q `additive.breathwidth` 0.5-20, own envelope `additive.breathattack` / `breathdecay` / `breathsustain` /
+  `breathrelease`; added on top of the sines, so it replaces the MIX noise breath), `additive.fill` 0-1 (harmonics
+  above sine 9 at Fill x 9/n on sine 9's envelope; it counts in the normalisation, so keep it about 0.1-0.4).
+  CV inputs additive.bright (+1: sine 9 x 4, Fill x 2; -1 darker) and additive.mix (-1 low sines only, +1 high).
+  Additive-tab presets: Init, Recorder, Flute, Pan flute, Ocarina, Clarinet, Organ-like, Bell-like.
 - **DRUMS, a drum machine (Spec S5.39)**: 9P /drums — read "on/off", "running/armed/stopped" (S5.41) and lines `t1 = x...X...o...` ('.' off, 'x' on,
   'X' accent, 'o' ghost; the line's length the track's, up to 64); write such lines, or on / off, or run / stop / toggle (its own Run, S5.41; run switches On on). Per track
   `drums.soundN` (Kick, Snare, Rimshot, Clap, Closed hat, Open hat, Low / Mid / High tom, Conga, Bongo, Tabla,

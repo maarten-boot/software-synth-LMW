@@ -349,6 +349,10 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
         m.additive.keyTilt = r.additiveKeyTilt->load(); m.additive.velocity = r.additiveVelocity->load();
         m.additive.vary = r.additiveVary->load(); m.additive.vibDepth = r.additiveVibDepth->load();
         m.additive.vibDelay = r.additiveVibDelay->load(); m.additive.vibRate = r.additiveVibRate->load();
+        m.additive.breath = r.additiveBreath->load(); m.additive.breathTone = r.additiveBreathTone->load();   // S5.44 I
+        m.additive.breathWidth = r.additiveBreathWidth->load(); m.additive.breathAttack = r.additiveBreathAttack->load();
+        m.additive.breathDecay = r.additiveBreathDecay->load(); m.additive.breathSustain = r.additiveBreathSustain->load();
+        m.additive.breathRelease = r.additiveBreathRelease->load(); m.additive.fill = r.additiveFill->load();
     }
     m.tremolo     = r.tremolo->load();
     m.vcaVelocity = r.vcaVelocity->load();

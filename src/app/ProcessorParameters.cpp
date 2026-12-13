@@ -345,5 +345,14 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
           f(P::additiveVibDepth, "Additive Vibrato depth", Range(0.0f, 1.0f), 0.0f, percent),
           f(P::additiveVibDelay, "Additive Vibrato delay", time(5.0f), 0.0f, seconds),
           f(P::additiveVibRate, "Additive Vibrato rate", logRange(0.5f, 12.0f, 5.5f), 5.5f, hertz));
+    // Spec S5.44 I (Phase 79): Breath (band noise at the pitch x Tone, its own envelope) and Fill (added last; 0 = as before).
+    const auto timesPitch = attr(tx::index, tx::parseNumber, "x");
+    const auto quality    = attr(tx::index, tx::parseNumber, "Q");
+    l.add(f(P::additiveBreath, "Additive Breath", Range(0.0f, 1.0f), 0.0f, percent),
+          f(P::additiveBreathTone, "Additive Breath tone", logRange(1.0f, 8.0f, 2.0f), 2.0f, timesPitch),
+          f(P::additiveBreathWidth, "Additive Breath width", logRange(0.5f, 20.0f, 3.0f), 3.0f, quality));
+    envelope(l, P::additiveBreathAttack, P::additiveBreathDecay, P::additiveBreathSustain, P::additiveBreathRelease,
+             "Additive Breath", 0.02f, 0.3f, 0.3f, 0.2f);
+    l.add(f(P::additiveFill, "Additive Fill", Range(0.0f, 1.0f), 0.0f, percent));
     return l;
 }
