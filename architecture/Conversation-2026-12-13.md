@@ -52,3 +52,16 @@
 - Phase 81 built: src/app/AdditivePresets.h 7 presets (brass: Spread 0.3–0.4, Velocity 0.7–0.8, Fill 0.1–0.6, attacks longer up the row; Oboe sine 2–4 above sine 1, Fill 0.4; Shakuhachi / Bansuri Breath 0.35 / 0.2, five sines; Duduk dark, attacks 0.12–0.2 s); src/app/InstrumentPresets.h 7 instruments (65; Brass 6, Woodwinds 19, World 16). Host loudness first run: Trumpet −5.2, Trombone −3.7, Oboe −3.1, Shakuhachi +5.2, Bansuri +7.1, French horn −0.3, Duduk 0.0 dB → OUT Volume 1.46, 1.23, 1.14, 0.440, 0.353, 0.828, 0.800; then 65 / 65 within ±2 dB. ctest 64/64. Docs: Spec S5.44 J / K, S7.7, Tests (T-S5.44-brasswinds), Plan (81, L61 in progress), Changes, Terms, AI guide. No picture change (no new controls). u24 build next.
 - u24 build of 81: ctest 64/64; to the user. Scratch files removed.
 - User: "tested ok, commit; I will push" → Phase 81 committed (81 to Plan-done).
+- User: "pushed; do the crosscheck first" → crosscheck after Phase 81 (S5.44 J, K, S7.7, S7.13, S7.16): counts, volumes, preset values against the Spec wording, docs; nothing to fix; Presets › All (65) and Woodwinds (19) not checked on screen. Plan "Last crosscheck". Not committed yet.
+
+## Handoff (for a fresh session after /clear)
+- State: main at 8bbfc86 (Phase 81, pushed) + the crosscheck edits (architecture/Plan.md, this log).
+- L61 in progress. Phase 81 done: ADDITIVE presets Trumpet, French horn, Trombone, Oboe, Shakuhachi, Bansuri, Duduk (src/app/AdditivePresets.h, 15 in all); instruments Trumpet (additive), French horn (additive), Trombone, Oboe (additive), Shakuhachi / Bansuri / Duduk (additive) (also World) in src/app/InstrumentPresets.h (65); volumes measured with the host test (loudness lines in ctest -R T-S9.2-host -V; OUT Volume = 0.8 × 10^(−dB/20) from the default).
+- Next: Phase 82 (L61 part 2): plucked Koto, Kalimba (sustain 0, upper sines shorter) and bowed Erhu as (additive); then the Custom ratio row (own phase, Gamelan, Steel pan). Maybe check Presets › All (65) on Xvfb.
+- Open ideas offered, not answered: boxes on the ENV Shape page, SEQ settings, RESONATOR.
+- CPU: T-S5.44-additive limit 200 ms; do not run with a container build.
+- Since 1.15.0: Phases 76–81 in Changes "Unreleased".
+- Open Plan items: L47, L48, L49, L59, L60, L61, 19, 20, 22e, L3, L4, L6, L17 rest.
+- CI cleanup proposed, not answered: delete release 1.13.0 (tag kept) and 17 artifacts of 2026-11-28 (user runs, token read-only).
+- Test setup: Xvfb :141 (Additive Presets at 803,81, Drums Presets at 1433,103 with size 1920 1000); scratch HOME keeps preset files out of ~/Documents; u24 build scripts/build-ubuntu24.sh.
+- User: "yes commit; I will push" → crosscheck committed; ready for /clear.

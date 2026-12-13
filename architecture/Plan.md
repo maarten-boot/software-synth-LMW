@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-13 (after Phase 80: S5.44 I, J, L and S5a.1 / S9.2 counts, S7.5 tab presets, S6.43 boxes against the code, the Spec / Tests indexes and the docs; fixed: S5.44 L built counts (8 and 8), the Phase 79 As built's Air env line (boxes since Phase 80), Tutorial step 8 still said Air env, S7.5 / T-S7.5-tabs Drums value count 60 (not 62), T-S6.43-boxes moved from tests/S5.md to tests/S6.md, the Tests index lacked T-S6.42-windows and T-S6.43-boxes; checked: 428 parameters (host 2509), 59 inputs, Matrix 54 x 30, the Bright / Mix formulas, Fill 9/n / 17/n / 8/n, CPU +152 ms, Additive file 94 values, volumes 58 / 58)
+Last crosscheck 2026-12-13 (after Phase 81: S5.44 J, K, S7.7, S7.13, S7.16 against src/app/AdditivePresets.h, InstrumentPresets.h, tests/test_instruments.cpp and the docs; checked: 15 additive presets, 65 instruments (Brass 6, Woodwinds 19, World 16, the world ones below the separator in Woodwinds), the seven volumes in Spec = code, 65 / 65 within ±2 dB, Spec K wording (five sines, Velocity 0.7–0.8, Fill 0.1–0.6) = values, Terms / AI guide / Changes / Tests index; nothing to fix; not checked on screen: Presets › All with 65 and Woodwinds with 19 entries (JUCE splits a menu taller than the screen into columns; T-S7.16 checked 40))
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
