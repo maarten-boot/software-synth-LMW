@@ -116,3 +116,14 @@
 - u24 build of 84: ctest 64/64; to the user (ear test: Gamelan, Steel pan, Vibraphone, Kalimba (additive)).
 - User: "test ok" → Phase 84 done (Plan, Tests).
 - User: "yes commit, L61 done; I will push" → L61 moved to Plan-done; Phase 84 committed.
+- User: "pushed, do the crosscheck" → crosscheck after Phase 84 (S5.44 J, K, O, S7.7 against the code, tests and docs): ratios, levels, LFO, Custom On, counts (71; Plucked & mallets 16; World 21), volumes match; fixed: S5.44 K "22 in all" → 21 (Init included); Plan crosscheck line.
+
+## Handoff (for a fresh session after /clear)
+- State: main at a14e82e (Phase 84, pushed) + the crosscheck edits (architecture/spec/S5.md, Plan.md, this log).
+- L61 done (Phases 81–84, in Plan-done): 21 ADDITIVE presets, 71 instruments; Custom ratios (additive.custom, ratio1–9; 438 parameters).
+- Next: user's choice among the open Plan items: L47, L48, L49, L59, L60, 19, 20, 22e, L3, L4, L6, L17 rest. Maybe check Presets › All (71) and the Additive tab Presets on Xvfb.
+- Pre-existing -Wshadow at AdditiveView.h applyValues (lambda 'set'), not touched.
+- CPU: T-S5.44-additive limit 200 ms; fails when the machine is busy; do not run with a container build.
+- CI cleanup: user 2026-12-13 "we will do the cleanup after the next release" (delete release 1.13.0, tag kept; 17 artifacts of 2026-11-28).
+- Test setup: Xvfb :141 (start / stop by pid); scripts/pictures.sh with LMW_PICTURES_DISPLAY=:141 retakes every picture (keep only those that changed in look); scratch HOME; u24 build scripts/build-ubuntu24.sh (in the background, ~ctest 64/64).
+- User: "yes commit; I will push" → crosscheck committed; ready for /clear.
