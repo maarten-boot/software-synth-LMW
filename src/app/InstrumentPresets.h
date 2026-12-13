@@ -137,6 +137,18 @@ inline const std::vector<Instrument>& builtIn() {
         v.push_back(detail::like("Organ (additive)", "Default", join(join({{"voice.count", "8"}}, additive("Organ-like")), reverb("Chamber")), {}, ""));
         v.push_back(detail::like("Bells (additive)", "Default", join(join(join({{"voice.count", "8"}}, additive("Bell-like")), {{"env1.release", "5"}}),
                                                                      reverb("Concert hall")), {}, ""));
+        // Spec S5.44 (L61, Phase 81): brass and more woodwinds from the ADDITIVE presets of the name. Brass without
+        // breath noise; Oboe with the plain one's reed breath and comb body; the three world ones (their breath from
+        // ADDITIVE Breath) also in Presets > World as their plain ones.
+        const auto soloWind = std::vector<std::pair<std::string, std::string>>{solo, glideShort, legato, soloSpread, byVoices};
+        v.push_back(detail::like("Trumpet (additive)", "Default", join(join(soloWind, additive("Trumpet")), reverb("Concert hall")), {}, ""));
+        v.push_back(detail::like("French horn (additive)", "Default", join(join(soloWind, additive("French horn")), reverb("Concert hall")), {}, ""));
+        v.push_back(detail::like("Trombone", "Default", join(join(soloWind, additive("Trombone")), reverb("Concert hall")), {}, ""));
+        v.push_back(detail::like("Oboe (additive)", "Oboe", join(join(join(soloWind, reedBreath), additive("Oboe")),
+                                                                  join(comb("Oboe"), reverb("Chamber"))), {}, ""));
+        v.push_back(detail::like("Shakuhachi (additive)", "Default", join(join(soloWind, additive("Shakuhachi")), reverb("Concert hall"))));
+        v.push_back(detail::like("Bansuri (additive)", "Default", join(join(soloWind, additive("Bansuri")), reverb("Chamber"))));
+        v.push_back(detail::like("Duduk (additive)", "Default", join(join(soloWind, additive("Duduk")), reverb("Chamber"))));
         v.push_back(fromModules("Oboe", join(join({solo, glideShort, legato, soloSpread, byVoices, vibrato, delayed, {"vco1.shape", "0.1"}}, reedBreath),
                                              join(comb("Oboe"), reverb("Chamber")))));   // S7.16: Shape 10 % (a little more nasal), breath
         v.push_back(fromModules("Clarinet", join(join({solo, glideShort, legato, soloSpread, byVoices, vibrato, delayed, {"vco1.shape", "0.1"}}, reedBreath),
@@ -332,8 +344,9 @@ inline const std::vector<Instrument>& builtIn() {
         }
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
-            {"Woodwinds", {"Flute", "Recorder", "Recorder (additive)", "Flute (additive)", "Pan flute (additive)", "Ocarina", "Oboe", "Clarinet", "Clarinet (additive)", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk"}},
-            {"Brass", {"Trumpet", "French horn", "Didgeridoo"}},
+            {"Woodwinds", {"Flute", "Recorder", "Recorder (additive)", "Flute (additive)", "Pan flute (additive)", "Ocarina", "Oboe", "Clarinet", "Clarinet (additive)", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk",
+                           "Oboe (additive)", "Shakuhachi (additive)", "Bansuri (additive)", "Duduk (additive)"}},   // L61 (Phase 81)
+            {"Brass", {"Trumpet", "French horn", "Didgeridoo", "Trumpet (additive)", "French horn (additive)", "Trombone"}},   // L61 (Phase 81)
             {"Strings", {"Violin", "Violin (PM vibrato)", "String section", "Erhu"}},
             {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells", "Organ (additive)", "Bells (additive)"}},   // S5.34
             {"Plucked & mallets", {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan",
@@ -402,7 +415,14 @@ inline const std::vector<Instrument>& builtIn() {
             {"Ocarina", "0.278"},
             {"Clarinet (additive)", "1.11"},     // user 2026-12-13; Phase 80 with Fill (measured)
             {"Organ (additive)", "0.870"},       // user 2026-12-13; Phase 80 with Fill (measured)
-            {"Bells (additive)", "1.36"}};
+            {"Bells (additive)", "1.36"},
+            {"Trumpet (additive)", "1.46"},      // L61 (measured in Phase 81)
+            {"French horn (additive)", "0.828"},
+            {"Trombone", "1.23"},
+            {"Oboe (additive)", "1.14"},
+            {"Shakuhachi (additive)", "0.440"},
+            {"Bansuri (additive)", "0.353"},
+            {"Duduk (additive)", "0.800"}};
         for (auto& i : v)
             for (const auto& [name, gain] : volume) if (i.name == name) i.values.emplace_back("out.gain", std::string(gain));
         for (auto& i : v)

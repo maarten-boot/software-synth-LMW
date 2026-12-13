@@ -4,6 +4,7 @@ Changes between releases.
 
 ## Unreleased
 
+- 2026-12-13: New additive instruments: Presets › Brass › Trumpet (additive), French horn (additive), Trombone; Presets › Woodwinds › Oboe (additive), Shakuhachi (additive), Bansuri (additive), Duduk (additive) (the last three also under World). The Additive tab's Presets has the same seven.
 - 2026-12-13: The Additive and Drums tabs' Presets menus can save your own presets (Save as preset..., Your presets, Show presets folder), as the panels' Presets do; Drums presets keep the pattern and the tempo too. Related controls on those tabs are grouped in boxes (Additive: Curves, Macros, Vibrato, Fill, Breath; Drums: Transport, Timing). The additive Recorder, Flute, Pan flute and Ocarina now breathe with ADDITIVE Breath; Clarinet (additive) and Organ (additive) use Fill.
 
 - 2026-12-13: ADDITIVE gets Breath and Fill (Additive tab, two new lines; both off by default, patches sound as before). Breath: noise through a band that follows the note (Tone, Width) with its own envelope, the air of a flute. Fill: the overtones above the 9th (up to the 24th; with Odd up to the 47th), softer the higher, for low reeds and organ pipes. Two new sockets on the ADDITIVE panel: Bright (more or fewer upper overtones, and more Fill) and Mix (from the low sines to the high ones). Older versions refuse a patch with a cable to Bright or Mix.

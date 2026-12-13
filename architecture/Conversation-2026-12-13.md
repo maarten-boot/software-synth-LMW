@@ -46,3 +46,9 @@
 - CI cleanup proposed, not answered: delete release 1.13.0 (tag kept) and 17 artifacts of 2026-11-28 (user runs, token read-only).
 - Test setup: Xvfb :141 (no WM needed for 9P + xdotool; Additive Presets at 803,81, Drums Presets at 1433,103 with size 1920 1000); scratch HOME keeps preset files out of ~/Documents; u24 build scripts/build-ubuntu24.sh.
 - User: "yes commit; I will push" → crosscheck committed; ready for /clear.
+
+## Phase 81 (L61 part 1: brass and woodwinds)
+- User: "yes start L61 with brass and woodwinds" → Phase 81: ADDITIVE module presets Trumpet, French horn, Trombone, Oboe, Shakuhachi, Bansuri, Duduk; instruments Trumpet (additive), French horn (additive), Trombone (Brass), Oboe (additive), Shakuhachi (additive), Bansuri (additive), Duduk (additive) (Woodwinds; the three world ones also in World as their plain ones); volumes measured by the host test. Plucked / Erhu next phase, Custom ratio row after.
+- Phase 81 built: src/app/AdditivePresets.h 7 presets (brass: Spread 0.3–0.4, Velocity 0.7–0.8, Fill 0.1–0.6, attacks longer up the row; Oboe sine 2–4 above sine 1, Fill 0.4; Shakuhachi / Bansuri Breath 0.35 / 0.2, five sines; Duduk dark, attacks 0.12–0.2 s); src/app/InstrumentPresets.h 7 instruments (65; Brass 6, Woodwinds 19, World 16). Host loudness first run: Trumpet −5.2, Trombone −3.7, Oboe −3.1, Shakuhachi +5.2, Bansuri +7.1, French horn −0.3, Duduk 0.0 dB → OUT Volume 1.46, 1.23, 1.14, 0.440, 0.353, 0.828, 0.800; then 65 / 65 within ±2 dB. ctest 64/64. Docs: Spec S5.44 J / K, S7.7, Tests (T-S5.44-brasswinds), Plan (81, L61 in progress), Changes, Terms, AI guide. No picture change (no new controls). u24 build next.
+- u24 build of 81: ctest 64/64; to the user. Scratch files removed.
+- User: "tested ok, commit; I will push" → Phase 81 committed (81 to Plan-done).

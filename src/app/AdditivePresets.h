@@ -14,7 +14,8 @@ namespace lmw::additive {
 struct Preset { const char* name; std::vector<std::pair<std::string, std::string>> values; };
 
 // Spec S5.44 (K): Init, Recorder, Flute (Phase 77); Pan flute, Ocarina, Organ-like, Bell-like with the macros (Phase
-// 78). Values as the parameters' texts (times in seconds, levels 0..1).
+// 78); Clarinet (user 2026-12-13); Trumpet, French horn, Trombone, Oboe, Shakuhachi, Bansuri, Duduk (L61, Phase 81).
+// Values as the parameters' texts (times in seconds, levels 0..1).
 inline const std::vector<Preset>& presets() {
     static const std::vector<Preset> list = [] {
         using V = std::vector<std::pair<std::string, std::string>>;
@@ -105,6 +106,93 @@ inline const std::vector<Preset>& presets() {
             rowOf("decay", {"4.5", "3.5", "2.5", "2", "1.6", "1.2", "1", "0.8", "0.5"}),
             rowOf("sustain", {"0", "0", "0", "0", "0", "0", "0", "0", "0"}),
             rowOf("release", {"3", "2.5", "2", "1.5", "1.2", "1", "0.8", "0.6", "0.4"})})});
+        // Spec S5.44 (L61, Phase 81): brass — all harmonics, the upper ones come in later (Spread, longer attacks up
+        // the row), hard notes brighter and quicker (Velocity), Fill for the brassy top; a short tongue (Chiff), a late
+        // gentle vibrato.
+        l.push_back({"Trumpet", join({
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.4"}, {"additive.releasecurve", "-0.3"},
+             {"additive.spread", "0.35"}, {"additive.chiff", "0.12"}, {"additive.keytilt", "-0.1"}, {"additive.velocity", "0.8"},
+             {"additive.vary", "0.12"}, {"additive.vibdepth", "0.08"}, {"additive.vibdelay", "0.6"}, {"additive.vibrate", "5.5"},
+             {"additive.fill", "0.6"}},
+            rowOf("level", {"0.8", "1", "0.9", "0.75", "0.6", "0.5", "0.4", "0.32", "0.25"}),
+            rowOf("attack", {"0.03", "0.035", "0.04", "0.045", "0.05", "0.055", "0.06", "0.065", "0.07"}),
+            rowOf("decay", {"0.2", "0.2", "0.2", "0.2", "0.2", "0.2", "0.2", "0.2", "0.2"}),
+            rowOf("sustain", {"1", "0.95", "0.9", "0.85", "0.8", "0.75", "0.7", "0.65", "0.6"}),
+            rowOf("release", {"0.1", "0.09", "0.08", "0.07", "0.06", "0.06", "0.05", "0.05", "0.05"})})});
+        // French horn: darker and rounder (the hand in the bell), a softer and slower attack, little Fill.
+        l.push_back({"French horn", join({
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.5"}, {"additive.releasecurve", "-0.3"},
+             {"additive.spread", "0.3"}, {"additive.chiff", "0.06"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.7"},
+             {"additive.vary", "0.1"}, {"additive.vibdepth", "0.05"}, {"additive.vibdelay", "0.7"}, {"additive.vibrate", "5"},
+             {"additive.fill", "0.1"}},
+            rowOf("level", {"1", "0.7", "0.45", "0.3", "0.2", "0.13", "0.08", "0.05", "0.03"}),
+            rowOf("attack", {"0.06", "0.065", "0.07", "0.08", "0.09", "0.1", "0.1", "0.1", "0.1"}),
+            rowOf("decay", {"0.3", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("sustain", {"1", "0.95", "0.9", "0.85", "0.8", "0.75", "0.7", "0.65", "0.6"}),
+            rowOf("release", {"0.15", "0.13", "0.12", "0.1", "0.1", "0.09", "0.08", "0.08", "0.08"})})});
+        // Trombone: between the two — rich, brassy when hard (Velocity, Fill), a slower vibrato.
+        l.push_back({"Trombone", join({
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.4"}, {"additive.releasecurve", "-0.3"},
+             {"additive.spread", "0.4"}, {"additive.chiff", "0.1"}, {"additive.keytilt", "-0.15"}, {"additive.velocity", "0.8"},
+             {"additive.vary", "0.12"}, {"additive.vibdepth", "0.06"}, {"additive.vibdelay", "0.7"}, {"additive.vibrate", "4.5"},
+             {"additive.fill", "0.35"}},
+            rowOf("level", {"1", "0.85", "0.7", "0.55", "0.42", "0.32", "0.24", "0.17", "0.12"}),
+            rowOf("attack", {"0.04", "0.045", "0.05", "0.055", "0.06", "0.07", "0.075", "0.08", "0.085"}),
+            rowOf("decay", {"0.25", "0.25", "0.25", "0.25", "0.25", "0.25", "0.25", "0.25", "0.25"}),
+            rowOf("sustain", {"1", "0.95", "0.9", "0.85", "0.8", "0.75", "0.7", "0.65", "0.6"}),
+            rowOf("release", {"0.12", "0.11", "0.1", "0.09", "0.08", "0.07", "0.07", "0.06", "0.06"})})});
+        // Oboe: a double reed in a conical bore — the 2nd to 4th harmonics stronger than the fundamental (nasal), Fill
+        // for the reed's top, a small chiff, a delayed vibrato.
+        l.push_back({"Oboe", join({
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.3"}, {"additive.releasecurve", "-0.3"},
+             {"additive.spread", "0.1"}, {"additive.chiff", "0.15"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.5"},
+             {"additive.vary", "0.12"}, {"additive.vibdepth", "0.1"}, {"additive.vibdelay", "0.4"}, {"additive.vibrate", "5"},
+             {"additive.fill", "0.4"}},
+            rowOf("level", {"0.55", "1", "0.9", "0.7", "0.5", "0.38", "0.3", "0.2", "0.15"}),
+            rowOf("attack", {"0.03", "0.03", "0.03", "0.035", "0.035", "0.04", "0.04", "0.04", "0.04"}),
+            rowOf("decay", {"0.15", "0.15", "0.15", "0.15", "0.15", "0.15", "0.15", "0.15", "0.15"}),
+            rowOf("sustain", {"1", "0.9", "0.85", "0.8", "0.75", "0.7", "0.65", "0.6", "0.55"}),
+            rowOf("release", {"0.08", "0.07", "0.06", "0.06", "0.05", "0.05", "0.04", "0.04", "0.04"})})});
+        // Shakuhachi: an end-blown bamboo flute — strong fundamental, few overtones, much breath, a hard chiff, a wide
+        // delayed vibrato, notes differ (Vary).
+        l.push_back({"Shakuhachi", join({
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "4"}, {"additive.attackcurve", "0.5"}, {"additive.releasecurve", "-0.4"},
+             {"additive.spread", "0.15"}, {"additive.chiff", "0.35"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.5"},
+             {"additive.vary", "0.25"}, {"additive.vibdepth", "0.18"}, {"additive.vibdelay", "0.5"}, {"additive.vibrate", "5"},
+             {"additive.breath", "0.35"}, {"additive.breathtone", "1.5"}, {"additive.breathwidth", "1"}, {"additive.breathattack", "0.02"}, {"additive.breathdecay", "0.25"}, {"additive.breathsustain", "0.4"}, {"additive.breathrelease", "0.15"}},
+            rowOf("level", {"1", "0.3", "0.14", "0.06", "0.03", "0", "0", "0", "0"}),
+            rowOf("attack", {"0.1", "0.1", "0.12", "0.14", "0.15", "0.01", "0.01", "0.01", "0.01"}),
+            rowOf("decay", {"0.3", "0.25", "0.2", "0.2", "0.2", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("sustain", {"1", "0.7", "0.6", "0.5", "0.4", "1", "1", "1", "1"}),
+            rowOf("release", {"0.25", "0.2", "0.15", "0.12", "0.1", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("lfodepth", {"0", "0.15", "0.2", "0.25", "0.25", "0", "0", "0", "0"}),
+            rowOf("lfodelay", {"0", "0.5", "0.5", "0.5", "0.5", "0", "0", "0", "0"})})});
+        // Bansuri: a side-blown bamboo flute — purer and sweeter than the shakuhachi, less breath, a quicker vibrato.
+        l.push_back({"Bansuri", join({
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.5"}, {"additive.releasecurve", "-0.4"},
+             {"additive.spread", "0.1"}, {"additive.chiff", "0.2"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.4"},
+             {"additive.vary", "0.15"}, {"additive.vibdepth", "0.14"}, {"additive.vibdelay", "0.3"}, {"additive.vibrate", "6"},
+             {"additive.breath", "0.2"}, {"additive.breathtone", "1.5"}, {"additive.breathwidth", "1.5"}, {"additive.breathattack", "0.02"}, {"additive.breathdecay", "0.2"}, {"additive.breathsustain", "0.3"}, {"additive.breathrelease", "0.1"}},
+            rowOf("level", {"1", "0.25", "0.1", "0.04", "0.02", "0", "0", "0", "0"}),
+            rowOf("attack", {"0.06", "0.07", "0.08", "0.09", "0.1", "0.01", "0.01", "0.01", "0.01"}),
+            rowOf("decay", {"0.2", "0.2", "0.2", "0.2", "0.2", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("sustain", {"1", "0.75", "0.65", "0.55", "0.5", "1", "1", "1", "1"}),
+            rowOf("release", {"0.2", "0.15", "0.12", "0.1", "0.1", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("lfodepth", {"0", "0.1", "0.15", "0.2", "0.2", "0", "0", "0", "0"}),
+            rowOf("lfodelay", {"0", "0.4", "0.4", "0.4", "0.4", "0", "0", "0", "0"})})});
+        // Duduk: an apricot-wood double reed with a wide reed — warm and dark, soft upper harmonics, a slow swell, a
+        // little air, a slow late vibrato.
+        l.push_back({"Duduk", join({
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "4.5"}, {"additive.attackcurve", "0.6"}, {"additive.releasecurve", "-0.3"},
+             {"additive.spread", "0.2"}, {"additive.chiff", "0.05"}, {"additive.keytilt", "-0.3"}, {"additive.velocity", "0.4"},
+             {"additive.vary", "0.15"}, {"additive.vibdepth", "0.1"}, {"additive.vibdelay", "0.6"}, {"additive.vibrate", "4.5"},
+             {"additive.fill", "0.1"},
+             {"additive.breath", "0.06"}, {"additive.breathtone", "2"}, {"additive.breathwidth", "2"}, {"additive.breathattack", "0.05"}, {"additive.breathdecay", "0.3"}, {"additive.breathsustain", "0.3"}, {"additive.breathrelease", "0.15"}},
+            rowOf("level", {"1", "0.75", "0.55", "0.35", "0.22", "0.14", "0.09", "0.06", "0.04"}),
+            rowOf("attack", {"0.12", "0.13", "0.14", "0.15", "0.16", "0.17", "0.18", "0.19", "0.2"}),
+            rowOf("decay", {"0.3", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("sustain", {"1", "0.9", "0.85", "0.8", "0.75", "0.7", "0.65", "0.6", "0.55"}),
+            rowOf("release", {"0.2", "0.18", "0.16", "0.14", "0.12", "0.1", "0.1", "0.1", "0.1"})})});
         return l;
     }();
     return list;

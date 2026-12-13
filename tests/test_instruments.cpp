@@ -71,8 +71,9 @@ int main() {
             }
             CHECK(lower.size() == list.size());
         }
-        CHECK(perFamily["Woodwinds"] == 15 &&   // + Clarinet (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
-              perFamily["Brass"] == 3 && perFamily["Strings"] == 4 && perFamily["Keyboards"] == 9
+        CHECK(perFamily["Woodwinds"] == 19 &&   // + Oboe, Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81), + Clarinet (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
+              perFamily["Brass"] == 6 &&   // + Trumpet (additive), French horn (additive), Trombone (L61)
+              perFamily["Strings"] == 4 && perFamily["Keyboards"] == 9
               && perFamily["Plucked & mallets"] == 11 && perFamily["Percussion"] == 6 && perFamily["Voices"] == 2 && perFamily["Synth"] == 8);
         auto value = [&](const std::string& name, const std::string& id) {
             for (const auto& i : list) if (i.name == name) for (const auto& [k, v] : i.values) if (k == id) return v;
@@ -89,13 +90,13 @@ int main() {
             CHECK(cables(n).find("vcf1.cutoff=env2.out+keys.vel@0.4") != std::string::npos);   // velocity brightens, ENV 2 kept
     }
     std::printf("%zu built-in instrument presets\n", list.size());
-    CHECK(list.size() == 58);   // + Clarinet (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44) + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
-    {   // S7.13: the World group, 13 instruments
+    CHECK(list.size() == 65);   // + 7 brass and woodwinds (additive) (L61, Phase 81), + Clarinet (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44) + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
+    {   // S7.13: the World group, 13 instruments; + Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81)
         int world = 0;
         for (const auto& i : list) world += i.group == "World" ? 1 : 0;
-        CHECK(world == 13);
+        CHECK(world == 16);
         for (const char* n : {"Shakuhachi", "Bansuri", "Pan flute", "Duduk", "Erhu", "Shamisen", "Koto", "Sitar", "Oud",
-                              "Kalimba", "Gamelan", "Steel pan", "Didgeridoo"})
+                              "Kalimba", "Gamelan", "Steel pan", "Didgeridoo", "Shakuhachi (additive)", "Bansuri (additive)", "Duduk (additive)"})
             CHECK(names.count(n) == 1);
     }
     std::printf(failures ? "%d FAILED\n" : "T-S7.7-instruments: all passed\n", failures);
