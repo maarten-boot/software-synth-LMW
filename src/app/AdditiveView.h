@@ -8,6 +8,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "app/PluginProcessor.h"
 #include "app/AdditivePresets.h"
+#include "app/TabPresetMenu.h"
+#include "app/BoxFrame.h"
 #include "app/ThemeInk.h"
 #include "dsp/Additive.h"
 #include <algorithm>
@@ -108,35 +110,41 @@ public:
         take(top, presets, 100);
         // User 2026-12-12: not the whole window — the bars and the drawing as wide as the top line, and lower.
         r = r.withWidth(std::min(r.getWidth(), presets.getRight() - r.getX()));
-        r = r.withHeight(std::min(r.getHeight(), barsH + drawH + 7 * 30 + 6 * 4 + 6 + 20 + 4));
+        // S6.43 (Phase 80): boxes around Curves, Macros, Vibrato, Fill and Breath (its two lines).
+        constexpr int line = 30, boxH = lmw::app::boxTitleH + line + lmw::app::boxPad;
+        r = r.withHeight(std::min(r.getHeight(), barsH + drawH + 3 * boxH + (boxH + line + 4) + 5 * 4 + line + 6 + 20 + 4));
+        boxes.clear();
+        const auto box = [&](juce::Rectangle<int> area, const char* title) { boxes.push_back({area, title}); return lmw::app::boxInner(area); };
         r.removeFromTop(4);
-        auto second = r.removeFromTop(30);
-        take(second, curveL, 52);
-        take(second, attackL, 50); take(second, attackCurve, 190);
-        take(second, decayL, 50); take(second, decayCurve, 190);
-        take(second, releaseL, 60); take(second, releaseCurve, 190);
+        auto second = box(r.removeFromTop(boxH), "Curves (all nine)");
+        take(second, attackL, 50); take(second, attackCurve, 150);
+        take(second, decayL, 50); take(second, decayCurve, 150);
+        take(second, releaseL, 60); take(second, releaseCurve, 150);
         r.removeFromTop(4);
-        auto third = r.removeFromTop(30);                  // S5.44 H: the macros
-        take(third, spreadL, 52); take(third, spread, 110);
-        take(third, chiffL, 40); take(third, chiff, 110);
-        take(third, keyTiltL, 54); take(third, keyTilt, 110);
-        take(third, velocityL, 58); take(third, velocity, 110);
-        take(third, varyL, 40); take(third, vary, 110);
+        auto third = box(r.removeFromTop(boxH), "Macros");
+        take(third, spreadL, 50); take(third, spread, 100);
+        take(third, chiffL, 40); take(third, chiff, 100);
+        take(third, keyTiltL, 54); take(third, keyTilt, 100);
+        take(third, velocityL, 58); take(third, velocity, 100);
+        take(third, varyL, 36); take(third, vary, 100);
         r.removeFromTop(4);
-        auto fourth = r.removeFromTop(30);
-        take(fourth, vibratoL, 52);
-        take(fourth, vibDepthL, 50); take(fourth, vibDepth, 190);
-        take(fourth, vibDelayL, 50); take(fourth, vibDelay, 190);
-        take(fourth, vibRateL, 60); take(fourth, vibRate, 190);
+        auto fourthRow = r.removeFromTop(boxH);
+        auto fillBox = fourthRow.removeFromRight(210);
+        fourthRow.removeFromRight(6);
+        auto fourth = box(fourthRow, "Vibrato");
+        take(fourth, vibDepthL, 46); take(fourth, vibDepth, 140);
+        take(fourth, vibDelayL, 44); take(fourth, vibDelay, 140);
+        take(fourth, vibRateL, 36); take(fourth, vibRate, 140);
+        auto fillLine = box(fillBox, "Fill");
+        take(fillLine, fillL, 54); take(fillLine, fill, 136);
         r.removeFromTop(4);
-        auto fifth = r.removeFromTop(30);                  // S5.44 I: Breath and Fill
-        take(fifth, breathL, 52); take(fifth, breath, 130);
+        auto breathArea = box(r.removeFromTop(boxH + line + 4), "Breath");
+        auto fifth = breathArea.removeFromTop(line);
+        take(fifth, breathL, 50); take(fifth, breath, 130);
         take(fifth, breathToneL, 40); take(fifth, breathTone, 130);
         take(fifth, breathWidthL, 44); take(fifth, breathWidth, 130);
-        take(fifth, fillL, 30); take(fifth, fill, 130);
-        r.removeFromTop(4);
-        auto sixth = r.removeFromTop(30);
-        take(sixth, breathEnvL, 52);
+        breathArea.removeFromTop(4);
+        auto sixth = breathArea.removeFromTop(line);
         take(sixth, breathAttackL, 50); take(sixth, breathAttack, 120);
         take(sixth, breathDecayL, 46); take(sixth, breathDecay, 120);
         take(sixth, breathSustainL, 56); take(sixth, breathSustain, 120);
@@ -151,14 +159,16 @@ public:
         r.removeFromBottom(4);
         bars.setBounds(r);
     }
-    void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); }
+    void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); lmw::app::drawBoxes(g, boxes, fontPx); }   // S6.43
     void setFontSize(float px) {
         for (auto* l : labels()) l->setFont(juce::FontOptions(px));
         fontPx = px;
+        repaint();
     }
     int shownRow() const noexcept { return row; }
     void showRow(int r) { if (r >= 0 && r < lmw::dsp::addRows) rowButtons[static_cast<std::size_t>(r)].setToggleState(true, juce::sendNotification); }
     void applyPreset(const Preset& p);
+    void applyValues(const juce::String& name, const std::vector<std::pair<std::string, std::string>>& values);   // S7.5: also the user's
     // S3.2: a closed popup menu leaves the focus nowhere; the editor gives it back (its restoreFocus).
     std::function<void(juce::Component::SafePointer<juce::Component>)> refocus;
     static juce::Component::SafePointer<juce::Component> focusNow() { return {juce::Component::getCurrentlyFocusedComponent()}; }
@@ -172,9 +182,9 @@ public:
 
 private:
     std::vector<juce::Label*> labels() {
-        return {&onL, &levelL, &setL, &rateL, &curveL, &attackL, &decayL, &releaseL, &rowL, &drawL,
-                &spreadL, &chiffL, &keyTiltL, &velocityL, &varyL, &vibratoL, &vibDepthL, &vibDelayL, &vibRateL,
-                &breathL, &breathToneL, &breathWidthL, &fillL, &breathEnvL, &breathAttackL, &breathDecayL, &breathSustainL, &breathReleaseL};
+        return {&onL, &levelL, &setL, &rateL, &attackL, &decayL, &releaseL, &rowL, &drawL,
+                &spreadL, &chiffL, &keyTiltL, &velocityL, &varyL, &vibDepthL, &vibDelayL, &vibRateL,
+                &breathL, &breathToneL, &breathWidthL, &fillL, &breathAttackL, &breathDecayL, &breathSustainL, &breathReleaseL};
     }
     // The shown row as 9 bars (bar height = the parameter's travel, so times show on their skewed scale).
     class Bars final : public juce::Component, public juce::SettableTooltipClient {
@@ -263,13 +273,27 @@ private:
         if (now != shown) { shown = now; bars.repaint(); drawing.repaint(); }
     }
     void showPresets() {
+        namespace tp = lmw::tabpresets;
         juce::PopupMenu m;
         const auto& list = presetList();
         for (std::size_t i = 0; i < list.size(); ++i) m.addItem(static_cast<int>(i) + 1, juce::String(list[i].name));
+        const auto dir = tp::folder("ADDITIVE");                // S7.5 (Phase 80): the user's own
+        const auto own = tp::ownFiles(dir);
+        tp::addOwnItems(m, own, dir);
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&presets),
-            [safe = juce::Component::SafePointer<AdditiveView>(this), back = focusNow()](int r) {
+            [safe = juce::Component::SafePointer<AdditiveView>(this), back = focusNow(), own, dir](int r) {
                 if (safe == nullptr) return;
-                if (r > 0) safe->applyPreset(presetList()[static_cast<std::size_t>(r - 1)]);
+                if (r > 0 && r <= static_cast<int>(presetList().size())) safe->applyPreset(presetList()[static_cast<std::size_t>(r - 1)]);
+                else if (r >= tp::ownBase && r < tp::ownBase + own.size()) {
+                    if (const auto p = tp::load(*safe, "additive", own[r - tp::ownBase])) safe->applyValues(juce::String::fromUTF8(p->name.c_str()), p->values);
+                } else if (r == tp::saveId) {
+                    tp::saveAs(*safe, "Additive", dir, "additive", [safe](const std::string& name) {
+                        tp::Preset p{name, {}};
+                        if (safe != nullptr) p.values = tp::currentValues(safe->proc, "additive.", {"additive.on"});
+                        return p;
+                    });
+                    return;                                  // the dialog has the focus
+                } else if (r == tp::showId) dir.revealToUser();
                 if (safe->refocus) safe->refocus(back);    // S3.2: the computer keys keep playing (user 2026-12-13)
             });
     }
@@ -279,6 +303,7 @@ private:
     int row = 0;
     float fontPx = 13.0f;
     std::array<float, 8 * 9 + 6> shown{};
+    std::vector<lmw::app::Box> boxes;                     // S6.43
     juce::ComboBox on, set;
     juce::Slider level, lfoRate, attackCurve, decayCurve, releaseCurve;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> onA, setA;
@@ -292,11 +317,11 @@ private:
         breathAttackA, breathDecayA, breathSustainA, breathReleaseA;
     std::array<juce::TextButton, lmw::dsp::addRows> rowButtons;
     juce::TextButton presets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
-    juce::Label onL{{}, "On"}, levelL{{}, "Level"}, setL{{}, "Set"}, rateL{{}, "LFO rate"}, curveL{{}, "Curves"},
+    juce::Label onL{{}, "On"}, levelL{{}, "Level"}, setL{{}, "Set"}, rateL{{}, "LFO rate"},
         attackL{{}, "Attack"}, decayL{{}, "Decay"}, releaseL{{}, "Release"},
         rowL{{}, "Row"}, spreadL{{}, "Spread"}, chiffL{{}, "Chiff"}, keyTiltL{{}, "Key tilt"}, velocityL{{}, "Velocity"},
-        varyL{{}, "Vary"}, vibratoL{{}, "Vibrato"}, vibDepthL{{}, "Depth"}, vibDelayL{{}, "Delay"}, vibRateL{{}, "Rate"},
-        breathL{{}, "Breath"}, breathToneL{{}, "Tone"}, breathWidthL{{}, "Width"}, fillL{{}, "Fill"}, breathEnvL{{}, "Air env"},
+        varyL{{}, "Vary"}, vibDepthL{{}, "Depth"}, vibDelayL{{}, "Delay"}, vibRateL{{}, "Rate"},
+        breathL{{}, "Level"}, breathToneL{{}, "Tone"}, breathWidthL{{}, "Width"}, fillL{{}, "Amount"},
         breathAttackL{{}, "Attack"}, breathDecayL{{}, "Decay"}, breathSustainL{{}, "Sustain"}, breathReleaseL{{}, "Release"}, drawL{{}, "The nine envelopes: each sine's level over time (key held 1 s; square-root scale, so the soft ones show)"};
     Bars bars;
     Drawing drawing;
@@ -361,8 +386,9 @@ inline void AdditiveView::Drawing::paint(juce::Graphics& g) {
 }
 
 // A preset: every ADDITIVE value but On to Init, then the preset's; one undo step.
-inline void AdditiveView::applyPreset(const Preset& pr) {
-    const LMWSynthProcessor::ScopedStep step(proc, "Additive preset " + juce::String(pr.name));
+inline void AdditiveView::applyPreset(const Preset& pr) { applyValues(juce::String(pr.name), pr.values); }
+inline void AdditiveView::applyValues(const juce::String& name, const std::vector<std::pair<std::string, std::string>>& values) {
+    const LMWSynthProcessor::ScopedStep step(proc, "Additive preset " + name);
     auto& st = proc.state();
     const auto set = [&st](const std::string& id, const juce::String& text) {
         if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(st.getParameter(id)))
@@ -380,5 +406,6 @@ inline void AdditiveView::applyPreset(const Preset& pr) {
     for (int r = 0; r < lmw::dsp::addRows; ++r)
         for (int k = 0; k < 9; ++k)
             if (auto* p = cellParam(r, k)) LMWSynthProcessor::setNormalised(*p, p->getDefaultValue());
-    for (const auto& [id, text] : pr.values) set(id, juce::String(text));
+    for (const auto& [id, text] : values)
+        if (id != lmw::param::additiveOn) set(id, juce::String::fromUTF8(text.c_str()));   // On stays (a hand-edited file)
 }

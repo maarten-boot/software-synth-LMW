@@ -123,15 +123,12 @@ inline const std::vector<Instrument>& builtIn() {
             return join({{"additive.on", "On"}, {"mix2.level3", "1"}, {"mix.vco1", "0"}, {"env1.attack", "0.005"},
                          {"env1.decay", "0.1"}, {"env1.sustain", "1"}, {"env1.release", "0.4"}}, lmw::additive::valuesOf(preset));
         };
-        v.push_back(detail::like("Recorder (additive)", "Recorder", join(join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.04"},
-                                                                       {"noise.colour", "Pink"}}, additive("Recorder")), reverb("Small room")), {}, ""));
-        v.push_back(detail::like("Flute (additive)", "Flute", join(join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.05"},
-                                                                 {"noise.colour", "Pink"}}, additive("Flute")), reverb("Chamber")), {}, ""));
+        v.push_back(detail::like("Recorder (additive)", "Recorder", join(join({solo, glideShort, legato, soloSpread, byVoices}, additive("Recorder")), reverb("Small room")), {}, ""));
+        v.push_back(detail::like("Flute (additive)", "Flute", join(join({solo, glideShort, legato, soloSpread, byVoices}, additive("Flute")), reverb("Chamber")), {}, ""));
         // S5.44 (J, Phase 78): Pan flute (additive) and Ocarina — the ADDITIVE presets of the name, with their macros.
-        v.push_back(detail::like("Pan flute (additive)", "Recorder", join(join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.06"},
-                                                                       {"noise.colour", "Pink"}}, additive("Pan flute")), reverb("Chamber")), {}, ""));
-        v.push_back(detail::like("Ocarina", "Recorder", join(join({solo, glideShort, legato, soloSpread, byVoices, {"mix.noise", "0.02"},
-                                                     {"noise.colour", "Pink"}}, additive("Ocarina")), reverb("Small room")), {}, ""));
+        // Phase 80: the breath of these four from ADDITIVE Breath (no MIX noise).
+        v.push_back(detail::like("Pan flute (additive)", "Recorder", join(join({solo, glideShort, legato, soloSpread, byVoices}, additive("Pan flute")), reverb("Chamber")), {}, ""));
+        v.push_back(detail::like("Ocarina", "Recorder", join(join({solo, glideShort, legato, soloSpread, byVoices}, additive("Ocarina")), reverb("Small room")), {}, ""));
         // User 2026-12-13: Clarinet (additive) — the ADDITIVE preset Clarinet with the plain one's breath and comb body.
         v.push_back(detail::like("Clarinet (additive)", "Clarinet", join(join(join({solo, glideShort, legato, soloSpread, byVoices}, reedBreath),
                                                                           additive("Clarinet")), join(comb("Clarinet"), reverb("Chamber"))), {}, ""));
@@ -403,8 +400,8 @@ inline const std::vector<Instrument>& builtIn() {
             {"Flute (additive)", "0.462"},
             {"Pan flute (additive)", "0.330"},  // S5.44 H (measured in Phase 78)
             {"Ocarina", "0.278"},
-            {"Clarinet (additive)", "0.637"},    // user 2026-12-13 (measured)
-            {"Organ (additive)", "0.637"},       // user 2026-12-13 (measured)
+            {"Clarinet (additive)", "1.11"},     // user 2026-12-13; Phase 80 with Fill (measured)
+            {"Organ (additive)", "0.870"},       // user 2026-12-13; Phase 80 with Fill (measured)
             {"Bells (additive)", "1.36"}};
         for (auto& i : v)
             for (const auto& [name, gain] : volume) if (i.name == name) i.values.emplace_back("out.gain", std::string(gain));

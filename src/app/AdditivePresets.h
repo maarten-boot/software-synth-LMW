@@ -29,7 +29,8 @@ inline const std::vector<Preset>& presets() {
         l.push_back({"Init", {}});
         // Recorder: strong fundamental, weak even harmonics, a quick attack, the upper sines a little later and shorter.
         l.push_back({"Recorder", join({
-            {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.4"}, {"additive.decaycurve", "0"}, {"additive.releasecurve", "-0.3"}},
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.4"}, {"additive.decaycurve", "0"}, {"additive.releasecurve", "-0.3"},
+             {"additive.breath", "0.15"}, {"additive.breathtone", "2"}, {"additive.breathwidth", "2"}, {"additive.breathattack", "0.01"}, {"additive.breathdecay", "0.08"}, {"additive.breathsustain", "0.25"}, {"additive.breathrelease", "0.05"}},   // Phase 80: the air in Breath
             rowOf("level", {"1", "0.12", "0.3", "0.05", "0.1", "0.03", "0.04", "0", "0"}),
             rowOf("delay", {"0", "0.005", "0.01", "0.015", "0.02", "0.025", "0.03", "0", "0"}),
             rowOf("attack", {"0.03", "0.025", "0.02", "0.02", "0.02", "0.02", "0.02", "0.01", "0.01"}),
@@ -40,7 +41,8 @@ inline const std::vector<Preset>& presets() {
             rowOf("lfodelay", {"0", "0", "0.4", "0", "0.4", "0", "0.4", "0", "0"})})});
         // Flute: softer attack, more 2nd harmonic, the overtones swell in later and breathe with the LFO.
         l.push_back({"Flute", join({
-            {{"additive.set", "Harmonic"}, {"additive.lforate", "4.5"}, {"additive.attackcurve", "0.6"}, {"additive.decaycurve", "0"}, {"additive.releasecurve", "-0.4"}},
+            {{"additive.set", "Harmonic"}, {"additive.lforate", "4.5"}, {"additive.attackcurve", "0.6"}, {"additive.decaycurve", "0"}, {"additive.releasecurve", "-0.4"},
+             {"additive.breath", "0.22"}, {"additive.breathtone", "1.5"}, {"additive.breathwidth", "1.5"}, {"additive.breathattack", "0.03"}, {"additive.breathdecay", "0.2"}, {"additive.breathsustain", "0.35"}, {"additive.breathrelease", "0.1"}},   // Phase 80: airier than the recorder
             rowOf("level", {"1", "0.45", "0.2", "0.12", "0.06", "0.04", "0.02", "0.01", "0"}),
             rowOf("delay", {"0", "0.01", "0.02", "0.03", "0.04", "0.05", "0.06", "0.07", "0"}),
             rowOf("attack", {"0.08", "0.1", "0.12", "0.14", "0.16", "0.18", "0.2", "0.2", "0.01"}),
@@ -53,7 +55,8 @@ inline const std::vector<Preset>& presets() {
         l.push_back({"Pan flute", join({
             {{"additive.set", "Odd"}, {"additive.lforate", "4"}, {"additive.attackcurve", "0.5"}, {"additive.releasecurve", "-0.4"},
              {"additive.spread", "0.2"}, {"additive.chiff", "0.6"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.4"},
-             {"additive.vary", "0.2"}, {"additive.vibdepth", "0.12"}, {"additive.vibdelay", "0.5"}, {"additive.vibrate", "5"}},
+             {"additive.vary", "0.2"}, {"additive.vibdepth", "0.12"}, {"additive.vibdelay", "0.5"}, {"additive.vibrate", "5"},
+             {"additive.breath", "0.28"}, {"additive.breathtone", "1"}, {"additive.breathwidth", "1.2"}, {"additive.breathattack", "0.01"}, {"additive.breathdecay", "0.15"}, {"additive.breathsustain", "0.3"}, {"additive.breathrelease", "0.1"}},   // Phase 80: much air
             rowOf("level", {"1", "0.22", "0.08", "0.03", "0", "0", "0", "0", "0"}),
             rowOf("attack", {"0.05", "0.04", "0.03", "0.03", "0.01", "0.01", "0.01", "0.01", "0.01"}),
             rowOf("decay", {"0.2", "0.15", "0.1", "0.1", "0.3", "0.3", "0.3", "0.3", "0.3"}),
@@ -65,7 +68,8 @@ inline const std::vector<Preset>& presets() {
         l.push_back({"Ocarina", join({
             {{"additive.set", "Harmonic"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0.5"}, {"additive.releasecurve", "-0.3"},
              {"additive.chiff", "0.25"}, {"additive.keytilt", "-0.3"}, {"additive.velocity", "0.3"}, {"additive.vary", "0.15"},
-             {"additive.vibdepth", "0.15"}, {"additive.vibdelay", "0.4"}, {"additive.vibrate", "5.5"}},
+             {"additive.vibdepth", "0.15"}, {"additive.vibdelay", "0.4"}, {"additive.vibrate", "5.5"},
+             {"additive.breath", "0.08"}, {"additive.breathtone", "1"}, {"additive.breathwidth", "3"}, {"additive.breathattack", "0.01"}, {"additive.breathdecay", "0.1"}, {"additive.breathsustain", "0.2"}, {"additive.breathrelease", "0.08"}},   // Phase 80: a little air
             rowOf("level", {"1", "0.06", "0.04", "0.01", "0", "0", "0", "0", "0"}),
             rowOf("attack", {"0.04", "0.03", "0.03", "0.03", "0.01", "0.01", "0.01", "0.01", "0.01"}),
             rowOf("decay", {"0.1", "0.1", "0.1", "0.1", "0.3", "0.3", "0.3", "0.3", "0.3"}),
@@ -76,7 +80,7 @@ inline const std::vector<Preset>& presets() {
         l.push_back({"Clarinet", join({
             {{"additive.set", "Odd"}, {"additive.lforate", "4"}, {"additive.attackcurve", "0.3"}, {"additive.releasecurve", "-0.3"},
              {"additive.spread", "0.15"}, {"additive.chiff", "0.15"}, {"additive.keytilt", "-0.3"}, {"additive.velocity", "0.5"},
-             {"additive.vary", "0.15"}},
+             {"additive.vary", "0.15"}, {"additive.fill", "0.25"}},   // Phase 80: Fill, the reed's upper odd harmonics
             rowOf("level", {"1", "0.6", "0.35", "0.22", "0.14", "0.09", "0.06", "0.04", "0.025"}),
             rowOf("attack", {"0.03", "0.035", "0.04", "0.04", "0.045", "0.05", "0.05", "0.05", "0.05"}),
             rowOf("decay", {"0.15", "0.15", "0.15", "0.15", "0.15", "0.15", "0.15", "0.15", "0.15"}),
@@ -87,7 +91,7 @@ inline const std::vector<Preset>& presets() {
         // Organ-like: the Organ set's drawbars 16', 8', 4', 2 2/3', 2' (a "full" registration), instant on and off, a
         // short key click (Chiff), no LFO.
         l.push_back({"Organ-like", join({
-            {{"additive.set", "Organ"}, {"additive.chiff", "0.15"}},
+            {{"additive.set", "Organ"}, {"additive.chiff", "0.15"}, {"additive.fill", "0.2"}},   // Phase 80: Fill, the pipes' brightness
             rowOf("level", {"0.8", "0", "1", "0.8", "0.5", "0.5", "0", "0", "0.3"}),
             rowOf("attack", {"0.005", "0.005", "0.005", "0.005", "0.005", "0.005", "0.005", "0.005", "0.005"}),
             rowOf("decay", {"0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1", "0.1"}),

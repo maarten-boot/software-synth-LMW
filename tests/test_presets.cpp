@@ -2,6 +2,7 @@
 // T-S7.5-presets: module presets (built-in list, file format). The values themselves are checked against
 // the real parameters by the host test (section 4f, over 9P).
 #include "app/ModulePresets.h"
+#include "app/TabPresets.h"
 #include <cstdio>
 #include <set>
 
@@ -66,6 +67,20 @@ int main() {
     CHECK(fileName("   ") == "Preset" && fileName("") == "Preset");
     CHECK(fileName("Organ 16'") == "Organ 16'");
 
+    {   // T-S7.5-tabs (Phase 80): the Additive / Drums tab files — round trip, refused for another module or format,
+        // comments and CR ignored, a key twice: the last; the pattern lines kept as they are.
+        namespace tp = lmw::tabpresets;
+        const tp::Preset p{"My drums", {{"drums.sound1", "Kick"}, {"seq.tempo", "96"}, {"t1", "x...x...X...x..."}, {"t2", "....o..."}}};
+        const auto text = tp::write("drums", p);
+        const auto back = tp::parse("drums", text);
+        CHECK(back && back->name == "My drums" && back->values == p.values);
+        std::string why;
+        CHECK(!tp::parse("additive", text, &why) && why.find("another kind") != std::string::npos);
+        CHECK(!tp::parse("drums", "module = drums\n", &why) && why.find("format") != std::string::npos);
+        CHECK(!tp::parse("drums", "format = 2\nmodule = drums\n"));
+        const auto q = tp::parse("additive", "# mine\r\nformat = 1\r\nmodule = additive\nadditive.level1 = 0.5\nadditive.level1 = 0.7\n");
+        CHECK(q && q->name.empty() && q->values.size() == 1 && q->values[0].second == "0.7");
+    }
     if (failures == 0) std::printf("test_presets: all passed\n");
     return failures == 0 ? 0 : 1;
 }

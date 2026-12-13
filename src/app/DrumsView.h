@@ -4,6 +4,8 @@
 // (a click: off → on → accent → ghost → off; right-click: off); the step each track is at lit.
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "app/TabPresetMenu.h"
+#include "app/BoxFrame.h"
 #include "app/PluginProcessor.h"
 #include "app/DrumPresets.h"
 #include "app/ThemeInk.h"
@@ -100,13 +102,25 @@ public:
 
     void resized() override {
         auto r = getLocalBounds().reduced(8);
-        auto top = r.removeFromTop(30);
+        // S6.43 (Phase 80): Transport (Run, Key start, On) and Timing (Rate, Swing, Level, Tempo) in boxes.
+        auto topRow = r.removeFromTop(lmw::app::boxTitleH + 30 + lmw::app::boxPad);
+        boxes.clear();
+        juce::Rectangle<int> top;
         const auto take = [&](juce::Component& c, int w) { c.setBounds(top.removeFromLeft(w).reduced(2, 2)); top.removeFromLeft(4); };
+        const auto box = [&](int w, const char* title) {
+            const auto area = topRow.removeFromLeft(w);
+            topRow.removeFromLeft(6);
+            boxes.push_back({area, title});
+            top = lmw::app::boxInner(area);
+        };
+        box(4 + 76 + 4 + 100 + 4 + 70 + 4 + 4, "Transport");
         take(run, 76); take(keyStart, 100); take(on, 70);
+        box(4 + 38 + 4 + 80 + 4 + 48 + 4 + 160 + 4 + 44 + 4 + 160 + 4 + 52 + 4 + 180 + 4 + 4, "Timing");
         take(rateL, 38); take(rate, 80);
-        take(swingL, 48); take(swing, 170);
-        take(levelTopL, 44); take(level, 170);
-        take(tempoL, 52); take(tempo, 190);
+        take(swingL, 48); take(swing, 160);
+        take(levelTopL, 44); take(level, 160);
+        take(tempoL, 52); take(tempo, 180);
+        top = lmw::app::boxInner(topRow);                   // pages and Presets beside the boxes, on the controls' line
         for (auto& b : pages) take(b, 64);
         take(presets, 100);
         r.removeFromTop(6);
@@ -126,10 +140,12 @@ public:
         }
         grid.setBounds(gridArea);
     }
-    void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); }
+    void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); lmw::app::drawBoxes(g, boxes, fontPx); }   // S6.43
     void setFontSize(float px) {
         for (auto* l : {&soundL, &muteL, &tuneL, &decayL, &levelL, &panL, &lengthL, &stepsL, &swingL, &levelTopL, &tempoL, &rateL})
             l->setFont(juce::FontOptions(px));
+        fontPx = px;
+        repaint();
     }
     int currentPage() const noexcept { return page; }
 
@@ -203,16 +219,45 @@ private:
         grid.repaint();
     }
     void showPresets() {
+        namespace tp = lmw::tabpresets;
         juce::PopupMenu m;
         const auto& list = lmw::drumpresets::rhythms();
         for (std::size_t i = 0; i < list.size(); ++i) m.addItem(static_cast<int>(i) + 1, juce::String(list[i].name));
+        const auto dir = tp::folder("DRUMS");                   // S7.5 (Phase 80): the user's own
+        const auto own = tp::ownFiles(dir);
+        tp::addOwnItems(m, own, dir);
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&presets),
             [safe = juce::Component::SafePointer<DrumsView>(this),
-             back = juce::Component::SafePointer<juce::Component>(juce::Component::getCurrentlyFocusedComponent())](int r) {
+             back = juce::Component::SafePointer<juce::Component>(juce::Component::getCurrentlyFocusedComponent()), own, dir](int r) {
                 if (safe == nullptr) return;
-                if (r > 0) safe->applyRhythm(lmw::drumpresets::rhythms()[static_cast<std::size_t>(r - 1)]);
+                if (r > 0 && r <= static_cast<int>(lmw::drumpresets::rhythms().size()))
+                    safe->applyRhythm(lmw::drumpresets::rhythms()[static_cast<std::size_t>(r - 1)]);
+                else if (r >= tp::ownBase && r < tp::ownBase + own.size()) {
+                    if (const auto p = tp::load(*safe, "drums", own[r - tp::ownBase])) safe->applyOwn(*p);
+                } else if (r == tp::saveId) {
+                    tp::saveAs(*safe, "Drums", dir, "drums", [safe](const std::string& name) {
+                        return safe != nullptr ? safe->currentPreset(name) : tp::Preset{name, {}};
+                    });
+                    return;                                  // the dialog has the focus
+                } else if (r == tp::showId) dir.revealToUser();
                 if (safe->refocus) safe->refocus(back);    // S3.2: the computer keys keep playing (user 2026-12-13)
             });
+    }
+    // S7.5 (Phase 80): the kit, the tracks' settings, rate, swing, level, the tempo and the pattern.
+    lmw::tabpresets::Preset currentPreset(const std::string& name) {
+        lmw::tabpresets::Preset p{name, lmw::tabpresets::currentValues(proc, "drums.", {lmw::param::drumsOn, lmw::param::drumsKeyStart})};
+        if (auto* t = dynamic_cast<juce::RangedAudioParameter*>(proc.state().getParameter(lmw::param::seqTempo)))
+            p.values.emplace_back(lmw::param::seqTempo, proc.currentText(*t));
+        const auto text = lmw::dsp::drumPatternText(proc.drumPattern());
+        std::size_t at = 0;
+        while (at < text.size()) {                          // "t1 = x..." lines
+            const auto nl = text.find('\n', at);
+            const auto line = text.substr(at, nl == std::string::npos ? std::string::npos : nl - at);
+            at = nl == std::string::npos ? text.size() : nl + 1;
+            const auto eq = line.find(" = ");
+            if (eq != std::string::npos) p.values.emplace_back(line.substr(0, eq), line.substr(eq + 3));
+        }
+        return p;
     }
 public:
     // S3.2: a closed popup menu leaves the focus nowhere; the editor gives it back (its restoreFocus).
@@ -236,8 +281,24 @@ public:
         set(lmw::param::drumsOn, "On");
         proc.setDrumPattern(lmw::dsp::parseDrumPattern(r.pattern));
     }
+    // S7.5 (Phase 80): one of the user's files; On as a rhythm; tracks it does not name are empty. One undo step.
+    void applyOwn(const lmw::tabpresets::Preset& p) {
+        const LMWSynthProcessor::ScopedStep step(proc, "Drums preset " + juce::String::fromUTF8(p.name.c_str()));
+        std::string pattern;
+        for (const auto& [id, text] : p.values) {
+            if (id.size() >= 2 && id[0] == 't' && id.find('.') == std::string::npos) { pattern += id + " = " + text + "\n"; continue; }
+            if (id != lmw::param::seqTempo && id.rfind("drums.", 0) != 0) continue;   // only the drums' own (and the tempo)
+            if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(proc.state().getParameter(id)))
+                if (const auto v = LMWSynthProcessor::parseValue(*r, juce::String::fromUTF8(text.c_str()))) LMWSynthProcessor::setNormalised(*r, *v);
+        }
+        if (auto* on = dynamic_cast<juce::RangedAudioParameter*>(proc.state().getParameter(lmw::param::drumsOn)))
+            if (const auto v = LMWSynthProcessor::parseValue(*on, "On")) LMWSynthProcessor::setNormalised(*on, *v);
+        proc.setDrumPattern(lmw::dsp::parseDrumPattern(pattern));
+    }
 private:
     LMWSynthProcessor& proc;
+    std::vector<lmw::app::Box> boxes;                     // S6.43
+    float fontPx = 13.0f;
     std::array<Row, 8> rows;
     juce::ToggleButton keyStart{"Key start"};
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> keyStartA;
