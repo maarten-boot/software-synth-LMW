@@ -107,3 +107,12 @@
 - Open Plan items: L47, L48, L49, L59, L60, L61, 84, 19, 20, 22e, L3, L4, L6, L17 rest.
 - Test setup: Xvfb :141 (start / stop by pid; Additive tab: Ratio button 810,357, From Set 900,357, Undo 1070,30 at size 1920 1000); scratch HOME; 9P build/lmw9p "unix!$XDG_RUNTIME_DIR/lmw-synth/<pid>-1.sock"; u24 build scripts/build-ubuntu24.sh.
 - User: "yes commit; I will push" → crosscheck committed; ready for /clear.
+
+## Session after /clear (Phase 84)
+- Read handoff. Next = Phase 84 (L61 part 4, choices F / G a).
+- Phase 84 built: src/app/AdditivePresets.h — Gamelan bar (Custom 1, 1.007, 2.76, 2.775, 5.4, 8.93, 13.34: pairs a few cents apart for the beating), Steel pan (1, 2, 3, 4.05, 5.2, 6.4), Vibraphone (1, 4, 10; LFO 5 Hz depth 0.5 / 0.3 on sines 1 / 2 = motor tremolo), Kalimba retuned (Custom 1, 2, 6.27; sine 3 the tine mode); 22 presets. src/app/InstrumentPresets.h — Gamelan (additive), Steel pan (additive) (Plucked & mallets + World), Vibraphone (additive) (Plucked & mallets only), played as Koto (8 voices, by keys); 71 instruments.
+- Host loudness first run: Gamelan +0.2, Steel pan −1.1, Vibraphone +2.7, Kalimba +0.9 dB → OUT Volume 0.782, 0.908, 0.586, 0.756 (Kalimba from 0.838); second run 71 / 71 within ±2 dB. test_instruments: 71, Plucked & mallets 16, World 21, the Custom values. ctest 64/64.
+- Docs: Spec S5.44 J / K, S7.7, tests/S5.md T-S5.44-mallets (open until ear), Tests index (70), Plan 84 built, L61 row; Changes (Custom ratios of Phase 83 and the new instruments), Terms Additive (Custom), AI guide (additive.custom / ratioN, the new presets). Picture lesson2-additive retaken (Custom, Ratio, From Set shown); the other pictures differed only in bytes, restored.
+- u24 build of 84: ctest 64/64; to the user (ear test: Gamelan, Steel pan, Vibraphone, Kalimba (additive)).
+- User: "test ok" → Phase 84 done (Plan, Tests).
+- User: "yes commit, L61 done; I will push" → L61 moved to Plan-done; Phase 84 committed.

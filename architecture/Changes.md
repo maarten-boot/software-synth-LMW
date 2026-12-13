@@ -4,6 +4,8 @@ Changes between releases.
 
 ## Unreleased
 
+- 2026-12-13: New additive instruments with Custom ratios: Presets › Plucked & mallets › Gamelan (additive), Steel pan (additive) (also under World), Vibraphone (additive); Kalimba (additive) now rings at its tine's own overtone (6.27 × the note). The Additive tab's Presets has Gamelan bar, Steel pan and Vibraphone.
+- 2026-12-13: ADDITIVE Custom ratios: Custom (Additive tab, top line) On plays the nine sines at ratios of your own (the Ratio row, 0.25–16 × the note; From Set copies the Set's) — for bells, bars and other struck metal. Older versions ignore additive.custom and additive.ratio1–9.
 - 2026-12-13: New additive instruments: Presets › Plucked & mallets › Koto (additive), Kalimba (additive); Presets › Strings › Erhu (additive) (all three also under World). The Additive tab's Presets has Koto, Kalimba and Erhu.
 - 2026-12-13: New additive instruments: Presets › Brass › Trumpet (additive), French horn (additive), Trombone; Presets › Woodwinds › Oboe (additive), Shakuhachi (additive), Bansuri (additive), Duduk (additive) (the last three also under World). The Additive tab's Presets has the same seven.
 - 2026-12-13: The Additive and Drums tabs' Presets menus can save your own presets (Save as preset..., Your presets, Show presets folder), as the panels' Presets do; Drums presets keep the pattern and the tempo too. Related controls on those tabs are grouped in boxes (Additive: Curves, Macros, Vibrato, Fill, Breath; Drums: Transport, Timing). The additive Recorder, Flute, Pan flute and Ocarina now breathe with ADDITIVE Breath; Clarinet (additive) and Organ (additive) use Fill.

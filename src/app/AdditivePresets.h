@@ -15,7 +15,7 @@ struct Preset { const char* name; std::vector<std::pair<std::string, std::string
 
 // Spec S5.44 (K): Init, Recorder, Flute (Phase 77); Pan flute, Ocarina, Organ-like, Bell-like with the macros (Phase
 // 78); Clarinet (user 2026-12-13); Trumpet, French horn, Trombone, Oboe, Shakuhachi, Bansuri, Duduk (L61, Phase 81);
-// Koto, Kalimba, Erhu (L61, Phase 82).
+// Koto, Kalimba, Erhu (L61, Phase 82); Gamelan bar, Steel pan, Vibraphone with Custom ratios, Kalimba retuned (Phase 84).
 // Values as the parameters' texts (times in seconds, levels 0..1).
 inline const std::vector<Preset>& presets() {
     static const std::vector<Preset> list = [] {
@@ -206,16 +206,17 @@ inline const std::vector<Preset>& presets() {
             rowOf("decay", {"2.2", "1.6", "1.2", "0.9", "0.7", "0.55", "0.45", "0.35", "0.25"}),
             rowOf("sustain", {"0", "0", "0", "0", "0", "0", "0", "0", "0"}),
             rowOf("release", {"1.5", "1.1", "0.8", "0.6", "0.5", "0.4", "0.3", "0.25", "0.2"})})});
-        // Kalimba: a metal tine on a box — nearly a sine; the tine's high partials (here sines 3 and 6, until the
-        // Custom ratio row) only in the first moments; a soft thumb (no Chiff), a short ring.
+        // Kalimba: a metal tine on a box — nearly a sine; the tine's first bending mode (Custom ratio 6.27, Phase 84)
+        // only in the first moments, a faint 2nd from the box; a soft thumb (no Chiff), a short ring.
         l.push_back({"Kalimba", join({
-            {{"additive.set", "Harmonic"}, {"additive.attackcurve", "0"}, {"additive.decaycurve", "0.7"}, {"additive.releasecurve", "0.5"},
-             {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.5"}, {"additive.vary", "0.1"}},
-            rowOf("level", {"1", "0.08", "0.25", "0", "0", "0.3", "0", "0", "0"}),
-            rowOf("attack", {"0.002", "0.002", "0.001", "0.01", "0.01", "0.001", "0.01", "0.01", "0.01"}),
-            rowOf("decay", {"1.4", "0.5", "0.15", "0.3", "0.3", "0.06", "0.3", "0.3", "0.3"}),
+            {{"additive.set", "Harmonic"}, {"additive.custom", "On"}, {"additive.attackcurve", "0"}, {"additive.decaycurve", "0.7"},
+             {"additive.releasecurve", "0.5"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.5"}, {"additive.vary", "0.1"}},
+            rowOf("ratio", {"1", "2", "6.27", "4", "5", "6", "7", "8", "9"}),
+            rowOf("level", {"1", "0.08", "0.35", "0", "0", "0", "0", "0", "0"}),
+            rowOf("attack", {"0.002", "0.002", "0.001", "0.01", "0.01", "0.01", "0.01", "0.01", "0.01"}),
+            rowOf("decay", {"1.4", "0.5", "0.1", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3"}),
             rowOf("sustain", {"0", "0", "0", "0", "0", "0", "0", "0", "0"}),
-            rowOf("release", {"0.8", "0.3", "0.1", "0.3", "0.3", "0.05", "0.3", "0.3", "0.3"})})});
+            rowOf("release", {"0.8", "0.3", "0.08", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3"})})});
         // Bowed — Erhu: two strings over a python-skin drum — all harmonics, the 2nd and 3rd strong (nasal), the bow
         // in Breath (a bright band), a slower attack and Spread, a wide expressive vibrato soon after the start.
         l.push_back({"Erhu", join({
@@ -229,6 +230,43 @@ inline const std::vector<Preset>& presets() {
             rowOf("decay", {"0.2", "0.2", "0.2", "0.2", "0.2", "0.2", "0.2", "0.2", "0.2"}),
             rowOf("sustain", {"1", "0.95", "0.9", "0.85", "0.8", "0.75", "0.7", "0.65", "0.6"}),
             rowOf("release", {"0.15", "0.14", "0.12", "0.11", "0.1", "0.09", "0.08", "0.08", "0.08"})})});
+        // Spec S5.44 (L61, Phase 84): struck metal at the Custom ratios (O); sustain 0, the upper modes die first.
+        // Gamelan bar: a free bar's modes (1, 2.76, 5.40, 8.93, 13.34); sines 1 / 2 and 3 / 4 in pairs a few cents
+        // apart, the paired tuning's beating (ombak); a hard mallet (a little Chiff), a long ring.
+        l.push_back({"Gamelan bar", join({
+            {{"additive.set", "Harmonic"}, {"additive.custom", "On"}, {"additive.attackcurve", "0"}, {"additive.decaycurve", "0.7"},
+             {"additive.releasecurve", "0.5"}, {"additive.chiff", "0.1"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.6"},
+             {"additive.vary", "0.1"}},
+            rowOf("ratio", {"1", "1.007", "2.76", "2.775", "5.4", "8.93", "13.34", "8", "9"}),
+            rowOf("level", {"1", "0.8", "0.4", "0.3", "0.2", "0.1", "0.05", "0", "0"}),
+            rowOf("attack", {"0.002", "0.002", "0.001", "0.001", "0.001", "0.001", "0.001", "0.01", "0.01"}),
+            rowOf("decay", {"4", "4", "2", "2", "1", "0.5", "0.25", "0.3", "0.3"}),
+            rowOf("sustain", {"0", "0", "0", "0", "0", "0", "0", "0", "0"}),
+            rowOf("release", {"2", "2", "1.2", "1.2", "0.6", "0.3", "0.2", "0.3", "0.3"})})});
+        // Steel pan: the tuner sets the 2nd and 3rd modes on the octave and the twelfth (strong 2nd), the higher ones a
+        // little off; a rubber stick (no Chiff), hard notes brighter, a medium ring.
+        l.push_back({"Steel pan", join({
+            {{"additive.set", "Harmonic"}, {"additive.custom", "On"}, {"additive.attackcurve", "0"}, {"additive.decaycurve", "0.6"},
+             {"additive.releasecurve", "0.4"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.8"}, {"additive.vary", "0.1"}},
+            rowOf("ratio", {"1", "2", "3", "4.05", "5.2", "6.4", "7", "8", "9"}),
+            rowOf("level", {"1", "0.8", "0.35", "0.15", "0.1", "0.06", "0", "0", "0"}),
+            rowOf("attack", {"0.004", "0.004", "0.003", "0.002", "0.002", "0.002", "0.01", "0.01", "0.01"}),
+            rowOf("decay", {"1.6", "1.2", "0.7", "0.4", "0.25", "0.15", "0.3", "0.3", "0.3"}),
+            rowOf("sustain", {"0", "0", "0", "0", "0", "0", "0", "0", "0"}),
+            rowOf("release", {"0.8", "0.6", "0.4", "0.25", "0.15", "0.1", "0.3", "0.3", "0.3"})})});
+        // Vibraphone: an aluminium bar tuned 1 : 4 : 10, a soft mallet, a long ring; the motor's tremolo on the
+        // fundamental (LFO 5 Hz); the damper stops a note at the key's release.
+        l.push_back({"Vibraphone", join({
+            {{"additive.set", "Harmonic"}, {"additive.custom", "On"}, {"additive.lforate", "5"}, {"additive.attackcurve", "0"},
+             {"additive.decaycurve", "0.6"}, {"additive.releasecurve", "0.3"}, {"additive.keytilt", "-0.2"}, {"additive.velocity", "0.6"},
+             {"additive.vary", "0.1"}},
+            rowOf("ratio", {"1", "4", "10", "4", "5", "6", "7", "8", "9"}),
+            rowOf("level", {"1", "0.2", "0.06", "0", "0", "0", "0", "0", "0"}),
+            rowOf("attack", {"0.003", "0.002", "0.001", "0.01", "0.01", "0.01", "0.01", "0.01", "0.01"}),
+            rowOf("decay", {"5", "1.5", "0.4", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("sustain", {"0", "0", "0", "0", "0", "0", "0", "0", "0"}),
+            rowOf("release", {"0.4", "0.3", "0.2", "0.3", "0.3", "0.3", "0.3", "0.3", "0.3"}),
+            rowOf("lfodepth", {"0.5", "0.3", "0", "0", "0", "0", "0", "0", "0"})})});
         return l;
     }();
     return list;

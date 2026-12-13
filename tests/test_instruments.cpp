@@ -74,7 +74,7 @@ int main() {
         CHECK(perFamily["Woodwinds"] == 19 &&   // + Oboe, Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81), + Clarinet (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
               perFamily["Brass"] == 6 &&   // + Trumpet (additive), French horn (additive), Trombone (L61)
               perFamily["Strings"] == 5 && perFamily["Keyboards"] == 9   // Strings + Erhu (additive) (L61, Phase 82)
-              && perFamily["Plucked & mallets"] == 13 &&   // + Koto, Kalimba (additive) (L61, Phase 82)
+              && perFamily["Plucked & mallets"] == 16 &&   // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), + Koto, Kalimba (additive) (L61, Phase 82)
               perFamily["Percussion"] == 6 && perFamily["Voices"] == 2 && perFamily["Synth"] == 8);
         auto value = [&](const std::string& name, const std::string& id) {
             for (const auto& i : list) if (i.name == name) for (const auto& [k, v] : i.values) if (k == id) return v;
@@ -91,15 +91,28 @@ int main() {
             CHECK(cables(n).find("vcf1.cutoff=env2.out+keys.vel@0.4") != std::string::npos);   // velocity brightens, ENV 2 kept
     }
     std::printf("%zu built-in instrument presets\n", list.size());
-    CHECK(list.size() == 68);   // + Koto, Kalimba, Erhu (additive) (L61, Phase 82), + 7 brass and woodwinds (additive) (L61, Phase 81), + Clarinet (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44) + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
-    {   // S7.13: the World group, 13 instruments; + Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81); + Koto, Kalimba, Erhu (additive) (Phase 82)
+    CHECK(list.size() == 71);   // + Gamelan, Steel pan, Vibraphone (additive) (L61, Phase 84), + Koto, Kalimba, Erhu (additive) (L61, Phase 82), + 7 brass and woodwinds (additive) (L61, Phase 81), + Clarinet (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44) + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
+    {   // S7.13: the World group, 13 instruments; + Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81); + Koto, Kalimba, Erhu (additive) (Phase 82); + Gamelan, Steel pan (additive) (Phase 84)
         int world = 0;
         for (const auto& i : list) world += i.group == "World" ? 1 : 0;
-        CHECK(world == 19);
+        CHECK(world == 21);
         for (const char* n : {"Shakuhachi", "Bansuri", "Pan flute", "Duduk", "Erhu", "Shamisen", "Koto", "Sitar", "Oud",
                               "Kalimba", "Gamelan", "Steel pan", "Didgeridoo", "Shakuhachi (additive)", "Bansuri (additive)", "Duduk (additive)",
-                              "Koto (additive)", "Kalimba (additive)", "Erhu (additive)"})
+                              "Koto (additive)", "Kalimba (additive)", "Erhu (additive)", "Gamelan (additive)", "Steel pan (additive)"})
             CHECK(names.count(n) == 1);
+    }
+    {   // S5.44 (L61, Phase 84): the struck-metal instruments play at their ADDITIVE preset's Custom ratios
+        const auto valueIn = [&](const std::string& name, const std::string& id) {
+            std::string found;
+            for (const auto& i : list) if (i.name == name) for (const auto& [k, v] : i.values) if (k == id) found = v;
+            return found;
+        };
+        for (const char* n : {"Gamelan (additive)", "Steel pan (additive)", "Vibraphone (additive)", "Kalimba (additive)"})
+            CHECK(valueIn(n, "additive.custom") == "On");
+        CHECK(valueIn("Gamelan (additive)", "additive.ratio3") == "2.76" && valueIn("Gamelan (additive)", "additive.ratio6") == "8.93");
+        CHECK(valueIn("Vibraphone (additive)", "additive.ratio2") == "4" && valueIn("Vibraphone (additive)", "additive.ratio3") == "10");
+        CHECK(valueIn("Kalimba (additive)", "additive.ratio3") == "6.27");
+        CHECK(valueIn("Koto (additive)", "additive.custom").empty());   // the others keep the Set
     }
     std::printf(failures ? "%d FAILED\n" : "T-S7.7-instruments: all passed\n", failures);
     return failures ? 1 : 0;

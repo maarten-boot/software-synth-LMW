@@ -163,7 +163,8 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   upper sines after 0.4-0.6 s, breath via `mix.noise` 0.04 Pink with `mix.vco1` 0. Presets Recorder (additive),
   Flute (additive), Pan flute (additive), Ocarina, Clarinet (additive), Organ (additive), Bells (additive),
   Trumpet (additive), French horn (additive), Trombone, Oboe (additive), Shakuhachi (additive), Bansuri (additive),
-  Duduk (additive), Koto (additive), Kalimba (additive) (plucked: sustain 0, upper sines shorter), Erhu (additive) (brass: Spread 0.3-0.4, Velocity 0.7-0.8, Fill; oboe: sine 2-4 above sine 1). Macros (all 0 = off): `additive.spread` 0-1 (higher sines up to
+  Duduk (additive), Koto (additive), Kalimba (additive) (plucked: sustain 0, upper sines shorter), Gamelan (additive), Steel pan (additive),
+  Vibraphone (additive) (struck metal at Custom ratios), Erhu (additive) (brass: Spread 0.3-0.4, Velocity 0.7-0.8, Fill; oboe: sine 2-4 above sine 1). Macros (all 0 = off): `additive.spread` 0-1 (higher sines up to
   0.25 s later), `additive.chiff` 0-1 (burst on the upper sines at note-on), `additive.keytilt` -1..1 (per octave above
   C4 the upper sines louder +, softer -), `additive.velocity` 0-1 (soft notes darker and slower), `additive.vary` 0-1
   (per note A/D/R and levels), `additive.vibdepth` 0-1 (100 % = +-50 cents), `additive.vibdelay` (s), `additive.vibrate`
@@ -172,7 +173,11 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   `breathrelease`; added on top of the sines, so it replaces the MIX noise breath), `additive.fill` 0-1 (harmonics
   above sine 9 at Fill x 9/n on sine 9's envelope; it counts in the normalisation, so keep it about 0.1-0.4).
   CV inputs additive.bright (+1: sine 9 x 4, Fill x 2; -1 darker) and additive.mix (-1 low sines only, +1 high).
-  Additive-tab presets: Init, Recorder, Flute, Pan flute, Ocarina, Clarinet, Organ-like, Bell-like (Recorder, Flute, Pan
+  Custom ratios: `additive.custom` Off/On [Off]; On plays sine k at `additive.ratioK` (0.25-16 x the note, Init k)
+  instead of the Set (Fill then adds nothing). Inharmonic: Gamelan bar 1, 2.76, 5.4, 8.93, 13.34 (pairs a few cents
+  apart for beating), Vibraphone 1, 4, 10, Kalimba tine 1, 6.27, Steel pan 1, 2, 3, 4.05, 5.2.
+  Additive-tab presets: Init, Recorder, Flute, Pan flute, Ocarina, Clarinet, Organ-like, Bell-like, the L61 ones (Trumpet ...
+  Erhu) and Gamelan bar, Steel pan, Vibraphone (Custom ratios) (Recorder, Flute, Pan
   flute, Ocarina with Breath 0.08-0.28; Clarinet Fill 0.25, Organ-like Fill 0.2); the user's own in
   Documents/LMW-Synth Presets/ADDITIVE.
 - **DRUMS, a drum machine (Spec S5.39)**: 9P /drums — read "on/off", "running/armed/stopped" (S5.41) and lines `t1 = x...X...o...` ('.' off, 'x' on,
