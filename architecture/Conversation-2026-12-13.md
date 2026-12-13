@@ -85,3 +85,13 @@
 - CI cleanup proposed, not answered: delete release 1.13.0 (tag kept) and 17 artifacts of 2026-11-28 (user runs, token read-only).
 - Test setup: Xvfb :141 (Additive Presets at 803,81, Drums Presets at 1433,103 with size 1920 1000); scratch HOME keeps preset files out of ~/Documents; u24 build scripts/build-ubuntu24.sh (it stops before copying if a test fails).
 - User: "yes commit; I will push" → crosscheck committed; ready for /clear.
+
+## Session after /clear (Custom ratio row)
+- Read handoff. Next = L61 Custom ratio row; design proposal written (letters A–H, below), waiting for the user's choice.
+- Proposal: A form (a: own ratio row + additive.custom switch, Set untouched; b: 5th Set "Custom"), B range (a: 0.25–16, log), C editor (a: 9th row button "Ratio", "From Set" button), D Fill with Custom (a: off, as Bell), E parameters (a: 10 added last, 428 → 438), F presets (a: Gamelan bar, Steel pan, Vibraphone, Kalimba retuned), G instruments (a: Gamelan (additive), Steel pan (additive) in Plucked & mallets + World, Vibraphone (additive), Kalimba (additive) retuned in place), H phases (a: 83 engine / parameters / tab / tests, 84 presets / instruments / volumes).
+- User: "all recommended, start Phase 83". User: CI cleanup "after the next release".
+- Phase 83 built: src/dsp/Additive.h (custom, ratio[9], fills(), set() invalidates the frequencies on a change), 10 parameters additive.custom / ratio1–9 (438; host 2519), Additive tab Custom (top line), Ratio row, From Set; test_additive T-S5.44-custom (custom 2.76 → 0.500; CPU +121 / +133 ms), host 438 + /params/additive/custom, ratio2 (9P "2"), 2.76 → 1214 Hz; ctest 64/64. Xvfb :141 by hand: labels follow Custom, Ratio bars log, From Set Bell 0.50…4.10, Undo one step, instrument preset resets Custom. Scratch files removed.
+- Docs: Spec S5.44 O + As built (Phase 83), S5a.1 (438), S9.2 (438, 2519), tests/S5.md T-S5.44-custom, Tests index (69), Plan rows 83 (built) and 84 (planned). Terms, AI guide, Changes, picture: Phase 84 (H a).
+- u24 build of 83: ctest 64/64; to the user. Shadow warning in AdditiveView ratioOf / copySetRatios (local 'set') fixed by a rename afterwards (same code, local build clean).
+- User: "test ok" → Phase 83 done (Plan, Tests).
+- User: "yes commit; I will push" → Phase 83 committed.

@@ -354,5 +354,11 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
     envelope(l, P::additiveBreathAttack, P::additiveBreathDecay, P::additiveBreathSustain, P::additiveBreathRelease,
              "Additive Breath", 0.02f, 0.3f, 0.3f, 0.2f);
     l.add(f(P::additiveFill, "Additive Fill", Range(0.0f, 1.0f), 0.0f, percent));
+    // Spec S5.44 O (Phase 83): Custom ratios — On: the sines at ratio 1..9 instead of the Set's (added last; Off = as before).
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::additiveCustom, 1}, "Additive Custom ratios",
+                                                       juce::StringArray{"Off", "On"}, 0));
+    for (std::size_t k = 0; k < 9; ++k)
+        l.add(f(P::additiveRatio[k], ("Additive Ratio " + juce::String(static_cast<int>(k) + 1)).toRawUTF8(),
+                logRange(lmw::dsp::AdditiveParams::ratioLo, lmw::dsp::AdditiveParams::ratioHi, 2.0f), static_cast<float>(k + 1), timesPitch));
     return l;
 }

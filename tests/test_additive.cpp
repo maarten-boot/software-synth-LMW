@@ -5,6 +5,9 @@
 // T-S5.44-macros (unit, Phase 78): Spread, Chiff, Key tilt, Velocity, Vary, Vibrato; all at 0 change nothing.
 // T-S5.44-breath (unit, Phase 79): Breath band follows the pitch, its own envelope; Fill harmonics above sine 9 at
 // 9/n on sine 9's envelope (Bell none); additive.bright and additive.mix; all at 0 / unpatched change nothing.
+// T-S5.44-custom (unit, Phase 83): Custom ratios — Off (any ratios) and On with 1..9 bit-identical to Harmonic; a sine
+// at its own ratio (2.76); a ratio change on a held note; out of range clamped, at / above 0.45 x the sample rate left
+// out; Fill adds nothing with Custom.
 #include "dsp/Additive.h"
 #include "dsp/Engine.h"
 #include <array>
@@ -301,6 +304,49 @@ int main() {
         std::vector<float> s(9600); g.render(s.data(), r.data(), 9600);
         CHECK(rms(s, 0, 9600) == 0.0);
     }
+    // T-S5.44-custom (Phase 83).
+    {   // Custom Off with other ratios: as the Set; Custom On with the Init ratios 1..9: as Harmonic (bit-identical).
+        auto p = flat(); p.lfoRate = 3.0f; p.vibDepth = 0.2f;
+        for (int k = 0; k < numSines; ++k) { cell(p, AddRow::Level, k) = 0.3f; cell(p, AddRow::LfoDepth, k) = 0.4f; }
+        auto q = p; q.ratio = {0.5f, 1.3f, 2.76f, 4.1f, 5.4f, 7.0f, 8.93f, 11.0f, 15.0f};
+        CHECK(play(p, 9600, 4800) == play(q, 9600, 4800));
+        auto c = p; c.custom = true; c.set = SinesSet::Bell;   // the Set no longer counts
+        CHECK(play(p, 9600, 4800) == play(c, 9600, 4800));
+    }
+    {   // Custom On: sine 2 at 2.76 x C4 (a free bar's 2nd mode); nothing at 2 x (the Set's).
+        auto p = flat(); cell(p, AddRow::Level, 1) = 1.0f; p.custom = true; p.ratio[1] = 2.76f;
+        const auto x = play(p, 19200, 19200);
+        const double at276 = amplitude(x, 2.76 * c4, 9600), at2 = amplitude(x, 2 * c4, 9600), at1 = amplitude(x, c4, 9600);
+        std::printf("custom: 1x %.3f, 2.76x %.3f, 2x %.4f\n", at1, at276, at2);
+        CHECK(std::fabs(at1 - 0.5) < 0.01 && std::fabs(at276 - 0.5) < 0.01 && at2 < 0.01);
+    }
+    {   // A ratio change on a held note: the next block's set() moves the sine (as the engine calls it each block).
+        auto p = flat(); cell(p, AddRow::Level, 0) = 0.0f; cell(p, AddRow::Level, 1) = 1.0f; p.custom = true; p.ratio[1] = 3.0f;
+        AdditiveVoice v; v.prepare(sr); v.set(p); v.noteOn(); v.set(p);
+        std::vector<float> x(19200);
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            if (i == 9600) { p.ratio[1] = 5.4f; v.set(p); }
+            x[i] = v.next(p, 0.0);
+        }
+        CHECK(amplitude(x, 3 * c4, 0) > 0.9 && amplitude(x, 5.4 * c4, 9600) > 0.9 && amplitude(x, 3 * c4, 9600) < 0.01);
+    }
+    {   // Out of range: 40 -> 16, 0.01 -> 0.25, NaN -> 1; at C7 16 x (33 kHz) is left out (its level still weighs).
+        auto p = flat(); cell(p, AddRow::Level, 0) = 0.0f; cell(p, AddRow::Level, 1) = 1.0f; p.custom = true; p.ratio[1] = 40.0f;
+        CHECK(amplitude(play(p, 19200, 19200, -24.0), 16 * c4 / 4, 9600) > 0.9);
+        p.ratio[1] = 0.01f;
+        CHECK(amplitude(play(p, 19200, 19200, 12.0), 0.25 * c4 * 2, 9600) > 0.9);
+        p.ratio[1] = std::nanf("");
+        CHECK(amplitude(play(p, 19200, 19200), c4, 9600) > 0.9);
+        p.ratio[1] = 16.0f;
+        const auto hi = play(p, 4800, 4800, 36.0);
+        CHECK(rms(hi, 0, 4800) == 0.0);
+    }
+    {   // Fill with Custom: nothing added (the ratios are not harmonics), bit-identical to Fill 0.
+        auto p = flat(); p.custom = true; p.ratio = {1.0f, 2.76f, 5.4f, 8.93f, 13.3f, 4.0f, 6.0f, 7.0f, 9.0f};
+        for (int k = 0; k < numSines; ++k) cell(p, AddRow::Level, k) = 0.3f;
+        auto q = p; q.fill = 1.0f;
+        CHECK(play(p, 9600, 4800, -12.0) == play(q, 9600, 4800, -12.0));
+    }
     {   // Cost: 32 voices, 9 sines each with LFO and all macros, 1 s of audio: under 20 % of a core (200 ms) on top of the
         // plain voices (15 % until Phase 78; user 2026-12-13: "raise CPU limit to 200 ms").
         auto timeFor = [](bool use, bool breathFill = false) {
@@ -324,6 +370,6 @@ int main() {
                     without * 1000, with * 1000, (with - without) * 1000, full * 1000, (full - without) * 1000);
         CHECK(with - without < 0.20 && full - without < 0.20);   // S5.44 I: Breath and Fill within the same limit
     }
-    if (failures == 0) std::printf("T-S5.44-additive, T-S5.44-macros, T-S5.44-breath: all checks passed\n");
+    if (failures == 0) std::printf("T-S5.44-additive, T-S5.44-macros, T-S5.44-breath, T-S5.44-custom: all checks passed\n");
     return failures == 0 ? 0 : 1;
 }

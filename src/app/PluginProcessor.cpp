@@ -99,6 +99,8 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.additiveBreathWidth = get(P::additiveBreathWidth); r.additiveBreathAttack = get(P::additiveBreathAttack);
     r.additiveBreathDecay = get(P::additiveBreathDecay); r.additiveBreathSustain = get(P::additiveBreathSustain);
     r.additiveBreathRelease = get(P::additiveBreathRelease); r.additiveFill = get(P::additiveFill);
+    r.additiveCustom = get(P::additiveCustom);                                           // S5.44 O
+    for (std::size_t k = 0; k < 9; ++k) r.additiveRatio[k] = get(P::additiveRatio[k]);
     for (std::size_t row = 0; row < 8; ++row)
         for (std::size_t k = 0; k < 9; ++k) r.additiveTable[row][k] = get(P::additiveTable[row][k]);
     for (std::size_t v = 0; v < 2; ++v) {                                                // S5.42

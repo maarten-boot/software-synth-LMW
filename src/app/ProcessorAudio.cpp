@@ -353,6 +353,8 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
         m.additive.breathWidth = r.additiveBreathWidth->load(); m.additive.breathAttack = r.additiveBreathAttack->load();
         m.additive.breathDecay = r.additiveBreathDecay->load(); m.additive.breathSustain = r.additiveBreathSustain->load();
         m.additive.breathRelease = r.additiveBreathRelease->load(); m.additive.fill = r.additiveFill->load();
+        m.additive.custom = r.additiveCustom->load() >= 0.5f;                          // S5.44 O
+        for (std::size_t k = 0; k < 9; ++k) m.additive.ratio[k] = r.additiveRatio[k]->load();
     }
     m.tremolo     = r.tremolo->load();
     m.vcaVelocity = r.vcaVelocity->load();

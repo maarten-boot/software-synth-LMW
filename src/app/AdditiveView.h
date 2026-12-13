@@ -4,6 +4,7 @@
 // (drag across to draw, double-click resets a bar, the hover text gives its value); below, the 9 envelopes over time.
 // Phase 78 (S5.44 H): two lines of macros — Spread, Chiff, Key tilt, Velocity, Vary; Vibrato depth, delay, rate.
 // Phase 79 (S5.44 I): two lines more — Breath level, Tone, Width and Fill; the Breath envelope.
+// Phase 83 (S5.44 O): Custom (Off / On) on the top line; a 9th row Ratio (log bars, 0.25-16) and "From Set".
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "app/PluginProcessor.h"
@@ -48,6 +49,15 @@ public:
         setA = std::make_unique<CA>(st, P::additiveSet, set);
         set.onChange = [this] { bars.repaint(); };
         addAndMakeVisible(set);
+        custom.addItemList({"Off", "On"}, 1);                // S5.44 O
+        custom.setTooltip("Custom ratios: On plays the sines at the Ratio row's values (0.25-16 x the note; inharmonic "
+                          "sounds such as gamelan bars, steel pan, kalimba tines) instead of the Set's. Fill adds nothing then");
+        customA = std::make_unique<CA>(st, P::additiveCustom, custom);
+        custom.onChange = [this] { bars.repaint(); };
+        addAndMakeVisible(custom);
+        fromSet.setTooltip("Copy the Set's nine ratios into the Ratio row (to start a Custom set from them)");
+        fromSet.onClick = [this] { copySetRatios(); };
+        addAndMakeVisible(fromSet);
         slider(level, P::additiveLevel, levelA, "Its level: the nine sines together never above it");
         slider(lfoRate, P::additiveLfoRate, lfoRateA, "The LFO's rate, for all nine (each sine starts at its own phase)");
         const juce::String curveTip = " curve for all nine: 0 straight; + fast at first, then slow; - slow at first, then fast";
@@ -76,12 +86,13 @@ public:
         slider(breathRelease, P::additiveBreathRelease, breathReleaseA, "Breath release");
         for (auto* m : {&breath, &breathTone, &breathWidth, &fill, &breathAttack, &breathDecay, &breathSustain, &breathRelease})
             m->setTextBoxStyle(juce::Slider::TextBoxRight, false, 52, 20);
-        for (int r = 0; r < lmw::dsp::addRows; ++r) {
+        for (int r = 0; r < viewRows; ++r) {
             auto& b = rowButtons[static_cast<std::size_t>(r)];
-            b.setButtonText(lmw::dsp::addRowNames[static_cast<std::size_t>(r)]);
+            b.setButtonText(rowName(r));
             b.setRadioGroupId(78);
             b.setClickingTogglesState(true);
-            b.setTooltip("Show and draw each sine's " + juce::String(lmw::dsp::addRowNames[static_cast<std::size_t>(r)]).toLowerCase());
+            b.setTooltip(r == ratioRow ? juce::String("Show and draw each sine's ratio to the note (log scale), used while Custom is On")
+                                       : "Show and draw each sine's " + juce::String(rowName(r)).toLowerCase());
             b.onClick = [this, r] { if (rowButtons[static_cast<std::size_t>(r)].getToggleState()) { row = r; bars.repaint(); } };
             addAndMakeVisible(b);
         }
@@ -106,6 +117,7 @@ public:
         take(top, onL, 28); take(top, on, 70);
         take(top, levelL, 42); take(top, level, 180);
         take(top, setL, 30); take(top, set, 100);
+        take(top, customL, 54); take(top, custom, 64);       // S5.44 O
         take(top, rateL, 62); take(top, lfoRate, 190);
         take(top, presets, 100);
         // User 2026-12-12: not the whole window — the bars and the drawing as wide as the top line, and lower.
@@ -153,6 +165,7 @@ public:
         auto buttons = r.removeFromTop(30);
         take(buttons, rowL, 40);
         for (auto& b : rowButtons) take(buttons, b, 84);
+        take(buttons, fromSet, 90);                           // S5.44 O
         r.removeFromTop(6);
         drawing.setBounds(r.removeFromBottom(std::max(80, std::min(drawH, r.getHeight() * 2 / 5))));
         drawL.setBounds(r.removeFromBottom(20));
@@ -166,23 +179,48 @@ public:
         repaint();
     }
     int shownRow() const noexcept { return row; }
-    void showRow(int r) { if (r >= 0 && r < lmw::dsp::addRows) rowButtons[static_cast<std::size_t>(r)].setToggleState(true, juce::sendNotification); }
+    void showRow(int r) { if (r >= 0 && r < viewRows) rowButtons[static_cast<std::size_t>(r)].setToggleState(true, juce::sendNotification); }
     void applyPreset(const Preset& p);
     void applyValues(const juce::String& name, const std::vector<std::pair<std::string, std::string>>& values);   // S7.5: also the user's
     // S3.2: a closed popup menu leaves the focus nowhere; the editor gives it back (its restoreFocus).
     std::function<void(juce::Component::SafePointer<juce::Component>)> refocus;
     static juce::Component::SafePointer<juce::Component> focusNow() { return {juce::Component::getCurrentlyFocusedComponent()}; }
 
+    // The table's 8 rows and (S5.44 O) the Ratio row as a 9th.
+    static constexpr int ratioRow = lmw::dsp::addRows, viewRows = lmw::dsp::addRows + 1;
+    static const char* rowName(int r) { return r == ratioRow ? "Ratio" : lmw::dsp::addRowNames[static_cast<std::size_t>(r)]; }
+    static float initValue(int r, int k) { return r == ratioRow ? static_cast<float>(k + 1) : lmw::dsp::addInitValue(r, k); }
+    static const char* cellId(int r, int k) {
+        return r == ratioRow ? lmw::param::additiveRatio[static_cast<std::size_t>(k)]
+                             : lmw::param::additiveTable[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)];
+    }
     juce::RangedAudioParameter* cellParam(int r, int k) const {
-        return dynamic_cast<juce::RangedAudioParameter*>(
-            proc.state().getParameter(lmw::param::additiveTable[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]));
+        return dynamic_cast<juce::RangedAudioParameter*>(proc.state().getParameter(cellId(r, k)));
+    }
+    // S5.44 O: the ratio sine k plays at (Custom's or the Set's).
+    double ratioOf(int k) const {
+        if (value(lmw::param::additiveCustom) >= 0.5f) return value(lmw::param::additiveRatio[static_cast<std::size_t>(k)]);
+        const auto setNow = static_cast<std::size_t>(std::clamp(static_cast<int>(value(lmw::param::additiveSet) + 0.5f), 0, 3));
+        return lmw::dsp::sinesRatios[setNow][static_cast<std::size_t>(k)];
+    }
+    // S5.44 O "From Set": the Set's ratios into the Ratio row, one undo step; the row shown.
+    void copySetRatios() {
+        const auto setNow = static_cast<std::size_t>(std::clamp(static_cast<int>(value(lmw::param::additiveSet) + 0.5f), 0, 3));
+        {
+            const LMWSynthProcessor::ScopedStep step(proc, "Additive ratios from Set");
+            for (int k = 0; k < 9; ++k)
+                if (auto* p = cellParam(ratioRow, k))
+                    LMWSynthProcessor::setNormalised(*p, p->convertTo0to1(static_cast<float>(lmw::dsp::sinesRatios[setNow][static_cast<std::size_t>(k)])));
+        }
+        showRow(ratioRow);
+        bars.repaint();
     }
     float value(const char* id) const { return proc.state().getRawParameterValue(id)->load(); }
-    float cell(int r, int k) const { return value(lmw::param::additiveTable[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]); }
+    float cell(int r, int k) const { return value(cellId(r, k)); }
 
 private:
     std::vector<juce::Label*> labels() {
-        return {&onL, &levelL, &setL, &rateL, &attackL, &decayL, &releaseL, &rowL, &drawL,
+        return {&onL, &levelL, &setL, &customL, &rateL, &attackL, &decayL, &releaseL, &rowL, &drawL,
                 &spreadL, &chiffL, &keyTiltL, &velocityL, &varyL, &vibDepthL, &vibDelayL, &vibRateL,
                 &breathL, &breathToneL, &breathWidthL, &fillL, &breathAttackL, &breathDecayL, &breathSustainL, &breathReleaseL};
     }
@@ -195,7 +233,6 @@ private:
         void paint(juce::Graphics& g) override {
             using lmw::app::kFg;
             const float cw = getWidth() / 9.0f, bottom = static_cast<float>(getHeight()) - labelH;
-            const auto set = static_cast<std::size_t>(std::clamp(static_cast<int>(view.value(lmw::param::additiveSet) + 0.5f), 0, 3));
             g.setFont(lmw::app::smallFont(view.fontPx));
             for (int k = 0; k < 9; ++k) {
                 auto* p = view.cellParam(view.row, k);
@@ -204,8 +241,8 @@ private:
                 g.setColour(kFg);
                 g.drawRect(col, 1.0f);
                 g.fillRect(col.withTop(col.getBottom() - col.getHeight() * v));
-                const auto ratio = lmw::dsp::sinesRatios[set][static_cast<std::size_t>(k)];
-                g.drawText(juce::String(k + 1) + juce::String::fromUTF8("  \xc3\x97") + juce::String(ratio, ratio == std::floor(ratio) ? 0 : 2),
+                const auto ratio = view.ratioOf(k);      // S5.44 O: Custom's while On
+                g.drawText(juce::String(k + 1) + juce::String::fromUTF8("  \xc3\x97") + juce::String(ratio, std::abs(ratio - std::round(ratio)) < 0.005 ? 0 : 2),
                            juce::Rectangle<float>(k * cw, bottom, cw, labelH / 2), juce::Justification::centred);
                 if (p != nullptr)
                     g.drawText(p->getCurrentValueAsText(), juce::Rectangle<float>(k * cw, bottom + labelH / 2, cw, labelH / 2),
@@ -215,11 +252,11 @@ private:
         void mouseMove(const juce::MouseEvent& e) override {
             const int k = column(e.position.x);
             if (auto* p = view.cellParam(view.row, k))
-                setTooltip("Sine " + juce::String(k + 1) + " " + juce::String(lmw::dsp::addRowNames[static_cast<std::size_t>(view.row)])
+                setTooltip("Sine " + juce::String(k + 1) + " " + juce::String(rowName(view.row))
                            + ": " + p->getCurrentValueAsText() + "\nDrag across the bars to draw; double-click a bar: back to its Init value");
         }
         void mouseDown(const juce::MouseEvent& e) override {
-            step = std::make_unique<LMWSynthProcessor::ScopedStep>(view.proc, "Additive " + juce::String(lmw::dsp::addRowNames[static_cast<std::size_t>(view.row)]));
+            step = std::make_unique<LMWSynthProcessor::ScopedStep>(view.proc, "Additive " + juce::String(rowName(view.row)));
             last = column(e.position.x);
             draw(e.position);
         }
@@ -229,7 +266,7 @@ private:
             const int k = column(e.position.x);
             if (auto* p = view.cellParam(view.row, k)) {
                 const LMWSynthProcessor::ScopedStep s(view.proc, "Additive reset");
-                LMWSynthProcessor::setNormalised(*p, p->convertTo0to1(lmw::dsp::addInitValue(view.row, k)));
+                LMWSynthProcessor::setNormalised(*p, p->convertTo0to1(initValue(view.row, k)));
             }
             repaint();
         }
@@ -263,10 +300,11 @@ private:
     };
 
     void timerCallback() override {
-        std::array<float, 8 * 9 + 6> now{};
+        std::array<float, shownCount> now{};
         std::size_t i = 0;
-        for (int r = 0; r < lmw::dsp::addRows; ++r) for (int k = 0; k < 9; ++k) now[i++] = cell(r, k);
+        for (int r = 0; r < viewRows; ++r) for (int k = 0; k < 9; ++k) now[i++] = cell(r, k);   // with the Ratio row (S5.44 O)
         now[i++] = value(lmw::param::additiveSet);
+        now[i++] = value(lmw::param::additiveCustom);
         for (const auto* id : lmw::param::additiveCurve) now[i++] = value(id);
         now[i++] = value(lmw::param::additiveLevel);
         now[i++] = value(lmw::param::additiveSpread);   // S5.44 H: the drawing shows Spread's delays
@@ -302,11 +340,12 @@ private:
     LMWSynthProcessor& proc;
     int row = 0;
     float fontPx = 13.0f;
-    std::array<float, 8 * 9 + 6> shown{};
+    static constexpr std::size_t shownCount = 9 * 9 + 7;  // 9 rows x 9 sines, Set, Custom, 3 curves, Level, Spread
+    std::array<float, shownCount> shown{};
     std::vector<lmw::app::Box> boxes;                     // S6.43
-    juce::ComboBox on, set;
+    juce::ComboBox on, set, custom;
     juce::Slider level, lfoRate, attackCurve, decayCurve, releaseCurve;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> onA, setA;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> onA, setA, customA;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> levelA, lfoRateA;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 3> curveA;
     juce::Slider spread, chiff, keyTilt, velocity, vary, vibDepth, vibDelay, vibRate;   // S5.44 H
@@ -315,9 +354,10 @@ private:
     juce::Slider breath, breathTone, breathWidth, fill, breathAttack, breathDecay, breathSustain, breathRelease;   // S5.44 I
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> breathA, breathToneA, breathWidthA, fillA,
         breathAttackA, breathDecayA, breathSustainA, breathReleaseA;
-    std::array<juce::TextButton, lmw::dsp::addRows> rowButtons;
+    std::array<juce::TextButton, viewRows> rowButtons;
+    juce::TextButton fromSet{"From Set"};                 // S5.44 O
     juce::TextButton presets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
-    juce::Label onL{{}, "On"}, levelL{{}, "Level"}, setL{{}, "Set"}, rateL{{}, "LFO rate"},
+    juce::Label onL{{}, "On"}, levelL{{}, "Level"}, setL{{}, "Set"}, customL{{}, "Custom"}, rateL{{}, "LFO rate"},
         attackL{{}, "Attack"}, decayL{{}, "Decay"}, releaseL{{}, "Release"},
         rowL{{}, "Row"}, spreadL{{}, "Spread"}, chiffL{{}, "Chiff"}, keyTiltL{{}, "Key tilt"}, velocityL{{}, "Velocity"},
         varyL{{}, "Vary"}, vibDepthL{{}, "Depth"}, vibDelayL{{}, "Delay"}, vibRateL{{}, "Rate"},
@@ -401,9 +441,9 @@ inline void AdditiveView::applyValues(const juce::String& name, const std::vecto
                            lmw::param::additiveVibDelay, lmw::param::additiveVibRate,
                            lmw::param::additiveBreath, lmw::param::additiveBreathTone, lmw::param::additiveBreathWidth,   // S5.44 I
                            lmw::param::additiveBreathAttack, lmw::param::additiveBreathDecay, lmw::param::additiveBreathSustain,
-                           lmw::param::additiveBreathRelease, lmw::param::additiveFill})
+                           lmw::param::additiveBreathRelease, lmw::param::additiveFill, lmw::param::additiveCustom})   // S5.44 O
         if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(st.getParameter(id))) LMWSynthProcessor::setNormalised(*p, p->getDefaultValue());
-    for (int r = 0; r < lmw::dsp::addRows; ++r)
+    for (int r = 0; r < viewRows; ++r)                  // with the Ratio row (S5.44 O)
         for (int k = 0; k < 9; ++k)
             if (auto* p = cellParam(r, k)) LMWSynthProcessor::setNormalised(*p, p->getDefaultValue());
     for (const auto& [id, text] : values)

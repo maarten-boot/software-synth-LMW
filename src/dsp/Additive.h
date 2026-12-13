@@ -4,7 +4,9 @@
 // the sines' phases spread). Phase 78 (S5.44 H): the macros Spread, Chiff, Key tilt, Velocity, Vary and Vibrato; each
 // at 0 changes nothing (bit-identical). Phase 79 (S5.44 I): Breath (noise through a band filter at the pitch x Tone, its
 // own envelope), Fill (harmonics above sine 9 on sine 9's envelope and LFO) and the CV inputs additive.bright and
-// additive.mix; each at 0 / unpatched changes nothing. Pure C++, no JUCE; audio thread, no allocation.
+// additive.mix; each at 0 / unpatched changes nothing. Phase 83 (S5.44 O): Custom ratios — additive.custom On plays the
+// sines at their own ratios (additive.ratio1..9, 0.25-16, Init 1-9) instead of the Set's; Fill then adds nothing.
+// Pure C++, no JUCE; audio thread, no allocation.
 #pragma once
 #include "dsp/Adsr.h"
 #include "dsp/Oscillator.h"
@@ -39,6 +41,10 @@ inline constexpr float addInitValue(int row, int sine) noexcept {
     return row == static_cast<int>(AddRow::Level) ? (sine == 0 ? 1.0f : 0.0f) : addRowRange[static_cast<std::size_t>(row)].init;
 }
 
+// Spec S5.44 I Fill: how many harmonics above sine 9 a Set has (Bell none).
+inline constexpr int fillMax = 15;
+inline constexpr int fillCount(SinesSet s) noexcept { return s == SinesSet::Bell ? 0 : fillMax; }
+
 struct AdditiveParams {
     bool on = false;                                     // additive.on [Off]: nothing computed
     float level = 1.0f;                                  // additive.level 0..1
@@ -66,9 +72,14 @@ struct AdditiveParams {
     float breathWidth = 3.0f;     // additive.breathwidth 0.5..20: the band's Q
     float breathAttack = 0.02f, breathDecay = 0.3f, breathSustain = 0.3f, breathRelease = 0.2f;   // its own envelope
     float fill = 0.0f;            // additive.fill 0..1: harmonics above sine 9 (S5.44 I)
+    // Spec S5.44 O (Phase 83): Custom ratios; Off = the Set's (as before).
+    bool custom = false;          // additive.custom [Off]
+    std::array<float, numSines> ratio{1, 2, 3, 4, 5, 6, 7, 8, 9};   // additive.ratio1..9, 0.25..16 [1..9]
+    static constexpr float ratioLo = 0.25f, ratioHi = 16.0f;
     static constexpr float spreadMax = 0.25f;    // s, for sine 9 at Spread 100 %
     static constexpr float vibMaxSemis = 0.5f;   // Vibrato 100 % = +-50 cents
     float at(AddRow r, int k) const noexcept { return table[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]; }
+    bool fills() const noexcept { return !custom && fillCount(set) > 0; }   // S5.44 I, O: Fill has harmonics to add
 };
 
 // Spec S5.44 I Fill: the harmonics above sine 9, as multiples of the Set's fundamental. Harmonic and Organ 10-24,
@@ -76,8 +87,6 @@ struct AdditiveParams {
 // For a given Set and highest harmonic (those at or above 0.45 x the sample rate left out) their sum is one fixed
 // waveform: one cycle of it is a shared table (Harmonic / Organ and Odd, 15 lengths each; built once at prepare), read
 // at the fundamental's phase, so the 15 partials cost about one table sine.
-inline constexpr int fillMax = 15;
-inline constexpr int fillCount(SinesSet s) noexcept { return s == SinesSet::Bell ? 0 : fillMax; }
 inline constexpr double fillRatio(SinesSet s, int j) noexcept {
     return s == SinesSet::Odd ? 19.0 + 2.0 * j : 10.0 + j;
 }
@@ -140,6 +149,9 @@ public:
         } else if (breathEnv.isActive()) {
             breathEnv.reset();
         }
+        if (p.custom != lastCustom || (p.custom && p.ratio != lastRatio)) {   // S5.44 O: the frequencies again
+            lastCustom = p.custom; lastRatio = p.ratio; lastSemitones = 1e9;
+        }
     }
     // velocity 0..1 (S5.44 H Velocity); a gate from another source plays with the voice's last key velocity.
     void noteOn(float velocity = 1.0f) noexcept {
@@ -170,7 +182,11 @@ public:
         if (semitones != lastSemitones || p.set != lastSet || macros != gainsOn || (macros && p.keyTilt != lastTilt)) {
             lastSemitones = semitones; lastSet = p.set; lastTilt = p.keyTilt; gainsOn = macros;
             f0 = 261.6255653005986 * std::exp2(semitones / 12.0);
-            const auto& ratio = sinesRatios[static_cast<std::size_t>(p.set)];
+            const auto& setRatio = sinesRatios[static_cast<std::size_t>(p.set)];
+            std::array<double, numSines> ratio{};      // S5.44 O: the Custom ratios (clamped) or the Set's
+            for (std::size_t i = 0; i < ratio.size(); ++i)
+                ratio[i] = p.custom ? static_cast<double>(std::isfinite(p.ratio[i]) ? std::clamp(p.ratio[i], AdditiveParams::ratioLo, AdditiveParams::ratioHi) : 1.0f)
+                                    : setRatio[i];
             for (std::size_t i = 0; i < inc.size(); ++i) {
                 const double hz = f0 * ratio[i];
                 inc[i] = hz < 0.45 * sampleRate ? hz / sampleRate : 0.0;   // 0: left out
@@ -179,7 +195,7 @@ public:
             {                                        // S5.44 I Fill: which table (how many harmonics fit), their levels' sum
                 int count = 0; double sumW = 0.0;
                 fillTop = ratio[8];
-                while (count < fillCount(p.set) && f0 * fillRatio(p.set, count) < 0.45 * sampleRate) sumW += fillTop / fillRatio(p.set, count++);
+                while (p.fills() && count < fillCount(p.set) && f0 * fillRatio(p.set, count) < 0.45 * sampleRate) sumW += fillTop / fillRatio(p.set, count++);
                 fillRow = count > 0 && fillTab != nullptr
                     ? (*fillTab)[p.set == SinesSet::Odd ? 1 : 0][static_cast<std::size_t>(count - 1)].data() : nullptr;
                 fillWSum = static_cast<float>(sumW);
@@ -224,7 +240,7 @@ public:
                 if (phase[i] >= 1.0) phase[i] -= 1.0;
             }
         }
-        if (p.fill > 0.0f && fillCount(p.set) > 0) sum += nextFill(p, weight);   // S5.44 I
+        if (p.fill > 0.0f && p.fills()) sum += nextFill(p, weight);   // S5.44 I; none with Custom (O)
         float out = p.level * (weight > 1.0f ? sum / weight : sum);   // as Sines: the peak never above Level
         if (breathOn) out += p.level * nextBreath(p);                // S5.44 I: on top, not in the weight
         return out;
@@ -343,6 +359,8 @@ private:
     std::uint32_t rng = 0x9E3779B9u;
     double lastSemitones = 1e9;
     SinesSet lastSet = SinesSet::Harmonic;
+    bool lastCustom = false;                         // S5.44 O
+    std::array<float, numSines> lastRatio{1, 2, 3, 4, 5, 6, 7, 8, 9};
     int lfoCountdown = 0;
     std::array<double, numSines> phase{};
     double lfoPhase = 0.0, sampleRate = 48000.0;
