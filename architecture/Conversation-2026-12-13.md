@@ -95,3 +95,15 @@
 - u24 build of 83: ctest 64/64; to the user. Shadow warning in AdditiveView ratioOf / copySetRatios (local 'set') fixed by a rename afterwards (same code, local build clean).
 - User: "test ok" → Phase 83 done (Plan, Tests).
 - User: "yes commit; I will push" → Phase 83 committed.
+- User: "pushed, do the crosscheck" → crosscheck after Phase 83 (S5.44 O, L, S5a.1, S9.2 against the code and tests): counts, ranges, defaults, rules match; fixed in Spec: As built no Matrix / Schematic claim (sockets only), own presets and 9P view row 8 named; S5.44 L "10 in 83"; Plan crosscheck line.
+
+## Handoff (for a fresh session after /clear)
+- State: main at 5c9c150 (Phase 83, pushed) + the crosscheck edits (architecture/spec/S5.md, Plan.md, this log).
+- L61 in progress. Phases 81–83 done: 18 ADDITIVE presets, 68 instruments; Phase 83 Custom ratios (additive.custom, ratio1–9; 438 parameters; Additive tab Custom, Ratio row, From Set).
+- Next: Phase 84 (Plan row): module presets Gamelan bar (1, 2.76, 5.40, 8.93), Steel pan, Vibraphone (1, 4, 10), Kalimba retuned (1, 6.27) with Custom On; instruments Gamelan (additive), Steel pan (additive) (Plucked & mallets + World), Vibraphone (additive), Kalimba (additive) retuned (71); OUT Volume via host test (OUT Volume = 0.8 × 10^(−dB/20)); Terms, AI guide, Changes ("Unreleased": Phases 76–83), picture lesson2-additive (scripts/pictures.sh, LMW_PICTURES_DISPLAY=:141).
+- Pre-existing -Wshadow at AdditiveView.h applyValues (lambda 'set'), not touched.
+- CPU: T-S5.44-additive limit 200 ms (Phase 83: +121 / +133 ms); fails when the machine is busy; do not run with a container build.
+- CI cleanup: user 2026-12-13 "we will do the cleanup after the next release" (delete release 1.13.0, tag kept; 17 artifacts of 2026-11-28).
+- Open Plan items: L47, L48, L49, L59, L60, L61, 84, 19, 20, 22e, L3, L4, L6, L17 rest.
+- Test setup: Xvfb :141 (start / stop by pid; Additive tab: Ratio button 810,357, From Set 900,357, Undo 1070,30 at size 1920 1000); scratch HOME; 9P build/lmw9p "unix!$XDG_RUNTIME_DIR/lmw-synth/<pid>-1.sock"; u24 build scripts/build-ubuntu24.sh.
+- User: "yes commit; I will push" → crosscheck committed; ready for /clear.

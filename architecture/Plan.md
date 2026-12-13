@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-13 (after Phase 82: S5.44 J, K, S7.7, S7.13, S7.16 against src/app/AdditivePresets.h, InstrumentPresets.h, tests/test_instruments.cpp and the docs; checked: 18 additive presets, 68 instruments (Brass 6, Woodwinds 19, Strings 5, Plucked & mallets 13, World 19), the three volumes in Spec = code (1.73, 0.838, 1.22), 68 / 68 within ±2 dB, Spec K wording (sustain 0, upper sines shorter, sines 3 and 6 for the tine, Breath for the bow) = values, Terms / AI guide / Changes / Tests index / Plan L61 row; S7.16 Groups line is the Phase 37 design list (counts live in S7.7); nothing to fix; not checked on screen: Presets › All with 68 entries (JUCE columns))
+Last crosscheck 2026-12-13 (after Phase 83: S5.44 O, L, S5a.1, S9.2 against src/dsp/Additive.h, AdditiveView.h, ProcessorParameters.cpp, PluginProcessor.h / .cpp, ProcessorAudio.cpp, tests/test_additive.cpp, tests/host/HostTest.cpp; checked: 10 parameters (custom Off/On [Off], ratio1–9 0.25–16 log centre 2 [1–9]), 438 / 2519 in Spec = host test, fills() and the clamp / non-finite rule = Spec, From Set one undo step, presets reset list includes custom and the ratio row, T-S5.44-custom row = test code, Tests index 69, Plan 83 in Plan-done, 84 planned; fixed: As built claimed Matrix / Schematic for the parameters (they show sockets only; now: own presets, no new sockets, 9P view row 8), S5.44 L gained '10 in 83'; not checked on screen: Additive tab Presets resetting Custom (code only; an instrument preset checked on Xvfb))
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
