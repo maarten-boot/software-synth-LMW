@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-13 (after Phase 81: S5.44 J, K, S7.7, S7.13, S7.16 against src/app/AdditivePresets.h, InstrumentPresets.h, tests/test_instruments.cpp and the docs; checked: 15 additive presets, 65 instruments (Brass 6, Woodwinds 19, World 16, the world ones below the separator in Woodwinds), the seven volumes in Spec = code, 65 / 65 within ±2 dB, Spec K wording (five sines, Velocity 0.7–0.8, Fill 0.1–0.6) = values, Terms / AI guide / Changes / Tests index; nothing to fix; not checked on screen: Presets › All with 65 and Woodwinds with 19 entries (JUCE splits a menu taller than the screen into columns; T-S7.16 checked 40))
+Last crosscheck 2026-12-13 (after Phase 82: S5.44 J, K, S7.7, S7.13, S7.16 against src/app/AdditivePresets.h, InstrumentPresets.h, tests/test_instruments.cpp and the docs; checked: 18 additive presets, 68 instruments (Brass 6, Woodwinds 19, Strings 5, Plucked & mallets 13, World 19), the three volumes in Spec = code (1.73, 0.838, 1.22), 68 / 68 within ±2 dB, Spec K wording (sustain 0, upper sines shorter, sines 3 and 6 for the tine, Breath for the bow) = values, Terms / AI guide / Changes / Tests index / Plan L61 row; S7.16 Groups line is the Phase 37 design list (counts live in S7.7); nothing to fix; not checked on screen: Presets › All with 68 entries (JUCE columns))
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|

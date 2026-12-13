@@ -72,3 +72,16 @@
 - A message about a Zim-style tree arrived here by mistake (user: "wrong session, ignore it").
 - u24 build of 82, first try: T-S5.44-additive CPU over 200 ms (+237–248 ms in the container, base 288–344 ms against 260 normally; machine busy; no DSP change in 82); binaries not copied. User: "retry the u24 build later when quiet" → retried when quiet (load 0.3): ctest 64/64; to the user.
 - User: "tested ok, commit; I will push" → Phase 82 committed (82 to Plan-done).
+- User: "pushed; do the crosscheck first" → crosscheck after Phase 82 (S5.44 J, K, S7.7, S7.13, S7.16): counts (68; Strings 5, Plucked & mallets 13, World 19), volumes, preset values against the Spec wording, docs; nothing to fix; Presets › All (68) not checked on screen. Plan "Last crosscheck". Not committed yet.
+
+## Handoff (for a fresh session after /clear)
+- State: main at 8b51cca (Phase 82, pushed) + the crosscheck edits (architecture/Plan.md, this log).
+- L61 in progress. Phases 81, 82 done: 18 ADDITIVE presets (src/app/AdditivePresets.h), 68 instruments (src/app/InstrumentPresets.h); volumes with the host test (loudness lines in ctest -R T-S9.2-host -V; OUT Volume = 0.8 × 10^(−dB/20) from the default).
+- Next: the Custom ratio row (own phase): a 9-ratio row or own Set for inharmonic Gamelan, Steel pan; then Kalimba's tine partials on it. Needs a design proposal first (parameters added last, patch / 9P / Additive tab).
+- Open ideas offered, not answered: boxes on the ENV Shape page, SEQ settings, RESONATOR.
+- CPU: T-S5.44-additive limit 200 ms; fails when the machine is busy (other projects' containers): Phase 82's u24 build failed once (+237–248 ms), passed when quiet. Do not run with a container build; retry when quiet.
+- Since 1.15.0: Phases 76–82 in Changes "Unreleased".
+- Open Plan items: L47, L48, L49, L59, L60, L61, 19, 20, 22e, L3, L4, L6, L17 rest.
+- CI cleanup proposed, not answered: delete release 1.13.0 (tag kept) and 17 artifacts of 2026-11-28 (user runs, token read-only).
+- Test setup: Xvfb :141 (Additive Presets at 803,81, Drums Presets at 1433,103 with size 1920 1000); scratch HOME keeps preset files out of ~/Documents; u24 build scripts/build-ubuntu24.sh (it stops before copying if a test fails).
+- User: "yes commit; I will push" → crosscheck committed; ready for /clear.
