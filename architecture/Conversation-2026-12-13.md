@@ -12,3 +12,15 @@
 - Clarinet (additive) 0.637, Organ (additive) 0.637, Bells (additive) 1.36 measured (Organ / Bells lacked voice.count: 8 added); host and instruments pass. Xvfb: Additive › Presets › Ocarina and Drums › Presets, then the key a plays at once (voices 1): focus fix confirmed. Docs updated. u24 build next.
 - u24 build: ctest 64/64; to the user.
 - User: "tested ok, commit; I will push" → Phase 78 committed (78 to Plan-done).
+- User: "pushed; do the crosscheck first" → crosscheck after Phase 78 (S5.44 H, J, K): S5.44 J / K now list Clarinet (additive), Organ (additive), Bells (additive) and the Clarinet module preset; S7.7 instrument count 51 / 53 / 58; Chiff end (−60 dB) in the As built; checked macro formulas, S5a.1 ranges, 420 / 2501, Synth 2 via bindRaw; Plan "Last crosscheck". Not committed yet.
+
+## Handoff (for a fresh session after /clear)
+- State: main at 391c2d4 (Phase 78, pushed) + the crosscheck edits above (architecture/spec/S5.md, S7.md, Plan.md, this log).
+- L56 = Phases 77–79 (S5.44 ADDITIVE): 77 and 78 done (Plan-done). 78: macros additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate (420; src/dsp/Additive.h gains() / updateLfo / chiff burst), Additive tab macro lines, presets (src/app/AdditivePresets.h) Init, Recorder, Flute, Pan flute, Ocarina, Clarinet, Organ-like, Bell-like; instruments (additive) Recorder, Flute, Pan flute, Ocarina, Clarinet, Organ, Bells; Additive / Drums Presets menus restore focus (refocus → restoreFocus).
+- Next: Phase 79 (S5.44 I): Breath (pitch-following band noise, own envelope), inputs additive.bright and additive.mix, Fill (harmonics 10–24 above sine 9 on one shared envelope at a falling level, amount moved by additive.bright; user chose it over more sines); then L61 (additive instrument set: brass, more woodwinds, Erhu, Koto, Kalimba; optional Custom ratio row).
+- CPU: T-S5.44-additive limit 200 ms (user); about +115 ms quiet, much more while a container build runs (do not run them together).
+- Since 1.15.0: Phases 76, 77, 78 in Changes "Unreleased".
+- Open Plan items: L47, L48, L49, L59, L60, L61, 19, 20, 22e, L3, L4, L6, L17 rest.
+- CI cleanup proposed, not answered: delete release 1.13.0 (tag kept) and 17 artifacts of 2026-11-28 (user runs, token read-only).
+- Test setup: Xvfb :141 + xfwm4 (start / stop by pid); window content at screen y+74 under xfwm4 (Additive Presets at 803,118); /load "voices" shows a held computer key; u24 build scripts/build-ubuntu24.sh.
+- User: "yes commit; I will push" → crosscheck committed; ready for /clear.
