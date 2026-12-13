@@ -34,3 +34,15 @@
 - Phase 80 built: Save on the Additive and Drums tabs (src/app/TabPresets.h, TabPresetMenu.h; ADDITIVE 94 values, DRUMS 62 with tempo and pattern), boxes (src/app/BoxFrame.h; Additive: Curves, Macros, Vibrato, Fill, Breath; Drums: Transport, Timing), presets with Breath (Recorder 0.15, Flute 0.22, Pan flute 0.28, Ocarina 0.08; MIX noise dropped) and Fill (Clarinet 0.25, Organ-like 0.2); Clarinet (additive) −4.8 dB → OUT Volume 1.11, Organ (additive) −2.7 dB → 0.870, then 58 / 58 within ±2 dB. Xvfb + xdotool: save and load on both tabs. Pictures retaken. Docs: S7.5, S6.43, S5.44 J, Tests, Changes, Tutorial, AI guide. ctest and u24 next.
 - Pictures retaken (Curves box full width); u24 build of 80: ctest 64/64; to the user. Scratch files removed.
 - User: "tested ok, commit; I will push" → Phase 80 committed (80 to Plan-done).
+- User: "pushed; do the crosscheck first" → crosscheck after Phase 80 (S5.44 I, J, L, S5a.1, S9.2, S7.5, S6.43): fixed S5.44 L built counts, the Phase 79 As built's Air env (boxes since 80), Tutorial step 8 "Air env", the Drums tab file count 60 (not 62), T-S6.43-boxes to tests/S6.md, Tests index T-S6.42-windows / T-S6.43-boxes; checked 428 / 2509, 59 inputs, Matrix 54 × 30, CV and Fill formulas, CPU, 94 values, volumes. Plan "Last crosscheck". Not committed yet.
+
+## Handoff (for a fresh session after /clear)
+- State: main at d9524db (Phase 80, pushed) + the crosscheck edits above (architecture/spec/S5.md, S7.md, tests/S5.md, S6.md, S7.md, Tests.md, Plan.md, Changes.md, docs/tutorial/Tutorial.md, this log).
+- L56 (Phases 77–79, S5.44) done. 79: Breath (TPT band at pitch × Tone, own Adsr), Fill (shared one-cycle tables, src/dsp/Additive.h fillTables), additive.bright / additive.mix (In::AdditiveBright / AdditiveMix); 428 parameters, 59 inputs. 80: Save on the Additive / Drums tabs (src/app/TabPresets.h, TabPresetMenu.h), boxes (src/app/BoxFrame.h), presets with Breath / Fill.
+- Next: L61 (additive instrument set: brass, more woodwinds, Erhu, Koto, Kalimba; optional Custom ratio row). Open ideas offered, not answered: boxes on the ENV Shape page, SEQ settings, RESONATOR.
+- CPU: T-S5.44-additive limit 200 ms (all macros, Breath, Fill about +152 ms on a loaded VM); do not run with a container build.
+- Since 1.15.0: Phases 76–80 in Changes "Unreleased".
+- Open Plan items: L47, L48, L49, L59, L60, L61, 19, 20, 22e, L3, L4, L6, L17 rest.
+- CI cleanup proposed, not answered: delete release 1.13.0 (tag kept) and 17 artifacts of 2026-11-28 (user runs, token read-only).
+- Test setup: Xvfb :141 (no WM needed for 9P + xdotool; Additive Presets at 803,81, Drums Presets at 1433,103 with size 1920 1000); scratch HOME keeps preset files out of ~/Documents; u24 build scripts/build-ubuntu24.sh.
+- User: "yes commit; I will push" → crosscheck committed; ready for /clear.
