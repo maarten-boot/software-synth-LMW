@@ -15,3 +15,13 @@
 - User: "copy paste means we can select text and paste them in some other edit tool" → L62 A a confirmed (select with the mouse, Ctrl+C, paste elsewhere); B-E and the order still open.
 - User: "rest recommended" → L62 spec S7.17 committed (after Phase 85, before L49). Phase 85 host test: T-S9.2-host all passed (layout_default factory), 71 / 71 within 2 dB; the first run hung in my script (waited on pid 0), fixed.
 - User: "commit" → Phase 85 (L48) committed; Plan rows 85 and L48 to Plan-done. Next: L62 (S7.17).
+- User: "crosscheck first" → crosscheck after Phase 85 (S6.44 A–J against the code, tests and docs): matches; fixed: S6.44 (I) the /view form "layout_default own|factory", S6.5 / S6.21 "10 since S6.44", PluginEditor.cpp comment "up to 4 rows", Tests.md index counts (several sections off since earlier phases; T-S6.42-colour / -contrast were missing); Menu › Layout not clicked on screen; Plan crosscheck line. Not committed (waiting for the user).
+
+## Handoff (for a fresh session after /clear)
+- State: main at efd028c (Phase 85) + the crosscheck edits (architecture/spec/S6.md, Plan.md, Tests.md, src/app/PluginEditor.cpp comment, this log) — commit when the user asks; the user pushes (the VM has no GitHub SSH key).
+- Project path since 2026-12-14: ~/share-local/DEV/github.com/maarten-boot/software-synth-LMW (virtiofs). build/ and build-host/ reconfigured (_deps and vst3_helpers removed; JUCE downloaded again); no /net/ path left.
+- Phase 85 done (L48, S6.44): own default layout in config key layout, Menu › Layout, "new row" band, 10 rows, /view layout_default.
+- Next: L62 (S7.17, spec committed 0082c6d): Terms window select and copy (mouse, Ctrl+C, right-click Copy term / Copy all shown), paragraphs and "- " lists kept by src/ui/Terms.h (today it joins all lines into one), the longest terms (Additive, Schematic, Synth 2, Envelope, Rack) rewritten in short paragraphs. TermsView.cpp draws each Card as an AttributedString (not selectable): change to a read-only TextEditor per card or similar. Then L49 (PLAYER as recorder: spec with choices first).
+- Test setup: own Xvfb :141 for the host test (scratchpad hosttest.sh: run without an argument), :142 for xdotool checks; stop by pid. u24: scripts/build-ubuntu24.sh in the background (~8 min).
+- Releases: 1.16.0, 1.15.0; nothing to clean up.
+- User: "commit" → crosscheck committed; ready for /clear.

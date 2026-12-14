@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-13 (after Phase 84: S5.44 J, K, O, S7.7 against src/app/AdditivePresets.h, InstrumentPresets.h, tests/test_instruments.cpp, tests/host/HostTest.cpp and the docs; checked: preset ratios, levels, LFO, Custom On in the four; 71 instruments, Plucked & mallets 16, World 21, Vibraphone not in World; OUT Volume 0.782 / 0.908 / 0.586 / 0.756 as in Spec; Terms, AI guide, Changes; fixed: S5.44 K "22 in all" → 21 (Init included; Kalimba retuned, not new). Presets › All (71) and the Additive tab Presets menu not checked on screen.)
+Last crosscheck 2026-12-14 (after Phase 85: S6.44 A–J against src/ui/Config.h, src/ui/RackLayout.h, src/app/EditorMenus.cpp, EditorLayout.cpp, PluginEditor.cpp, EditorView.cpp, tests/test_layoutdefault.cpp, tests/host/HostTest.cpp and the docs; checked: config key and its check, own default / factory, menu items and their greying, Reset layout and first start, the band, 10 rows, /view, no undo, patches without layout; fixed: S6.44 (I) written as the /view "key value" form, S6.5 / S6.21 "10 since S6.44", an editor comment "up to 4 rows", Tests.md index counts (S1-S4 27, S5 72, S6 100 with T-S6.42-colour / -contrast added, S7 32, S8-S12 48); Menu › Layout not clicked on screen).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|

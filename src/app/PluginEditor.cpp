@@ -672,7 +672,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     jassert(usedFaders == faders.size() && usedChoices == choices.size());
 
     // Spec S6.5, S6.16: rack. A row holds as many columns as fit on the widest screen (at least the widest
-    // default row); panels can be moved into up to 4 rows. The layout is remembered.
+    // default row); panels can be moved into up to kMaxRows rows (10, S6.44). The layout is remembered.
     {
         std::vector<int> columns;
         int rowCount = 0;
