@@ -6,3 +6,5 @@
 - User: "reconfigure with --fresh and run ctest" → --fresh alone not enough: nested caches (_deps/juce-subbuild, vst3_helpers/LMWSynth) kept the /net/... path; removed _deps (JUCE downloaded again, hash checked) and vst3_helpers, configured again; build/ and build-host/ have no /net/ reference left; build ok, ctest 64/64.
 - User: "run the host test when build-host is done" → queued: waits for the build-host build, then LMWHostTest on an own Xvfb :141 (scratch HOME).
 - User: "commit the conversation logs" → 2026-12-13 (release push / cleanup line) and 2026-12-14 committed.
+- Host test (after the reconfigure): T-S9.2-host all passed, rc 0; loudness of every instrument preset within ±2 dB; own Xvfb :141 stopped.
+- User: "commit the log" → committed.
