@@ -133,3 +133,4 @@
 - User: "lets make a release now" → Release 1.16.0 prepared: CMakeLists 1.16.0; Changes 1.16.0 with the upgrade note (1.15.0 patches load unchanged, ADDITIVE Off; 1.15.0 opens 1.16.0 patches without the ADDITIVE settings, refuses a cable to or from an ADDITIVE socket); S6.10; Plan-done 76–84 "released in 1.16.0".
 - Build, ctest 64/64; pictures retaken (LMW_PICTURES_DISPLAY=:141): 10 changed only by the title (LMW-Synth 1.16.0) kept; scope and player differ only in live signal / time, reverted with the 18 unchanged ones.
 - User: "yes commit; I will push and tag" → Release 1.16.0 committed.
+- User: "pushed and tagged v1.16.0" → release run 49167470611, build run 49167313971 started. User: "releases and artifacts cleaned up" → only release 1.15.0 left (1.14.0 and 1.13.0 deleted, tags kept), no artifacts older than 14 days; 1.16.0 published when its run ends.
