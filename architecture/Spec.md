@@ -141,6 +141,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S7.14 Effects order
 - S7.15 New reverb engine
 - S7.16 Preset review
+- S7.17 Terms window: select and copy, paragraphs and lists
 
 ## S8 Licence → spec/S8-S12.md
 - S8.1 Project code is licensed AGPL-3.0-or-later

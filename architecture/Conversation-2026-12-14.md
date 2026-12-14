@@ -11,3 +11,6 @@
 - User: "status?" → main = origin/main (6a6a9b3, pushed), tree clean, nothing running; builds and tests OK on the new path.
 - User: "ok next is L48 then L49" → Phase 85 = L48 (own default layout): spec S6.43 proposed with choices; L49 after.
 - User: "all recommended" → S6.44 (S6.43 was taken: boxes, Phase 80; its missing index line added) committed with the Plan row 85 and T-S6.44-default planned; implementing.
+- User: "add copy paste text in Terms, some text is very long formatted it may need some better formatting for humans" → checked: the Terms window draws each term as painted text (no selection, no copy); Terms.h joins all lines of a term into one paragraph (blank lines and list items lost; Additive 1964 characters in one block); spec proposed with choices (L62), order to confirm.
+- User: "copy paste means we can select text and paste them in some other edit tool" → L62 A a confirmed (select with the mouse, Ctrl+C, paste elsewhere); B-E and the order still open.
+- User: "rest recommended" → L62 spec S7.17 committed (after Phase 85, before L49). Phase 85 host test: T-S9.2-host all passed (layout_default factory), 71 / 71 within 2 dB; the first run hung in my script (waited on pid 0), fixed.
