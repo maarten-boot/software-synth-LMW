@@ -8,3 +8,6 @@
 - User: "commit the conversation logs" → 2026-12-13 (release push / cleanup line) and 2026-12-14 committed.
 - Host test (after the reconfigure): T-S9.2-host all passed, rc 0; loudness of every instrument preset within ±2 dB; own Xvfb :141 stopped.
 - User: "commit the log" → committed.
+- User: "status?" → main = origin/main (6a6a9b3, pushed), tree clean, nothing running; builds and tests OK on the new path.
+- User: "ok next is L48 then L49" → Phase 85 = L48 (own default layout): spec S6.43 proposed with choices; L49 after.
+- User: "all recommended" → S6.44 (S6.43 was taken: boxes, Phase 80; its missing index line added) committed with the Plan row 85 and T-S6.44-default planned; implementing.

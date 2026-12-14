@@ -121,6 +121,8 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S6.40 Choice lists drop straight down
 - S6.41 A strip on Synth 1's pages too
 - S6.42 Three interface fixes (RESONATOR colour, resizable text windows, contrast below AA)
+- S6.43 Boxes around related controls
+- S6.44 Own default layout (Menu › Layout, a new-row band, 10 rows)
 
 ## S7 Persistence → spec/S7.md
 - S7.1 Save/load patches
