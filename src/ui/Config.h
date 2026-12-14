@@ -8,6 +8,7 @@
 //   compact        = large | no | h | v | yes   (Spec S6.34: view size for a new window; a saved state overrides it;
 //                                       the old true / false read as yes / no)
 //   gap            = 0 | 2 | 5 | 10        (Spec S6.34: space between panels and rack rows, px; default 5)
+//   layout         = 0,1,2;3,4          (Spec S6.44: own default rack layout, rows by ';', panel numbers by ','; empty = factory)
 //   ninep_tcp      = [host:]port        (also serve 9P over TCP; empty = off; host default 127.0.0.1)
 //   keyboard       = shown | hidden     (on-screen keyboard for a new window, Spec S6.12; a saved state overrides it)
 //   show_scales    = yes | no           (Spec S6.20: fader tick lines, numbers and lin / log / ± / curve tags; default yes)
@@ -50,6 +51,7 @@ struct Settings {
     bool panelGradient = false;                // Spec S6.30: panels fade from the unit colour to the page
     bool scope = false;                        // Spec S6.32: the oscilloscope on (off by default)
     std::string ninepTcp;                      // Spec S10.4: "" = no TCP
+    std::string layout;                        // Spec S6.44: own default rack layout ("" = factory)
     theme::ThemePreset theme = theme::ThemePreset::Default;   // Spec S6.13
     std::array<std::optional<Rgb>, theme::themeItems.size()> custom{};   // Custom: the user's colours
     std::optional<float> customOpacity;        // Custom: cables at rest, 0.2 .. 1
@@ -178,6 +180,8 @@ inline Settings parseConfig(std::string_view text) {
             if (auto sz = parseWindowSize(value)) s.textWindow[static_cast<std::size_t>(k - textWindowKeys.begin())] = *sz;
         } else if (key == "ninep_tcp") {
             s.ninepTcp = std::string(value);
+        } else if (key == "layout") {                            // Spec S6.44: checked when the rack reads it
+            s.layout = value.find_first_not_of("0123456789,;") == std::string_view::npos ? std::string(value) : std::string();
         } else if (key == "compact") {
             if (auto v = parseViewSize(detail::lower(value))) s.compact = *v;
         } else if (key == "gap") {
@@ -253,6 +257,8 @@ inline std::string writeConfig(const Settings& s) {
                  + std::to_string(s.textWindow[i].second) + "\n";
     out += "# ninep_tcp: also serve 9P over TCP, e.g. 5640 or 127.0.0.1:5640 (no authentication: keep it local)\n";
     out += "ninep_tcp = " + s.ninepTcp + "\n";
+    if (!s.layout.empty())                                   // Spec S6.44: Menu > Layout > Save as my default
+        out += "# layout: own default rack layout (Menu > Layout; remove the line for the factory layout)\nlayout = " + s.layout + "\n";
     if (s.compact) out += std::string("# compact: view size for a new window, large, no, h, v or yes (a saved state overrides it)\ncompact = ")
                         + viewSizeConfigName(*s.compact) + "\n";
     out += "# gap: space between panels and rack rows in px, 0, 2, 5 or 10 (Menu > Panel gap)\n";

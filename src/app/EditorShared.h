@@ -16,7 +16,7 @@ const juce::Identifier kCompactProp{"uiCompact"};   // stored in the plugin/stan
 const juce::Identifier kViewProp{"uiView"};         // Spec S6.34: the view size 0..4 (ViewSize), replaces uiCompact
 const juce::Identifier kKeyboardProp{"uiKeyboard"}; // Spec S6.12: on-screen keyboard shown
 const juce::Identifier kLayoutProp{"uiLayout"};     // rack layout (Spec S6.5), RackLayout::serialize()
-constexpr int kMaxRows = 6;                       // Spec S6.21 (was 4): more rows, the rack scrolls
+constexpr int kMaxRows = 10;                      // Spec S6.44 (was 6, S6.21; 4 before): more rows, the rack scrolls
 constexpr int kSmallestW = 1280, kSmallestH = 720;   // Spec S6.21: the smallest window
 
 inline juce::String pct(float v) { return juce::String(juce::roundToInt(v * 100.0f)) + " %"; }

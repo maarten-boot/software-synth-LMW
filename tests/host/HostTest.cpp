@@ -1314,6 +1314,7 @@ int main(int argc, char* argv[]) {
                 CHECK(view.find("\npanel ") != std::string::npos && view.find(" VCF 1\n") != std::string::npos);
                 CHECK(view.find("keyboard off") != std::string::npos || view.find(" keyboard\n") != std::string::npos);   // "area x y w h keyboard"
                 CHECK(view.find("\nscales ") != std::string::npos && view.find("\nrings ") != std::string::npos);   // S6.20 (not changed here: config)
+                CHECK(view.find("\nlayout_default factory\n") != std::string::npos);   // T-S6.44-default: no own default in a new HOME
                 CHECK(view.find("\nscroll ") != std::string::npos && write9P(sockA, {"view"}, "scroll 0 0").empty());   // S6.21
                 // T-S6.32-scope: the SCOPE panel; off by default, on and off over /view (also the config file).
                 CHECK(view.find(" SCOPE\n") != std::string::npos && view.find("\nscope off\n") != std::string::npos);

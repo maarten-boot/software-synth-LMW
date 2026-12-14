@@ -714,7 +714,9 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         defaultMaxColumns = maxColumns;
         // Compact columns are the narrowest: a layout saved in compact view is accepted; setViewSize narrows it.
         rack.emplace(columns, defaultRows, std::max(maxColumns, screenColumns(compactMetrics)), kMaxRows);
-        rack->parse(processor.state().state.getProperty(kLayoutProp).toString().toStdString());
+        // Spec S6.44: the own default (config file) for Reset layout and a state without a (valid) layout.
+        if (!settings.layout.empty()) rack->setOwnDefault(settings.layout);
+        if (!rack->parse(processor.state().state.getProperty(kLayoutProp).toString().toStdString())) rack->reset();
     }
     // Spec S6.6: patch points per panel (since S5.15 noise.out and noise.rand are on the NOISE panel).
     {
@@ -1015,9 +1017,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     addChildComponent(schematicView);
     for (auto* c : effectComponents) c->setVisible(false);  // Effects tab not shown at start
 
-    resetLayoutButton.setTooltip("Put all module panels back in their original places "
-                                 "(on the Schematic tab: all symbols; on the Effects tab: the effects order COMB, ENSEMBLE, DELAY, REVERB; "
-                                 "on the effects Schematic: its symbols)");
+    updateResetTooltip();                                    // Spec S6.44: names the own default when there is one
     resetLayoutButton.onClick = [this] {
         if (hideUnused && (currentTab == 0 || currentTab == 4)) { setHideUnused(false); return; }   // S6.33: the full view
         if (currentTab == 4) { schematic->resetLayout(); return; }   // Spec S6.7: the schematic's blocks

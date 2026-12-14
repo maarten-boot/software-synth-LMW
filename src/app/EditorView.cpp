@@ -443,6 +443,7 @@ std::string LMWSynthEditor::viewText() const {
     s += std::string("gradient ") + (settings.panelGradient ? "on" : "off") + "\n";   // Spec S6.30
     s += std::string("scope ") + (settings.scope ? "on" : "off") + "\n";              // Spec S6.32
     s += std::string("unused ") + (hideUnused ? "hide" : "show") + "\n";              // Spec S6.33
+    s += std::string("layout_default ") + (rack->hasOwnDefault() ? "own" : "factory") + "\n";   // Spec S6.44 (read only)
     s += "edit " + (panelPopup ? groups[static_cast<std::size_t>(panelPopup->group)].title.toStdString() : std::string("none")) + "\n";   // S6.35
     s += "scroll " + std::to_string(rackView.getViewPositionX()) + " " + std::to_string(rackView.getViewPositionY()) + "\n";   // S6.21
     if (currentTab == 0 || currentTab == 1)

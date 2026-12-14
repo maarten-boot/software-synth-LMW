@@ -64,6 +64,10 @@ layout*) brings everything back.
 
 ![Hide unused with the Lesson 1 sound: only the modules that make it](../images/lesson1-hide.png)
 
+Your own arrangement: drag a panel by its title to another place; drag it below the last row (a *new row*
+band shows) to give it a row of its own. When you like it, *Menu › Layout › Save as my default*: *Reset
+layout* and every new window then start from it. *Menu › Layout › Factory layout* shows the original again.
+
 ![Compact H: narrower panels, the rows as high as before — all of row 2 fits the screen](../images/lesson1-compact-h.png)
 
 ---

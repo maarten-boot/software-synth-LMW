@@ -29,7 +29,20 @@ public:
     // Spec S6.16: rows may be as wide as the screen; the limit follows the view (normal / compact). A layout
     // that is already wider stays as it is.
     void setMaxColumns(int c) { maxColumns_ = c; }
-    void reset() { rows_ = default_; }
+    // Spec S6.44: an own default (Menu > Layout > Save as my default, kept in the config file) replaces the
+    // factory default for Reset layout and a first start. Read with parse's rules (newer panels are placed).
+    bool setOwnDefault(std::string_view text) {
+        const Rows keep = rows_;
+        const bool ok = parse(text);
+        if (ok) own_ = rows_;
+        rows_ = keep;
+        return ok;
+    }
+    void clearOwnDefault() { own_.reset(); }
+    bool hasOwnDefault() const { return own_.has_value(); }
+    const Rows& startRows() const { return own_ ? *own_ : default_; }
+    void reset() { rows_ = startRows(); }
+    void resetFactory() { rows_ = default_; }
     bool isDefault() const { return rows_ == default_; }
 
     // Row and position of a panel.
@@ -179,6 +192,7 @@ private:
     Rows default_;
     int maxColumns_, maxRows_;
     Rows rows_;
+    std::optional<Rows> own_;
 };
 
 } // namespace lmw::ui

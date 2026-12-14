@@ -592,7 +592,12 @@ The rows the panels sit in, as in a studio rack; the lines between rows are the 
 panel's title to move it. A rack larger than the window scrolls: the scroll bars, the mouse wheel
 (Shift + wheel sideways), dragging the empty grey space, Home / End; Tab brings a control into view.
 
-Where: the Synth tab; Reset layout.
+Drag a panel below the last row (a "new row" band shows) to start a new row; up to 10 rows.
+Your own default layout: arrange the panels, then Menu › Layout › Save as my default; Reset layout and a
+new window then use it. Menu › Layout › Factory layout puts the panels back as they came; Forget my default
+makes the factory layout the default again (it is kept in the config file, key layout).
+
+Where: the Synth tab; Reset layout; Menu › Layout.
 
 See also: [Panel](#panel), [Compact](#compact)
 

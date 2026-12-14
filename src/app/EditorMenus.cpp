@@ -305,7 +305,41 @@ void LMWSynthEditor::addMenuItems(juce::PopupMenu& m) const {
                         panelGap == lmw::ui::panelGaps[i]);
         m.addSubMenu("Panel gap", gap);
     }
+    {                                                      // Spec S6.44: own default layout (config file)
+        juce::PopupMenu layout;
+        const bool own = rack->hasOwnDefault();
+        layout.addItem(menuFirstId + 81, "Save as my default", !own || rack->rows() != rack->startRows());
+        layout.addItem(menuFirstId + 82, "Use my default", own && (hideUnused || rack->rows() != rack->startRows()));
+        layout.addItem(menuFirstId + 83, "Factory layout", hideUnused || !rack->isDefault());
+        layout.addItem(menuFirstId + 84, "Forget my default", own);
+        m.addSubMenu("Layout", layout);
+    }
     if (assistant) m.addItem(menuFirstId + 41, "Assistant settings...");   // Spec S12.6 (standalone)
+}
+
+// Spec S6.44: Menu > Layout. 1 Save as my default, 2 Use my default, 3 Factory layout, 4 Forget my default.
+void LMWSynthEditor::layoutMenu(int item) {
+    if (item == 1) {
+        settings.layout = rack->serialize();
+        rack->setOwnDefault(settings.layout);
+        saveConfig();
+    } else if (item == 4) {
+        settings.layout.clear();
+        rack->clearOwnDefault();
+        saveConfig();
+    } else {
+        if (hideUnused) setHideUnused(false);                // S6.33: the full view, as Reset layout
+        if (item == 2) rack->reset(); else rack->resetFactory();
+        layoutChanged(-1);
+    }
+    updateResetTooltip();
+}
+
+void LMWSynthEditor::updateResetTooltip() {
+    resetLayoutButton.setTooltip(juce::String("Put all module panels back in ")
+                                 + (rack && rack->hasOwnDefault() ? "your own default layout (Menu > Layout)" : "their original places")
+                                 + " (on the Schematic tab: all symbols; on the Effects tab: the effects order COMB, ENSEMBLE, DELAY, REVERB; "
+                                   "on the effects Schematic: its symbols)");
 }
 
 void LMWSynthEditor::handleMenuItem(int id) {
@@ -327,6 +361,7 @@ void LMWSynthEditor::handleMenuItem(int id) {
         case 71: case 72: case 73: case 74: case 75:                                             // Spec S6.34: View size
             viewBox.setSelectedId(id - menuFirstId - 71 + 1, juce::sendNotificationSync);
             break;
+        case 81: case 82: case 83: case 84: layoutMenu(id - menuFirstId - 80); break;           // Spec S6.44
         case 40: settings.panelGradient = !settings.panelGradient; saveConfig(); repaint(); if (rackArea) rackArea->repaint(); break;   // S6.30
         case 51: undoStep(); break;
         case 52: redoStep(); break;

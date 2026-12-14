@@ -757,8 +757,15 @@ std::optional<LMWSynthEditor::DropTarget> LMWSynthEditor::findDrop(int panel, ju
         for (int r = 0; r < nRows; ++r)
             if (p.y < rowBounds[static_cast<std::size_t>(r)].getBottom() + panelGap) { t.row = r; break; }
     }
-    if (t.newRow) {
-        const int y = t.row == 0 ? first.getY() - panelGap / 2 : rowBounds.back().getBottom() + panelGap / 2;
+    if (t.newRow && t.row == nRows) {
+        // Spec S6.44: the whole empty area below the last row is the target, shown as a full-width "new row" band
+        // (a row high, or what is left of the rack; at least 24 px).
+        const int top = std::max(0, std::min(rowBounds.back().getBottom() + panelGap / 2, rackArea->getHeight() - 24));
+        const int h = std::max(24, std::min(m.rowH, rackArea->getHeight() - top));
+        t.marker = {first.getX(), top, rackArea->getWidth() - 2 * first.getX(), h};
+        t.band = true;
+    } else if (t.newRow) {
+        const int y = first.getY() - panelGap / 2;
         t.marker = {first.getX(), y - 2, rackArea->getWidth() - 2 * first.getX(), 4};
     } else {
         const auto& rowArea = rowBounds[static_cast<std::size_t>(t.row)];
@@ -956,7 +963,14 @@ void LMWSynthEditor::paintRack(juce::Graphics& g) {
         if (!groupJacks[i].empty())                          // line above the patch points
             g.drawHorizontalLine(b.getBottom() - 3 - m.jackH, static_cast<float>(b.getX()), static_cast<float>(b.getRight()));
     }
-    if (drop) g.fillRect(drop->marker);                     // drop marker (Spec S6.5)
+    if (drop && drop->band) {                               // Spec S6.44: the "new row" band, text colours of the theme
+        g.setColour(kBg);
+        g.fillRect(drop->marker);
+        g.setColour(kFg);
+        g.drawRect(drop->marker, 2);
+        g.setFont(juce::FontOptions(m.labelFont * 1.2f, juce::Font::bold));
+        g.drawText("new row", drop->marker, juce::Justification::centred);
+    } else if (drop) g.fillRect(drop->marker);              // drop marker (Spec S6.5)
 }
 
 // Sockets per fader column (Spec S6.6); sockets sharing a column split it evenly.

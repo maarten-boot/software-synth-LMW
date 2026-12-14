@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-14: Your own default layout: arrange the module panels, then Menu › Layout › Save as my default; Reset layout and a new window use it (Use my default, Factory layout, Forget my default in the same menu). Drag a panel below the last row to make a new row (a "new row" band shows where it lands); up to 10 rows (was 6).
 
 ## 1.16.0 (2026-12-13)
 - 2026-12-13: Patches and saved settings from 1.15.0 load unchanged: ADDITIVE is Off (MIX 2 › In 3 gets nothing from it), so they sound as before. A patch saved in 1.16.0 opens in 1.15.0 too — without its ADDITIVE settings (so it can sound different) — unless it has a cable to or from an ADDITIVE socket (Pitch, FM, Gate, Bright, Mix, Out): 1.15.0 does not know those sockets and refuses the patch.

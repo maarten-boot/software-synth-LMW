@@ -379,6 +379,7 @@ private:
     struct DropTarget {
         int row = 0, index = 0;
         bool newRow = false;
+        bool band = false;                                      // Spec S6.44: a "new row" band below the last row
         juce::Rectangle<int> marker;
     };
 
@@ -471,6 +472,8 @@ private:
     std::optional<DropTarget> findDrop(int panel, juce::Point<int> where) const;
     void dragPanel(int panel, juce::Point<int> where);    // editor coordinates
     void dropPanel(int panel, juce::Point<int> where);
+    void layoutMenu(int item);                                  // Spec S6.44: Menu > Layout
+    void updateResetTooltip();
     void cancelDrag();
     bool movePanel(int panel, int direction);             // 0 left, 1 right, 2 up, 3 down
     void showPanelMenu(int panel);
