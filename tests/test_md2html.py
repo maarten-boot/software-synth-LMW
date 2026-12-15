@@ -3,7 +3,7 @@
 # T-S9.8-html: scripts/md2html.py writes README.html, Tutorial.html, THIRD_PARTY.html and the images;
 # every page is well-formed (tags close in order), black on white, has no Markdown marks left (**, ```,
 # "## "), its images exist, local links between the pages point to the HTML copies (links to GitHub may name .md pages), and the tutorial keeps its
-# 12 lessons as numbered lists that continue across images and code blocks (Lesson 6 has 6 steps).
+# 12 lessons as numbered lists that continue across images and code blocks (Lesson 6 has 7 steps since S5.47).
 # Usage: test_md2html.py <scratch folder>
 import os
 import re
@@ -81,7 +81,7 @@ check('href="Terms.html#cutoff"' in tutorial and 'href="Terms.html"' in tutorial
 check('href="Terms.html"' in readme, "README links the terms")
 check(len(re.findall(r"<h2[^>]*>Lesson \d+ ", tutorial)) == 12, "tutorial: 12 lessons")   # headings have ids (S7.10)
 lesson6 = tutorial[re.search(r"<h2[^>]*>Lesson 6 ", tutorial).start():re.search(r"<h2[^>]*>Lesson 7 ", tutorial).start()]
-check(lesson6.count("<ol") == 1 and lesson6.count("<li>") == 6, "Lesson 6: one list with 6 steps (the image inside step 2)")
+check(lesson6.count("<ol") == 1 and lesson6.count("<li>") == 7, "Lesson 6: one list with 7 steps (the image inside step 2)")
 check("<pre><code>lmw9p unix!" in tutorial, "Lesson 11: the commands as a code block")
 print("%d FAILED" % failures if failures else "T-S9.8-html: all passed")
 sys.exit(1 if failures else 0)

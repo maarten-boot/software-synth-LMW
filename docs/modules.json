@@ -736,6 +736,11 @@
      "id": "out.spreadmode",
      "label": "Spread mode",
      "tip": "Spread by Keys (pitch: C4 in the centre, +-3 octaves to the sides) or by Voices (alternating left / right)"
+    },
+    {
+     "id": "patch.modular",
+     "label": "Modular",
+     "tip": "Modular mode. On: the default paths that carry sound now become real cables (the sound stays the same);\nafter that an input without a cable gets nothing. Off: the cables that are exactly a default path go,\nthe default paths are back. The effect chain keeps its default paths. One undo step."
     }
    ],
    "sockets": [
@@ -10155,6 +10160,16 @@
    "unit": "BPM",
    "step": 1.0,
    "scale": "lin"
+  },
+  {
+   "id": "patch.modular",
+   "name": "Modular mode",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
   }
  ],
  "ports": {

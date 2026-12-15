@@ -306,6 +306,7 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     m.formantMix   = r.formantMix->load();
     m.vcfRouting   = r.vcfRouting->load() >= 0.5f ? lmw::dsp::VcfRouting::Parallel : lmw::dsp::VcfRouting::Serial;   // Spec S5.17
     m.effectOrder  = effectOrder();                   // Spec S7.14 (the main one: the effects are shared)
+    m.modular      = r.patchModular->load() >= 0.5f;   // Spec S5.47 (each sound its own)
     m.vcaInitial  = r.vcaInitial->load();
     m.lfoRate     = r.lfoRate->load();
     m.lfoWave     = static_cast<lmw::dsp::LfoWave>(static_cast<int>(r.lfoWave->load()));

@@ -161,6 +161,8 @@ void NinePService::build() {
                 if (!value) return "bad value";
                 const float v = *value;
                 return onMessageThread([r, v, written = std::string(text)](LMWSynthProcessor& p) {
+                    if (r->paramID == lmw::param::patchModular)             // Spec S5.47: the cables change with it
+                        return p.setModular(r->convertFrom0to1(v) >= 0.5f) ? std::string() : std::string("busy");
                     p.beginStep(r->name.toStdString());                    // Spec S6.14: one step per write
                     p.rememberText(*r, written);                            // reads back as written (S10.10)
                     LMWSynthProcessor::setNormalised(*r, v);
@@ -450,7 +452,7 @@ void NinePService::build() {
         const int effects = p->effectOrder();          // S7.14
         std::string ports;
         for (int i = 0; i < lmw::dsp::numInputs; ++i) {
-            const auto ns = lmw::dsp::normals(static_cast<lmw::dsp::In>(i), routing, effects);
+            const auto ns = lmw::dsp::normals(static_cast<lmw::dsp::In>(i), routing, effects, p->modular());   // S5.47
             std::string src = ns.n == 0 ? std::string("none") : std::string();
             for (int k = 0; k < ns.n; ++k) {
                 const auto& x = ns.s[static_cast<std::size_t>(k)];

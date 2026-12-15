@@ -183,6 +183,16 @@ private:
         LMWSynthEditor& editor;
         int env;
     };
+    // Spec S5.47: "Modular" with a check box at the right of the OUT panel's title bar: a click switches modular mode.
+    class ModularButton final : public juce::Button {
+    public:
+        explicit ModularButton(LMWSynthEditor& e);
+        void paintButton(juce::Graphics&, bool highlighted, bool down) override;
+        void clicked() override;
+        int preferredWidth() const;
+    private:
+        LMWSynthEditor& editor;
+    };
     // Spec S5.43 (H a): the envelope as set — Delay, Attack, Decay with their curves, Sustain, Release — black on white.
     class EnvDrawing final : public juce::Component, public juce::SettableTooltipClient {
     public:
@@ -220,6 +230,7 @@ private:
         void setNote(const juce::String& n) { setTooltip(n.isEmpty() ? baseTip : n + "\n" + baseTip); }   // S6.26
         void setCollapsed(bool c) { collapsed = c; if (presets) presets->setVisible(!c); repaint(); }   // S5.36
         void setPresetModule(const juce::String& m) { if (presets) presets->module = m; }   // S5.42: SINES per VCO
+        juce::Component* modularControl() noexcept { return modularButton.get(); }          // S5.47: for /modules
     private:
         juce::String baseTip;
         LMWSynthEditor& editor;
@@ -228,6 +239,7 @@ private:
         bool dragging = false;
         std::unique_ptr<PresetButton> presets;   // Spec S7.5, for ENV, VCF and VCO panels
         std::unique_ptr<PageButton> pageButton;  // Spec S5.43: ENV panels
+        std::unique_ptr<ModularButton> modularButton;   // Spec S5.47: the OUT panel
     };
     // Spec S7.14: the title of an effect panel (COMB, ENSEMBLE, DELAY, REVERB) on the Effects tab, over the title the
     // tab draws: drag it left / right to move the effect in the chain; when focused, Left / Right move it; right-click,
@@ -607,6 +619,8 @@ private:
     std::optional<CableDrag> drag;
     Choice* routingChoice = nullptr;    // Spec S5.17: "Serial"/"Parallel", "Ser"/"Par" in compact view
     lmw::dsp::VcfRouting shownRouting = lmw::dsp::VcfRouting::Serial;   // Spec S5.17: redraw on change
+    bool shownModular = false;          // Spec S5.47: redraw, and Routing greyed, on change
+    void showModular();                 // Spec S5.47: the Routing box and the OUT title follow modular mode
     std::uint32_t shownPatchVersion = 0;
     std::unique_ptr<CableLayer> cables;                   // added last: on top of everything
     juce::ComboBox viewBox;                               // Spec S6.34: View — Large / Normal / Compact H / V / Compact

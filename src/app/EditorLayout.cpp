@@ -193,6 +193,72 @@ LMWSynthEditor::PanelHeader::PanelHeader(LMWSynthEditor& e, int panelIndex) : ed
         pageButton = std::make_unique<PageButton>(editor, env);
         addAndMakeVisible(*pageButton);
     }
+    if (title == "OUT") {                                         // Spec S5.47
+        modularButton = std::make_unique<ModularButton>(editor);
+        addAndMakeVisible(*modularButton);
+    }
+}
+
+// ---- Spec S5.47: modular mode ----
+
+LMWSynthEditor::ModularButton::ModularButton(LMWSynthEditor& e) : juce::Button("Modular"), editor(e) {
+    setTitle("Modular mode");
+    setDescription("Switches modular mode: on, the default paths become cables and nothing else is connected.");
+    setTooltip("Modular mode. On: the default paths that carry sound now become real cables (the sound stays the same);\n"
+               "after that an input without a cable gets nothing. Off: the cables that are exactly a default path go,\n"
+               "the default paths are back. The effect chain keeps its default paths. One undo step.");
+    setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    setWantsKeyboardFocus(true);
+    lmw::app::tagParam(*this, lmw::param::patchModular);   // Spec S7.18
+}
+
+int LMWSynthEditor::ModularButton::preferredWidth() const {
+    const float h = editor.m.titleFont * 0.85f;
+    return juce::roundToInt(juce::GlyphArrangement::getStringWidth(juce::FontOptions(h), "Modular") + h * 1.8f) + 4;
+}
+
+void LMWSynthEditor::ModularButton::paintButton(juce::Graphics& g, bool highlighted, bool down) {   // like the Presets button
+    const auto b = getLocalBounds();
+    if (down) g.fillAll(kFg);
+    g.setColour(down ? kBg : kFg);
+    g.drawRect(b, highlighted || hasKeyboardFocus(false) ? 2 : 1);
+    const float h = editor.m.titleFont * 0.85f;
+    auto area = b.toFloat().reduced(4.0f, 0.0f);
+    const auto boxArea = area.removeFromLeft(h * 1.1f);
+    const auto box = juce::Rectangle<float>(h * 0.7f, h * 0.7f).withCentre(boxArea.getCentre());
+    g.drawRect(box, 1.0f);
+    if (editor.processor.modular()) {                     // a check mark
+        juce::Path tick;
+        tick.startNewSubPath(box.getX() + box.getWidth() * 0.18f, box.getCentreY());
+        tick.lineTo(box.getX() + box.getWidth() * 0.42f, box.getBottom() - box.getHeight() * 0.18f);
+        tick.lineTo(box.getRight() - box.getWidth() * 0.12f, box.getY() + box.getHeight() * 0.15f);
+        g.strokePath(tick, juce::PathStrokeType(std::max(1.5f, h * 0.12f)));
+    }
+    g.setFont(juce::FontOptions(h));
+    g.drawText("Modular", area, juce::Justification::centred, false);
+}
+
+void LMWSynthEditor::ModularButton::clicked() {
+    editor.processor.setModular(!editor.processor.modular());
+    editor.showModular();
+}
+
+void LMWSynthEditor::showModular() {
+    shownModular = processor.modular();
+    if (routingChoice != nullptr) {
+        // Greyed, not disabled: a disabled box draws its text at half strength (below 4.5:1); the quiet ink is >= 7:1.
+        routingChoice->box.setInterceptsMouseClicks(!shownModular, !shownModular);
+        routingChoice->box.setWantsKeyboardFocus(!shownModular);
+        if (shownModular) routingChoice->box.setColour(juce::ComboBox::textColourId, lmw::app::kQuiet.colour());
+        else routingChoice->box.removeColour(juce::ComboBox::textColourId);
+        routingChoice->box.setTooltip(shownModular ? "Modular mode: cables decide (the VCF routing counts again when it is off)."
+                                                   : "VCF routing. Serial: mixer -> VCF 1 -> VCF 2.\n"
+                                                     "Parallel: the mixer feeds both VCFs; FORMANT gets their average (50 % each).");
+    }
+    if (schematic) schematic->repaint();
+    if (fxSchematic) fxSchematic->repaint();
+    if (matrix) matrix->refresh();
+    repaint();
 }
 
 // ---- Spec S5.43: ENV pages and the drawing ----
@@ -536,6 +602,7 @@ void LMWSynthEditor::closePanelPopup() {
 void LMWSynthEditor::PanelHeader::resized() {
     if (presets) presets->setBounds(getLocalBounds().withTrimmedBottom(1).removeFromRight(presets->preferredWidth()).reduced(2));
     if (pageButton) pageButton->setBounds(getLocalBounds().withTrimmedBottom(1).removeFromLeft(pageButton->preferredWidth()).reduced(2));   // S5.43
+    if (modularButton) modularButton->setBounds(getLocalBounds().withTrimmedBottom(1).removeFromLeft(modularButton->preferredWidth()).reduced(2));   // S5.47 (the limiter lamp is at the right)
 }
 
 void LMWSynthEditor::PanelHeader::paint(juce::Graphics& g) {

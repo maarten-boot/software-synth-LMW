@@ -544,7 +544,19 @@ replaces it; removing the cable brings it back.
 
 Where: the dashed lines on the Schematic, the rings in the Matrix.
 
-See also: [Cable](#cable), [Semi-modular](#semi-modular), [No effect](#no-effect)
+See also: [Cable](#cable), [Semi-modular](#semi-modular), [No effect](#no-effect), [Modular mode](#modular-mode)
+
+### Modular mode
+A switch per patch ("Modular" in the OUT panel's title bar) that turns the synth from semi-modular into fully
+modular. On: every normalled connection that carries sound now becomes a real cable, so the sound stays the
+same; after that an input without a cable gets nothing, and removing a cable leaves it silent. Paths that carry
+no sound (VCO 2 while MIXER's In 2 is at 0, RESONATOR, ADDITIVE off) get no cable. Off: the cables that are
+exactly a normalled connection go again and the normalled connections are back; other cables stay. VCF routing
+is greyed while it is on (the cables decide). The effect chain keeps its normalled connections.
+
+Where: OUT › Modular; 9P /params/patch/modular.
+
+See also: [Normalled](#normalled), [Cable](#cable), [Semi-modular](#semi-modular)
 
 ### No effect
 A unit whose output does not reach MAIN, or only through a level of 0 (e.g. VCO 2 while MIXER's In 2 is

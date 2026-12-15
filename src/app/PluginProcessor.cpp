@@ -2,6 +2,7 @@
 #include "PluginProcessor.h"
 #include "ui/Schematic.h"
 #include "dsp/PatchText.h"
+#include "dsp/Modular.h"
 #include "app/StateMigration.h"
 #include "app/PatchFile.h"
 #include "app/NinePService.h"
@@ -103,6 +104,7 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.additiveCustom = get(P::additiveCustom);                                           // S5.44 O
     r.playerRecord = get(P::playerRecord); r.playerOverdub = get(P::playerOverdub);      // S5.45
     r.playerClick = get(P::playerClick); r.playerCountIn = get(P::playerCountIn); r.playerBpm = get(P::playerBpm);
+    r.patchModular = get(P::patchModular);                                                // S5.47
     for (std::size_t k = 0; k < 9; ++k) r.additiveRatio[k] = get(P::additiveRatio[k]);
     for (std::size_t row = 0; row < 8; ++row)
         for (std::size_t k = 0; k < 9; ++k) r.additiveTable[row][k] = get(P::additiveTable[row][k]);
@@ -326,6 +328,33 @@ juce::String LMWSynthProcessor::effectOrderName(int index) {
 
 // One step: the parameter, and on the Schematic the four effect blocks take each other's places (left to right in
 // the new order).
+bool LMWSynthProcessor::setModular(bool on) {
+    auto* p = apvts.getParameter(lmw::param::patchModular);
+    if (p == nullptr || on == modular()) return true;
+    const ScopedStep step(*this, on ? "Modular mode on" : "Modular mode off");
+    const auto setFlag = [p, on] {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost(on ? 1.0f : 0.0f);
+        p->endChangeGesture();
+    };
+    bool ok = true;
+    if (on) {
+        lmw::dsp::UseLevels l;
+        for (std::size_t n = 0; n < 3; ++n) l.mix[n] = raw.mixVco[n]->load();
+        l.mix[3] = raw.mixNoise->load();
+        for (std::size_t k = 0; k < 4; ++k) l.mix2[k] = raw.mix2Level[k]->load();
+        l.additiveOn = raw.additiveOn->load() >= 0.5f;
+        for (const auto& c : lmw::dsp::modularCables(currentPatch(), l))
+            ok = requestPatch(c.in, static_cast<std::int8_t>(c.from), c.level) && ok;
+        setFlag();
+    } else {
+        setFlag();
+        for (const auto in : lmw::dsp::defaultPathInputs(currentPatch()))
+            ok = requestPatch(in, lmw::dsp::Patch::none) && ok;
+    }
+    return ok;
+}
+
 void LMWSynthProcessor::setEffectOrder(int index) {
     index = std::clamp(index, 0, lmw::dsp::numEffectOrders - 1);
     auto* p = apvts.getParameter(lmw::param::effectsOrder);

@@ -9,6 +9,7 @@
 #include "dsp/Formant.h"
 #include "dsp/Ladder.h"
 #include "dsp/Lfo.h"
+#include "dsp/Modular.h"
 #include "dsp/Noise.h"
 #include "dsp/Oscillator.h"
 #include "dsp/Resonator.h"
@@ -79,6 +80,7 @@ struct ModParams {
     float pan = 0.0f;                           // out.pan, -1 (left) .. +1 (right) (Spec S5.25)
     float spread = 0.0f;                        // out.spread, 0 .. 1
     SpreadMode spreadMode = SpreadMode::Keys;   // out.spreadmode
+    bool modular = false;                       // patch.modular (Spec S5.47)
     std::array<float, 4> mix2Level{1.0f, 0.0f, 0.0f, 0.0f};   // mix2.level1..4 (Spec S5.26, S5.40)
     std::array<float, numMvcas> mvcaLevel{1.0f, 1.0f, 1.0f};   // mvca1..3.level, 0..1 [1] (Spec S5.32, Phase 55b)
     std::array<float, 4> mix2Pan{};                      // mix2.pan1..4, -1 .. +1
@@ -439,7 +441,7 @@ private:
     float read(In in, const GlobalSignals& g, const Patch& patch) const noexcept {
         const int n = patch.pinCount(in);
         if (n == 0) {
-            if (patch.routing() == VcfRouting::Serial) return value(normalled[static_cast<std::size_t>(in)], g);
+            if (patch.routing() == VcfRouting::Serial) return value(patch.normalSource(in), g);   // S5.47: none when modular
             const auto ns = patch.normals(in);                // Spec S5.17: parallel VCFs
             float s = 0.0f;
             for (int k = 0; k < ns.n; ++k) s += value(ns.s[static_cast<std::size_t>(k)].source, g) * ns.s[static_cast<std::size_t>(k)].level;
@@ -455,7 +457,7 @@ private:
     // As read(), without global sources (out.in: those are output once, not once per voice).
     float readPerVoice(In in, const GlobalSignals& g, const Patch& patch) const noexcept {
         const int n = patch.pinCount(in);
-        if (n == 0) { const Out src = normalled[static_cast<std::size_t>(in)]; return isGlobal(src) ? 0.0f : value(src, g); }
+        if (n == 0) { const Out src = patch.normalSource(in); return isGlobal(src) ? 0.0f : value(src, g); }
         float sum = 0.0f;
         for (int k = 0; k < n; ++k) {
             const auto& p = patch.pin(in, k);
@@ -541,6 +543,7 @@ public:
         mod = p;
         patch.setRouting(p.vcfRouting);          // Spec S5.17
         patch.setEffectOrder(p.effectOrder);     // Spec S7.14
+        patch.setModular(p.modular);             // Spec S5.47
         updateRouting();
         cutoffTarget = std::log2(std::clamp(static_cast<double>(p.cutoff), Ladder::minCutoff, Ladder::maxCutoff));
         cutoff2Target = std::log2(std::clamp(static_cast<double>(p.vcf2Cutoff), Ladder::minCutoff, Ladder::maxCutoff));
@@ -697,7 +700,9 @@ private:
     // Spec S5.6, S5.8: with out.in or vca.cv patched, a VCA initial gain, or ENV1 gated by something
     // other than the keys, the sound no longer ends with the key, so voices that have played keep running.
     void updateRouting() noexcept {
-        drone = patch.isPatched(In::OutIn) || patch.isPatched(In::VcaCv) || mod.vcaInitial > 0.0f
+        // S5.47: a cable that is exactly the default path (vca.out -> out.in, env1.out -> vca.cv) is no drone.
+        drone = (patch.isPatched(In::OutIn) && !patch.onlySource(In::OutIn, Out::Vca))
+             || (patch.isPatched(In::VcaCv) && !patch.onlySource(In::VcaCv, Out::Env1)) || mod.vcaInitial > 0.0f
              || !patch.onlySource(In::Env1Gate, Out::KeysGate);
         lfo1RatePatched = patch.isPatched(In::Lfo1Rate);
         lfo2RatePatched = patch.isPatched(In::Lfo2Rate);
@@ -708,39 +713,21 @@ private:
         lfo2ShapePatched = patch.isPatched(In::Lfo2Shape);
         if (!lfo1ShapePatched) lfo.setShape(mod.lfoShape);
         if (!lfo2ShapePatched) lfo2.setShape(mod.lfo2Shape);
-        {                                                    // Spec S5.38: RESONATOR in use?
-            bool used = mod.mix2Level[1] > 0.0f && patch.onlySource(In::Mix2In2, Out::Res);
-            for (int i = 0; i < numInputs && !used; ++i)
-                for (int k = 0; k < patch.pinCount(static_cast<In>(i)); ++k)
-                    if (patch.pin(static_cast<In>(i), k).source == static_cast<std::int8_t>(Out::Res)) { used = true; break; }
-            mod.resUsed = used;
-        }
-        {                                                    // Spec S5.44: ADDITIVE in use? (On, and heard or patched)
-            bool used = mod.mix2Level[2] > 0.0f && patch.onlySource(In::Mix2In3, Out::Additive);
-            for (int i = 0; i < numInputs && !used; ++i)
-                for (int k = 0; k < patch.pinCount(static_cast<In>(i)); ++k)
-                    if (patch.pin(static_cast<In>(i), k).source == static_cast<std::int8_t>(Out::Additive)) { used = true; break; }
-            mod.additiveUsed = mod.additive.on && used;
+        {                                                    // Spec S5.38, S5.44, S5.10: which modules run (Modular.h)
+            UseLevels l;
+            l.mix = {mod.mixVco[0], mod.mixVco[1], mod.mixVco[2], mod.mixNoise};
+            l.mix2 = mod.mix2Level;
+            l.additiveOn = mod.additive.on;
+            const auto use = moduleUse(patch, l);
+            mod.resUsed = use.res;
+            mod.additiveUsed = use.additive;
             if (mod.additiveUsed) for (auto& v : voices) v.setAdditive(mod.additive);   // the table into the envelopes
+            vcoUsed = use.vco;
         }
         globalOnOut = false;
         for (int k = 0; k < patch.pinCount(In::OutIn); ++k)
             globalOnOut = globalOnOut || isGlobal(static_cast<Out>(patch.pin(In::OutIn, k).source));
-        // Spec S5.10: a VCO is computed only when something uses it: a mixer input with its level
-        // above 0, or any other input. VCO 2 and 3 at level 0 cost nothing and leave the sound as is.
-        const std::array<float, 4> mixLevel{mod.mixVco[0], mod.mixVco[1], mod.mixVco[2], mod.mixNoise};
-        vcoUsed.fill(false);
-        for (int i = 0; i < numInputs; ++i) {
-            const auto in = static_cast<In>(i);
-            const int mixIndex = i - static_cast<int>(In::MixIn1);
-            if (mixIndex >= 0 && mixIndex < 4 && !(mixLevel[static_cast<std::size_t>(mixIndex)] > 0.0f)) continue;
-            const int n = patch.pinCount(in);
-            for (int k = 0; k < (n == 0 ? 1 : n); ++k) {        // every source the input reads
-                const Out src = n == 0 ? normalled[static_cast<std::size_t>(i)] : static_cast<Out>(patch.pin(in, k).source);
-                const int vco = static_cast<int>(src) - static_cast<int>(Out::Vco1);
-                if (vco >= 0 && vco < numVcos) vcoUsed[static_cast<std::size_t>(vco)] = true;
-            }
-        }
+        // Spec S5.10: a VCO is computed only when something uses it (moduleUse above).
     }
 
     // Spec S5.19: the value of an input of a shared module (the LFO rate inputs): shared sources as they
@@ -759,7 +746,7 @@ private:
             return v.output(src);
         };
         const int n = patch.pinCount(in);
-        if (n == 0) return valueOf(normalled[static_cast<std::size_t>(in)]);
+        if (n == 0) return valueOf(patch.normalSource(in));
         float s = 0.0f;
         for (int k = 0; k < n; ++k) s += valueOf(static_cast<Out>(patch.pin(in, k).source)) * patch.pin(in, k).level;
         return s;

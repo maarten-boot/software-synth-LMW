@@ -37,6 +37,12 @@ A cable replaces an input's normal connection; up to 4 cables per input add up, 
 `vcf1.in=mix.out+vcf1.out@0.4` keeps the mixer and adds feedback). Effect sockets (comb, ensemble, delay, reverb,
 out.out, main.in) connect only among themselves.
 
+Modular mode (`patch.modular` Off / On, per patch, S5.47): writing On turns the normal connections that carry sound
+now into cables (same sound); after that a synth input without a cable reads 0, so every connection must be cabled.
+Off removes the cables that equal a normal connection. Unused paths (VCO 2 / 3 at mixer level 0, RESONATOR, ADDITIVE
+off) get no cable: when switching such a module up in modular mode, cable it too (e.g. `vco2.pitch=keys.pitch`,
+`mix.in2=vco2.out`). `vcf2.routing` has no effect while On; the effect chain keeps its normal connections.
+
 Modulation inputs (`vcoN.pitch`, `vcoN.fm`, `vcoN.pm`, `vcoN.shape`, `vcfN.cutoff`, `vcfN.res`, `formant.vowel`, `formant.res`, `vca.cv`,
 `vca.mod`, `lfoN.rate`, `lfoN.shape`, `mvcaN.cv`, `scope.in`) also take a negative level: the source inverted. `vcf1.cutoff=env2.out@-0.5` closes
 the filter as the envelope rises (a "negative envelope amount"); `vca.mod=keys.pitch@-0.3` makes low notes

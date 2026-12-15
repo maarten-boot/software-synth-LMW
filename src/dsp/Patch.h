@@ -172,8 +172,10 @@ inline constexpr Out effectNormal(In in, int orderIndex) noexcept {
 
 struct Normal { Out source = noSource; float level = 1.0f; };
 struct Normals { std::array<Normal, 2> s{}; int n = 0; };   // the normalled sources of an input (0-2)
-inline Normals normals(In in, VcfRouting r, int effects = 0) noexcept {
+// Spec S5.47: in modular mode a synth input has no normalled source (the effect chain keeps its own).
+inline Normals normals(In in, VcfRouting r, int effects = 0, bool modular = false) noexcept {
     if (in >= In::CombIn && in < In::Count) return {{{{effectNormal(in, effects), 1.0f}, {}}}, 1};   // S7.14
+    if (modular) return {};
     if (r == VcfRouting::Parallel) {
         if (in == In::Vcf2In) return {{{{Out::Mix, 1.0f}, {}}}, 1};
         if (in == In::FormantIn) return {{{{Out::Vcf1, 0.5f}, {Out::Vcf2, 0.5f}}}, 2};
@@ -183,8 +185,8 @@ inline Normals normals(In in, VcfRouting r, int effects = 0) noexcept {
     return {{{{o, 1.0f}, {}}}, 1};
 }
 // The level at which `o` is normalled to `in` (0 = not normalled from it).
-inline float normalLevel(In in, Out o, VcfRouting r, int effects = 0) noexcept {
-    const auto ns = normals(in, r, effects);
+inline float normalLevel(In in, Out o, VcfRouting r, int effects = 0, bool modular = false) noexcept {
+    const auto ns = normals(in, r, effects, modular);
     for (int k = 0; k < ns.n; ++k) if (ns.s[static_cast<std::size_t>(k)].source == o) return ns.s[static_cast<std::size_t>(k)].level;
     return 0.0f;
 }
@@ -340,8 +342,13 @@ public:
     // Spec S7.14: the effects order decides the effect inputs' normalled sources.
     void setEffectOrder(int index) noexcept { fxOrder = index; }
     int effectOrderIndex() const noexcept { return fxOrder; }
-    Normals normals(In in) const noexcept { return lmw::dsp::normals(in, route, fxOrder); }
-    float normalLevel(In in, Out o) const noexcept { return lmw::dsp::normalLevel(in, o, route, fxOrder); }
+    // Spec S5.47: modular mode — synth inputs without a cable read nothing (no normalled source).
+    void setModular(bool on) noexcept { modularOn = on; }
+    bool modular() const noexcept { return modularOn; }
+    Normals normals(In in) const noexcept { return lmw::dsp::normals(in, route, fxOrder, modularOn); }
+    float normalLevel(In in, Out o) const noexcept { return lmw::dsp::normalLevel(in, o, route, fxOrder, modularOn); }
+    // The serial normalled source of a synth input (noSource in modular mode), for the engine's fast path.
+    Out normalSource(In in) const noexcept { return modularOn && !isEffectIn(in) ? noSource : normalled[idx(in)]; }
 
     bool isPatched(In in) const noexcept { return count[idx(in)] > 0; }
     int pinCount(In in) const noexcept { return count[idx(in)]; }
@@ -385,6 +392,7 @@ private:
     std::array<std::uint8_t, numInputs> count{};
     VcfRouting route = VcfRouting::Serial;
     int fxOrder = 0;                                 // S7.14
+    bool modularOn = false;                          // S5.47
 };
 
 // A pin change sent from the GUI / 9P thread to the audio thread (Spec S5.4, S10.2): output none =

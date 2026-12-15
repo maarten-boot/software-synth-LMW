@@ -1440,6 +1440,7 @@ void LMWSynthEditor::timerCallback() {
         if (settings.theme == lmw::ui::theme::ThemePreset::System && juce::Desktop::getInstance().isDarkModeActive() != shownOsDark)
             applyContrast();
     }
+    if (processor.modular() != shownModular) showModular();   // Spec S5.47: also from 9P, undo, a loaded patch
     if (processor.patchVersion() != shownPatchVersion || processor.vcfRouting() != shownRouting) {   // cables or routing changed
         shownPatchVersion = processor.patchVersion();
         shownRouting = processor.vcfRouting();

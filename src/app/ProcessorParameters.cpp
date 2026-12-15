@@ -371,5 +371,10 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
                                                        juce::StringArray{"Off", "1 bar"}, 0),
           f(P::playerBpm, "Player BPM", Range(40.0f, 240.0f, 1.0f), 120.0f,
             attr([](float v) { return tx::printf1("%.0f BPM", std::round(v)); }, tx::parseNumber, "BPM")));
+    // Spec S5.47 (Phase 90): modular mode (added last; Off = as before). Not automatable: switching it on or off
+    // also changes the cables (LMWSynthProcessor::setModular), which a host cannot do.
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::patchModular, 1}, "Modular mode",
+                                                       juce::StringArray{"Off", "On"}, 0,
+                                                       juce::AudioParameterChoiceAttributes().withAutomatable(false)));
     return l;
 }

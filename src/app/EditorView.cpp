@@ -535,6 +535,8 @@ std::string LMWSynthEditor::modulesJson() {
             std::string list;
             for (const auto& it : grp.items) itemSettings(it, list);
             for (const auto& page : grp.morePages) for (const auto& it : page) itemSettings(it, list);
+            if (&gs == &groups && g < headers.size())                   // S5.47: Modular in the OUT title bar
+                if (auto* mc = headers[g]->modularControl()) setting(mc, "Modular", list);
             if (grp.title == "SEQ" || grp.title == "SEQ 2") {          // the step buttons under the note faders
                 const auto q = static_cast<std::size_t>(grp.title == "SEQ" ? 0 : 1);
                 for (std::size_t k = 0; k < seqGateButtons[q].size(); ++k) {

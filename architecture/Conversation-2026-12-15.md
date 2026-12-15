@@ -35,3 +35,6 @@
 - User (after /clear): handoff pointer → handoff read; 1 commit not pushed (the crosscheck); releases 2; next items offered.
 - User: "yes, spec L47 modular mode first" → S5.47 Modular mode proposed, choices A–J.
 - User: "all recommended; except F: b (Note B.b is not such a bad option i think)" → B a / b asked; user: "only paths that carry sound now" → S5.47 written (A a, B b, C–E a, F b, G–J a); Plan row 90 (L47), T-S5.47-modular planned; spec committed; Phase 90 started.
+- Phase 90 (L47, S5.47) built: Modular.h (moduleUse shared with the engine, modularCables, defaultPathInputs), Patch modular flag, patch.modular (444), setModular (one undo step), 9P, OUT title "Modular" (left; limiter lamp right), Routing greyed in quiet ink; test_modular pass (bit-identical in 4 cases), ctest 72/72 (T-S9.8-html: Lesson 6 now 7 steps), host test pass (4d-3); Terms, Tutorial lesson 6 step 7, AI guide, Modules.md / modules.json regenerated, Changes, Spec As built. Ubuntu 24 binary building.
+- Ubuntu 24 binary built (build-u24/Standalone/LMW-Synth, Phase 90); waiting for the user test and "commit".
+- User: "commit; note for the future: a autorecord function that logs any play and any change with timestamp so experimenters can replay a session ..." → Phase 90 (L47, S5.47) committed; Plan rows 90 and L47 to Plan-done; L63 Session recorder noted.

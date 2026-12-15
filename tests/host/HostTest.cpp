@@ -402,7 +402,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 443);   // 443 since S5.45 (player.record, overdub, click, countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath, breathtone, breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since S5.44 H (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43 (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 444);   // 444 since S5.47 (patch.modular), 443 since S5.45 (player.record, overdub, click, countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath, breathtone, breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since S5.44 H (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43 (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -973,6 +973,42 @@ int main(int argc, char* argv[]) {
                   && write9P(sock, {"params", "mix", "noise"}, noiseBefore).empty());
             CHECK(write9P(sock, {"params", "vcf1", "res"}, "0").empty());
             CHECK(write9P(sock, {"params", "vcf1", "cutoff"}, "18000").empty());
+        }
+        // 4d-3. Spec S5.47: modular mode over 9P — On turns the default paths that carry sound into cables (same sound),
+        // an input without a cable then reads nothing; Off removes them again.
+        {
+            CHECK(write9P(sock, {"cables"}, "clear").empty());
+            const auto play = [&] {
+                a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+                double e = 0.0;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < 40; ++blk) {
+                    juce::MidiBuffer midi;
+                    if (blk == 0) midi.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 0);
+                    buffer.clear();
+                    a->processBlock(buffer, midi);
+                    for (int i = 0; i < blockSize; ++i) e += double(buffer.getSample(0, i)) * buffer.getSample(0, i);
+                }
+                juce::MidiBuffer off; off.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+                buffer.clear(); a->processBlock(buffer, off);
+                return std::sqrt(e / (40.0 * blockSize));
+            };
+            const double before = play();
+            CHECK(write9P(sock, {"params", "patch", "modular"}, "On").empty());
+            const auto cables = read9P(sock, {"cables"});
+            const double on = play();
+            CHECK(read9P(sock, {"params", "patch", "modular"}) == "On\n");
+            CHECK(cables.find("vca.in=mix2.out") != std::string::npos && cables.find("out.in=vca.out") != std::string::npos);
+            CHECK(cables.find("vco2.pitch") == std::string::npos && cables.find("comb.in") == std::string::npos);
+            CHECK(write9P(sock, {"cables"}, "vca.in=").empty());
+            const double silent = play();
+            CHECK(write9P(sock, {"params", "patch", "modular"}, "Off").empty());
+            const auto after = read9P(sock, {"cables"});
+            std::printf("modular mode: rms off %.6f, on %.6f, vca.in removed %.6f; %zu cable lines; after Off cables [%s]\n", before, on, silent,
+                        static_cast<std::size_t>(std::count(cables.begin(), cables.end(), '\n')), after.c_str());
+            CHECK(before > 0.01 && std::fabs(on - before) < 1e-3 * before && silent < 1e-6);   // bit-identity: test_modular
+            CHECK(after.find("out.in") == std::string::npos && after.find("vca.in") == std::string::npos);
+            CHECK(write9P(sock, {"cables"}, "clear").empty());
         }
 
         // 4e. /serial goes up with every change (parameters, cables, notes); /keys plays notes (Spec S10.10).

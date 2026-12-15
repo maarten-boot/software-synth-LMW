@@ -272,6 +272,10 @@ Schematic), and a cable replaces a normal connection where you want something el
    in the same menu does it without a mouse).
 5. *ENV 2 › Out* → *LFO 1 › Rate*, *VCO 1 › FM* 0.3 st: the vibrato speeds up as a note is held.
 6. **Schematic** tab: cables are solid lines, normal connections dashed; you can patch there too.
+7. Fully modular: click **Modular** in the OUT panel's title bar ([modular mode](../Terms.md#modular-mode)). The normal
+   connections that carry sound become real cables — the Schematic shows them solid, the Matrix as filled
+   cells — and the sound stays the same. Now remove the cable into *VCA › In*: silence, nothing comes back.
+   Click **Modular** again: the cables that were normal connections go, the default returns (your own cables stay).
 
 **Listen for:** a cable on an input switches off its normal source — unplug it and the default returns.
 **Try yourself:** *noise.rand* (the random steps of NOISE) → *vcf1.cutoff* at 40 %: the classic

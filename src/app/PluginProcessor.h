@@ -187,6 +187,8 @@ inline constexpr const char* playerOverdub   = "player.overdub";
 inline constexpr const char* playerClick     = "player.click";
 inline constexpr const char* playerCountIn   = "player.countin";
 inline constexpr const char* playerBpm       = "player.bpm";
+// Spec S5.47: modular mode (added last; Off / On, not automatable).
+inline constexpr const char* patchModular    = "patch.modular";
 // Spec S5.38: RESONATOR (added last).
 inline constexpr const char* resModel    = "res.model";
 inline constexpr const char* resTune     = "res.tune";
@@ -432,8 +434,15 @@ public:
     const lmw::dsp::Patch& currentPatch() const noexcept {
         guiPatch.setRouting(vcfRouting());
         guiPatch.setEffectOrder(effectOrder());
+        guiPatch.setModular(modular());
         return guiPatch;
     }
+    // Spec S5.47: modular mode of the sound edited now (any thread).
+    bool modular() const noexcept { return raw.patchModular->load() >= 0.5f; }
+    // Message thread (GUI, 9P): switches modular mode as the user would, one undo step. On: the default paths that
+    // carry sound now become cables first, then the flag (the sound stays the same); Off: the flag first, then the
+    // cables that are exactly a default path go. False if a cable could not be sent (queue full).
+    bool setModular(bool on);
     int effectOrder() const noexcept {                    // any thread; lmw::dsp::effectOrder(index)
         return std::clamp(static_cast<int>(raw.effectsOrder->load() + 0.5f), 0, lmw::dsp::numEffectOrders - 1);
     }
@@ -684,6 +693,7 @@ private:
             *additiveBreathDecay{}, *additiveBreathSustain{}, *additiveBreathRelease{}, *additiveFill{};   // S5.44 I
         std::atomic<float>* additiveCustom{};                                         // S5.44 O
         std::atomic<float> *playerRecord{}, *playerOverdub{}, *playerClick{}, *playerCountIn{}, *playerBpm{};   // S5.45
+        std::atomic<float>* patchModular{};                                           // S5.47
         std::array<std::atomic<float>*, 9> additiveRatio{};
         std::array<std::array<std::atomic<float>*, 9>, 8> additiveTable{};
         std::array<std::atomic<float>*, 2> sinesSetX{}, sinesChainX{}, sinesLinkX{};

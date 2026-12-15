@@ -374,6 +374,7 @@ on to the Effects tab.
 | Pan | `out.pan` | -100 to 100 % | 0 % | Where the sound sits: -100 % left, 0 centre, +100 % right (equal power). Pan input: added per voice, e.g. LFO 2 for auto-pan, noise.rand for a random place per note |
 | Spread | `out.spread` | 0 to 100 % | 0 % | How far the notes spread around Pan: by pitch (Keys: low left, high right, as on a piano) or by voice (Voices: alternating; one voice stays in the centre). The box below chooses. |
 | Spread mode | `out.spreadmode` | Keys / Voices | Keys | Spread by Keys (pitch: C4 in the centre, +-3 octaves to the sides) or by Voices (alternating left / right) |
+| Modular | `patch.modular` | Off / On | Off | Modular mode. On: the default paths that carry sound now become real cables (the sound stays the same); after that an input without a cable gets nothing. Off: the cables that are exactly a default path go, the default paths are back. The effect chain keeps its default paths. One undo step. |
 
 | Socket | In / out | Type | Normally | What it is for |
 |---|---|---|---|---|
