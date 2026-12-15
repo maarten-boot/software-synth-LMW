@@ -4,6 +4,7 @@
 #include "PluginEditor.h"
 #include "ThemeInk.h"
 #include "RoutingView.h"   // Spec S6.39
+#include "ParamTag.h"      // Spec S7.18
 
 namespace {
 using lmw::app::toJuce;                                 // Spec S6.29: kFg / kBg follow the theme (ThemeInk.h)

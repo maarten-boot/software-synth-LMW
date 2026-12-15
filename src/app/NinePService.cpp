@@ -280,6 +280,9 @@ void NinePService::build() {
             const std::string copy(text);
             return withEditor([copy](LMWSynthEditor& e) { return e.applyView(copy); }, "no window open").value_or("busy");
         });
+    // Spec S7.18: /modules (read only, JSON) — the panels and views with their settings and sockets (the editor's).
+    tree.file("modules",
+        [withEditor] { return withEditor([](LMWSynthEditor& e) { return e.modulesJson(); }, "no window\n").value_or(""); });
     // Spec S5.39: /drums — the pattern: reads "on" or "off", then (S5.41) "running", "armed" or "stopped", then a line
     // "tN = x..X..o." per track; takes run, stop, toggle (S5.41: the drums' own Run), on, off, or such lines (they
     // replace those tracks; one undo step).

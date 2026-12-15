@@ -36,12 +36,12 @@ inline std::string_view trim(std::string_view s) {
     return s;
 }
 inline bool startsWith(std::string_view s, std::string_view p) { return s.substr(0, p.size()) == p; }
-// "[Name](#anchor)" → "Name" (Spec S7.17: the text reads as plain text).
+// "[Name](#anchor)" → "Name" (Spec S7.17: the text reads as plain text); also "[Name](Modules.md#...)" (S7.18).
 inline std::string unlink(std::string_view s) {
     std::string out;
     for (auto open = s.find('['); open != std::string_view::npos; open = s.find('[')) {
         const auto close = s.find(']', open), paren = s.find(')', open);
-        if (close == std::string_view::npos || s.substr(close, 3) != "](#" || paren == std::string_view::npos) {
+        if (close == std::string_view::npos || s.substr(close, 2) != "](" || paren == std::string_view::npos) {
             out += s.substr(0, open + 1);                 // a "[" that is no link
             s = s.substr(open + 1);
             continue;

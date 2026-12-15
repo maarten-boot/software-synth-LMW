@@ -12,6 +12,7 @@
 #include "app/TabPresetMenu.h"
 #include "app/BoxFrame.h"
 #include "app/ThemeInk.h"
+#include "app/ParamTag.h"   // Spec S7.18
 #include "dsp/Additive.h"
 #include <algorithm>
 #include <array>
@@ -36,23 +37,28 @@ public:
             s.setTextBoxStyle(juce::Slider::TextBoxRight, false, 64, 20);
             s.setTooltip(tip);
             a = std::make_unique<SA>(st, id, s);
+            lmw::app::tagParam(s, id);                    // Spec S7.18
             addAndMakeVisible(s);
         };
         on.addItemList({"Off", "On"}, 1);
         on.setTooltip("On: nine sines per voice. They sound through MIX 2 In 3 (raise MIX 2 Level 3) or a cable from "
                       "ADDITIVE Out. Off: nothing is computed");
         onA = std::make_unique<CA>(st, P::additiveOn, on);
+        lmw::app::tagParam(on, P::additiveOn);
+        lmw::app::tagModule(*this, "Additive tab");
         addAndMakeVisible(on);
         for (const auto* s : lmw::dsp::sinesSetNames) set.addItem(s, set.getNumItems() + 1);
         set.setTooltip("The sines' ratios to the note: Harmonic 1-9 (flutes, recorders), Organ (drawbar footages), "
                        "Odd 1, 3, 5 ... (clarinet-like), Bell (inharmonic)");
         setA = std::make_unique<CA>(st, P::additiveSet, set);
+        lmw::app::tagParam(set, P::additiveSet);
         set.onChange = [this] { bars.repaint(); };
         addAndMakeVisible(set);
         custom.addItemList({"Off", "On"}, 1);                // S5.44 O
         custom.setTooltip("Custom ratios: On plays the sines at the Ratio row's values (0.25-16 x the note; inharmonic "
                           "sounds such as gamelan bars, steel pan, kalimba tines) instead of the Set's. Fill adds nothing then");
         customA = std::make_unique<CA>(st, P::additiveCustom, custom);
+        lmw::app::tagParam(custom, P::additiveCustom);
         custom.onChange = [this] { bars.repaint(); };
         addAndMakeVisible(custom);
         fromSet.setTooltip("Copy the Set's nine ratios into the Ratio row (to start a Custom set from them)");
@@ -73,17 +79,17 @@ public:
         for (auto* m : {&spread, &chiff, &keyTilt, &velocity, &vary}) m->setTextBoxStyle(juce::Slider::TextBoxRight, false, 48, 20);   // a longer track on the short line
         slider(vibDepth, P::additiveVibDepth, vibDepthA, "Vibrato depth: the pitch of all nine, 100 % = +-50 cents");
         slider(vibDelay, P::additiveVibDelay, vibDelayA, "Vibrato delay: none for the first half, then fading in up to this time after the note-on");
-        slider(vibRate, P::additiveVibRate, vibRateA, "Vibrato rate");
+        slider(vibRate, P::additiveVibRate, vibRateA, "Vibrato rate: how many times a second the pitch swings");
         // S5.44 I: Breath and Fill.
         slider(breath, P::additiveBreath, breathA, "Breath: noise through a band filter that follows the pitch (the air of a flute), on its own envelope");
         slider(breathTone, P::additiveBreathTone, breathToneA, "Breath tone: the band's centre as a multiple of the note's pitch");
         slider(breathWidth, P::additiveBreathWidth, breathWidthA, "Breath width: the band's Q; low = wide and airy, high = narrow and whistling");
         slider(fill, P::additiveFill, fillA, "Fill: the harmonics above sine 9 (10-24; Odd: 19-47), softer the higher, on sine 9's envelope; "
                                              "ADDITIVE Bright moves it. For low reeds and organ pipes. Bell: none");
-        slider(breathAttack, P::additiveBreathAttack, breathAttackA, "Breath attack");
-        slider(breathDecay, P::additiveBreathDecay, breathDecayA, "Breath decay");
+        slider(breathAttack, P::additiveBreathAttack, breathAttackA, "Breath attack: the time from the key until the air is at its full level");
+        slider(breathDecay, P::additiveBreathDecay, breathDecayA, "Breath decay: the time from full air down to Breath sustain");
         slider(breathSustain, P::additiveBreathSustain, breathSustainA, "Breath sustain: the air that stays while the key is held");
-        slider(breathRelease, P::additiveBreathRelease, breathReleaseA, "Breath release");
+        slider(breathRelease, P::additiveBreathRelease, breathReleaseA, "Breath release: the time the air takes to die away after the key is let go");
         for (auto* m : {&breath, &breathTone, &breathWidth, &fill, &breathAttack, &breathDecay, &breathSustain, &breathRelease})
             m->setTextBoxStyle(juce::Slider::TextBoxRight, false, 52, 20);
         for (int r = 0; r < viewRows; ++r) {
@@ -91,9 +97,20 @@ public:
             b.setButtonText(rowName(r));
             b.setRadioGroupId(78);
             b.setClickingTogglesState(true);
+            // Spec S7.18: what the row is (also the "what it does" of docs/Modules.md).
+            static constexpr std::array<const char*, lmw::dsp::addRows> rowTips{
+                "each sine's loudness",
+                "each sine's wait from the key to the start of its envelope",
+                "each sine's attack: the time from its start to full level",
+                "each sine's decay: the time from full level down to its Sustain",
+                "each sine's sustain: the level it holds while the key stays down",
+                "each sine's release: the time from the key let go to silence",
+                "how much the shared LFO swings each sine's level (a slow shimmer; each sine at its own phase)",
+                "each sine's wait from the key before its LFO fades in"};
             b.setTooltip(r == ratioRow ? juce::String("Show and draw each sine's ratio to the note (log scale), used while Custom is On")
-                                       : "Show and draw each sine's " + juce::String(rowName(r)).toLowerCase());
+                                       : "Show and draw " + juce::String(rowTips[static_cast<std::size_t>(r)]));
             b.onClick = [this, r] { if (rowButtons[static_cast<std::size_t>(r)].getToggleState()) { row = r; bars.repaint(); } };
+            lmw::app::tagParam(b, juce::String("additive.") + (r == ratioRow ? "ratio" : lmw::dsp::addRowKeys[static_cast<std::size_t>(r)]) + "#");   // S7.18
             addAndMakeVisible(b);
         }
         rowButtons[0].setToggleState(true, juce::dontSendNotification);

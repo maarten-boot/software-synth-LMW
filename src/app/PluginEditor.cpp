@@ -208,13 +208,16 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         modWheelCtl.onValueChange = [this] { processor.requestWheels(std::nullopt, static_cast<float>(modWheelCtl.getValue())); };
         glideSlider.setTooltip("Glide (portamento): how long a new note takes to slide in from the last one; 0 = none");
         glideAttachment = std::make_unique<SliderAttachment>(processor.state(), P::glide, glideSlider);
+        lmw::app::tagParam(glideSlider, P::glide);       // Spec S7.18
         glideModeBox.addItemList({"Always", "Legato"}, 1);
         glideModeBox.setTooltip("Glide on every new note (Always), or only while another key is held (Legato)");
         glideModeAttachment = std::make_unique<ComboAttachment>(processor.state(), P::glideMode, glideModeBox);
+        lmw::app::tagParam(glideModeBox, P::glideMode);
         bendRangeBox.addItemList({juce::String::fromUTF8("\xc2\xb1" "1 st"), juce::String::fromUTF8("\xc2\xb1" "2 st"),
                                   juce::String::fromUTF8("\xc2\xb1" "7 st"), juce::String::fromUTF8("\xc2\xb1" "12 st")}, 1);
         bendRangeBox.setTooltip("Pitch bend range: how far the bend wheel (and MIDI pitch bend) bends at its ends");
         bendRangeAttachment = std::make_unique<ComboAttachment>(processor.state(), P::bendRange, bendRangeBox);
+        lmw::app::tagParam(bendRangeBox, P::bendRange);
         for (auto* l : {&bendLabel, &modLabel, &glideLabel, &bendRangeLabel}) {
             l->setJustificationType(juce::Justification::centred);
             l->setColour(juce::Label::textColourId, kFg);
@@ -234,7 +237,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         return [this, n] {
             const float wheel = processor.modWheel();
             const float fm = processor.state().getRawParameterValue(lmw::param::vcoFm[static_cast<std::size_t>(n)])->load();
-            return describeInput(lmw::dsp::vcoFmIn(n)) + "\nVibrato depth = FM + mod wheel x 1 st"
+            const juce::String fixed = "Vibrato depth in semitones: how far the FM input (normally LFO 1) moves the pitch.\n"
+                                       "Vibrato depth = FM + mod wheel x 1 st";
+            if (docTips) return fixed;                    // Spec S7.18
+            return describeInput(lmw::dsp::vcoFmIn(n)) + "\n" + fixed
                  + "\nNow: FM " + juce::String(fm, 1) + " st + wheel " + pct(wheel) + " = "
                  + juce::String(fm + wheel * lmw::dsp::modWheelFmSemitones, 1) + " st";
         };
@@ -265,7 +271,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                       "Shape input: added to the fader (an LFO here gives pulse-width modulation)")),
              stacked(addChoice(P::vcoWave[i], "Wave", {"Sine", "Saw", "Square", "Triangle", "Pulse", "Sines"},
                                "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells)"),
-                     addChoice(P::vcoOctave[i], "Oct", {"-2", "-1", "0", "+1", "+2"}, "Octave"))}, {}});
+                     addChoice(P::vcoOctave[i], "Oct", {"-2", "-1", "0", "+1", "+2"}, "Octave: the whole wave 1 or 2 octaves down (-) or up (+); Tune adds semitones"))}, {}});
     }
     // Spec S5.15: NOISE — colour, and the sample & hold random source (Rate, Smooth); both shared.
     const std::size_t noisePanel = groups.size();
@@ -290,7 +296,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                "+ helps where an input adds to a fader at its end, e.g. VCA CV with Initial 0, Shape from 0.";
     };
     const std::size_t lfoPanel = groups.size();
-    groups.push_back({"LFO 1", 2, {boxOver(addChoice(P::lfoWave, "Wave", {"Sine", "Triangle", "Saw", "Square"}),   // S5.28: row 3
+    groups.push_back({"LFO 1", 2, {boxOver(addChoice(P::lfoWave, "Wave", {"Sine", "Triangle", "Saw", "Square"},
+                                                     "The wave: Sine and Triangle swing smoothly, Saw ramps up and drops, Square jumps between two values"),   // S5.28: row 3
                                            addFader(P::lfoShape, "Shape", inputTip(In::Lfo1Shape, lfoShapeTip))),
                                    addFader(P::lfoRate, "Rate", inputTip(In::Lfo1Rate,
                                        "Shared LFO 1 (vibrato): lfo1.out feeds vco1.fm, vco2.fm and vco3.fm\n"
@@ -302,10 +309,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                                    }), addChoice(P::lfoPolarity, "Polarity", polarities, polarityTip(1)))}, {}});   // S5.30
     const std::size_t mixPanel = groups.size();
     groups.push_back({"MIXER", 0,   // user 2026-11-26: at the end of row 1 by default (after NOISE), FORMANT to row 2
-        {addFader(P::mixVco[0], "VCO 1", inputTip(In::MixIn1, "Level of mixer input 1")),
-         addFader(P::mixVco[1], "VCO 2", inputTip(In::MixIn2, "Level of mixer input 2")),
-         addFader(P::mixVco[2], "VCO 3", inputTip(In::MixIn3, "Level of mixer input 3")),
-         addFader(P::mixNoise, "Noise", inputTip(In::MixIn4, "Level of mixer input 4"))}, {}});
+        {addFader(P::mixVco[0], "VCO 1", inputTip(In::MixIn1, "Level of VCO 1 (mixer input 1) into the filter")),
+         addFader(P::mixVco[1], "VCO 2", inputTip(In::MixIn2, "Level of VCO 2 (mixer input 2) into the filter")),
+         addFader(P::mixVco[2], "VCO 3", inputTip(In::MixIn3, "Level of VCO 3 (mixer input 3) into the filter")),
+         addFader(P::mixNoise, "Noise", inputTip(In::MixIn4, "Level of NOISE (mixer input 4) into the filter"))}, {}});
     std::array<std::size_t, 2> vcfPanel{};               // Spec S5.9, S5.11: VCF 1 -> VCF 2 in series (S5.17: or parallel)
     const auto routing = addChoice(P::vcfRouting, "Routing", {"Serial", "Parallel"},   // Spec S5.17, on VCF 2
                                    "VCF routing. Serial: mixer -> VCF 1 -> VCF 2.\n"
@@ -317,11 +324,11 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                  res = n == 0 ? In::Vcf1Res : In::Vcf2Res;
         vcfPanel[i] = groups.size();
         groups.push_back({"VCF " + juce::String(n + 1), 1,
-            {addFader(P::vcfCutoff[i], "Cutoff", inputTip(in, n == 0 ? "Cutoff frequency"
-                          : "Cutoff frequency. At the top (24 dB, Low, Reso 0) VCF 2 is open: bypassed exactly.")),
+            {addFader(P::vcfCutoff[i], "Cutoff", inputTip(in, n == 0 ? "Cutoff frequency: where the filter starts to take sound away (Lowpass: the highs above it)"
+                          : "Cutoff frequency: where the filter starts to take sound away. At the top (24 dB, Low, Reso 0) VCF 2 is open: bypassed exactly.")),
              addFader(P::vcfRes[i], "Reso", inputTip(res, "Resonance; self-oscillates near the top.\n"
                                                       "A signal on the Res input (e.g. keys.vel) adds to it, up to the maximum.")),
-             addFader(P::vcfEnv[i], "Env 2", inputTip(cut, "Cutoff modulation depth in octaves")),
+             addFader(P::vcfEnv[i], "Env 2", inputTip(cut, "How far ENV 2 (the Cutoff input) moves the cutoff, in octaves: + opens it, - closes it")),
              addFader(P::vcfKey[i], "Key", [] {
                  return juce::String("Key tracking: at 100 % the cutoff follows the keys one octave per octave\n"
                                      "(unchanged at C4); 0 % = same cutoff for every note");
@@ -329,11 +336,11 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
              n == 0 ? stacked(addChoice(P::vcfSlope[i], "Slope", {"36 dB", "24 dB", "12 dB", "6 dB"},
                                         "Steepness. Bandpass and notch: 12 or 24 dB (6 dB acts as 12 dB, 36 dB as 24 dB)."),
                               addChoice(P::vcfType[i], "Type", {"Low", "High", "Band", "Notch"},
-                                        "Lowpass, highpass, bandpass or notch"))
+                                        "Lowpass: lets the lows through (darker); Highpass: the highs (thinner); Bandpass: a band around the cutoff (nasal); Notch: all but that band"))
                     : stacked(addChoice(P::vcfSlope[i], "Slope", {"36 dB", "24 dB", "12 dB", "6 dB"},
                                         "Steepness. Bandpass and notch: 12 or 24 dB (6 dB acts as 12 dB, 36 dB as 24 dB)."),
                               addChoice(P::vcfType[i], "Type", {"Low", "High", "Band", "Notch"},
-                                        "Lowpass, highpass, bandpass or notch"),
+                                        "Lowpass: lets the lows through (darker); Highpass: the highs (thinner); Bandpass: a band around the cutoff (nasal); Notch: all but that band"),
                               routing)}, {}});
     }
     const std::size_t keysPanel = groups.size();        // Spec S5.8; 2 columns for 3 sockets
@@ -355,20 +362,27 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             std::vector<Item>{addFader(P::envDelay[k], "Delay", [] { return juce::String("Time from the key to the attack. A key let go in the delay plays nothing."); }),
                               addFader(P::envVary[k], "Vary", [] { return juce::String("Each note its own Attack, Decay and Release: up to +-25 % at 100 %."); })}};
     };
+    // Spec S7.18: A D S R had no hover text.
+    const auto envTip = [](const char* what) { return [t = juce::String(what)] { return t; }; };
     const std::size_t env1Panel = groups.size();
     groups.push_back({"ENV 1 " + arrow + " VCA", 2,
-        {addFader(P::env1Attack, "Attack"), addFader(P::env1Decay, "Decay"),
-         addFader(P::env1Sustain, "Sustain"), addFader(P::env1Release, "Release")}, {}});
+        {addFader(P::env1Attack, "Attack", envTip("Attack: the time from the key to full level (0 = at once)")),
+         addFader(P::env1Decay, "Decay", envTip("Decay: the time from full level down to Sustain (0 = at once)")),
+         addFader(P::env1Sustain, "Sustain", envTip("Sustain: the level held while the key stays down")),
+         addFader(P::env1Release, "Release", envTip("Release: the time from the key let go to silence (0 = at once)"))}, {}});
     groups.back().morePages = envPages(0);
     const std::size_t env2Panel = groups.size();
     groups.push_back({"ENV 2 " + arrow + " VCF", 2,
-        {addFader(P::env2Attack, "Attack"), addFader(P::env2Decay, "Decay"),
-         addFader(P::env2Sustain, "Sustain"), addFader(P::env2Release, "Release")}, {}});
+        {addFader(P::env2Attack, "Attack", envTip("Attack: the time from the key to full level (0 = at once)")),
+         addFader(P::env2Decay, "Decay", envTip("Decay: the time from full level down to Sustain (0 = at once)")),
+         addFader(P::env2Sustain, "Sustain", envTip("Sustain: the level held while the key stays down")),
+         addFader(P::env2Release, "Release", envTip("Release: the time from the key let go to silence (0 = at once)"))}, {}});
     groups.back().morePages = envPages(1);
     envGroups = {static_cast<int>(env1Panel), static_cast<int>(env2Panel)};
     for (std::size_t k = 0; k < 2; ++k) groups[static_cast<std::size_t>(envGroups[k])].page = std::clamp(settings.envPage[k], 0, 2);
     const std::size_t lfo2Panel = groups.size();
-    groups.push_back({"LFO 2", 2, {boxOver(addChoice(P::lfo2Wave, "Wave", {"Sine", "Triangle", "Saw", "Square"}),
+    groups.push_back({"LFO 2", 2, {boxOver(addChoice(P::lfo2Wave, "Wave", {"Sine", "Triangle", "Saw", "Square"},
+                                                     "The wave: Sine and Triangle swing smoothly, Saw ramps up and drops, Square jumps between two values"),
                                            addFader(P::lfo2Shape, "Shape", inputTip(In::Lfo2Shape, lfoShapeTip))),
                                    addFader(P::lfo2Rate, "Rate", inputTip(In::Lfo2Rate,
                                        "Shared LFO 2 (tremolo): lfo2.out feeds vca.mod (normalled);\n"
@@ -484,6 +498,12 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             return juce::String("Each sine bends the phase of the next one: 0 = pure sines, more = brighter, FM-like");
         }));
         sinesChainFader = items.back().fader;
+        for (std::size_t v = 1; v < 3; ++v) {             // Spec S7.18: the faders also set VCO 2's and VCO 3's sines
+            for (std::size_t k = 0; k < 9; ++k) lmw::app::tagParam(sinesFaders[k]->slider, P::sinesLevelOf[v][k]);
+            lmw::app::tagParam(sinesChainFader->slider, P::sinesChainOf[v]);
+            lmw::app::tagParam(sinesSetChoice->box, P::sinesSetOf[v]);
+        }
+        lmw::app::tagParam(sinesLinkChoice->box, P::sinesLink[2]);
         sinesGroup = static_cast<int>(groups.size());
         groups.push_back({"SINES", 3, std::move(items), {}});
     }
@@ -509,6 +529,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 seqGateButtons[qi].back()->setTooltip("Step " + juce::String(static_cast<int>(k) + 1) + " gate: On, Tie (held into the next step), "
                                                       + juce::String::fromUTF8("\xe2\x80\x94 (a rest). Click to change."));
                 seqAccentButtons[qi].back()->setTooltip("Step " + juce::String(static_cast<int>(k) + 1) + " accent: A = louder (velocity 127). Click to change.");
+                lmw::app::tagParam(*seqGateButtons[qi].back(), (two ? P::seq2Gate : P::seqGate)[k]);       // Spec S7.18
+                lmw::app::tagParam(*seqAccentButtons[qi].back(), (two ? P::seq2Accent : P::seqAccent)[k]);
                 for (auto* b : {seqGateButtons[qi].back().get(), seqAccentButtons[qi].back().get()}) { b->refresh(); rackArea->addAndMakeVisible(*b); }
             }
             std::vector<Item> items;
@@ -1710,6 +1732,7 @@ void LMWSynthEditor::applyAids() {
 }
 
 juce::String LMWSynthEditor::monoNote() const {
+    if (docTips) return {};                               // Spec S7.18
     return processor.getMainBusNumOutputChannels() < 2
         ? juce::String("\nThe output is mono now (one output channel in the audio settings or the host): Pan and Spread do nothing.")
         : juce::String();
@@ -1722,6 +1745,7 @@ lmw::ui::schematic::LfoDelays LMWSynthEditor::lfoDelays() const {
 }
 
 juce::String LMWSynthEditor::describeInput(lmw::dsp::In in) const {
+    if (docTips) return {};                               // Spec S7.18: /modules wants the fixed text only
     const auto delayNote = lmw::ui::schematic::lfoDelayNote(processor.currentPatch(), in, lfoDelays());
     const auto text = describeInputOnly(in);
     return delayNote.empty() ? text : text + "\n" + juce::String::fromUTF8(delayNote.c_str());

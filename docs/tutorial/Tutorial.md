@@ -9,7 +9,8 @@ Status: reviewed (2026-11-21). Screenshots: the *String section* preset.
 
 **Words**: every term (VCO, cutoff, envelope, normalled, ...) is explained on the [Terms](../Terms.md)
 page — also in the program, Menu › Terms... (with a Find field; select text and Ctrl+C, or right-click ›
-Copy term, to paste it elsewhere). A linked word below goes there.
+Copy term, to paste it elsewhere). A linked word below goes there. Every module with a picture and all its settings
+and sockets: the [module reference](../Modules.md).
 
 **Conventions**
 - Controls are written as *PANEL › Control*, e.g. *VCF 1 › Cutoff*.

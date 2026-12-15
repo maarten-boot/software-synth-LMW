@@ -165,7 +165,8 @@ if(LMW_BUILD_PLUGIN)
     # JUCE_MODAL_LOOPS_PERMITTED: the test runs the message loop for a while (runDispatchLoopUntil, T-S10.12).
     target_compile_definitions(LMWHostTest PRIVATE
         JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1
-        LMW_MCP_PATH="$<TARGET_FILE:lmw-mcp>")              # Spec S11: lmw-mcp end to end
+        LMW_MCP_PATH="$<TARGET_FILE:lmw-mcp>"               # Spec S11: lmw-mcp end to end
+        LMW_SOURCE_DIR="${CMAKE_SOURCE_DIR}")               # Spec S7.18: docs/modules.json
     add_dependencies(LMWHostTest lmw-mcp)
     target_link_libraries(LMWHostTest PRIVATE $<$<PLATFORM_ID:Windows>:ws2_32>
         juce::juce_audio_processors juce::juce_audio_utils
@@ -232,6 +233,8 @@ if(LMW_BUILD_TESTS)
     if(Python3_Interpreter_FOUND)
         add_test(NAME T-S9.8-html COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tests/test_md2html.py
                  ${CMAKE_BINARY_DIR}/test-html)
+        # Spec S7.18: docs/Modules.md — every panel, parameter and socket in its tables, the tables as generated.
+        add_test(NAME T-S7.18-modules COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/scripts/modules-doc.py check)
     endif()
     if(NOT WIN32)                                   # Spec S9.7: the cleanup monitor's selection (bash)
         add_test(NAME T-S9.7-cleanup COMMAND bash ${CMAKE_SOURCE_DIR}/tests/test_cleanup.sh)
@@ -263,6 +266,9 @@ if(LMW_BUILD_TESTS)
     add_executable(test_pins tests/test_pins.cpp)
     target_link_libraries(test_pins PRIVATE lmw_dsp)
     add_test(NAME T-S5.14-pins COMMAND test_pins)
+    add_executable(test_portuse tests/test_portuse.cpp)    # Spec S7.18
+    target_link_libraries(test_portuse PRIVATE lmw_dsp)
+    add_test(NAME T-S7.18-portuse COMMAND test_portuse)
     add_executable(test_noise tests/test_noise.cpp)
     target_link_libraries(test_noise PRIVATE lmw_dsp)
     add_test(NAME T-S5.15-noise COMMAND test_noise)

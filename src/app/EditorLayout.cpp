@@ -47,6 +47,7 @@ LMWSynthEditor::Item LMWSynthEditor::addFader(const char* paramId, const juce::S
     };
     k.attachment = std::make_unique<SliderAttachment>(processor.state(), paramId, k.slider);
     k.paramId = paramId;
+    lmw::app::tagParam(k.slider, paramId);              // Spec S7.18
     k.label.setText(text, juce::dontSendNotification);
     k.label.setJustificationType(juce::Justification::centred);
     k.tag.setJustificationType(juce::Justification::centred);
@@ -78,6 +79,7 @@ LMWSynthEditor::Item LMWSynthEditor::addChoice(const char* paramId, const juce::
     c.box.setTooltip(tip);
     c.attachment = std::make_unique<ComboAttachment>(processor.state(), paramId, c.box);
     c.paramId = paramId;
+    lmw::app::tagParam(c.box, paramId);                 // Spec S7.18
     c.label.setText(text, juce::dontSendNotification);
     c.label.setJustificationType(juce::Justification::centred);
     rackArea->addAndMakeVisible(c.box);

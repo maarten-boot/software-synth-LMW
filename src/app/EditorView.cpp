@@ -20,6 +20,10 @@
 #include "LMWVersion.h"
 #include "NinePService.h"
 #include "EditorShared.h"
+#include "dsp/PortUse.h"   // Spec S7.18
+#include <functional>
+#include <map>
+#include <set>
 
 // Spec S6.38: Synth 2 / Matrix 2 / Schematic 2 show the LAYER sound in the normal pages (the processor swaps the data,
 // what you hear stays); every other page shows the true main sound, so choosing one swaps back first.
@@ -468,6 +472,122 @@ std::string LMWSynthEditor::viewText() const {
     return s;
 }
 
+// Spec S7.18 (Phase 88): what docs/Modules.md is generated from — each panel of the Synth and Effects tabs (title,
+// tab, default row) with its settings (parameter ids in column order, the label, the tooltip) and its sockets (port
+// name, in / out, tooltip); then the views (DRUMS, Additive tab, Sound routing, the keyboard bar, the effect order)
+// with the settings found in them. A setting is any control tagged with its parameter(s) (ParamTag.h); "#" in a tag
+// stands for 1, 2, ... Tooltips are read now, so with the Default sound the text is the same on every run.
+std::string LMWSynthEditor::modulesJson() {
+    docTips = true;
+    const struct Reset { bool& b; ~Reset() { b = false; } } reset{docTips};
+    const auto esc = [](const juce::String& t) {
+        std::string o = "\"";
+        for (const char c : t.toStdString()) {
+            switch (c) {
+                case '"': o += "\\\""; break;
+                case '\\': o += "\\\\"; break;
+                case '\n': o += "\\n"; break;
+                case '\t': o += "\\t"; break;
+                default:
+                    if (static_cast<unsigned char>(c) < 0x20) { char b[8]; std::snprintf(b, sizeof b, "\\u%04x", c); o += b; }
+                    else o += c;
+            }
+        }
+        return o + "\"";
+    };
+    const auto tipOf = [](juce::Component* c) {
+        auto* t = dynamic_cast<juce::TooltipClient*>(c);
+        return t != nullptr ? t->getTooltip() : juce::String();
+    };
+    std::set<juce::String> seen;
+    // The ids a control's tag names, "#" expanded while such a parameter exists.
+    const auto idsOf = [this](juce::Component* c) {
+        std::vector<juce::String> out;
+        if (c == nullptr) return out;
+        for (const auto& t : juce::StringArray::fromTokens(c->getProperties()[lmw::app::kParamTag].toString(), ",", "")) {
+            if (!t.contains("#")) { out.push_back(t); continue; }
+            for (int n = 1; n <= 64; ++n) {
+                const auto id = t.replace("#", juce::String(n));
+                if (processor.state().getParameter(id) == nullptr) break;
+                out.push_back(id);
+            }
+        }
+        return out;
+    };
+    const auto setting = [&](juce::Component* c, const juce::String& label, std::string& list) {
+        for (const auto& id : idsOf(c)) {
+            if (!seen.insert(id).second) continue;
+            list += std::string(list.empty() ? "" : ",") + "\n    {\"id\": " + esc(id) + ", \"label\": " + esc(label)
+                  + ", \"tip\": " + esc(tipOf(c)) + "}";
+        }
+    };
+    const auto itemSettings = [&](const Item& it, std::string& list) {
+        if (it.fader != nullptr) setting(&it.fader->slider, it.fader->label.getText(), list);
+        for (auto* ch : {it.choice, it.choice2, it.choice3})
+            if (ch != nullptr) setting(&ch->box, ch->label.getText(), list);
+        if (it.custom != nullptr) setting(it.custom, {}, list);
+    };
+    std::string out = "{\"panels\": [";
+    bool firstPanel = true;
+    const auto panels = [&](std::vector<Group>& gs, const std::vector<std::vector<Jack*>>& jacks, const char* tab) {
+        for (std::size_t g = 0; g < gs.size(); ++g) {
+            auto& grp = gs[g];
+            std::string list;
+            for (const auto& it : grp.items) itemSettings(it, list);
+            for (const auto& page : grp.morePages) for (const auto& it : page) itemSettings(it, list);
+            if (grp.title == "SEQ" || grp.title == "SEQ 2") {          // the step buttons under the note faders
+                const auto q = static_cast<std::size_t>(grp.title == "SEQ" ? 0 : 1);
+                for (std::size_t k = 0; k < seqGateButtons[q].size(); ++k) {
+                    if (seqNoteFaders[q][k] != nullptr) setting(&seqNoteFaders[q][k]->slider, "Note " + juce::String(static_cast<int>(k) + 1), list);
+                    setting(seqGateButtons[q][k].get(), "Gate " + juce::String(static_cast<int>(k) + 1), list);
+                    setting(seqAccentButtons[q][k].get(), "Accent " + juce::String(static_cast<int>(k) + 1), list);
+                }
+            }
+            std::string sockets;
+            if (g < jacks.size())
+                for (auto* j : jacks[g]) {
+                    const std::string_view name = j->output ? lmw::dsp::outputNames[static_cast<std::size_t>(j->port)]
+                                                            : lmw::dsp::inputNames[static_cast<std::size_t>(j->port)];
+                    sockets += std::string(sockets.empty() ? "" : ",") + "\n    {\"name\": " + esc(juce::String(std::string(name))) + ", \"dir\": "
+                             + (j->output ? "\"out\"" : "\"in\"") + ", \"use\": "
+                             + esc(juce::String(std::string(j->output ? lmw::dsp::useOf(static_cast<lmw::dsp::Out>(j->port))
+                                                                      : lmw::dsp::useOf(static_cast<lmw::dsp::In>(j->port)))))
+                             + ", \"tip\": " + esc(j->getTooltip()) + "}";
+                }
+            out += std::string(firstPanel ? "" : ",") + "\n {\"title\": " + esc(grp.title) + ", \"tab\": " + esc(tab)
+                 + ", \"row\": " + std::to_string(grp.row) + ", \"settings\": [" + list + "], \"sockets\": [" + sockets + "]}";
+            firstPanel = false;
+        }
+    };
+    panels(groups, groupJacks, "Synth");
+    panels(effectGroups, effectGroupJacks, "Effects");
+    out += "],\n\"views\": [";
+    // The views: every tagged control not in a panel, by the nearest parent that names its module.
+    std::map<juce::String, std::string> views;
+    std::vector<juce::String> order;
+    std::function<void(juce::Component*, const juce::String&)> walk = [&](juce::Component* c, const juce::String& module) {
+        const auto mod = c->getProperties().contains(lmw::app::kModuleTag) ? c->getProperties()[lmw::app::kModuleTag].toString() : module;
+        if (c->getProperties().contains(lmw::app::kParamTag)) {
+            if (views.find(mod) == views.end()) order.push_back(mod);
+            setting(c, c->getTitle(), views[mod]);
+        }
+        for (auto* child : c->getChildren()) walk(child, mod);
+    };
+    walk(this, "Keyboard bar");
+    if (views.find("Effect order") == views.end()) order.push_back("Effect order");
+    if (seen.insert(lmw::param::effectsOrder).second)
+        views["Effect order"] += "\n    {\"id\": " + esc(lmw::param::effectsOrder) + ", \"label\": \"Order\", \"tip\": "
+                               + esc("The order of COMB, ENSEMBLE, DELAY and REVERB in the effects chain: drag an effect's "
+                                     "panel left or right on the Effects tab (or arrow keys, or right-click its title: move menu)") + "}";
+    bool firstView = true;
+    for (const auto& v : order) {
+        if (views[v].empty()) continue;
+        out += std::string(firstView ? "" : ",") + "\n {\"title\": " + esc(v) + ", \"settings\": [" + views[v] + "]}";
+        firstView = false;
+    }
+    return out + "]}\n";
+}
+
 std::string LMWSynthEditor::applyView(const std::string& text) {
     std::string_view rest(text);
     while (!rest.empty()) {
@@ -530,13 +650,24 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             int x = 0, y = 0;
             if (std::sscanf(value.c_str(), "%d %d", &x, &y) != 2) return "bad scroll: " + value + " (x y)";
             rackView.setViewPosition(x, y);
+        } else if (key == "env") {                                // Spec S7.18: an ENV panel's page (pictures)
+            int n = 0;
+            char page[16] = {};
+            if (std::sscanf(value.c_str(), "%d %15s", &n, page) != 2 || n < 1 || n > 2) return "bad env: " + value + " (1|2 basic|shape|time)";
+            const auto it = std::find_if(envPageTitles.begin(), envPageTitles.end(), [&](const char* t) { return sameText(t, page); });
+            if (it == envPageTitles.end()) return "bad env: " + value + " (1|2 basic|shape|time)";
+            setEnvPage(n - 1, static_cast<int>(it - envPageTitles.begin()));
+        } else if (key == "sines") {                              // Spec S7.18: the VCO whose sines SINES shows
+            int n = 0;
+            if (std::sscanf(value.c_str(), "%d", &n) != 1 || n < 1 || n > 3) return "bad sines: " + value + " (1, 2 or 3)";
+            showSinesBank(n - 1);
         } else if (key == "pointer" && value == "away") {
             // Pictures: no hover band, hover box or tooltip — the pointer just above the editor (a title bar).
             juce::Desktop::getInstance().setMousePosition(getScreenPosition() - juce::Point<int>(0, 8));
         } else if (key == "focus" && value == "none") {
             unfocusAllComponents();                       // no keyboard cursor (Matrix, Schematic) in a picture
         } else {
-            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, scroll, pointer away, focus none)";
+            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, env, sines, scroll, pointer away, focus none)";
         }
     }
     return {};

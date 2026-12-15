@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // LMWSynthEditor: sockets, cables, socket menus (Spec S2.5: split from PluginEditor.cpp, code unchanged).
+#include "dsp/PortUse.h"   // Spec S7.18
 #include "ChangesText.h"   // generated from architecture/Changes.md
 #include "TermsView.h"
 #include "SocketRing.h"
@@ -92,11 +93,13 @@ void LMWSynthEditor::Jack::paint(juce::Graphics& g) {
 }
 
 juce::String LMWSynthEditor::Jack::getTooltip() {
+    // Spec S7.18: the socket's use (PortUse.h) under its type.
     if (output)
-        return lmw::ui::typeLine(false, port) + "\n" + editor.describeOutput(static_cast<lmw::dsp::Out>(port))
+        return lmw::ui::typeLine(false, port) + "\n" + juce::String(std::string(lmw::dsp::useOf(static_cast<lmw::dsp::Out>(port))))
+             + "\n" + editor.describeOutput(static_cast<lmw::dsp::Out>(port))
              + "\nDrag to an input to patch a cable. Enter: cable menu.";
     const auto in = static_cast<lmw::dsp::In>(port);
-    return lmw::ui::typeLine(true, port) + "\n" + editor.describeInput(in) + "\nDrag to an output to add a cable (up to 4 per input)"
+    return lmw::ui::typeLine(true, port) + "\n" + juce::String(std::string(lmw::dsp::useOf(in))) + "\n" + editor.describeInput(in) + "\nDrag to an output to add a cable (up to 4 per input)"
          + (editor.processor.currentPatch().isPatched(in) ? "; drag the newest cable away to remove it. Delete: remove all." : ".")
          + "\nEnter: cable menu.";
 }

@@ -6,7 +6,8 @@
 # /params, /cables, /view) and reads each picture from /snapshot (the window as PNG, without its title bar);
 # panel pictures are cropped to the panels /view reports.
 # Usage: scripts/pictures.sh [build dir (default build)] [output dir (default docs/images)]
-# Environment: LMW_PICTURES_DISPLAY (default :97, must be free). Work files in /tmp/<project folder>/pictures,
+# Environment: LMW_PICTURES_DISPLAY (default :97, must be free); LMW_PICTURES_ONLY=modules (S7.18: only the module
+# pictures of docs/Modules.md). Work files in /tmp/<project folder>/pictures,
 # removed at the end.
 set -euo pipefail
 
@@ -57,7 +58,7 @@ p9 write view "scales on"                               # Spec S6.20: the beginn
 p9 write view "rings on"
 p9 write view "scroll 0 0"                             # Spec S6.21: the rack from its top-left
 
-# shot <file> [panel title or area name prefixes...]: the window, or the smallest area holding those panels / areas (+ 8 px; $below px more
+# shot <file> [panel title or area name prefixes ("=title": exactly)...]: the window, or the smallest area holding those panels / areas (+ 8 px; $below px more
 # below them, for cables that sag under a row of Schematic blocks).
 shot() {
     local file=$1; shift
@@ -76,7 +77,7 @@ shot() {
             $1 == "scroll" { sx = $2; sy = $3 }
             $1 == "panel" || $1 == "area" {
                 title = $6; for (i = 7; i <= NF; ++i) title = title " " $i
-                for (k = 1; k <= n; ++k) if (w[k] != "" && index(title, w[k]) == 1 && $2 + $4 > x1) x1 = $2 + $4
+                for (k = 1; k <= n; ++k) if (w[k] != "" && (substr(w[k], 1, 1) == "=" ? title == substr(w[k], 2) : index(title, w[k]) == 1) && $2 + $4 > x1) x1 = $2 + $4
             }
             END { if (x1 + 16 > width) printf "%d %d", sx + x1 + 16 - width, sy }')
         if [ -n "$fit" ]; then
@@ -90,7 +91,7 @@ shot() {
             BEGIN { n = split(want, w, "\n") }
             $1 == "panel" || $1 == "area" {
                 title = $6; for (i = 7; i <= NF; ++i) title = title " " $i
-                for (k = 1; k <= n; ++k) if (w[k] != "" && index(title, w[k]) == 1) {
+                for (k = 1; k <= n; ++k) if (w[k] != "" && (substr(w[k], 1, 1) == "=" ? title == substr(w[k], 2) : index(title, w[k]) == 1)) {
                     if (!seen || $2 < x0) x0 = $2; if (!seen || $3 < y0) y0 = $3
                     if (!seen || $2 + $4 > x1) x1 = $2 + $4; if (!seen || $3 + $5 > y1) y1 = $3 + $5
                     seen = 1
@@ -103,6 +104,71 @@ shot() {
     fi
     echo "  $out/$file"
 }
+
+# Spec S7.18 (Phase 88): docs/Modules.md — each panel with the Default sound, its other pages and views.
+# LMW_PICTURES_ONLY=modules: only these.
+mod=$out/modules
+mkdir -p "$mod"
+modshot() {   # modshot <file> <row> <titles...>: rows 3 and 4 are below the first screen
+    local file=$1 row=$2; shift 2
+    case $row in 3) p9 write view "scroll 0 600" ;; 4) p9 write view "scroll 0 900" ;; *) p9 write view "scroll 0 0" ;; esac
+    out=$mod shot "$file" "$@"
+    p9 write view "scroll 0 0"
+}
+echo "Modules (Default)"
+p9 write preset "Default"
+p9 write view "tab Synth"
+for spec in "vco:0:VCO 1" "noise:0:NOISE" "mixer:0:MIXER" "vcf:1:VCF 1" "vcf2:1:VCF 2" "formant:1:FORMANT" "mix2:1:MIX 2" \
+            "mvca:1:MVCA 1" "scope:1:SCOPE" "keys:2:KEYS" "env:2:ENV 1" "lfo1:2:LFO 1" "lfo2:2:LFO 2" "vca:2:VCA" \
+            "out:2:OUT" "resonator:3:RESONATOR" "additive:3:ADDITIVE"; do
+    IFS=: read -r file row title <<<"$spec"
+    modshot "$file.png" "$row" "$title"
+done
+p9 write view "env 1 shape"; modshot env-shape.png 2 "ENV 1"
+p9 write view "env 1 time";  modshot env-time.png 2 "ENV 1"
+p9 write view "env 1 basic"
+# SINES, SEQ and PLAYER are one column wide while unused (S5.36): VCO 1 on Sines, SEQ running, a file loaded.
+p9 write params/vco1/wave Sines; modshot sines.png 3 SINES
+p9 write preset "seq Acid line"; p9 write seq run; sleep 0.6
+modshot seq.png 3 "=SEQ"
+p9 write seq stop
+mkdir -p "$work/home/Documents/LMW-Synth MIDI"
+python3 -I - "$work/home/Documents/LMW-Synth MIDI/Little tune.mid" <<'PY'
+import struct, sys
+notes = [72, 76, 79, 84, 79, 76, 72, 67]
+body = b""
+for n in notes:
+    body += b"\x00\x90" + bytes([n, 90]) + b"\x81\x70\x80" + bytes([n, 0])   # an eighth note (240 ticks)
+body += b"\x00\xff\x2f\x00"
+open(sys.argv[1], "wb").write(b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(body)) + body)
+PY
+p9 write player "load $work/home/Documents/LMW-Synth MIDI/Little tune.mid"
+modshot player.png 4 PLAYER
+p9 write preset "Default"
+p9 write params/vco2/wave Sines                         # SINES for VCO 2: its own registration
+p9 write params/sines2/link Off
+p9 write params/sines2/level1 0.8
+p9 write params/sines2/level4 0.6
+p9 write view "sines 2";     modshot sines-vco2.png 3 SINES
+p9 write view "sines 1"
+p9 write preset "Default"
+p9 write params/seq2/on On;  modshot seq2.png 4 "SEQ 2"
+p9 write params/seq2/on Off
+p9 write view "tab Effects"
+for e in COMB ENSEMBLE DELAY REVERB; do out=$mod shot "$(echo "$e" | tr 'A-Z' 'a-z').png" "$e"; done
+out=$mod shot effects.png COMB ENSEMBLE DELAY REVERB MAIN SYNTH fxmatrix fxschematic
+p9 write view "tab Drums";         out=$mod shot drums.png drums
+p9 write view "tab Additive";      out=$mod shot additive-tab.png
+p9 write view "tab Sound routing"; out=$mod shot routing.png routing
+p9 write view "tab Matrix";        out=$mod shot matrix.png
+p9 write view "tab Schematic";     out=$mod shot schematic.png
+p9 write view "tab Synth"                               # the keyboard with the bar left of it (Glide, wheels): full width
+p9 write view "pointer away"; p9 write view "focus none"; sleep 0.8
+p9 cat snapshot > "$work/full.png"
+box=$(p9 cat view | awk '$1 == "size" { w = $2 } $1 == "area" && $6 == "keyboard" { printf "%dx%d+0+%d", w, $5 + 16, $3 - 8 }')
+convert "$work/full.png" -crop "$box" +repage "$mod/keyboard.png"
+echo "  $mod/keyboard.png"
+if [ "${LMW_PICTURES_ONLY:-}" = modules ]; then echo "done"; exit 0; fi
 
 echo "README (String section)"
 p9 write preset "String section"

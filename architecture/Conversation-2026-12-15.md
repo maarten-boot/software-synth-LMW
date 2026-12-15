@@ -9,14 +9,17 @@
 - User: "crosscheck first" → crosscheck after Phase 87 (S5.45 A–L against the code, tests and docs): matches; fixed: S5.45 D (no Quantise Off item), K (the /player forms as built: "stopped take (not saved)"), the PLAYER comment in PluginEditor.h; older: Terms "MIDI file" and the Load... tooltip said channel 10 is left out (DRUMS plays it since S5.39); Plan crosscheck line. ctest terms / html / record pass.
 
 ## Handoff (for a fresh session after /clear)
-- State: main at 9d9f4a6 (Phase 87) + the crosscheck edits (spec/S5.md, Plan.md, PluginEditor.h / .cpp, docs/Terms.md, this log) — commit when the user asks; the user pushes and tags.
-- Done today: Phase 86 (L62 Terms copy, 189f645), spec S5.45 (91837af), Phase 87 (L49 PLAYER records, 9d9f4a6). Not pushed.
-- Phase 87 in short: Rec / Stop rec, Overdub, Click, Count-in, Quantise, Save take..., player.record Normal / All; take in the state (playerTake) and a recovery .mid in <config>/LMW-Synth/recovery (Recover / Discard at start); code in src/app/ProcessorRecord.cpp, src/dsp/MidiFile.h, src/ui/Recovery.h.
-- Open: the user has not yet tested Phase 86 or 87 on the desktop (u24 binary build-u24/Standalone/LMW-Synth has Phase 87); on Xvfb a Menu click with the Terms window open did nothing (no window manager? check on the desktop); the click sound not checked by ear.
-- Next: Plan open items L59 (Shape with Sines), L60 (module reference in the docs), L47, L3 / L4, L6, L17 — the user picks.
-- Test setup: own Xvfb :141 (scratchpad hosttest.sh, run without an argument), :142 for xdotool (terms-xvfb.sh start / shot / clip / stop); another project's build (brisbane) may load the CPU: T-S5.44-additive (timing) then fails.
+- State: main at the Phase 88 commit (L60 module reference, S7.18), all committed; not pushed (Phases 86, 87, 88 and the specs wait for the user's push / tag).
+- Done today: Phase 86 (L62 Terms copy), Phase 87 (L49 PLAYER records), Phase 88 (L60 module reference): docs/Modules.md + docs/modules.json + docs/images/modules/ (35), 9P /modules, src/app/ParamTag.h, src/dsp/PortUse.h, scripts/modules-doc.py fetch | write | check (ctest T-S7.18-modules), /view env and sines.
+- Keeping Modules.md current: after a new parameter / port / panel / tooltip change run the standalone, then scripts/modules-doc.py fetch build/lmw9p "unix!<socket>", write, and add a block + text for a new panel; LMW_PICTURES_ONLY=modules scripts/pictures.sh for the pictures. ctest fails until then. (Worth a line in CLAUDE.md "A new parameter / port / panel".)
+- Open: the user has not yet tested Phases 86–88 on the desktop (u24 binary build-u24/Standalone/LMW-Synth has Phase 88); no crosscheck after Phase 88 yet (do it first next session); on Xvfb a Menu click with the Terms window open did nothing; the record click sound not checked by ear.
+- Next: crosscheck S7.18 against the code; then Plan items L59 (Shape with Sines), L47 (modular mode), L3 / L4 (FM), L6 (audio input), L17 (bus links) — the user picks.
+- Test setup: scratchpad run.sh start|stop (own Xvfb :141 + standalone, socket in scratchpad/sock); host test with HOME in the scratchpad and DISPLAY=:141 (ctest's host test has no display: editor skipped there).
 - Releases: 1.16.0, 1.15.0; nothing to clean up.
+
 - User: "commit" → crosscheck committed; ready for /clear.
 - User (after /clear): "The handoff for the next session is in architecture/Conversation-2026-12-15.md" → handoff read; next items offered.
 - User: "L60 first" → spec proposed: module reference, choices A–H.
 - User: "all recommended" → S7.18 written (docs/Modules.md, app order, picture + purpose + settings / sockets tables + typical use, tables generated from a new 9P /modules by scripts/modules-doc.sh, tooltips the one source, a completeness test, one phase); Plan row 88 (L60), T-S7.18-modules planned.
+- Phase 88 (L60, S7.18) built: ParamTag.h tags, /modules, PortUse.h (socket use in tooltips), scripts/modules-doc.py (fetch / write / check), docs/Modules.md (37 blocks) + docs/modules.json, 35 pictures (pictures.sh LMW_PICTURES_ONLY=modules; /view env, sines), md2html Modules.html, Terms links, README / Tutorial links; tooltips improved. Tests: ctest 69/69 (T-S7.18-modules, T-S7.18-portuse new), host test pass (a dangling JSON temporary in the new host check crashed it first; fixed). Ubuntu 24 binary building.
+- User: "commit; then do a handover , im going home" → Phase 88 committed (Plan rows 88 and L60 to Plan-done); handoff above rewritten.

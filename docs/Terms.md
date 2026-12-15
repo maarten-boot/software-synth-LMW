@@ -2,7 +2,8 @@
 
 The words LMW-Synth uses, in plain English, by topic. Each term says where you find it in the
 program and which other terms go with it. In the program: Menu › Terms... (with a Find field); select a term's text and
-copy it (Ctrl+C), or right-click › Copy term / Copy all shown.
+copy it (Ctrl+C), or right-click › Copy term / Copy all shown. Every module with all its settings and sockets: the
+[module reference](Modules.md).
 
 ## Basics
 
@@ -116,7 +117,7 @@ with its own level on the SINES panel; Shape tilts towards the high ones (heard 
 organ): pick the VCO on the SINES panel and set Same to Own; As VCO 1 plays VCO 1's sines. The panel shrinks to
 one column while no VCO uses Sines (a click opens it).
 
-Where: VCO 1–3 › Wave › Sines; the SINES panel.
+Where: VCO 1–3 › Wave › Sines; the SINES panel; every setting: [module reference](Modules.md#sines).
 
 See also: [Drawbar](#drawbar), [Waveform](#waveform), [PM](#pm)
 
@@ -152,7 +153,7 @@ Presets with it:
 - Keyboards › Organ (additive), Bells (additive).
 
 Where: ADDITIVE (Synth tab, 4th row: On, Level, Edit...) and the Additive tab (the bars and the drawing of the
-nine envelopes); it sounds through MIX 2 › Level 3.
+nine envelopes); it sounds through MIX 2 › Level 3; every setting: [module reference](Modules.md#additive).
 
 See also: [Sines](#sines), [Envelope](#envelope), [Drawbar](#drawbar)
 
@@ -160,7 +161,7 @@ See also: [Sines](#sines), [Envelope](#envelope), [Drawbar](#drawbar)
 Voltage-controlled oscillator: makes the raw tone, a wave repeating at the note's pitch. LMW-Synth
 has three per voice (VCO 1–3), mixed in the MIXER.
 
-Where: the VCO 1, VCO 2, VCO 3 panels.
+Where: the VCO 1, VCO 2, VCO 3 panels; every setting: [module reference](Modules.md#vco-1-vco-2-vco-3).
 
 See also: [Waveform](#waveform), [Tune](#tune), [Octave](#octave), [FM](#fm), [PM](#pm), [Mixer](#mixer)
 
@@ -209,7 +210,7 @@ See also: [Semitone](#semitone), [VCO](#vco)
 A sound without pitch: hiss. White noise is bright, pink softer, brown dull. Good for breath, wind,
 drums. The NOISE module also gives random steps (Rand).
 
-Where: the NOISE panel; MIXER › Noise.
+Where: the NOISE panel; MIXER › Noise; every setting: [module reference](Modules.md#noise).
 
 See also: [Random](#random), [Mixer](#mixer)
 
@@ -241,7 +242,7 @@ See also: [FM](#fm), [VCO](#vco)
 ### Mixer
 Adds the three VCOs and the noise together, each at its own level, before the filters.
 
-Where: the MIXER panel.
+Where: the MIXER panel; every setting: [module reference](Modules.md#mixer).
 
 See also: [VCO](#vco), [Noise](#noise), [VCF](#vcf), [MIX 2](#mix-2)
 
@@ -250,7 +251,7 @@ A second mixer after the filters (and FORMANT), with a level and a pan for each 
 gets FORMANT, In 2 the RESONATOR; In 3 and In 4 take cables, e.g. VCF 1 left and VCF 2 right, so the VCOs of
 one voice can sit apart and each filter can have its own input. While an input is off the centre the voice is stereo from here through the VCA to OUT.
 
-Where: the MIX 2 panel; Presets › Woodwinds › Choral flute uses it.
+Where: the MIX 2 panel; Presets › Woodwinds › Choral flute uses it; every setting: [module reference](Modules.md#mix-2).
 
 See also: [Mixer](#mixer), [Pan](#pan), [Stereo](#stereo)
 
@@ -260,7 +261,7 @@ See also: [Mixer](#mixer), [Pan](#pan), [Stereo](#stereo)
 Voltage-controlled filter: takes away part of the sound — usually the highs, making it darker. It is
 the main tool to shape the tone. LMW-Synth has two (VCF 1 and VCF 2), in a row or side by side.
 
-Where: the VCF 1 and VCF 2 panels.
+Where: the VCF 1 and VCF 2 panels; every setting: [module reference](Modules.md#vcf-1-vcf-2).
 
 See also: [Cutoff](#cutoff), [Resonance](#resonance), [Slope](#slope), [VCF routing](#vcf-routing)
 
@@ -317,7 +318,7 @@ See also: [VCF](#vcf), [Normalled](#normalled)
 The peaks in a sound's spectrum that make a vowel: our ears hear "a", "e", "o" from where they lie.
 The FORMANT module filters the sound into a sung vowel.
 
-Where: the FORMANT panel (Voice, Vowel, Reso, Mix; the sockets In, Vowel, Res, Out).
+Where: the FORMANT panel (Voice, Vowel, Reso, Mix; the sockets In, Vowel, Res, Out); every setting: [module reference](Modules.md#formant).
 
 See also: [Vowel](#vowel), [VCF](#vcf)
 
@@ -351,7 +352,7 @@ Each ENV panel has three pages (the button at the left of its title, or right-cl
 Curve 0 is a straight line; + rises fast and then slowly (the soft swell of flutes and recorders), − starts
 slowly; on a fall − gives a long tail.
 
-Where: the ENV 1 → VCA and ENV 2 → VCF panels.
+Where: the ENV 1 → VCA and ENV 2 → VCF panels; every setting: [module reference](Modules.md#env-1-env-2).
 
 See also: [ADSR](#adsr), [VCA](#vca), [Cutoff](#cutoff), [Gate](#gate)
 
@@ -375,7 +376,7 @@ See also: [Envelope](#envelope), [Note](#note), [Socket](#socket)
 Low-frequency oscillator: a slow wave (below what you hear as a tone) that moves something else.
 LFO 1 gives vibrato (pitch), LFO 2 tremolo (loudness). Its Delay lets it fade in after each note starts.
 
-Where: the LFO 1 and LFO 2 panels.
+Where: the LFO 1 and LFO 2 panels; every setting: [module reference](Modules.md#lfo-1-lfo-2).
 
 See also: [Vibrato](#vibrato), [Tremolo](#tremolo), [Rate](#rate), [Delayed vibrato](#delayed-vibrato), [Polarity](#polarity), [Modulation](#modulation)
 
@@ -433,7 +434,7 @@ See also: [LFO](#lfo), [VCA](#vca)
 Voltage-controlled amplifier: sets how loud each voice is, normally following ENV 1, so notes start
 and end. Initial adds a level without any envelope, Velocity how much the key velocity counts.
 
-Where: the VCA panel.
+Where: the VCA panel; every setting: [module reference](Modules.md#vca).
 
 See also: [Envelope](#envelope), [Velocity](#velocity), [Tremolo](#tremolo), [MVCA](#mvca)
 
@@ -445,7 +446,7 @@ of something goes somewhere: VCO 2 Out → MVCA 1 In, ENV 2 Out → MVCA 1 CV, M
 the PM (the brightness) follows the envelope — a bright attack that mellows, as in FM bells. There are
 three, independent, per note. Nothing is connected until you patch them.
 
-Where: the MVCA 1, MVCA 2 and MVCA 3 panels (before MIXER).
+Where: the MVCA 1, MVCA 2 and MVCA 3 panels (before MIXER); every setting: [module reference](Modules.md#mvca-1-mvca-2-mvca-3).
 
 See also: [VCA](#vca), [PM](#pm), [Envelope](#envelope)
 
@@ -596,7 +597,7 @@ filled cell is a cable with its level, a ring a normal connection. The synth's i
 on the Matrix tab; the effects' (COMB, ENSEMBLE, DELAY, REVERB, MAIN) in a small matrix of their own on
 the Effects tab, in the effects' order.
 
-Where: the Matrix tab; the Effects tab (the effects).
+Where: the Matrix tab; the Effects tab (the effects); every setting: [module reference](Modules.md#matrix).
 
 See also: [Cable](#cable), [Normalled](#normalled), [Level](#level)
 
@@ -619,7 +620,7 @@ Dotted arrows are internal links, made by a setting rather than a cable:
 - while a [sequencer](#sequencer) plays, its notes (SEQ → KEYS "notes", "→ LAYER" in the block for Target
   Layer, SEQ 2 → SEQ "chain").
 
-Where: the Schematic tab; the Effects tab, at the bottom.
+Where: the Schematic tab; the Effects tab, at the bottom; every setting: [module reference](Modules.md#schematic).
 
 See also: [Module](#module), [Cable](#cable)
 
@@ -645,7 +646,7 @@ See also: [Panel](#panel), [Compact](#compact)
 A stage after the voices that changes the whole sound: COMB, ENSEMBLE, DELAY and REVERB, in that
 order from SYNTH to MAIN; each is off while its Mix is 0.
 
-Where: the Effects tab.
+Where: the Effects tab; every setting: [module reference](Modules.md#effects-tab).
 
 See also: [Mix](#mix), [COMB](#comb), [ENSEMBLE](#ensemble), [DELAY](#delay), [REVERB](#reverb)
 
@@ -661,7 +662,7 @@ See also: [Effect](#effect)
 A comb filter: many short resonances at multiples of one frequency, a hollow, tube- or body-like
 colour; with Key it follows the notes (wind instruments, plucked strings).
 
-Where: Effects tab › COMB.
+Where: Effects tab › COMB; every setting: [module reference](Modules.md#comb).
 
 See also: [Feedback](#feedback), [Effect](#effect)
 
@@ -669,7 +670,7 @@ See also: [Feedback](#feedback), [Effect](#effect)
 A chorus like the string machines of the 1970s (the Solina): three slightly delayed copies whose
 delays keep moving, spread left and right, so a plain saw sound becomes a wide string section.
 
-Where: Effects tab › ENSEMBLE (Depth, Rate, Shimmer, Mix).
+Where: Effects tab › ENSEMBLE (Depth, Rate, Shimmer, Mix); every setting: [module reference](Modules.md#ensemble).
 
 See also: [Chorus](#chorus), [Effect](#effect)
 
@@ -685,7 +686,7 @@ See also: [ENSEMBLE](#ensemble)
 Echoes: the sound repeated after Time, each repeat (Feedback) a little darker (Damping); Spread lets
 them bounce between left and right.
 
-Where: Effects tab › DELAY.
+Where: Effects tab › DELAY; every setting: [module reference](Modules.md#delay).
 
 See also: [Feedback](#feedback), [Effect](#effect)
 
@@ -695,7 +696,7 @@ Width how wide, Pre-delay the gap before the tail starts (clarity for voices and
 Type: Hall (a smooth, dense tail; new sounds) or Classic (the reverb of version 1.7 and before; older
 patches keep it, so they sound as they did).
 
-Where: Effects tab › REVERB.
+Where: Effects tab › REVERB; every setting: [module reference](Modules.md#reverb).
 
 See also: [Effect](#effect)
 
@@ -714,7 +715,7 @@ A file (.mid) that holds music as notes and their times, not as sound — the sy
 sound. Free ones are on sites such as midiworld.com. The PLAYER reads the usual kinds (type 0 and 1) and plays
 the drums (channel 10) on DRUMS.
 
-Where: PLAYER › Load...; 9P /player.
+Where: PLAYER › Load...; 9P /player; every setting: [module reference](Modules.md#player).
 
 See also: [Music box](#music-box), [MIDI](#midi)
 
@@ -766,7 +767,7 @@ Level and Pan; classic rhythms as presets. It has its own Run (Space on the Drum
 SEQ's tempo: started while SEQ plays it joins at the next bar, and SEQ joins it the same way. With Key start, Run
 waits for the first note you play. MIDI channel 10 plays it too.
 
-Where: the Drums tab; 9P /drums.
+Where: the Drums tab; 9P /drums; every setting: [module reference](Modules.md#drums).
 
 See also: [Polymeter](#polymeter), [Ghost note](#ghost-note), [Sequencer](#sequencer)
 
@@ -791,7 +792,7 @@ modes. RESONATOR (per voice) is struck at every note (or excited by any sound at
 itself; Model sets the object, Tune and Key the pitch, Decay how long it rings. Used for drums and
 percussion (Presets › Percussion).
 
-Where: RESONATOR (Synth tab, 4th row); MIX 2 › Level 2 lets it sound.
+Where: RESONATOR (Synth tab, 4th row); MIX 2 › Level 2 lets it sound; every setting: [module reference](Modules.md#resonator).
 
 See also: [Exciter](#exciter), [Mode](#mode)
 
@@ -819,7 +820,7 @@ plays the pattern transposed. Its sockets seq.pitch, seq.gate and seq.accent can
 
 An unused sequencer (SEQ not running, SEQ 2 off, no cables) shrinks to one column; click it to open it.
 
-Where: SEQ (Synth tab, 4th row); 9P /seq.
+Where: SEQ (Synth tab, 4th row); 9P /seq; every setting: [module reference](Modules.md#seq-and-seq-2).
 
 See also: [Step](#step), [Tie](#tie), [Accent](#accent), [Swing](#swing)
 
@@ -879,7 +880,7 @@ The page with both sounds side by side: Synth 1 (the main sound) with its Sound 
 split key. A bar over the keys shows which sound each key plays; in Split low / high drag it to move the split
 key. Synth 2 is added to Synth 1 before the effects, which both share.
 
-Where: the tab box (Ctrl+7); 9P /view tab Sound routing.
+Where: the tab box (Ctrl+7); 9P /view tab Sound routing; every setting: [module reference](Modules.md#sound-routing).
 
 See also: [Layer](#layer), [Split](#split), [Synth 2](#synth-2), [Tab](#tab)
 
@@ -911,7 +912,7 @@ See also: [Layer](#layer), [Keyboard](#keyboard)
 The on-screen piano at the bottom (A0 to C8). The computer keys play too: A W S E D F T G Y H U J K
 from middle C. Ctrl+K hides it.
 
-Where: the bottom of the window; Menu › Show keyboard.
+Where: the bottom of the window; Menu › Show keyboard; every setting: [module reference](Modules.md#keys).
 
 See also: [Note](#note), [MIDI](#midi)
 
@@ -964,7 +965,7 @@ See also: [MIDI](#midi), [Envelope](#envelope)
 The loudness of the whole synth, before the effects: from silent up to +12 dB (0 dB at three quarters of
 the fader). Above about 0 dB loud chords reach the limiter: its lamp lights.
 
-Where: OUT › Volume.
+Where: OUT › Volume; every setting: [module reference](Modules.md#out).
 
 See also: [dB](#db), [Limiter](#limiter)
 
@@ -1084,7 +1085,7 @@ any synth output to SCOPE › In; Time sets how long the screen shows (1 ms for 
 an envelope). A steady tone stands still. It shows the newest note. Off by default: use it to learn
 and to find out what a patch does, and switch it off while playing (it costs a little CPU).
 
-Where: the SCOPE panel (end of row 2); Menu › Scope.
+Where: the SCOPE panel (end of row 2); Menu › Scope; every setting: [module reference](Modules.md#scope).
 
 See also: [Envelope](#envelope), [LFO](#lfo), [Socket](#socket)
 

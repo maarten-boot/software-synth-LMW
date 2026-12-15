@@ -3,6 +3,7 @@
 #include "RoutingView.h"
 #include "PluginEditor.h"
 #include "ThemeInk.h"
+#include "ParamTag.h"      // Spec S7.18
 #include "dsp/Layer.h"
 
 namespace {
@@ -59,6 +60,9 @@ RoutingView::RoutingView(LMWSynthEditor& e) : editor(e) {
     split.setTooltip("The split key (Split low / high): also by dragging on the bar below, and marked on the keyboard");
     modeAttachment = std::make_unique<ComboAttachment>(editor.processor.state(), P::layerMode, mode);
     splitAttachment = std::make_unique<ComboAttachment>(editor.processor.state(), P::layerSplit, split);
+    lmw::app::tagParam(mode, P::layerMode);               // Spec S7.18
+    lmw::app::tagParam(split, P::layerSplit);
+    lmw::app::tagModule(*this, "Sound routing");
     mode.onChange = [this] { refresh(); };
     split.onChange = [this] { refresh(); };
     modeLabel.setText("Mode", juce::dontSendNotification);
@@ -83,6 +87,7 @@ void RoutingView::addRow(Row& r, const char* paramId, const juce::String& text, 
     r.label.setTooltip(tip);
     r.slider.setTitle(text);
     r.attachment = std::make_unique<SliderAttachment>(editor.processor.state(), paramId, r.slider);
+    lmw::app::tagParam(r.slider, paramId);               // Spec S7.18
     addAndMakeVisible(r.label);
     addAndMakeVisible(r.slider);
 }

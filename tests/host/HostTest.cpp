@@ -1492,6 +1492,36 @@ int main(int argc, char* argv[]) {
                 const auto png = read9P(sockA, {"snapshot"});
                 CHECK(png.size() > 1000 && png.compare(0, 8, "\x89PNG\r\n\x1a\n") == 0);
                 std::printf("snapshot: %zu bytes\n", png.size());
+                {   // T-S7.18-modules: /modules lists every parameter (/info) with a tooltip and every socket, as docs/modules.json.
+                    const auto ids = [](const juce::var& doc) {
+                        std::set<std::string> params, sockets;
+                        bool tips = true;
+                        for (const auto* key : {"panels", "views"})
+                            if (const auto* list = doc[key].getArray())
+                                for (const auto& m : *list) {
+                                    if (const auto* st = m["settings"].getArray())
+                                        for (const auto& x : *st) {
+                                            params.insert(x["id"].toString().toStdString());
+                                            tips = tips && x["tip"].toString().trim().isNotEmpty();
+                                        }
+                                    if (const auto* so = m["sockets"].getArray())
+                                        for (const auto& x : *so) sockets.insert(x["name"].toString().toStdString());
+                                }
+                        return std::tuple{params, sockets, tips};
+                    };
+                    const auto live = juce::JSON::parse(juce::String(read9P(sockA, {"modules"})));
+                    const auto [params, sockets, tips] = ids(live);
+                    std::set<std::string> info;
+                    const auto infoVar = juce::JSON::parse(juce::String(read9P(sockA, {"info"})));
+                    if (const auto* list = infoVar.getArray())
+                        for (const auto& x : *list) info.insert(x["id"].toString().toStdString());
+                    std::printf("modules: %zu settings, %zu sockets\n", params.size(), sockets.size());
+                    CHECK(params == info && tips);
+                    const auto saved = juce::JSON::parse(juce::File(LMW_SOURCE_DIR "/docs/modules.json"));
+                    const auto [savedParams, savedSockets, savedTips] = ids(saved);
+                    CHECK(savedParams == params && savedSockets == sockets);   // else: scripts/modules-doc.py fetch, write
+                    (void) savedTips;
+                }
             }
         }
     } else {

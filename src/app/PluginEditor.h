@@ -425,6 +425,8 @@ public:
     // lines. snapshotPng: the editor as shown, as PNG bytes.
     std::string runPreset(const std::string& text);
     std::string viewText() const;
+    std::string modulesJson();                            // Spec S7.18: /modules (panels, views, settings, sockets)
+    bool docTips = false;                                 // S7.18: while set, tooltips leave out the live state
     std::string applyView(const std::string& text);
     std::string snapshotPng();
 private:

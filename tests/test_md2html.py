@@ -47,7 +47,7 @@ class Nesting(HTMLParser):
 
 out = sys.argv[1]
 subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "md2html.py"), out], check=True)
-for name in ("README.html", "Tutorial.html", "THIRD_PARTY.html", "Terms.html"):
+for name in ("README.html", "Tutorial.html", "THIRD_PARTY.html", "Terms.html", "Modules.html"):   # Modules: S7.18
     path = os.path.join(out, name)
     check(os.path.isfile(path), name + " written")
     if not os.path.isfile(path):
@@ -66,6 +66,12 @@ for name in ("README.html", "Tutorial.html", "THIRD_PARTY.html", "Terms.html"):
 readme = open(os.path.join(out, "README.html"), encoding="utf-8").read()
 check('href="Tutorial.html"' in readme and 'src="images/synth.png"' in readme, "README links the tutorial and shows the Synth tab")
 tutorial = open(os.path.join(out, "Tutorial.html"), encoding="utf-8").read()
+# Spec S7.18: Modules.html — the pictures in images/modules/, the tables' line breaks, no table markers left.
+modules = open(os.path.join(out, "Modules.html"), encoding="utf-8").read()
+check('src="images/modules/vco.png"' in modules and "<td><code>vco1.fm</code><br><code>vco2.fm</code>" in modules,
+      "Modules shows images/modules/ and the tables' line breaks")
+check("modules:" not in modules and "&lt;br&gt;" not in modules, "Modules: no table markers or escaped <br> left")
+check('href="Terms.html#vco"' in modules and 'href="Modules.html"' in readme, "Modules links Terms; README links Modules")
 # Spec S7.10: Terms.html — an id per term, See also links to them, the tutorial and README link into it.
 terms = open(os.path.join(out, "Terms.html"), encoding="utf-8").read()
 ids = set(re.findall(r'<h3 id="([^"]+)">', terms))

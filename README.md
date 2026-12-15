@@ -22,7 +22,7 @@ Debian 13, Ubuntu 24.04 and 26.04: `sudo apt install ./LMW-Synth-<version>-amd64
 Windows: the -windows download also holds LMW-Synth-<version>-setup.exe. It installs the app (Start menu, with the tutorial, the terms and this read-me as web pages; Apps & features) and the VST3 plugin, either just for you (no administrator rights; the plugin goes to %LOCALAPPDATA%\Programs\Common\VST3, which some DAWs must be told to scan) or for all users (administrator rights; the plugin goes to C:\Program Files\Common Files\VST3, where every DAW looks). Running a newer setup updates LMW-Synth in place; uninstall in Settings → Apps. Patches and presets in Documents stay. The setup is not signed: SmartScreen asks first (More info → Run anyway). Silent: `LMW-Synth-<version>-setup.exe /S [/CURRENTUSER|/ALLUSERS]`.
 
 ## Tutorial
-New to LMW-Synth? [docs/tutorial/Tutorial.md](docs/tutorial/Tutorial.md): twelve short lessons (the last one: the Assistant tab); in the app, Presets ▸ Tutorial sets each lesson's sound and puts its steps in the Notes tab. Unknown word? [docs/Terms.md](docs/Terms.md) explains the terms (VCO, cutoff, envelope, normalled, ...); in the app Menu ▸ Terms....
+New to LMW-Synth? [docs/tutorial/Tutorial.md](docs/tutorial/Tutorial.md): twelve short lessons (the last one: the Assistant tab); in the app, Presets ▸ Tutorial sets each lesson's sound and puts its steps in the Notes tab. Unknown word? [docs/Terms.md](docs/Terms.md) explains the terms (VCO, cutoff, envelope, normalled, ...); in the app Menu ▸ Terms.... Every module with a picture, all its settings and sockets: [docs/Modules.md](docs/Modules.md).
 
 ## AI assistant
 

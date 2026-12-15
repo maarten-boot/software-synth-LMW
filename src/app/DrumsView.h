@@ -9,6 +9,7 @@
 #include "app/PluginProcessor.h"
 #include "app/DrumPresets.h"
 #include "app/ThemeInk.h"
+#include "app/ParamTag.h"   // Spec S7.18
 #include <array>
 #include <functional>
 #include <memory>
@@ -28,25 +29,28 @@ public:
             s.setTextBoxStyle(juce::Slider::TextBoxRight, false, 56, 20);
             s.setTooltip(tip);
             a = std::make_unique<SA>(st, id, s);
+            lmw::app::tagParam(s, id);                    // Spec S7.18
             addAndMakeVisible(s);
         };
         for (std::size_t t = 0; t < 8; ++t) {
             auto& row = rows[t];
             row.sound.addItemList(sounds, 1);
-            row.sound.setTooltip("Track " + juce::String(static_cast<int>(t) + 1) + "'s drum sound");
+            row.sound.setTooltip("Track " + juce::String(static_cast<int>(t) + 1) + "'s drum sound: each has its own sound model (kick, snare, toms, hats, hand drums, cymbal, gong)");
             row.soundA = std::make_unique<CA>(st, P::drumSound[t], row.sound);
+            lmw::app::tagParam(row.sound, P::drumSound[t]);
+            lmw::app::tagParam(row.mute, P::drumMute[t]);
             addAndMakeVisible(row.sound);
             row.mute.setClickingTogglesState(false);
-            row.mute.setTooltip("Mute this track");
+            row.mute.setTooltip("Mute this track: its steps stay, it plays nothing");
             row.mute.onClick = [this, t] {
                 if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(proc.state().getParameter(lmw::param::drumMute[t])))
                     LMWSynthProcessor::setNormalised(*r, r->getValue() >= 0.5f ? 0.0f : 1.0f);
             };
             addAndMakeVisible(row.mute);
-            slider(row.tune, P::drumTune[t], row.tuneA, "Tune in semitones");
-            slider(row.decay, P::drumDecay[t], row.decayA, "Decay: x the sound's own");
-            slider(row.level, P::drumLevel[t], row.levelA, "Level");
-            slider(row.pan, P::drumPan[t], row.panA, "Pan: left - right");
+            slider(row.tune, P::drumTune[t], row.tuneA, "Tune: the sound higher or lower, in semitones");
+            slider(row.decay, P::drumDecay[t], row.decayA, "Decay: how long it sounds, times the sound's own (25 % short to 400 % long)");
+            slider(row.level, P::drumLevel[t], row.levelA, "Level of this track");
+            slider(row.pan, P::drumPan[t], row.panA, "Pan: where it sits, from left (-100 %) to right (+100 %)");
             for (int k = 1; k <= lmw::dsp::drumMaxSteps; ++k) row.length.addItem(juce::String(k), k);
             row.length.setTooltip("Steps in this track (1 to 64): tracks of different lengths drift against each other");
             row.length.onChange = [this, t] {
@@ -67,14 +71,18 @@ public:
         keyStartA = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(st, P::drumsKeyStart, keyStart);
         addAndMakeVisible(keyStart);
         on.addItemList({"Off", "On"}, 1);
-        on.setTooltip("On: the pattern plays with Run");
+        on.setTooltip("On: the pattern plays while Run is on; Off: silent");
         onA = std::make_unique<CA>(st, P::drumsOn, on);
+        lmw::app::tagParam(on, P::drumsOn);
+        lmw::app::tagParam(keyStart, P::drumsKeyStart);
+        lmw::app::tagModule(*this, "DRUMS");
         addAndMakeVisible(on);
         rate.addItemList(rates, 1);
-        rate.setTooltip("Step length");
+        rate.setTooltip("Step length: eighths, sixteenths, thirty-seconds, or triplets (T)");
         rateA = std::make_unique<CA>(st, P::drumsRate, rate);
+        lmw::app::tagParam(rate, P::drumsRate);
         addAndMakeVisible(rate);
-        slider(swing, P::drumsSwing, swingA, "Moves every second step later");
+        slider(swing, P::drumsSwing, swingA, "Swing: moves every second step later (0 = straight, 50 % = a triplet feel)");
         slider(level, P::drumsLevel, levelA, "The drums' level (added to the synth before the effects)");
         slider(tempo, P::seqTempo, tempoA, "Tempo (SEQ's; in a DAW the host's)");
         for (int k = 0; k < 4; ++k) {
