@@ -126,6 +126,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S6.42 Three interface fixes (RESONATOR colour, resizable text windows, contrast below AA)
 - S6.43 Boxes around related controls
 - S6.44 Own default layout (Menu › Layout, a new-row band, 10 rows)
+- S6.45 Title-bar buttons in the Schematic pop-up (Modular, Page; pointer to the panel)
 
 ## S7 Persistence → spec/S7.md
 - S7.1 Save/load patches

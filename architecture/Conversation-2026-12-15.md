@@ -40,3 +40,10 @@
 - User: "commit; note for the future: a autorecord function that logs any play and any change with timestamp so experimenters can replay a session ..." → Phase 90 (L47, S5.47) committed; Plan rows 90 and L47 to Plan-done; L63 Session recorder noted.
 - User: "crosscheck first; switched on by the user, 1 hour limit (configurable) and compressing starts when the machine is at rest ... start each file with the current setting dump" → crosscheck after Phase 90 (S5.47 A–J): matches; fixed: S5.47 I (hover "not connected") and D (worded per input); Plan crosscheck line. Releases 2, no CI artifacts older than 14 days. L63 updated with the decisions; asked: 1 hour per file?, PLAYER off while recording?
 - User: "yes per file then next file; yes player off; commit" → L63 confirmed (1 hour per file, then the next; PLAYER off while recording); crosscheck committed; ready for /clear.
+- User (after /clear): handoff rewritten (59d23ec) → handoff read; releases 2, no CI artifacts older than 14 days; next items offered.
+- User: "list Phases 86–90" → listed with what to test.
+- User: "continue Phase 90: check Ubuntu 24 build result" → build-u24/Standalone/LMW-Synth built 22:20, no src change since (crosscheck fixes were spec text only); Phase 90 strings present; no missing libraries.
+- User: "L62 OK, L49: OK L60: OK" → Phases 86, 87, 88 user-tested OK; noted in Plan-done; open: 89 (L59), 90 (L47).
+- User: "L59: OK" → Phase 89 user-tested OK; noted in Plan-done; open: 90 (L47).
+- User: "the schematic has the popups on right click ... modular switch is not there ... (probably all module presets also, add that?)" → checked: the pop-up already has the Presets button (S6.35 B); missing are the title-bar Modular (OUT) and Page (ENV) buttons; spec S6.45 proposed.
+- User: "all recommended; when we press the synth tab on a module popup in the schematic could we move the mouse centered over that module ?" → S6.45 written (A–G a, H: pointer to the panel centre); Plan row 91, T-S6.45-popupbuttons planned; Phase 91 started.
