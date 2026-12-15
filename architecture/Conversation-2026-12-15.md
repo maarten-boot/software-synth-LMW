@@ -32,3 +32,6 @@
 - User: "commit" → Phase 89 (L59, S5.46) committed; Plan rows 89 and L59 to Plan-done.
 - User: "crosscheck first" → crosscheck after Phase 89 (S5.46 A–H against the code, tests, presets, docs): matches, no fixes; Shape 0 bit-identical to the old header (-O2, -O3). Releases 2, CI artifacts 2 days: nothing to clean. Handoff rewritten; ready for /clear.
 - User: "commit" → crosscheck committed; ready for /clear.
+- User (after /clear): handoff pointer → handoff read; 1 commit not pushed (the crosscheck); releases 2; next items offered.
+- User: "yes, spec L47 modular mode first" → S5.47 Modular mode proposed, choices A–J.
+- User: "all recommended; except F: b (Note B.b is not such a bad option i think)" → B a / b asked; user: "only paths that carry sound now" → S5.47 written (A a, B b, C–E a, F b, G–J a); Plan row 90 (L47), T-S5.47-modular planned; spec committed; Phase 90 started.
