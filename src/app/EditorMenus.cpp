@@ -526,6 +526,7 @@ void LMWSynthEditor::applyContrast() {
     defaultLook.get().applyTheme();
     lookAndFeel.applyTheme();
     lmw::app::retintDesktop({{{oldFg, kFg}, {oldBg, kBg}, {oldQuiet, lmw::app::kQuiet}}});
+    if (termsWindow != nullptr) termsWindow->sendLookAndFeelChange();   // S7.17: the term texts in the new colours
     if (auto* top = getTopLevelComponent()) top->sendLookAndFeelChange();
     else sendLookAndFeelChange();
     resized();                                              // S6.29: the small fonts (tags) of this theme

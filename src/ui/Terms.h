@@ -36,6 +36,23 @@ inline std::string_view trim(std::string_view s) {
     return s;
 }
 inline bool startsWith(std::string_view s, std::string_view p) { return s.substr(0, p.size()) == p; }
+// "[Name](#anchor)" → "Name" (Spec S7.17: the text reads as plain text).
+inline std::string unlink(std::string_view s) {
+    std::string out;
+    for (auto open = s.find('['); open != std::string_view::npos; open = s.find('[')) {
+        const auto close = s.find(']', open), paren = s.find(')', open);
+        if (close == std::string_view::npos || s.substr(close, 3) != "](#" || paren == std::string_view::npos) {
+            out += s.substr(0, open + 1);                 // a "[" that is no link
+            s = s.substr(open + 1);
+            continue;
+        }
+        out += s.substr(0, open);
+        out += s.substr(open + 1, close - open - 1);
+        s = s.substr(paren + 1);
+    }
+    out += s;
+    return out;
+}
 inline std::string lower(std::string_view s) {
     std::string out(s);
     for (auto& c : out) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -44,21 +61,31 @@ inline std::string lower(std::string_view s) {
 } // namespace detail
 
 // All terms in file order (by topic). Lines before the first topic (the title, the intro) are skipped.
+// Spec S7.17 (B): in a term's text a blank line starts a new paragraph ("\n\n" in `text`); a "- " line is a list
+// item ("\n- item", one per line); an indented line after an item goes on with that item; other lines join the
+// paragraph with a space; a link "[Name](#anchor)" in the text is just "Name". Lines after "Where:" up to a blank line or "See also:" go on with the Where line.
 inline std::vector<Term> parse(std::string_view md) {
     std::vector<Term> terms;
     std::string topic;
+    enum class In { Para, Item, Where } in = In::Para;
+    bool blank = false;                                   // a blank line since the last text line
     while (!md.empty()) {
         const auto nl = md.find('\n');
-        const auto line = detail::trim(md.substr(0, nl));
+        const auto raw = md.substr(0, nl);
+        const auto line = detail::trim(raw);
         md = nl == std::string_view::npos ? std::string_view{} : md.substr(nl + 1);
         if (detail::startsWith(line, "### ")) {
             terms.push_back({std::string(detail::trim(line.substr(4))), topic, {}, {}, {}});
+            in = In::Para;
+            blank = false;
         } else if (detail::startsWith(line, "## ")) {
             topic = std::string(detail::trim(line.substr(3)));
-        } else if (!terms.empty() && terms.back().topic == topic && !topic.empty() && !line.empty()) {
+        } else if (!terms.empty() && terms.back().topic == topic && !topic.empty()) {
             auto& t = terms.back();
+            if (line.empty()) { blank = true; continue; }
             if (detail::startsWith(line, "Where:")) {
-                t.where = std::string(detail::trim(line.substr(6)));
+                t.where = detail::unlink(detail::trim(line.substr(6)));
+                in = In::Where;
             } else if (detail::startsWith(line, "See also:")) {
                 auto rest = line.substr(9);
                 for (auto open = rest.find('['); open != std::string_view::npos; open = rest.find('[')) {
@@ -67,10 +94,22 @@ inline std::vector<Term> parse(std::string_view md) {
                     t.seeAlso.emplace_back(rest.substr(open + 1, close - open - 1));
                     rest = rest.substr(close + 1);
                 }
+                in = In::Para;
+            } else if (in == In::Where && !blank) {
+                t.where += ' ';
+                t.where += detail::unlink(line);
+            } else if (detail::startsWith(line, "- ")) {
+                if (!t.text.empty()) t.text += in != In::Item && blank ? "\n\n" : "\n";
+                t.text += "- ";
+                t.text += detail::unlink(detail::trim(line.substr(2)));
+                in = In::Item;
             } else {
-                if (!t.text.empty()) t.text += ' ';
-                t.text += line;
+                const bool indented = !raw.empty() && (raw.front() == ' ' || raw.front() == '\t');
+                if (!t.text.empty()) t.text += in == In::Item && indented && !blank ? " " : (blank || in == In::Item ? "\n\n" : " ");
+                t.text += detail::unlink(line);
+                in = In::Para;
             }
+            blank = false;
         }
     }
     return terms;

@@ -1,7 +1,8 @@
 # LMW-Synth terms
 
 The words LMW-Synth uses, in plain English, by topic. Each term says where you find it in the
-program and which other terms go with it. In the program: Menu › Terms... (with a Find field).
+program and which other terms go with it. In the program: Menu › Terms... (with a Find field); select a term's text and
+copy it (Ctrl+C), or right-click › Copy term / Copy all shown.
 
 ## Basics
 
@@ -120,16 +121,38 @@ Where: VCO 1–3 › Wave › Sines; the SINES panel.
 See also: [Drawbar](#drawbar), [Waveform](#waveform), [PM](#pm)
 
 ### Additive
-Building a sound from sines added together, each its own overtone with its own loudness over time. ADDITIVE
-(per voice) has 9 sines at the ratios of a Set (Harmonic: 1, 2, 3 … × the note), and for each a Level, an
-envelope (Delay, Attack, Decay, Sustain, Release) and an LFO that makes its loudness waver (Depth, and a Delay
-before it starts). So the overtones can come in one after the other and breathe, as in a flute or recorder;
-unlike [Sines](#sines), where all nine follow the one envelope of the VCA. With Custom On the nine sines play at
-ratios of your own (the Ratio row, 0.25–16 × the note) instead of the Set's: for struck metal, whose overtones are
-not whole multiples (a gamelan bar 1, 2.76, 5.40, 8.93; a vibraphone bar 1, 4, 10).
+Building a sound from sines added together, each its own overtone with its own loudness over time.
 
-Where: ADDITIVE (Synth tab, 4th row: On, Level, Edit...) and the Additive tab (the bars and the drawing of the nine
-envelopes); it sounds through MIX 2 › Level 3. Presets › Woodwinds › Recorder (additive), Flute (additive), Pan flute (additive), Ocarina, Clarinet (additive), Oboe (additive), Shakuhachi (additive), Bansuri (additive), Duduk (additive); Presets › Brass › Trumpet (additive), French horn (additive), Trombone; Presets › Strings › Erhu (additive); Presets › Plucked & mallets › Koto (additive), Kalimba (additive), Gamelan (additive), Steel pan (additive), Vibraphone (additive) (the last three and Kalimba with Custom ratios); Presets › Keyboards › Organ (additive), Bells (additive). Macros on the Additive tab change all nine at once: Spread, Chiff (the short burst of overtones at a note's start), Key tilt, Velocity, Vary, Vibrato. Breath adds noise in a band that follows the note (the air), with its own envelope; Fill adds the overtones above the 9th, softer the higher. The sockets Bright and Mix take a CV: Bright more (+) or fewer (−) upper overtones, Mix from the low sines (−) to the high ones (+).
+ADDITIVE (per voice) has 9 sines at the ratios of a Set (Harmonic: 1, 2, 3 … × the note), and for each:
+- a Level;
+- an envelope (Delay, Attack, Decay, Sustain, Release);
+- an LFO that makes its loudness waver (Depth, and a Delay before it starts).
+
+So the overtones can come in one after the other and breathe, as in a flute or recorder; unlike
+[Sines](#sines), where all nine follow the one envelope of the VCA.
+
+With Custom On the nine sines play at ratios of your own (the Ratio row, 0.25–16 × the note) instead of the
+Set's: for struck metal, whose overtones are not whole multiples (a gamelan bar 1, 2.76, 5.40, 8.93; a
+vibraphone bar 1, 4, 10).
+
+Macros on the Additive tab change all nine at once: Spread, Chiff (the short burst of overtones at a note's
+start), Key tilt, Velocity, Vary, Vibrato.
+- Breath adds noise in a band that follows the note (the air), with its own envelope.
+- Fill adds the overtones above the 9th, softer the higher.
+- The sockets Bright and Mix take a CV: Bright more (+) or fewer (−) upper overtones, Mix from the low sines
+  (−) to the high ones (+).
+
+Presets with it:
+- Woodwinds › Recorder (additive), Flute (additive), Pan flute (additive), Ocarina, Clarinet (additive), Oboe
+  (additive), Shakuhachi (additive), Bansuri (additive), Duduk (additive);
+- Brass › Trumpet (additive), French horn (additive), Trombone;
+- Strings › Erhu (additive);
+- Plucked & mallets › Koto (additive), Kalimba (additive), Gamelan (additive), Steel pan (additive),
+  Vibraphone (additive) (the last three and Kalimba with Custom ratios);
+- Keyboards › Organ (additive), Bells (additive).
+
+Where: ADDITIVE (Synth tab, 4th row: On, Level, Edit...) and the Additive tab (the bars and the drawing of the
+nine envelopes); it sounds through MIX 2 › Level 3.
 
 See also: [Sines](#sines), [Envelope](#envelope), [Drawbar](#drawbar)
 
@@ -316,12 +339,17 @@ See also: [Slope](#slope), [Volume](#volume)
 ## Shaping over time
 
 ### Envelope
-A shape that runs once per note: it rises when the key goes down and falls when it is released.
-ENV 1 shapes the loudness (into the VCA), ENV 2 the filter. Each ENV panel has three pages (the button at the left
-of its title, or right-click › Page): Basic (Attack, Decay, Sustain, Release), Shape (a curve for Attack, Decay and
-Release, and a drawing of the envelope) and Time (Delay: a wait before the attack, a key let go in it plays nothing;
-Vary: each note its own A, D and R, up to ±25 %, so repeated notes sound less mechanical). Curve 0 is a straight line;
-+ rises fast and then slowly (the soft swell of flutes and recorders), − starts slowly; on a fall − gives a long tail.
+A shape that runs once per note: it rises when the key goes down and falls when it is released. ENV 1 shapes
+the loudness (into the VCA), ENV 2 the filter.
+
+Each ENV panel has three pages (the button at the left of its title, or right-click › Page):
+- Basic: Attack, Decay, Sustain, Release;
+- Shape: a curve for Attack, Decay and Release, and a drawing of the envelope;
+- Time: Delay (a wait before the attack; a key let go in it plays nothing) and Vary (each note its own A, D and
+  R, up to ±25 %, so repeated notes sound less mechanical).
+
+Curve 0 is a straight line; + rises fast and then slowly (the soft swell of flutes and recorders), − starts
+slowly; on a fall − gives a long tail.
 
 Where: the ENV 1 → VCA and ENV 2 → VCF panels.
 
@@ -576,26 +604,36 @@ See also: [Cable](#cable), [Normalled](#normalled), [Level](#level)
 The whole instrument drawn as a diagram, the sound flowing left to right: every module a block, every
 connection a line. You can patch and move blocks there too.
 
-It is drawn at the Synth tab's text size; Ctrl + wheel or Ctrl + / − zooms (Ctrl 0: 100 %). Drag on empty space (or Ctrl / Shift-click, Ctrl + A) to select several symbols and drag one of them to move them all.
-The Schematic tab ends with OUT → EFFECTS (the effects in their order); the effects themselves (SYNTH → COMB … REVERB → MAIN) have their own Schematic on the Effects tab, below the panels and the effects matrix (double-click EFFECTS to go there).
-Right-click a block (or select it and press Enter) to open its panel beside it: the same faders and boxes
-as on the Synth tab, to tune one module while you look at the patch; × or Esc closes it.
-Dotted arrows are internal links, made by a setting rather than a cable: key tracking (KEYS → VCF, "key 50 %"),
-and while a [sequencer](#sequencer) plays, its notes (SEQ → KEYS "notes", "→ LAYER" in the block for Target
-Layer, SEQ 2 → SEQ "chain").
+It is drawn at the Synth tab's text size; Ctrl + wheel or Ctrl + / − zooms (Ctrl 0: 100 %).
+- Drag on empty space (or Ctrl / Shift-click, Ctrl + A) to select several symbols; drag one of them to move
+  them all.
+- Right-click a block (or select it and press Enter) to open its panel beside it: the same faders and boxes as
+  on the Synth tab, to tune one module while you look at the patch; × or Esc closes it.
+
+The Schematic tab ends with OUT → EFFECTS (the effects in their order); the effects themselves (SYNTH → COMB …
+REVERB → MAIN) have their own Schematic on the Effects tab, below the panels and the effects matrix
+(double-click EFFECTS to go there).
+
+Dotted arrows are internal links, made by a setting rather than a cable:
+- key tracking (KEYS → VCF, "key 50 %");
+- while a [sequencer](#sequencer) plays, its notes (SEQ → KEYS "notes", "→ LAYER" in the block for Target
+  Layer, SEQ 2 → SEQ "chain").
+
 Where: the Schematic tab; the Effects tab, at the bottom.
 
 See also: [Module](#module), [Cable](#cable)
 
 ### Rack
-The rows the panels sit in, as in a studio rack; the lines between rows are the rack rails. Drag a
-panel's title to move it. A rack larger than the window scrolls: the scroll bars, the mouse wheel
-(Shift + wheel sideways), dragging the empty grey space, Home / End; Tab brings a control into view.
+The rows the panels sit in, as in a studio rack; the lines between rows are the rack rails. Drag a panel's
+title to move it; drag a panel below the last row (a "new row" band shows) to start a new row; up to 10 rows.
 
-Drag a panel below the last row (a "new row" band shows) to start a new row; up to 10 rows.
-Your own default layout: arrange the panels, then Menu › Layout › Save as my default; Reset layout and a
-new window then use it. Menu › Layout › Factory layout puts the panels back as they came; Forget my default
-makes the factory layout the default again (it is kept in the config file, key layout).
+A rack larger than the window scrolls: the scroll bars, the mouse wheel (Shift + wheel sideways), dragging the
+empty grey space, Home / End; Tab brings a control into view.
+
+Your own default layout (kept in the config file, key layout):
+- arrange the panels, then Menu › Layout › Save as my default; Reset layout and a new window then use it;
+- Menu › Layout › Factory layout puts the panels back as they came;
+- Forget my default makes the factory layout the default again.
 
 Where: the Synth tab; Reset layout; Menu › Layout.
 
@@ -815,12 +853,15 @@ See also: [Layer](#layer), [Split](#split), [Synth 2](#synth-2), [Tab](#tab)
 
 ### Synth 2
 The LAYER sound shown in the normal pages to edit it: Synth 2, Matrix 2 and Schematic 2 in the tab box are the
-Synth, Matrix and Schematic pages with the layer's sound in them. A yellow strip under the header says so (on Synth,
-Matrix and Schematic a strip in Synth 1's colour says "Editing Synth 1 — the main sound").
-What you hear does not change (each sound keeps its level, transpose, detune and keys); presets and module
-presets act on it; host automation and 9P parameters move Synth 2 meanwhile. Any other page goes back to the
-main sound (Synth 1); saved state and patch files always keep the main sound first. Greyed until Synth 2 has a
-sound (Sound routing › Synth 2 › Sound). Entering and leaving are undo steps.
+Synth, Matrix and Schematic pages with the layer's sound in them. A yellow strip under the header says so (on
+Synth, Matrix and Schematic a strip in Synth 1's colour says "Editing Synth 1 — the main sound").
+
+- What you hear does not change (each sound keeps its level, transpose, detune and keys).
+- Presets and module presets act on it; host automation and 9P parameters move Synth 2 meanwhile.
+- Any other page goes back to the main sound (Synth 1); saved state and patch files always keep the main sound
+  first.
+- Greyed until Synth 2 has a sound (Sound routing › Synth 2 › Sound).
+- Entering and leaving are undo steps.
 
 Where: the tab box (Ctrl+4, 5, 6); 9P /view tab Synth 2, /layer edit / back.
 

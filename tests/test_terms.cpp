@@ -55,6 +55,28 @@ int main() {
     CHECK(t::find(terms, "zzqx").empty());
     const auto w = t::find(terms, "Options");             // only in Where lines / texts
     CHECK(!w.empty());
+    // T-S7.17-terms: paragraphs (blank line), "- " list items (indented lines go on with the item), the Where line
+    // going on over lines; the rewritten long terms keep paragraphs and lists.
+    {
+        const auto p = t::parse("## T\n### A\nOne\ntwo.\n\nThree.\n- x\n  y\n- z\n\nFour.\n\nWhere: here\nand there.\n\nSee also: [B](#b)\n");
+        CHECK(p.size() == 1);
+        if (!p.empty()) {
+            CHECK(p[0].text == "One two.\n\nThree.\n- x y\n- z\n\nFour.");
+            if (p[0].text != "One two.\n\nThree.\n- x y\n- z\n\nFour.") std::printf("  text: [%s]\n", p[0].text.c_str());
+            CHECK(p[0].where == "here and there.");
+            CHECK(p[0].seeAlso.size() == 1 && p[0].seeAlso[0] == "B");
+        }
+        const auto u = t::parse("## T\n### A\nAs [Sines](#sines) and [a] [Rack](#rack) b.\nWhere: [Rack](#rack)\n");
+        CHECK(!u.empty() && u[0].text == "As Sines and [a] Rack b." && u[0].where == "Rack");
+        const auto q = t::parse("## T\n### A\nIntro:\n\n- a\n- b\nAfter.\nWhere: w\n");
+        CHECK(!q.empty() && q[0].text == "Intro:\n\n- a\n- b\n\nAfter." && q[0].where == "w");
+        for (const char* name : {"Additive", "Schematic", "Synth 2", "Envelope", "Rack"}) {
+            const auto* x = t::byName(terms, name);
+            CHECK(x != nullptr && x->text.find("\n\n") != std::string::npos && x->text.find("\n- ") != std::string::npos);
+        }
+        const auto* add = t::byName(terms, "Additive");
+        CHECK(add != nullptr && add->where.find("MIX 2") != std::string::npos && add->text.find("Woodwinds") != std::string::npos);
+    }
     if (failures == 0) std::printf("ok\n");
     else std::printf("%d FAILED\n", failures);
     return failures == 0 ? 0 : 1;

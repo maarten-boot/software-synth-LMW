@@ -29,22 +29,94 @@ public:
 using SeeAlsoButton = FocusButton;
 } // namespace
 
+// Spec S7.17: a term as plain text (name, text, Where, See also), for Copy term / Copy all shown.
+juce::String TermsView::plainText(const lmw::terms::Term& t) {
+    std::string out = t.name + "\n" + t.text + "\n";
+    if (!t.where.empty()) out += "Where: " + t.where + "\n";
+    for (std::size_t i = 0; i < t.seeAlso.size(); ++i) out += (i == 0 ? "See also: " : ", ") + t.seeAlso[i];
+    if (!t.seeAlso.empty()) out += "\n";
+    return utf8(out);
+}
+
+namespace {
+// Spec S7.17 (A): a term's text in a read-only editor, so it can be selected (drag, double-click a word, Ctrl+A)
+// and copied (Ctrl+C); right-click adds Copy term and Copy all shown. Paragraphs and "- " items (B) as in Terms.md.
+class TermText final : public juce::TextEditor {
+public:
+    std::function<void()> copyTerm, copyAll;
+    std::function<void(juce::Component&)> onFocus;
+    TermText() {
+        setMultiLine(true, true);
+        setReadOnly(true);
+        setCaretVisible(false);
+        setScrollbarsShown(false);
+        setPopupMenuEnabled(true);
+        setEscapeAndReturnKeysConsumed(false);           // Escape closes the window
+        setIndents(0, 0);
+        setBorder({});
+        setColour(backgroundColourId, juce::Colours::transparentBlack);
+        setColour(outlineColourId, juce::Colours::transparentBlack);
+        setColour(focusedOutlineColourId, ink);          // keyboard focus shows (Tab reaches the text)
+        setMouseCursor(juce::MouseCursor::IBeamCursor);
+    }
+    void add(const juce::String& s, juce::FontOptions f, juce::Colour c) {
+        setFont(f);
+        setColour(textColourId, c);
+        insertTextAtCaret(s);
+    }
+    void addPopupMenuItems(juce::PopupMenu& m, const juce::MouseEvent* e) override {
+        m.addItem(copyTermId, "Copy term", true);
+        m.addItem(copyAllId, "Copy all shown", true);
+        m.addSeparator();
+        juce::TextEditor::addPopupMenuItems(m, e);
+    }
+    void performPopupMenuAction(int id) override {
+        if (id == copyTermId && copyTerm) copyTerm();
+        else if (id == copyAllId && copyAll) copyAll();
+        else juce::TextEditor::performPopupMenuAction(id);
+    }
+    void focusGained(FocusChangeType t) override { juce::TextEditor::focusGained(t); if (onFocus) onFocus(*this); }
+
+private:
+    static constexpr int copyTermId = 0x5170, copyAllId = 0x5171;
+};
+
+// Display form of the text: "- " items with a bullet.
+juce::String display(const std::string& text) {
+    std::string out;
+    std::size_t at = 0;
+    while (at <= text.size()) {
+        const auto nl = text.find('\n', at);
+        auto line = text.substr(at, nl == std::string::npos ? std::string::npos : nl - at);
+        if (line.rfind("- ", 0) == 0) line = "  \u2022 " + line.substr(2);
+        out += line;
+        if (nl == std::string::npos) break;
+        out += '\n';
+        at = nl + 1;
+    }
+    return utf8(out);
+}
+} // namespace
+
 // One term: name (bold; "> " when marked; its topic after it in Find), text, Where line, See also buttons.
 class TermsView::Card final : public juce::Component {
 public:
     Card(const lmw::terms::Term& t, bool withTopic, bool isMarked, TermsView& owner) : term(t) {
-        juce::AttributedString a;
-        a.setWordWrap(juce::AttributedString::byWord);
-        a.append((isMarked ? "> " : "") + utf8(t.name), juce::FontOptions(18.0f, juce::Font::bold), ink);
-        if (withTopic) a.append("   " + utf8(t.topic), juce::FontOptions(15.0f, juce::Font::italic), quiet);
-        a.append("\n" + utf8(t.text), juce::FontOptions(16.0f), ink);
+        body.add((isMarked ? "> " : "") + utf8(t.name), juce::FontOptions(18.0f, juce::Font::bold), ink);
+        if (withTopic) body.add("   " + utf8(t.topic), juce::FontOptions(15.0f, juce::Font::italic), quiet);
+        body.add("\n" + display(t.text), juce::FontOptions(16.0f), ink);
         if (!t.where.empty()) {
-            a.append("\nWhere: ", juce::FontOptions(16.0f, juce::Font::bold), ink);
-            a.append(utf8(t.where), juce::FontOptions(16.0f), ink);
+            body.add("\nWhere: ", juce::FontOptions(16.0f, juce::Font::bold), ink);
+            body.add(utf8(t.where), juce::FontOptions(16.0f), ink);
         }
-        text = a;
+        body.moveCaretToTop(false);
+        body.setTitle(utf8(t.name));
+        body.setDescription(utf8(t.text + (t.where.empty() ? "" : " Where: " + t.where)));
+        body.copyTerm = [&t] { juce::SystemClipboard::copyTextToClipboard(plainText(t)); };
+        body.copyAll = [&owner] { owner.copyAllShown(); };
+        body.onFocus = [&owner](juce::Component& c) { owner.ensureVisible(c); };
+        addAndMakeVisible(body);
         setTitle(utf8(t.name));
-        setDescription(utf8(t.text + (t.where.empty() ? "" : " Where: " + t.where)));
         if (!t.seeAlso.empty()) {
             seeLabel.setText("See also:", juce::dontSendNotification);
             seeLabel.setFont(juce::FontOptions(15.0f, juce::Font::bold));
@@ -63,9 +135,9 @@ public:
     // Lays out for `width`; returns the height.
     int layout(int width) {
         const int inner = std::max(100, width - 2 * pad);
-        juce::TextLayout l;
-        l.createLayout(text, static_cast<float>(inner));
-        textH = static_cast<int>(std::ceil(l.getHeight()));
+        body.setBounds(pad, pad, inner, 1);                   // the text's own height (not the box's)
+        const int textH = body.getTextHeight() + 4;
+        body.setBounds(pad, pad, inner, textH);
         int x = pad, y = pad + textH + gap;
         if (!buttons.empty()) {
             const int lw = 76;
@@ -84,15 +156,13 @@ public:
     void paint(juce::Graphics& g) override {
         g.setColour(lmw::app::kQuiet.withAlpha(0.35f));       // a faint rule (decoration; S6.29: either theme)
         g.drawHorizontalLine(getHeight() - 1, static_cast<float>(pad), static_cast<float>(getWidth() - pad));
-        text.draw(g, juce::Rectangle<float>(static_cast<float>(pad), static_cast<float>(pad),
-                                            static_cast<float>(getWidth() - 2 * pad), static_cast<float>(textH + 4)));
     }
     const lmw::terms::Term& term;
     juce::Component* firstButton() { return buttons.empty() ? nullptr : buttons.front().get(); }
+    juce::TextEditor& textBox() { return body; }
 
 private:
-    juce::AttributedString text;
-    int textH = 0;
+    TermText body;
     juce::Label seeLabel;
     std::vector<std::unique_ptr<SeeAlsoButton>> buttons;
 };
@@ -262,4 +332,20 @@ void TermsView::ensureVisible(juce::Component& c) {
     else if (area.getBottom() > view.getBottom()) viewport.setViewPosition(0, area.getBottom() - view.getHeight() + pad);
 }
 
-void TermsView::lookAndFeelChanged() { find.setTextToShowWhenEmpty("a word, for example cutoff", lmw::app::kQuiet); }
+void TermsView::lookAndFeelChanged() {
+    find.setTextToShowWhenEmpty("a word, for example cutoff", lmw::app::kQuiet);
+    const auto at = viewport.getViewPosition();       // the text keeps its colours per run: build it in the new theme
+    rebuild();
+    viewport.setViewPosition(at);
+}
+
+void TermsView::copyAllShown() {
+    juce::String all;
+    for (const auto* t : shown) all += (all.isEmpty() ? "" : "\n") + plainText(*t);
+    juce::SystemClipboard::copyTextToClipboard(all);
+}
+
+juce::TextEditor* TermsView::textOf(const std::string& name) {
+    auto* c = content->cardOf(name);
+    return c != nullptr ? &c->textBox() : nullptr;
+}

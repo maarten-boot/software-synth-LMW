@@ -25,3 +25,8 @@
 - Test setup: own Xvfb :141 for the host test (scratchpad hosttest.sh: run without an argument), :142 for xdotool checks; stop by pid. u24: scripts/build-ubuntu24.sh in the background (~8 min).
 - Releases: 1.16.0, 1.15.0; nothing to clean up.
 - User: "commit" → crosscheck committed; ready for /clear.
+
+## After /clear
+- User: /clear, "the handoff is in Conversation-2026-12-14.md" → Phase 86 = L62 (S7.17) implementing: Terms.h keeps paragraphs, "- " items and a Where line over several lines; TermsView: each term a read-only text box (select, Ctrl+C, Ctrl+A; right-click Copy term / Copy all shown), bullets; Terms.md: Additive, Schematic, Synth 2, Envelope, Rack in paragraphs and lists; ctest 66 / 66 (T-S7.17-terms added).
+- Phase 86 tests: unit (T-S7.17-terms) pass; Xvfb :142 pass (double-click a word + Ctrl+C, drag over items, right-click Copy term / Copy all shown, Ctrl+A, Tab, Escape, Dark theme; Additive picture checked); fixed during the test: the text box measured its height at 4000 px (See also buttons pushed off), links "[Name](#anchor)" shown raw (now the name). Host test T-S9.2-host all passed (72 loudness lines). Ubuntu 24 binary built (build-u24/Standalone/LMW-Synth) for the user's test. Seen on Xvfb only: with the Terms window open a Menu click in the main window did nothing (no window manager there; to check on the desktop).
+- User: "status?" → Phase 86 (L62) not committed (13 files changed), main at f7d69d1, nothing running; waiting for the user test of the u24 binary.

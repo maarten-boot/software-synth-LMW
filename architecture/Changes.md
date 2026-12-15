@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-14: Terms window: select a term's text with the mouse and copy it (Ctrl+C) into any other program; right-click › Copy term or Copy all shown. Long terms (Additive, Schematic, Synth 2, Envelope, Rack) now show in short paragraphs and lists; links show as plain names.
 - 2026-12-14: Your own default layout: arrange the module panels, then Menu › Layout › Save as my default; Reset layout and a new window use it (Use my default, Factory layout, Forget my default in the same menu). Drag a panel below the last row to make a new row (a "new row" band shows where it lands); up to 10 rows (was 6).
 
 ## 1.16.0 (2026-12-13)

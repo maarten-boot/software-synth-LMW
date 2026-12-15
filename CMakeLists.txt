@@ -226,6 +226,7 @@ if(LMW_BUILD_TESTS)
     add_executable(test_terms tests/test_terms.cpp)
     target_include_directories(test_terms PRIVATE src ${CMAKE_BINARY_DIR}/generated)
     add_test(NAME T-S7.10-terms COMMAND test_terms)
+    add_test(NAME T-S7.17-terms COMMAND test_terms)
     find_package(Python3 COMPONENTS Interpreter)    # Spec S9.8: the documents as HTML (no other packages)
     if(Python3_Interpreter_FOUND)
         add_test(NAME T-S9.8-html COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tests/test_md2html.py

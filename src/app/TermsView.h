@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Spec S7.10 (Phase 27b): the Terms window's content — a Find field, "N of M terms", Show all, and below the
 // terms (by topic while Find is empty, else the Find hits with their topic), each with its text, "Where: ..."
-// and a See also button per related term. Black on white. The terms come from docs/Terms.md, built in.
+// and a See also button per related term. Spec S7.17: the text can be selected and copied. Black on white. The terms come from docs/Terms.md, built in.
 #pragma once
 #include "ui/Terms.h"
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -25,6 +25,10 @@ public:
     int shownCount() const { return static_cast<int>(shown.size()); }
     const std::string& marked() const { return mark; }
     juce::TextEditor& findField() { return find; }
+    // Spec S7.17: Copy all shown (every term the Find shows, as plain text) to the clipboard; a term's text box.
+    void copyAllShown();
+    juce::TextEditor* textOf(const std::string& name);
+    static juce::String plainText(const lmw::terms::Term& t);
 
 private:
     class Card;
