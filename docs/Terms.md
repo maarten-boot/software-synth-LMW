@@ -711,8 +711,8 @@ See also: [DELAY](#delay), [COMB](#comb)
 
 ### MIDI file
 A file (.mid) that holds music as notes and their times, not as sound — the synth plays it with its own
-sound. Free ones are on sites such as midiworld.com. The PLAYER reads the usual kinds (type 0 and 1) and leaves
-the drums (channel 10) out.
+sound. Free ones are on sites such as midiworld.com. The PLAYER reads the usual kinds (type 0 and 1) and plays
+the drums (channel 10) on DRUMS.
 
 Where: PLAYER › Load...; 9P /player.
 

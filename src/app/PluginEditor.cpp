@@ -611,7 +611,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         playerInfo.setMinimumHorizontalScale(0.8f);
         playerInfo.setTooltip("The MIDI file: its length, tracks, notes and the most notes at once (voices needed)");
         rackArea->addAndMakeVisible(playerInfo);
-        playerLoadButton.setTooltip("Load a MIDI file (.mid) — e.g. from midiworld.com; the drums (channel 10) are left out");
+        playerLoadButton.setTooltip("Load a MIDI file (.mid) — e.g. from midiworld.com; the drums (channel 10) play on DRUMS");
         playerLoadButton.onClick = [this] { loadPlayerFileChooser(); };
         rackArea->addAndMakeVisible(playerLoadButton);
         playerPlayButton.setTooltip("Play or stop the MIDI file (9P /player). In a DAW it plays while the host plays.");

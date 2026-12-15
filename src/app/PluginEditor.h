@@ -675,7 +675,7 @@ private:
     // one until it is used (then it collapses again once unused).
     std::array<bool, 4> seqOpened{false, false, false, false};   // SEQ, SEQ 2, PLAYER (S5.37: collapsed without a file), SINES (S5.42)
     // Spec S5.37: PLAYER — file info, Load..., Play / Stop, a position bar (click or drag to jump); Tempo, Transpose,
-    // Loop over Target as items.
+    // Loop over Target as items; S5.45: Rec, Save take..., Quantise; BPM, Overdub over Click, Count-in over Record.
     int playerGroup = -1;
     int resGroup = -1;                                    // Spec S5.38: RESONATOR
     int additiveGroup = -1;                               // Spec S5.44: ADDITIVE

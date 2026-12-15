@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-14 (after Phase 85: S6.44 A–J against src/ui/Config.h, src/ui/RackLayout.h, src/app/EditorMenus.cpp, EditorLayout.cpp, PluginEditor.cpp, EditorView.cpp, tests/test_layoutdefault.cpp, tests/host/HostTest.cpp and the docs; checked: config key and its check, own default / factory, menu items and their greying, Reset layout and first start, the band, 10 rows, /view, no undo, patches without layout; fixed: S6.44 (I) written as the /view "key value" form, S6.5 / S6.21 "10 since S6.44", an editor comment "up to 4 rows", Tests.md index counts (S1-S4 27, S5 72, S6 100 with T-S6.42-colour / -contrast added, S7 32, S8-S12 48); Menu › Layout not clicked on screen).
+Last crosscheck 2026-12-15 (after Phase 87: S5.45 A–L against src/dsp/MidiFile.h, src/ui/Recovery.h, src/app/ProcessorRecord.cpp, ProcessorAudio.cpp, ProcessorState.cpp, NinePService.cpp, PluginEditor.cpp, EditorLayout.cpp, tests/test_record.cpp, tests/host/HostTest.cpp, Terms, Tutorial, AI guide): matches; fixed: S5.45 D (no Quantise Off item), K (the /player forms as built), the PLAYER comment in PluginEditor.h; older: Terms "MIDI file" and the Load... tooltip still said channel 10 is left out (DRUMS plays it since S5.39).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
