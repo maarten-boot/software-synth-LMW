@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-15 (after Phase 88: S7.18 A–H against docs/Modules.md, docs/modules.json, scripts/modules-doc.py, src/app/ParamTag.h, src/dsp/PortUse.h, EditorView.cpp (/modules, /view env / sines), NinePService.cpp, scripts/pictures.sh, md2html.py, README / Tutorial / Terms links, CMakeLists.txt tests): matches; fixed: C (Tutorial lesson per module) — NOISE, MIXER, MIX 2, MVCA, KEYS, VCA, OUT, ADDITIVE, the Additive tab, COMB, ENSEMBLE, DELAY, REVERB and Sound routing had no lesson line. Before: after Phase 87 (S5.45): matches, fixes S5.45 D, K.
+Last crosscheck 2026-12-15 (after Phase 89: S5.46 A–H against src/dsp/Oscillator.h (distortedSine, sines()), tests/test_sineshape.cpp, InstrumentPresets.h / ModulePresets.h (no Sines with Shape above 0), the Shape tooltip, Terms, AI guide, Tutorial, docs/modules.json / Modules.md): matches, no fixes; Shape 0 bit-identical to the header before Phase 89 (four Sets, Chain 0.6, phase offsets; -O2 and -O3). Before: after Phase 88 (S7.18): matches, fixed C (Tutorial lesson per module).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|

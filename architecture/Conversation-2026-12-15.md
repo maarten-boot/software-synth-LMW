@@ -9,13 +9,12 @@
 - User: "crosscheck first" → crosscheck after Phase 87 (S5.45 A–L against the code, tests and docs): matches; fixed: S5.45 D (no Quantise Off item), K (the /player forms as built: "stopped take (not saved)"), the PLAYER comment in PluginEditor.h; older: Terms "MIDI file" and the Load... tooltip said channel 10 is left out (DRUMS plays it since S5.39); Plan crosscheck line. ctest terms / html / record pass.
 
 ## Handoff (for a fresh session after /clear)
-- State: main at the crosscheck commit after Phase 88, all committed; not pushed (Phases 86, 87, 88 and the specs wait for the user's push / tag).
-- Done today: Phase 86 (L62 Terms copy), Phase 87 (L49 PLAYER records), Phase 88 (L60 module reference): docs/Modules.md + docs/modules.json + docs/images/modules/ (35), 9P /modules, src/app/ParamTag.h, src/dsp/PortUse.h, scripts/modules-doc.py fetch | write | check (ctest T-S7.18-modules), /view env and sines.
-- Keeping Modules.md current: after a new parameter / port / panel / tooltip change run the standalone, then scripts/modules-doc.py fetch build/lmw9p "unix!<socket>", write, and add a block + text for a new panel; LMW_PICTURES_ONLY=modules scripts/pictures.sh for the pictures. ctest fails until then. (Worth a line in CLAUDE.md "A new parameter / port / panel".)
-- Open: the user has not yet tested Phases 86–88 on the desktop (u24 binary build-u24/Standalone/LMW-Synth has Phase 88); crosscheck after Phase 88 done (fixed: Tutorial lesson lines in Modules.md); on Xvfb a Menu click with the Terms window open did nothing; the record click sound not checked by ear.
-- Next: Plan items L59 (Shape with Sines), L47 (modular mode), L3 / L4 (FM), L6 (audio input), L17 (bus links) — the user picks.
-- Test setup: scratchpad run.sh start|stop (own Xvfb :141 + standalone, socket in scratchpad/sock); host test with HOME in the scratchpad and DISPLAY=:141 (ctest's host test has no display: editor skipped there).
-- Releases: 1.16.0, 1.15.0; nothing to clean up.
+- State: main at Phase 89 + this crosscheck (to commit at the user's word); not pushed (Phases 86–89 and their specs wait for the user's push / tag).
+- Done today: Phase 86 (L62 Terms copy), Phase 87 (L49 PLAYER records), Phase 88 (L60 module reference, docs/Modules.md), Phase 89 (L59 Shape on Sines, S5.46: Oscillator::distortedSine per sine when Shape > 0, T-S5.46-sineshape).
+- Open: the user has not yet tested Phases 86–89 on the desktop (u24 binary build-u24/Standalone/LMW-Synth has Phase 89); on Xvfb a Menu click with the Terms window open did nothing; the record click sound not checked by ear.
+- Next: Plan items L47 (modular mode), L3 / L4 (FM), L6 (audio input), L17 (bus links) — the user picks.
+- Test setup: the scratchpad is empty; for a standalone: own Xvfb :141, HOME in the scratchpad, socket /run/user/1000/lmw-synth/<pid>-1.sock; host test the same way. T-S5.44-additive (a timing check) fails while another project's build (Bristol synths) loads the CPU.
+- Releases: 1.16.0, 1.15.0; CI artifacts from 2026-12-13: nothing to clean up.
 
 - User: "commit" → crosscheck committed; ready for /clear.
 - User (after /clear): "The handoff for the next session is in architecture/Conversation-2026-12-15.md" → handoff read; next items offered.
@@ -31,3 +30,5 @@
 - User: "all recommended" → S5.46 written (phase distortion per sine with the Sine wave's curve, tilt kept, limited per sine, after Chain, old patches accepted); Plan row 89 (L59), T-S5.46-sineshape planned.
 - Phase 89 (L59, S5.46) built: Oscillator.h distortedSine per sine when Shape > 0 (the Sine wave's curve, limited per sine, after Chain); test_sineshape (T-S5.46-sineshape) pass; ctest 70/70 (T-S5.44-additive, a timing check, failed while another project's build loaded the CPU; passed once the load was gone); host test pass; scope on Xvfb shows the bent sine; tooltip, Terms, AI guide, Tutorial, Modules.md regenerated, Changes, Spec As built. Ubuntu 24 binary built.
 - User: "commit" → Phase 89 (L59, S5.46) committed; Plan rows 89 and L59 to Plan-done.
+- User: "crosscheck first" → crosscheck after Phase 89 (S5.46 A–H against the code, tests, presets, docs): matches, no fixes; Shape 0 bit-identical to the old header (-O2, -O3). Releases 2, CI artifacts 2 days: nothing to clean. Handoff rewritten; ready for /clear.
+- User: "commit" → crosscheck committed; ready for /clear.
