@@ -88,7 +88,7 @@ VCO 1's PM socket for bells and electric pianos. Tutorial: Lesson 2 (oscillators
 <!-- modules:NOISE end -->
 
 **Typical use**: a little pink noise under a flute (MIXER Noise 10 %); noise.rand into a VCF's Cutoff for the
-classic random "computer" filter.
+classic random "computer" filter. Tutorial: Lesson 2 and 6.
 
 ### MIXER
 
@@ -111,7 +111,7 @@ The [mixer](Terms.md#mixer) before the filter: the three VCOs and the noise, eac
 | `mix.out` | out | audio | to vcf1.in | The four inputs mixed |
 <!-- modules:MIXER end -->
 
-**Typical use**: VCO 1 at 100 % and VCO 2 at 60 % for a two-oscillator sound; Noise at 10 % for breath.
+**Typical use**: VCO 1 at 100 % and VCO 2 at 60 % for a two-oscillator sound; Noise at 10 % for breath. Tutorial: Lesson 1 and 2.
 
 ### VCF 1, VCF 2
 
@@ -194,7 +194,7 @@ the main sound, each input with its own level and [pan](Terms.md#pan).
 <!-- modules:MIX 2 end -->
 
 **Typical use**: raise Level 2 to hear the RESONATOR, Level 3 for ADDITIVE; pan two sources apart for a wide
-sound.
+sound. Tutorial: Lesson 2 and 9.
 
 ### MVCA 1, MVCA 2, MVCA 3
 
@@ -216,7 +216,7 @@ Not connected, they do nothing (and cost nothing).
 <!-- modules:MVCA 1,MVCA 2,MVCA 3 end -->
 
 **Typical use**: the mod wheel (keys.mod) into an MVCA's CV with LFO 2 into its In, and the Out into a VCF Cutoff:
-the wheel brings in the filter wobble.
+the wheel brings in the filter wobble. Tutorial: Lesson 8.
 
 ### SCOPE
 
@@ -272,7 +272,7 @@ The bar left of the keyboard:
 <!-- modules:Keyboard bar end -->
 
 **Typical use**: Voices 1 with Glide and Legato for a monophonic lead; keys.vel into a VCF Cutoff for brighter
-hard notes.
+hard notes. Tutorial: Lesson 1.
 
 ### ENV 1, ENV 2
 
@@ -357,7 +357,7 @@ into Mod gives tremolo; keys.vel into Vel makes hard notes louder.
 | `vca.out` | out | audio | to out.in | The sound at its loudness |
 <!-- modules:VCA end -->
 
-**Typical use**: Velocity 0 % for an organ (every note equally loud); Tremolo 30 % for a vibraphone feel.
+**Typical use**: Velocity 0 % for an organ (every note equally loud); Tremolo 30 % for a vibraphone feel. Tutorial: Lesson 4 and 5.
 
 ### OUT
 
@@ -381,7 +381,7 @@ on to the Effects tab.
 | `out.pan` | in | CV | — | Added to Pan, per voice: LFO 2 for auto-pan, noise.rand for a random place per note |
 <!-- modules:OUT end -->
 
-**Typical use**: Spread 50 % by Keys for a piano that is wider low and high; an LFO into Pan for auto-pan.
+**Typical use**: Spread 50 % by Keys for a piano that is wider low and high; an LFO into Pan for auto-pan. Tutorial: Lesson 1.
 
 ### SINES
 
@@ -460,7 +460,7 @@ Tutorial: Lesson 8.
 <!-- modules:ADDITIVE end -->
 
 **Typical use**: On, MIX 2 Level 3 up and MIX 2 Level 1 down to hear only the additive sound (the presets
-*… (additive)* do this).
+*… (additive)* do this). Tutorial: Lesson 2.
 
 ## Playing
 
@@ -599,7 +599,7 @@ time. Around it: the Set (the sines' pitches), the curves, and the macros for br
 <!-- modules:Additive tab end -->
 
 **Typical use**: Presets › Recorder, then raise Breath for more air; draw a shorter Decay on the upper sines for a
-plucked sound.
+plucked sound. Tutorial: Lesson 2.
 
 ## Effects tab
 
@@ -644,7 +644,7 @@ string-like sounds.
 | `comb.out` | out | audio | to ensemble.in | The sound after the effect |
 <!-- modules:COMB end -->
 
-**Typical use**: Key 100 % so it rings at the note played; negative Feedback for a hollow sound.
+**Typical use**: Key 100 % so it rings at the note played; negative Feedback for a hollow sound. Tutorial: Lesson 9.
 
 ### ENSEMBLE
 
@@ -667,7 +667,7 @@ like the string machines of the 1970s.
 | `ensemble.out` | out | audio | to delay.in | The sound after the effect |
 <!-- modules:ENSEMBLE end -->
 
-**Typical use**: Presets › Solina on a saw pad; a little on an electric piano.
+**Typical use**: Presets › Solina on a saw pad; a little on an electric piano. Tutorial: Lesson 9.
 
 ### DELAY
 
@@ -691,7 +691,7 @@ echoes left and right (ping-pong).
 | `delay.out` | out | audio | to reverb.in | The sound after the effect |
 <!-- modules:DELAY end -->
 
-**Typical use**: Time 350 ms, Feedback 35 %, Mix 20 % for a lead; Slapback (one short echo) for a guitar.
+**Typical use**: Time 350 ms, Feedback 35 %, Mix 20 % for a lead; Slapback (one short echo) for a guitar. Tutorial: Lesson 9.
 
 ### REVERB
 
@@ -716,7 +716,7 @@ gets, Pre-delay the gap before it starts.
 | `reverb.out` | out | audio | to main.in | The sound after the effect |
 <!-- modules:REVERB end -->
 
-**Typical use**: Presets › Concert hall with Mix 25 % for strings; Small room for drums.
+**Typical use**: Presets › Concert hall with Mix 25 % for strings; Small room for drums. Tutorial: Lesson 9.
 
 ### Effect order
 
@@ -745,7 +745,7 @@ keyboard (Split low / high) or on MIDI channel 2. Choose its sound with Synth 2 
 <!-- modules:Sound routing end -->
 
 **Typical use**: the String section with a Choir (aah) layer at Level 50 %; a bass below C3 and a piano above it
-(Split low).
+(Split low). Tutorial: Lesson 4.
 
 ## Matrix
 

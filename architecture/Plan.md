@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-15 (after Phase 87: S5.45 A–L against src/dsp/MidiFile.h, src/ui/Recovery.h, src/app/ProcessorRecord.cpp, ProcessorAudio.cpp, ProcessorState.cpp, NinePService.cpp, PluginEditor.cpp, EditorLayout.cpp, tests/test_record.cpp, tests/host/HostTest.cpp, Terms, Tutorial, AI guide): matches; fixed: S5.45 D (no Quantise Off item), K (the /player forms as built), the PLAYER comment in PluginEditor.h; older: Terms "MIDI file" and the Load... tooltip still said channel 10 is left out (DRUMS plays it since S5.39).
+Last crosscheck 2026-12-15 (after Phase 88: S7.18 A–H against docs/Modules.md, docs/modules.json, scripts/modules-doc.py, src/app/ParamTag.h, src/dsp/PortUse.h, EditorView.cpp (/modules, /view env / sines), NinePService.cpp, scripts/pictures.sh, md2html.py, README / Tutorial / Terms links, CMakeLists.txt tests): matches; fixed: C (Tutorial lesson per module) — NOISE, MIXER, MIX 2, MVCA, KEYS, VCA, OUT, ADDITIVE, the Additive tab, COMB, ENSEMBLE, DELAY, REVERB and Sound routing had no lesson line. Before: after Phase 87 (S5.45): matches, fixes S5.45 D, K.
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
