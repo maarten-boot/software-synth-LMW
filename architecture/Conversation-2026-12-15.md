@@ -26,3 +26,6 @@
 - User: "yes add it to CLAUDE.md" → CLAUDE.md "A new parameter / port / panel": the Modules.md update step (S7.18).
 - User (after /clear): handoff pointer → crosscheck after Phase 88 (S7.18 A–H against the code, docs, tests): matches; fixed: C — the Tutorial lesson line was missing in NOISE, MIXER, MIX 2, MVCA, KEYS, VCA, OUT, ADDITIVE, Additive tab, COMB, ENSEMBLE, DELAY, REVERB, Sound routing; Plan crosscheck line. modules-doc check, ctest S7.18 / html / terms pass. Releases 2, CI artifacts ≤ 3 days: nothing to clean.
 - User: "commit" → crosscheck committed; ready for /clear.
+- User (after /clear): "The handoff in architecture/Conversation-2026-12-15.md is updated" → handoff read; next items offered.
+- User: "L59 first" → spec proposed: Shape on Sines, choices A–H.
+- User: "all recommended" → S5.46 written (phase distortion per sine with the Sine wave's curve, tilt kept, limited per sine, after Chain, old patches accepted); Plan row 89 (L59), T-S5.46-sineshape planned.
