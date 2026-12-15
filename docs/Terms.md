@@ -112,7 +112,7 @@ See also: [Sines](#sines), [VCO](#vco)
 
 ### Sines
 A VCO wave made of 9 sines at set ratios to the note (Organ: the drawbar pitches; Harmonic; Odd; Bell), each
-with its own level on the SINES panel; Shape tilts towards the high ones (heard only with two or more sines up: one sine alone keeps its level), Chain lets each sine bend the next
+with its own level on the SINES panel; Shape bends each sine brighter (as on the Sine wave) and tilts towards the high ones, Chain lets each sine bend the next
 (brighter, FM-like). Used for organs and bells. Each VCO can have its own sines (like the two manuals of an
 organ): pick the VCO on the SINES panel and set Same to Own; As VCO 1 plays VCO 1's sines. The panel shrinks to
 one column while no VCO uses Sines (a click opens it).
@@ -175,8 +175,9 @@ See also: [VCO](#vco), [LFO](#lfo), [Shape](#shape)
 
 ### Shape
 Bends the wave: a square becomes a narrow pulse (pulse-width modulation, PWM, when an LFO moves it), a
-triangle leans towards a saw, a saw doubles (an octave up at 100 %), a sine gets brighter, a pulse
-narrower. 0 is the plain wave. An LFO on the Shape socket makes the sound move and shimmer.
+triangle leans towards a saw, a saw doubles (an octave up at 100 %), a sine gets brighter (with Sines: each
+sine, and the high sines louder), a pulse narrower. 0 is the plain wave. An LFO on the Shape socket
+makes the sound move and shimmer.
 
 Where: VCO › Shape and its socket; LFO › Shape (under Wave) and its socket.
 

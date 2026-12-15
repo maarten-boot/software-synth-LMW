@@ -7,6 +7,7 @@
 // Spec S5.34 (Phase 61): wave Sines — 9 sines at the ratios of a set (organ drawbars, harmonic, odd, bell), their
 // levels from the shared SINES panel (SineBank); Shape tilts them towards the high ones; Chain lets each sine
 // phase-modulate the next. A sine at or above 0.45 x the sample rate is left out (no aliasing).
+// Spec S5.46 (Phase 89): with Sines, Shape also phase-distorts each sine like the Sine wave (one sine brightens too).
 #pragma once
 #include <algorithm>
 #include <array>
@@ -93,7 +94,8 @@ public:
 
 private:
     // Spec S5.34: the sum of the sines, each level x (1 + 2 x Shape x ratio / highest ratio), divided by the sum of
-    // those gains when above 1 (one sine at 100 % = the Sine wave; the peak never above 1).
+    // those gains when above 1 (one sine at 100 % = the Sine wave; the peak never above 1). S5.46: Shape above 0
+    // also phase-distorts each sine (distortedSine).
     float sines(double phaseOffset, const SineBank* bank) noexcept {
         const double dt = increment;
         phase += dt;
@@ -108,7 +110,8 @@ private:
             const double gain = static_cast<double>(bank->level[k]) * (1.0 + 2.0 * shape * r[k] / top);
             if (gain > 0.0 && inc < 0.45) {
                 total += gain;
-                const double v = tableSine(sinePhase[k] + phaseOffset + chain * below);
+                const double p = sinePhase[k] + phaseOffset + chain * below;
+                const double v = shape > 0.0 ? distortedSine(p, inc) : tableSine(p);   // Spec S5.46
                 y += gain * v;
                 below = v;
             }
@@ -116,6 +119,15 @@ private:
             sinePhase[k] -= std::floor(sinePhase[k]);
         }
         return static_cast<float>(total > 1.0 ? y / total : y);
+    }
+    // Spec S5.46: one sine of Sines at phase t (cycles, after Chain), phase-distorted with the Sine wave's curve
+    // (S5.28); d limited by the sine's own increment, so high sines stay clean. Mean 0, peak at most 1.
+    double distortedSine(double t, double inc) const noexcept {
+        t -= std::floor(t);
+        const double d = std::max(0.5 - 0.45 * shape, std::min(0.5, 6.0 * inc));
+        const double u = t < d ? 0.5 * t / d : 0.5 + 0.5 * (t - d) / (1.0 - d);
+        const double dc = (2.0 / std::numbers::pi) * (2.0 * d - 1.0);
+        return (static_cast<double>(tableSine(u)) - dc) / (1.0 + std::fabs(dc));
     }
     // Spec S5.28: the waves with Shape above 0.
     double shaped(double t, double dt) const noexcept {

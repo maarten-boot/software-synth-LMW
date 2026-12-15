@@ -23,7 +23,7 @@
     {
      "id": "vco1.shape",
      "label": "Shape",
-     "tip": "\nShape of the wave: Square narrows to a pulse (PWM), Triangle leans to a saw, Saw doubles\n(an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave.\nSines: turns up the high sines against the low ones - only heard with two or more SINES faders up.\nShape input: added to the fader (an LFO here gives pulse-width modulation)\nScale: linear"
+     "tip": "\nShape of the wave: Square narrows to a pulse (PWM), Triangle leans to a saw, Saw doubles\n(an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave.\nSines: each sine bends brighter (as Sine) and the high sines get louder against the low ones.\nShape input: added to the fader (an LFO here gives pulse-width modulation)\nScale: linear"
     },
     {
      "id": "vco1.wave",
@@ -87,7 +87,7 @@
     {
      "id": "vco2.shape",
      "label": "Shape",
-     "tip": "\nShape of the wave: Square narrows to a pulse (PWM), Triangle leans to a saw, Saw doubles\n(an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave.\nSines: turns up the high sines against the low ones - only heard with two or more SINES faders up.\nShape input: added to the fader (an LFO here gives pulse-width modulation)\nScale: linear"
+     "tip": "\nShape of the wave: Square narrows to a pulse (PWM), Triangle leans to a saw, Saw doubles\n(an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave.\nSines: each sine bends brighter (as Sine) and the high sines get louder against the low ones.\nShape input: added to the fader (an LFO here gives pulse-width modulation)\nScale: linear"
     },
     {
      "id": "vco2.wave",
@@ -151,7 +151,7 @@
     {
      "id": "vco3.shape",
      "label": "Shape",
-     "tip": "\nShape of the wave: Square narrows to a pulse (PWM), Triangle leans to a saw, Saw doubles\n(an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave.\nSines: turns up the high sines against the low ones - only heard with two or more SINES faders up.\nShape input: added to the fader (an LFO here gives pulse-width modulation)\nScale: linear"
+     "tip": "\nShape of the wave: Square narrows to a pulse (PWM), Triangle leans to a saw, Saw doubles\n(an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave.\nSines: each sine bends brighter (as Sine) and the high sines get louder against the low ones.\nShape input: added to the fader (an LFO here gives pulse-width modulation)\nScale: linear"
     },
     {
      "id": "vco3.wave",
