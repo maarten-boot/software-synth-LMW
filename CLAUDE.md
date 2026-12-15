@@ -46,6 +46,10 @@ Plan-done.md history; Changes.md, Conversation-YYYY-MM-DD.md. docs/ (Terms.md, t
 - Parameter: add last in createLayout (ProcessorParameters.cpp) (saved states keep theirs); count in tests/host/HostTest.cpp ("objects ==").
 - Port: Patch.h enums + names + normals (+ types, audioInput); counts in test_formant, test_pins, test_fxmatrix,
   test_lforate, test_scope; a Schematic block (Schematic.h, test_schematic counts, panelOfBlock).
+- Module reference (S7.18), after any of these or a tooltip / socket change: run the standalone, then
+  `scripts/modules-doc.py fetch build/lmw9p "unix!<socket>"` and `write` (docs/modules.json, the tables); a new panel
+  also needs a block + text in docs/Modules.md, a new port its use text in src/dsp/PortUse.h; pictures:
+  `LMW_PICTURES_ONLY=modules scripts/pictures.sh`. Else ctest T-S7.18-modules fails.
 - Panel: groups.push_back (PluginEditor.cpp constructor) + the default order list (by title) + ports; faders / choices array sizes in
   PluginEditor.h; module presets (Kind, keys, test_presets count); instrument presets (families, test_instruments).
 
