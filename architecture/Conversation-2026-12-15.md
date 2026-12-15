@@ -17,3 +17,6 @@
 - Test setup: own Xvfb :141 (scratchpad hosttest.sh, run without an argument), :142 for xdotool (terms-xvfb.sh start / shot / clip / stop); another project's build (brisbane) may load the CPU: T-S5.44-additive (timing) then fails.
 - Releases: 1.16.0, 1.15.0; nothing to clean up.
 - User: "commit" → crosscheck committed; ready for /clear.
+- User (after /clear): "The handoff for the next session is in architecture/Conversation-2026-12-15.md" → handoff read; next items offered.
+- User: "L60 first" → spec proposed: module reference, choices A–H.
+- User: "all recommended" → S7.18 written (docs/Modules.md, app order, picture + purpose + settings / sockets tables + typical use, tables generated from a new 9P /modules by scripts/modules-doc.sh, tooltips the one source, a completeness test, one phase); Plan row 88 (L60), T-S7.18-modules planned.
