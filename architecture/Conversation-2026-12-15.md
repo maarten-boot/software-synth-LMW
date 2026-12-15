@@ -9,12 +9,12 @@
 - User: "crosscheck first" → crosscheck after Phase 87 (S5.45 A–L against the code, tests and docs): matches; fixed: S5.45 D (no Quantise Off item), K (the /player forms as built: "stopped take (not saved)"), the PLAYER comment in PluginEditor.h; older: Terms "MIDI file" and the Load... tooltip said channel 10 is left out (DRUMS plays it since S5.39); Plan crosscheck line. ctest terms / html / record pass.
 
 ## Handoff (for a fresh session after /clear)
-- State: main at Phase 89 + this crosscheck (to commit at the user's word); not pushed (Phases 86–89 and their specs wait for the user's push / tag).
-- Done today: Phase 86 (L62 Terms copy), Phase 87 (L49 PLAYER records), Phase 88 (L60 module reference, docs/Modules.md), Phase 89 (L59 Shape on Sines, S5.46: Oscillator::distortedSine per sine when Shape > 0, T-S5.46-sineshape).
-- Open: the user has not yet tested Phases 86–89 on the desktop (u24 binary build-u24/Standalone/LMW-Synth has Phase 89); on Xvfb a Menu click with the Terms window open did nothing; the record click sound not checked by ear.
-- Next: Plan items L47 (modular mode), L3 / L4 (FM), L6 (audio input), L17 (bus links) — the user picks.
-- Test setup: the scratchpad is empty; for a standalone: own Xvfb :141, HOME in the scratchpad, socket /run/user/1000/lmw-synth/<pid>-1.sock; host test the same way. T-S5.44-additive (a timing check) fails while another project's build (Bristol synths) loads the CPU.
-- Releases: 1.16.0, 1.15.0; CI artifacts from 2026-12-13: nothing to clean up.
+- State: main at Phase 90 + its crosscheck (6c3844c), committed; not pushed (56dace9, 550649e, 6c3844c wait for the user's push / tag).
+- Done today: Phase 86 (L62 Terms copy), 87 (L49 PLAYER records), 88 (L60 module reference), 89 (L59 Shape on Sines), 90 (L47 Modular mode, S5.47: patch.modular, src/dsp/Modular.h, OUT title "Modular", T-S5.47-modular; 444 parameters).
+- Open: the user has not yet tested Phases 86–90 on the desktop (u24 binary build-u24/Standalone/LMW-Synth has Phase 90); pictures not regenerated for the OUT title button.
+- Next: L63 Session recorder (decided: opt-in, 1 hour per file then the next, configurable; compress when idle, replay reads compressed files; PLAYER off while recording; undo recorded; full dump at each file start; open: where stored, total kept, format) — spec next if the user wants; else L3 / L4 (FM), L6 (audio input), L17 (bus links).
+- Test setup: scratchpad empty; standalone / host test on own Xvfb :141, HOME in the scratchpad; lmw9p write takes the text as argument (`write params/patch/modular On`).
+- Releases: 1.16.0, 1.15.0; no CI artifacts older than 14 days.
 
 - User: "commit" → crosscheck committed; ready for /clear.
 - User (after /clear): "The handoff for the next session is in architecture/Conversation-2026-12-15.md" → handoff read; next items offered.
