@@ -88,6 +88,7 @@ if(LMW_BUILD_PLUGIN)
         src/app/PluginProcessor.cpp
         src/app/ProcessorParameters.cpp
         src/app/ProcessorAudio.cpp
+        src/app/ProcessorRecord.cpp
         src/app/ProcessorState.cpp
         src/app/PluginEditor.cpp
         src/app/EditorLayout.cpp
@@ -326,6 +327,9 @@ if(LMW_BUILD_TESTS)
     add_executable(test_player tests/test_player.cpp)
     target_link_libraries(test_player PRIVATE lmw_ui_core)
     add_test(NAME T-S5.37-player COMMAND test_player)
+    add_executable(test_record tests/test_record.cpp)
+    target_link_libraries(test_record PRIVATE lmw_ui_core)
+    add_test(NAME T-S5.45-record COMMAND test_record)
     add_executable(test_resonator tests/test_resonator.cpp)
     target_link_libraries(test_resonator PRIVATE lmw_ui_core)
     add_test(NAME T-S5.38-resonator COMMAND test_resonator)

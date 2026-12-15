@@ -360,5 +360,16 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
     for (std::size_t k = 0; k < 9; ++k)
         l.add(f(P::additiveRatio[k], ("Additive Ratio " + juce::String(static_cast<int>(k) + 1)).toRawUTF8(),
                 logRange(lmw::dsp::AdditiveParams::ratioLo, lmw::dsp::AdditiveParams::ratioHi, 2.0f), static_cast<float>(k + 1), timesPitch));
+    // Spec S5.45 (Phase 87): PLAYER records (added last; nothing runs until Rec).
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::playerRecord, 1}, "Player Record",
+                                                       juce::StringArray{"Normal", "All"}, 0),
+          std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::playerOverdub, 1}, "Player Overdub",
+                                                       juce::StringArray{"Off", "On"}, 0),
+          std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::playerClick, 1}, "Player Click",
+                                                       juce::StringArray{"Off", "On"}, 0),
+          std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::playerCountIn, 1}, "Player Count-in",
+                                                       juce::StringArray{"Off", "1 bar"}, 0),
+          f(P::playerBpm, "Player BPM", Range(40.0f, 240.0f, 1.0f), 120.0f,
+            attr([](float v) { return tx::printf1("%.0f BPM", std::round(v)); }, tx::parseNumber, "BPM")));
     return l;
 }

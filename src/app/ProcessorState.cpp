@@ -75,6 +75,7 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size) {
         tree.removeProperty(kVersionProp, nullptr);
         const auto layerText = tree.getProperty(layerProp).toString().toStdString();   // Spec S5.33
         const auto playerPath = tree.getProperty(playerProp).toString();               // Spec S5.37
+        const auto takeText = tree.getProperty(takeProp).toString();                   // Spec S5.45: an unsaved take
         const auto drumText = tree.getProperty(drumsProp).toString().toStdString();     // Spec S5.39
         apvts.replaceState(tree);
         // An unreadable cable list is ignored (no cables) rather than failing the whole state.
@@ -82,10 +83,14 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size) {
         // S10.2); a host restoring state on another thread gets the cables a moment later.
         const auto cables = lmw::dsp::patchFromText(text).value_or(lmw::dsp::Patch{});
         auto layerSound = layerFromText(layerText);
-        const auto restorePlayer = [](LMWSynthProcessor& p, const juce::String& path) {   // S5.37: the file again (if there)
+        const auto restorePlayer = [takeText](LMWSynthProcessor& p, const juce::String& path) {   // S5.37: the file again (if there)
             juce::String error;
             if (path.isEmpty() || !p.loadPlayerFile(juce::File(path), error)) p.unloadPlayer();
             if (path.isNotEmpty() && error.isNotEmpty()) p.apvts.state.setProperty(playerProp, path, nullptr);   // remembered
+            if (path.isEmpty() && takeText.isNotEmpty()) {           // S5.45: the take not saved, back as it was
+                juce::MemoryBlock m;
+                if (m.fromBase64Encoding(takeText)) p.setTakeBytes(std::string(static_cast<const char*>(m.getData()), m.getSize()));
+            }
         };
         if (juce::MessageManager::existsAndIsCurrentThread()) {
             setPatch(cables);
@@ -423,7 +428,8 @@ lmw::ui::History::State LMWSynthProcessor::soundState() const {
     s["notes"] = notes().toStdString();
     s["layer"] = layerToText(layer);                      // Spec S5.33
     s["edit2"] = editingLayer() ? "1" : "0";             // Spec S6.38: Synth 2 being edited (with the swapped data)
-    s["player"] = song ? playerFilePath().toStdString() : std::string();   // Spec S5.37
+    s["player"] = song && !unsavedTake ? playerFilePath().toStdString() : std::string();   // Spec S5.37
+    s["take"] = unsavedTake ? apvts.state.getProperty(takeProp).toString().toStdString() : std::string();   // S5.45 (base64)
     s["drums"] = lmw::dsp::drumPatternText(drums);        // Spec S5.39
     for (int i = 0; i < apvts.state.getNumProperties(); ++i) {
         const auto id = apvts.state.getPropertyName(i).toString();
@@ -461,6 +467,10 @@ void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes) {
         } else if (key == "player") {                            // Spec S5.37
             juce::String error;
             if (text.empty() || !p.loadPlayerFile(juce::File(juce::String::fromUTF8(text.c_str())), error)) p.unloadPlayer();
+        } else if (key == "take") {                              // Spec S5.45: after "player" (the map's order)
+            juce::MemoryBlock m;
+            if (!text.empty() && m.fromBase64Encoding(juce::String(text))) p.setTakeBytes(std::string(static_cast<const char*>(m.getData()), m.getSize()));
+            else if (text.empty() && p.takeUnsaved()) p.unloadPlayer();   // back to no take (a file came back by "player")
         } else if (key.rfind("s:", 0) == 0) {
             const juce::Identifier id(juce::String(key.substr(2)));
             if (text.empty()) p.state().state.removeProperty(id, nullptr);

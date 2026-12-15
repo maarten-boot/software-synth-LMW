@@ -560,8 +560,8 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 153> faders;                         // exactly the faders made (153 since S5.44: ADDITIVE Level; 152 since S5.43: ENV pages; 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
-    std::array<Choice, 37> choices;                        // 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike), 36 since S5.42 (SINES VCO, Same as VCO 1), 37 since S5.44 (ADDITIVE On)
+    std::array<Fader, 154> faders;                         // exactly the faders made (154 since S5.45: PLAYER BPM; 153 since S5.44: ADDITIVE Level; 152 since S5.43: ENV pages; 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
+    std::array<Choice, 41> choices;                        // 41 since S5.45 (PLAYER Overdub, Click, Count-in, Record), 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike), 36 since S5.42 (SINES VCO, Same as VCO 1), 37 since S5.44 (ADDITIVE On)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -700,6 +700,16 @@ private:
     };
     juce::Label playerInfo;
     juce::TextButton playerLoadButton{"Load..."}, playerPlayButton{"Play"};
+    // Spec S5.45: Rec (a red dot and the text), Save take..., Quantise (a menu: 1/8, 1/16, 1/32).
+    class RecButton final : public juce::TextButton {
+    public:
+        RecButton() : juce::TextButton("Rec") {}
+        void paintButton(juce::Graphics& g, bool over, bool down) override;
+    };
+    RecButton playerRecButton;
+    juce::TextButton playerSaveButton{"Save take..."}, playerQuantiseButton{"Quantise"};
+    void saveTakeChooser();
+    void askRecovery();                                   // S5.45: a take a crash left behind
     std::unique_ptr<PositionBar> playerBar;
     std::uint32_t shownPlayerVersion = 0;
     void loadPlayerFileChooser();

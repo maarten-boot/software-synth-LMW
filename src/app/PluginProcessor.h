@@ -181,6 +181,12 @@ inline constexpr const char* playerTempo     = "player.tempo";
 inline constexpr const char* playerLoop      = "player.loop";
 inline constexpr const char* playerTranspose = "player.transpose";
 inline constexpr const char* playerTarget    = "player.target";
+// Spec S5.45: PLAYER records (added last).
+inline constexpr const char* playerRecord    = "player.record";     // Normal / All
+inline constexpr const char* playerOverdub   = "player.overdub";
+inline constexpr const char* playerClick     = "player.click";
+inline constexpr const char* playerCountIn   = "player.countin";
+inline constexpr const char* playerBpm       = "player.bpm";
 // Spec S5.38: RESONATOR (added last).
 inline constexpr const char* resModel    = "res.model";
 inline constexpr const char* resTune     = "res.tune";
@@ -522,11 +528,31 @@ public:
     void unloadPlayer();
     const lmw::dsp::MidiSong* playerSong() const noexcept { return song.get(); }
     juce::String playerFilePath() const { return apvts.state.getProperty(playerProp).toString(); }
-    juce::String playerName() const { return song ? juce::File(playerFilePath()).getFileNameWithoutExtension() : juce::String(); }
+    juce::String playerName() const {
+        if (!song) return {};
+        return unsavedTake ? juce::String("take (not saved)") : juce::File(playerFilePath()).getFileNameWithoutExtension();
+    }
     void setPlayerPlaying(bool on) noexcept { playerWanted.store(on && song != nullptr, std::memory_order_relaxed); }
     bool playerPlaying() const noexcept { return playerWanted.load(std::memory_order_relaxed); }
     double playerPosition() const noexcept { return playerPos.load(std::memory_order_relaxed); }
     void playerSeek(double seconds) noexcept { playerSeekTo.store(std::max(0.0, seconds), std::memory_order_relaxed); }
+    // Spec S5.45 (Phase 87): PLAYER records (message thread, but the state and time). Rec arms (Count-in, Overdub as
+    // set); Stop ends the take, which becomes the PLAYER's song, not saved (kept in the state and, against a crash, in
+    // a recovery file) until Save take.
+    enum class RecState { Off = 0, CountIn = 1, Armed = 2, Recording = 3 };
+    void startRecording() noexcept { recRequest.store(1, std::memory_order_relaxed); }
+    void stopRecording() noexcept { recRequest.store(2, std::memory_order_relaxed); }
+    RecState recordState() const noexcept { return static_cast<RecState>(recShown.load(std::memory_order_relaxed)); }
+    double recordTime() const noexcept { return recTimeShown.load(std::memory_order_relaxed); }
+    bool takeUnsaved() const noexcept { return unsavedTake; }
+    bool saveTake(const juce::File& f, juce::String& error);
+    bool quantiseTake(int division);                  // 8, 16 or 32; false without a song
+    bool setTakeBytes(const std::string& bytes);      // a take from MIDI file bytes (state, undo, recovery)
+    std::string takeBytes() const;                    // the unsaved take as a MIDI file, else empty
+    static juce::File recoveryFolder();               // <config folder>/recovery
+    static std::vector<juce::File> recoveryOrphans(); // the takes left by a program that is gone, newest first
+    bool recoverTake(const juce::File& f, juce::String& error);
+    void drainRecording();                            // the recorded events into the take (message thread, timer)
     std::uint32_t playerVersion() const noexcept { return playerSerial; }
     // Spec S5.39 (Phase 65): DRUMS — the pattern (message thread; the audio thread reads a copy), the step each track is
     // at (-1 stopped).
@@ -657,6 +683,7 @@ private:
         std::atomic<float> *additiveBreath{}, *additiveBreathTone{}, *additiveBreathWidth{}, *additiveBreathAttack{},
             *additiveBreathDecay{}, *additiveBreathSustain{}, *additiveBreathRelease{}, *additiveFill{};   // S5.44 I
         std::atomic<float>* additiveCustom{};                                         // S5.44 O
+        std::atomic<float> *playerRecord{}, *playerOverdub{}, *playerClick{}, *playerCountIn{}, *playerBpm{};   // S5.45
         std::array<std::atomic<float>*, 9> additiveRatio{};
         std::array<std::array<std::atomic<float>*, 9>, 8> additiveTable{};
         std::array<std::atomic<float>*, 2> sinesSetX{}, sinesChainX{}, sinesLinkX{};
@@ -712,6 +739,39 @@ private:
     std::atomic<bool> playerWanted{false};
     std::atomic<double> playerPos{0.0}, playerSeekTo{-1.0};
     std::array<lmw::dsp::SeqEvent, 512> playerEvents{};
+    double playerBlockStart = 0.0;                    // S5.45: the player's position at this block's start
+    // Spec S5.45: recording. The audio thread times the events (takeClock) and sends them (recToGui); the message
+    // thread builds the take (recBuffer, on top of overdubBase for Overdub) and keeps the recovery file.
+    struct RecMsg {
+        enum Kind : unsigned char { Event, Start, Stop } kind = Event;
+        lmw::dsp::MidiNote ev{};
+        double end = 0.0;
+        bool overdub = false;
+    };
+    lmw::dsp::SpscQueue<RecMsg, 4096> recToGui;
+    lmw::dsp::TakeClock takeClock;
+    lmw::dsp::Click click;
+    std::atomic<int> recRequest{0}, recShown{0};       // 1 start, 2 stop; the RecState
+    std::atomic<double> recTimeShown{0.0};
+    bool recOverdub = false, recAll = false;          // audio thread: this recording's settings
+    std::vector<lmw::dsp::MidiNote> recBuffer;
+    lmw::dsp::MidiSong overdubBase;
+    bool recBase = false, recDirty = false, unsavedTake = false;
+    double recLastWrite = 0.0;
+    juce::File recoveryFile;                          // this instance's
+    void recordEvent(int offset, lmw::dsp::MidiNote e) noexcept;   // audio thread
+    void recorderBegin(int n) noexcept;
+    void recorderSync() noexcept;
+    void recorderEnd(float* left, float* right, int n) noexcept;
+    void setTake(lmw::dsp::MidiSong take);
+    void writeRecovery(const std::string& bytes);
+    void removeRecovery();
+    struct RecTimer final : juce::Timer {
+        explicit RecTimer(LMWSynthProcessor& p) : proc(p) {}
+        void timerCallback() override { proc.drainRecording(); }
+        LMWSynthProcessor& proc;
+    } recTimer{*this};
+    inline static const juce::Identifier takeProp{"playerTake"};
     inline static const juce::Identifier playerProp{"playerFile"};
     // Spec S5.39: DRUMS.
     lmw::dsp::DrumPattern drums;                       // message thread

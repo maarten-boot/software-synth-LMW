@@ -6,6 +6,7 @@
 #include "ninep/Transport.h"
 #include "app/ModulePresets.h"
 #include "app/InstrumentPresets.h"
+#include "dsp/MidiFile.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_events/juce_events.h>
 #include <cmath>
@@ -401,7 +402,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 438);   // 438 since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath, breathtone, breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since S5.44 H (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43 (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 443);   // 443 since S5.45 (player.record, overdub, click, countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath, breathtone, breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since S5.44 H (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43 (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -703,6 +704,49 @@ int main(int argc, char* argv[]) {
                   && read9P(sock, {"player"}) == "no file\n");              // a patch without a file unloads it
             file.deleteFile();
             bad.deleteFile();
+
+            // T-S5.45-record: Rec arms, the first MIDI note starts the take, Stop makes it the PLAYER's song (not saved, in
+            // a recovery file), save writes a .mid and makes it the player file; the recovery file is gone then.
+            const auto renderMidi = [&](int blocks, int noteOnAt, int noteOffAt) {
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < blocks; ++blk) {
+                    juce::MidiBuffer midi;
+                    if (blk == noteOnAt) midi.addEvent(juce::MidiMessage::noteOn(1, 64, static_cast<juce::uint8>(100)), 10);
+                    if (blk == noteOffAt) midi.addEvent(juce::MidiMessage::noteOff(1, 64), 10);
+                    buffer.clear();
+                    a->processBlock(buffer, midi);
+                }
+            };
+            CHECK(write9P(sock, {"player"}, "record").empty());
+            renderMidi(2, -1, -1);
+            CHECK(read9P(sock, {"player"}) == "armed\n");
+            renderMidi(60, 5, 50);                                          // the note from block 5 to 50
+            const auto recording = read9P(sock, {"player"});
+            CHECK(recording.rfind("recording 0:0", 0) == 0);
+            CHECK(write9P(sock, {"player"}, "stop").empty());
+            renderMidi(2, -1, -1);
+            const auto taken = read9P(sock, {"player"});
+            std::printf("record: %s -> %s", recording.c_str(), taken.c_str());
+            CHECK(taken == "stopped take (not saved)\n");
+            const auto recoveryDir = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("LMW-Synth/recovery");
+            CHECK(recoveryDir.getNumberOfChildFiles(juce::File::findFiles, "take-*.mid") == 1);
+            CHECK(write9P(sock, {"player"}, "quantise 1/16").empty() && read9P(sock, {"player"}) == "stopped take (not saved)\n");
+            const auto saved = juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("lmw-host-take.mid");
+            CHECK(write9P(sock, {"player"}, "save " + saved.getFullPathName().toStdString()).empty());
+            CHECK(read9P(sock, {"player"}) == "stopped lmw-host-take\n");
+            CHECK(read9P(sock, {"patch"}).find("\nplayer_file = " + saved.getFullPathName().toStdString() + "\n") != std::string::npos);
+            {
+                juce::MemoryBlock data;
+                CHECK(saved.loadFileAsData(data));
+                const auto back = lmw::dsp::readMidiFile(std::string(static_cast<const char*>(data.getData()), data.getSize()));
+                CHECK(back && back->notes == 1 && back->events.size() == 2 && back->events[0].note == 64);
+                if (back && back->events.size() == 2)
+                    CHECK(std::fabs(back->events[1].time - 45.0 * blockSize / sampleRate) < 0.01);   // 45 blocks long
+            }
+            CHECK(recoveryDir.getNumberOfChildFiles(juce::File::findFiles, "take-*.mid") == 0);
+            CHECK(write9P(sock, {"player"}, "bogus").find("record") != std::string::npos);
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = x\n\n[parameters]\n").empty());
+            saved.deleteFile();
         }
 
         // 4h-1e. T-S5.39-drums: a snare on MIDI channel 10 sounds although no synth note plays (and no synth voice

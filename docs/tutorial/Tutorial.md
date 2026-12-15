@@ -193,6 +193,14 @@ the key is let go.
 
    ![The PLAYER playing a little tune with the Music box preset](../images/lesson4-player.png)
 
+   **Record what you play**: press *PLAYER › Rec* (it shows "Armed: play to start") and play a few notes; the
+   first note starts the [take](../Terms.md#take). Press *Stop rec* (or *Stop*): the take is now the PLAYER's,
+   *Play* plays it back. *Quantise › 1/16* straightens the timing; with *Overdub* On a second *Rec* adds a
+   part to it; *Click* On and *Count-in* 1 bar give a beat to play to. *Save take...* keeps it as a .mid file.
+   Until then it is kept in the saved state and, should LMW-Synth crash, offered back at the next start.
+
+   ![The PLAYER recording: Stop rec, the bar says Recording](../images/lesson4-record.png)
+
 **Listen for:** a pluck has a fast attack and no sustain; a pad a slow attack and long release.
 **Try yourself:** ENV 1 attack 5 ms, decay 1 s, sustain 0; ENV 2 the same: a plucked string.
 

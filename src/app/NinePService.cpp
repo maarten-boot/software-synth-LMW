@@ -311,15 +311,25 @@ void NinePService::build() {
             }).value_or("busy");
         });
     // Spec S5.37: /player — the music box: reads "no file", "stopped <name>" or "playing m:ss / m:ss <name>"; takes
-    // load <path>, play, stop, loop on|off (load: one undo step).
+    // load <path>, play, stop, loop on|off (load: one undo step). Spec S5.45: also "armed", "count-in", "recording m:ss";
+    // an unsaved take is named "take (not saved)"; takes record, overdub on|off, click on|off, quantise 1/8|1/16|1/32,
+    // save <path>; stop also ends a recording.
     tree.file("player",
         [this] {
             return onMessageThread([](LMWSynthProcessor& p) {
-                const auto* s = p.playerSong();
-                if (s == nullptr) return std::string("no file\n");
+                p.drainRecording();                                   // S5.45: a take that just ended is there
                 const auto mmss = [](double t) {
                     char b[16]; std::snprintf(b, sizeof b, "%d:%02d", static_cast<int>(t) / 60, static_cast<int>(t) % 60); return std::string(b);
                 };
+                using R = LMWSynthProcessor::RecState;
+                switch (p.recordState()) {
+                    case R::Armed: return std::string("armed\n");
+                    case R::CountIn: return std::string("count-in\n");
+                    case R::Recording: return "recording " + mmss(p.recordTime()) + "\n";
+                    case R::Off: break;
+                }
+                const auto* s = p.playerSong();
+                if (s == nullptr) return std::string("no file\n");
                 const auto name = p.playerName().toStdString();
                 return p.playerPlaying() ? "playing " + mmss(p.playerPosition()) + " / " + mmss(s->length) + " " + name + "\n"
                                          : "stopped " + name + "\n";
@@ -330,7 +340,20 @@ void NinePService::build() {
             while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
             return onMessageThread([t](LMWSynthProcessor& p) -> std::string {
                 if (t == "play") { if (p.playerSong() == nullptr) return "player: no file loaded"; p.setPlayerPlaying(true); return {}; }
-                if (t == "stop") { p.setPlayerPlaying(false); return {}; }
+                if (t == "stop") { p.stopRecording(); p.setPlayerPlaying(false); return {}; }
+                if (t == "record") { p.startRecording(); return {}; }
+                const auto choice = [&p](const char* id, float v) {
+                    if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p.state().getParameter(id))) LMWSynthProcessor::setNormalised(*r, v);
+                };
+                if (t == "overdub on" || t == "overdub off") { choice(lmw::param::playerOverdub, t == "overdub on" ? 1.0f : 0.0f); return {}; }
+                if (t == "click on" || t == "click off") { choice(lmw::param::playerClick, t == "click on" ? 1.0f : 0.0f); return {}; }
+                if (t == "quantise 1/8" || t == "quantise 1/16" || t == "quantise 1/32")
+                    return p.quantiseTake(std::stoi(t.substr(11))) ? std::string() : std::string("player: nothing to quantise");
+                if (t.rfind("save ", 0) == 0) {
+                    juce::String error;
+                    const LMWSynthProcessor::ScopedStep step(p, "Save take");
+                    return p.saveTake(juce::File(juce::String::fromUTF8(t.substr(5).c_str())), error) ? std::string() : error.toStdString();
+                }
                 if (t == "loop on" || t == "loop off") {
                     if (auto* r = p.state().getParameter(lmw::param::playerLoop))
                         LMWSynthProcessor::setNormalised(*dynamic_cast<juce::RangedAudioParameter*>(r), t == "loop on" ? 1.0f : 0.0f);
@@ -341,7 +364,7 @@ void NinePService::build() {
                     const LMWSynthProcessor::ScopedStep step(p, "MIDI file");
                     return p.loadPlayerFile(juce::File(juce::String::fromUTF8(t.substr(5).c_str())), error) ? std::string() : error.toStdString();
                 }
-                return "player: load <path>, play, stop, loop on or loop off";
+                return "player: load <path>, play, stop, loop on|off, record, overdub on|off, click on|off, quantise 1/8|1/16|1/32, save <path>";
             }).value_or("busy");
         });
     // Spec S5.35: /seq — the sequencer: reads "running step <n>" (1-16) or "stopped"; takes run, stop (or toggle).

@@ -28,6 +28,8 @@ void LMWSynthProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     sequencer.prepare(sampleRate);                 // Spec S5.35
     sequencer2.prepare(sampleRate);                // Spec S5.36
     player.prepare(sampleRate);                    // Spec S5.37
+    takeClock.prepare(sampleRate);                 // Spec S5.45
+    click.prepare(sampleRate);
     drumClock.prepare(sampleRate);                 // Spec S5.39
     for (auto& v : drumVoices) v.prepare(sampleRate);
     drumBufL.assign(layerBufL.size(), 0.0f);
@@ -505,7 +507,9 @@ void LMWSynthProcessor::runPlayer(int n) noexcept {
     const auto emit = [&](const lmw::dsp::PlayerEvent& p) {
         if (count >= static_cast<int>(playerEvents.size())) return;
         lmw::dsp::SeqEvent e;
-        e.kind = p.on ? lmw::dsp::SeqEvent::Kind::On : lmw::dsp::SeqEvent::Kind::Off;
+        e.kind = p.kind == lmw::dsp::MidiNote::Control ? lmw::dsp::SeqEvent::Kind::Control
+               : p.kind == lmw::dsp::MidiNote::Bend    ? lmw::dsp::SeqEvent::Kind::Bend
+               : p.on                                  ? lmw::dsp::SeqEvent::Kind::On : lmw::dsp::SeqEvent::Kind::Off;
         e.offset = p.offset;
         e.note = p.note;
         e.velocity = p.velocity;
@@ -523,6 +527,8 @@ void LMWSynthProcessor::runPlayer(int n) noexcept {
     if (want && !player.playing()) player.play();
     if (!want && player.playing()) player.stop(s, 0, emit);
     const bool wasPlaying = player.playing();
+    playerBlockStart = player.position();             // S5.45: Overdub times its events by it
+    player.setAllEvents(raw.playerRecord->load() >= 0.5f);   // S5.45: Record All plays bend and the mod wheel too
     player.process(s, n, raw.playerTempo->load(), juce::roundToInt(raw.playerTranspose->load()), raw.playerLoop->load() >= 0.5f, emit);
     if (wasPlaying && !player.playing()) playerWanted.store(false, std::memory_order_relaxed);   // the end (no loop)
     playerPos.store(player.position(), std::memory_order_relaxed);
@@ -635,6 +641,9 @@ bool LMWSynthProcessor::loadPlayerFile(const juce::File& f, juce::String& error)
     songForAudio.store(song.get(), std::memory_order_release);
     playerGeneration.fetch_add(1, std::memory_order_acq_rel);
     apvts.state.setProperty(playerProp, f.getFullPathName(), nullptr);
+    apvts.state.removeProperty(takeProp, nullptr);   // S5.45: a file in place of an unsaved take
+    unsavedTake = false;
+    removeRecovery();
     ++playerSerial;
     return true;
 }
@@ -647,6 +656,9 @@ void LMWSynthProcessor::unloadPlayer() {
         playerGeneration.fetch_add(1, std::memory_order_acq_rel);
     }
     apvts.state.removeProperty(playerProp, nullptr);
+    apvts.state.removeProperty(takeProp, nullptr);   // S5.45
+    unsavedTake = false;
+    removeRecovery();
     ++playerSerial;
 }
 
@@ -657,6 +669,18 @@ void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept {
         layerEngine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);
     }
     if (ev.kind == lmw::dsp::SeqEvent::Kind::Cv) return;
+    if (ev.kind == lmw::dsp::SeqEvent::Kind::Control) {   // S5.45: the PLAYER's pedal and mod wheel, as MIDI in
+        if (ev.note == 64) { engine.setSustain(ev.velocity >= 0.5f); layerEngine.setSustain(ev.velocity >= 0.5f); }
+        else if (ev.note == 1) { engine.setModWheel(ev.velocity); layerEngine.setModWheel(ev.velocity); modWheelValue.store(ev.velocity, std::memory_order_relaxed); }
+        return;
+    }
+    if (ev.kind == lmw::dsp::SeqEvent::Kind::Bend) {
+        bendValue.store(ev.velocity, std::memory_order_relaxed);
+        applyBend();
+        return;
+    }
+    if (ev.part < 2)                                      // S5.45: SEQ's notes are recorded (channel 1; not the PLAYER's own)
+        recordEvent(ev.offset, {0.0, ev.kind == lmw::dsp::SeqEvent::Kind::On, static_cast<std::uint8_t>(ev.note), 1, ev.velocity});
     if (ev.part == 2 && ev.channel == 10) {              // Spec S5.39: a MIDI file's drum part plays DRUMS
         if (ev.kind == lmw::dsp::SeqEvent::Kind::On) drumHit(ev.offset, ev.note, ev.velocity);
         return;
@@ -712,6 +736,15 @@ void LMWSynthProcessor::handleMidi(const juce::uint8* data, int size) noexcept {
     using M = lmw::dsp::MidiEvent::Kind;
     using K = lmw::dsp::NoteEvent::Kind;
     const auto m = lmw::dsp::parseMidi(data, size);
+    {                                                    // Spec S5.45: MIDI in recorded (Normal / All: recordEvent)
+        using N = lmw::dsp::MidiNote;
+        const auto ch = static_cast<std::uint8_t>(m.channel);
+        if (m.kind == M::NoteOn || m.kind == M::NoteOff)
+            recordEvent(midiOffset, {0.0, m.kind == M::NoteOn, static_cast<std::uint8_t>(m.note), ch, m.kind == M::NoteOn ? m.value : 0.0f});
+        else if (m.kind == M::PitchBend) recordEvent(midiOffset, {0.0, false, 0, ch, m.value, N::Bend});
+        else if (size >= 3 && (data[0] & 0xF0) == 0xB0 && (data[1] & 0x7F) != 120 && (data[1] & 0x7F) != 123)
+            recordEvent(midiOffset, {0.0, false, static_cast<std::uint8_t>(data[1] & 0x7F), ch, static_cast<float>(data[2] & 0x7F) / 127.0f, N::Control});
+    }
     lmw::dsp::NoteEvent e;
     e.channel = static_cast<unsigned char>(m.channel);
     e.note    = static_cast<unsigned char>(m.note);
@@ -786,15 +819,24 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
 
     drumKeyAt = -1;                                      // S5.41: Key start's note, this block
     midiOffset = 0;                                      // on-screen notes at the block start
+    recorderBegin(n);                                    // Spec S5.45: Rec / Stop, the count-in
     lmw::dsp::NoteEvent e;                               // on-screen / QWERTY notes, lock-free
-    while (guiToAudio.pop(e)) applyNoteEvent(e);
+    while (guiToAudio.pop(e)) {
+        if (e.kind != lmw::dsp::NoteEvent::Kind::AllOff)   // S5.45: the keyboard on screen / QWERTY recorded
+            recordEvent(0, {0.0, e.kind == lmw::dsp::NoteEvent::Kind::On, e.note, e.channel, e.velocity});
+        applyNoteEvent(e);
+    }
     // Spec S6.24: the on-screen wheels (or 9P), then the bend at the current range (the range may have changed).
     if (const float b = bendRequest.exchange(std::numeric_limits<float>::quiet_NaN(), std::memory_order_relaxed); !std::isnan(b))
+    {
         bendValue.store(b, std::memory_order_relaxed);
+        recordEvent(0, {0.0, false, 0, 1, b, lmw::dsp::MidiNote::Bend});   // S5.45 (Record All)
+    }
     if (const float w = modRequest.exchange(std::numeric_limits<float>::quiet_NaN(), std::memory_order_relaxed); !std::isnan(w)) {
         engine.setModWheel(w);
         layerEngine.setModWheel(w);
         modWheelValue.store(w, std::memory_order_relaxed);
+        recordEvent(0, {0.0, false, 1, 1, w, lmw::dsp::MidiNote::Control});   // S5.45 (Record All)
     }
     applyBend();
 
@@ -804,6 +846,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     drumTriggerCount = 0;                                // Spec S5.39: hits of this block (pattern, channel 10, PLAYER)
     runSequencer(n);                                     // Spec S5.35: this block's steps
     runPlayer(n);                                        // Spec S5.37: the music box
+    recorderSync();                                      // Spec S5.45: Overdub follows the player
     int pos = 0;                                         // sample-accurate MIDI and sequencer events, in time order
     const auto renderTo = [&](int at) {
         engine.render(left + pos, right ? right + pos : nullptr, at - pos);
@@ -828,6 +871,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     renderTo(n);
     runDrums(left, right, n);                            // Spec S5.39: added to out.out before the effects
     processEffects(left, right, n);                      // Spec S7.4, S7.6
+    recorderEnd(left, right, n);                         // Spec S5.45: the click; the take's time runs on
     {                                                    // Spec S5.31: the limiter lamps
         const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
         outLimit.block(lmw::dsp::reductionDb<lmw::dsp::SoftLimiter>(engine.takeOutPeak()), now);

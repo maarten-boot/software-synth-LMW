@@ -247,6 +247,13 @@ p9 write player play
 sleep 1.2
 shot lesson4-player.png PLAYER
 p9 write player stop
+echo "PLAYER records (S5.45): Rec, a few notes, the bar says Recording"
+p9 write player record
+for n in 72 76 79; do printf 'on %s 90\n' "$n" | p9 write keys; sleep 0.3; printf 'off %s\n' "$n" | p9 write keys; done
+sleep 1.2
+shot lesson4-record.png PLAYER
+p9 write player stop
+p9 write player "load $work/home/Documents/LMW-Synth MIDI/Little tune.mid"   # the take not kept
 p9 write view "scroll 0 0"
 echo "ADDITIVE (S5.44): the Additive tab with Recorder (additive)"
 p9 write preset "Recorder (additive)"

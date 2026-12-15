@@ -725,7 +725,39 @@ main sound, the layer or both. The presets Music box and Kalliope give it steel-
 
 Where: PLAYER (Synth tab, 5th row); Presets › Plucked & mallets.
 
-See also: [MIDI file](#midi-file), [Layer](#layer)
+See also: [MIDI file](#midi-file), [Layer](#layer), [Take](#take)
+
+### Take
+What you play recorded by the PLAYER: the keys, MIDI in and SEQ's notes, with their timing, as a MIDI file in
+memory. Rec arms the PLAYER; the first note starts the take (with Count-in a bar of four clicks first); Rec or
+Stop ends it. The take then plays like a loaded file.
+
+- Record Normal keeps the notes and the sustain pedal; All also pitch bend, the mod wheel and every controller.
+- Click ticks every beat at BPM while recording.
+- An unsaved take is kept in the saved state and, against a crash, in a recovery file; after a crash the next
+  start offers it back (Recover / Discard).
+
+Save take... writes it as a .mid file (Documents/LMW-Synth MIDI), which is then the PLAYER's file.
+
+Where: PLAYER › Rec, Save take...; 9P /player record, stop, save <path>.
+
+See also: [Overdub](#overdub), [Quantise](#quantise), [MIDI file](#midi-file)
+
+### Overdub
+Recording on top of what is there: with Overdub On, Rec plays the take (or the loaded file) from the start and
+what you play now is added to it. With Overdub Off, Rec starts a new take.
+
+Where: PLAYER › Overdub; 9P /player overdub on|off.
+
+See also: [Take](#take), [Quantise](#quantise)
+
+### Quantise
+Moving each recorded note to the nearest step of a grid (1/8, 1/16 or 1/32 note at BPM), so that the timing is
+exact; a note keeps its length, the pedal and controllers stay where they are. One undo step.
+
+Where: PLAYER › Quantise; 9P /player quantise 1/16.
+
+See also: [Take](#take), [Overdub](#overdub)
 
 ### Drum machine
 DRUMS, on the Drums tab: eight tracks of steps (up to 64 each), each track its own drum sound (kick, snare,

@@ -46,7 +46,7 @@ inline constexpr double seqHumanizeSeconds = 0.015, seqHumanizeVelocity = 0.15;
 // An event at `offset` samples into the block, with the outputs after it (seq.pitch 1.0 per octave from C4, gate,
 // accent).
 struct SeqEvent {
-    enum class Kind { On, Off, Cv } kind = Kind::Cv;
+    enum class Kind { On, Off, Cv, Control, Bend } kind = Kind::Cv;   // S5.45: the PLAYER's controllers and bend (part 2)
     int offset = 0;
     int note = 0;
     float velocity = 0.0f;

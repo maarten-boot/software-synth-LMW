@@ -34,6 +34,7 @@ LMWSynthProcessor::LMWSynthProcessor()
         bindRaw(layerRaw, [this](const char* id) { return &layerValues[static_cast<std::size_t>(paramIndex.at(id))]; });
     }
     keyboard.addListener(this);
+    recTimer.startTimer(50);                         // Spec S5.45: the recorded events into the take
     for (auto* param : getParameters()) param->addListener(this);   // Spec S10.10 /serial
     apvts.state.addListener(this);
 
@@ -100,6 +101,8 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.additiveBreathDecay = get(P::additiveBreathDecay); r.additiveBreathSustain = get(P::additiveBreathSustain);
     r.additiveBreathRelease = get(P::additiveBreathRelease); r.additiveFill = get(P::additiveFill);
     r.additiveCustom = get(P::additiveCustom);                                           // S5.44 O
+    r.playerRecord = get(P::playerRecord); r.playerOverdub = get(P::playerOverdub);      // S5.45
+    r.playerClick = get(P::playerClick); r.playerCountIn = get(P::playerCountIn); r.playerBpm = get(P::playerBpm);
     for (std::size_t k = 0; k < 9; ++k) r.additiveRatio[k] = get(P::additiveRatio[k]);
     for (std::size_t row = 0; row < 8; ++row)
         for (std::size_t k = 0; k < 9; ++k) r.additiveTable[row][k] = get(P::additiveTable[row][k]);
@@ -127,6 +130,8 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
 }
 
 LMWSynthProcessor::~LMWSynthProcessor() {
+    recTimer.stopTimer();                            // Spec S5.45: a normal close; the state keeps an unsaved take
+    removeRecovery();
     ninep.reset();                                   // stops the 9P threads before anything else goes
     apvts.state.removeListener(this);
     for (auto* param : getParameters()) param->removeListener(this);

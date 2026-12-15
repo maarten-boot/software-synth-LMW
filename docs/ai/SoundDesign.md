@@ -189,6 +189,11 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
 - **PLAYER, a music box (Spec S5.37)**: plays a MIDI file (9P /player: load <path>, play, stop, loop on|off; no
   tool for it yet) on the sound: `player.tempo` 0.25-2, `player.transpose`, `player.loop`, `player.target` Main /
   Layer / Both. Presets "Music box" and "Kalliope" (Sines Bell set, short ring, 32 voices).
+- **PLAYER records (Spec S5.45)**: /player record arms (the first note starts the take), stop ends it; the take
+  is then the PLAYER's song, "take (not saved)" until /player save <path>. `player.record` Normal (notes, sustain) /
+  All (also bend, mod wheel, controllers; also how loaded files play), `player.overdub` Off / On (add to the take),
+  `player.click` Off / On, `player.countin` Off / 1 bar, `player.bpm` 40-240 (click, count-in, quantise, the saved
+  file); /player quantise 1/8|1/16|1/32. Not a sound parameter: leave these alone when designing a sound.
 - **Two sounds at once (LAYER, Spec S5.33)**: `set_layer` with a preset name puts a whole second sound under
   the main one, e.g. String section + layer "Choir (aah)" at layer.level 0.5, or a split: layer.mode
   "Split low", layer.split C4, layer "Sub bass" for the left hand. layer.transpose -12 an octave lower,

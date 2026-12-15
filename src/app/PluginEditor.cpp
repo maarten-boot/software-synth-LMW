@@ -8,6 +8,7 @@
 #include "AssistantView.h"
 #include "AssistantSettings.h"
 #include "KeyStore.h"
+#include "ui/Recovery.h"
 #if JUCE_LINUX || JUCE_MAC || JUCE_BSD
  #include <sys/stat.h>
 #endif
@@ -590,9 +591,22 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             stacked(addChoice(P::playerLoop, "Loop", {"Off", "On"}, "On: starts again at the end"),
                     addChoice(P::playerTarget, "Target", {"Main", "Layer", "Both"},
                               "Which sound it plays: Main, Layer or Both (each note keeps its file channel, so LAYER's "
-                              "Channel 2 and Split modes work)"))};
+                              "Channel 2 and Split modes work)")),
+            // Spec S5.45: recording — BPM (the click, Count-in, Quantise and the saved file), Overdub over Click,
+            // Count-in over Record.
+            addFader(P::playerBpm, "BPM", [] {
+                return juce::String("The tempo of the click and the count-in, the Quantise steps and the saved take (40 to 240)");
+            }),
+            stacked(addChoice(P::playerOverdub, "Overdub", {"Off", "On"},
+                              "On: Rec plays the take (or file) from the start and adds what you play to it; Off: a new take"),
+                    addChoice(P::playerClick, "Click", {"Off", "On"}, "On: a tick on every beat while recording (at BPM)")),
+            stacked(addChoice(P::playerCountIn, "Count-in", {"Off", "1 bar"},
+                              "1 bar: four clicks before the take starts; Off: the first note you play starts it"),
+                    addChoice(P::playerRecord, "Record", {"Normal", "All"},
+                              "Normal: notes and the sustain pedal are recorded and played; All: also pitch bend, the mod "
+                              "wheel and every controller (also for loaded MIDI files)"))};
         playerGroup = static_cast<int>(groups.size());
-        groups.push_back({"PLAYER", 4, std::move(items), {}, 8});
+        groups.push_back({"PLAYER", 4, std::move(items), {}, 11});
         playerInfo.setJustificationType(juce::Justification::topLeft);
         playerInfo.setMinimumHorizontalScale(0.8f);
         playerInfo.setTooltip("The MIDI file: its length, tracks, notes and the most notes at once (voices needed)");
@@ -601,10 +615,36 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         playerLoadButton.onClick = [this] { loadPlayerFileChooser(); };
         rackArea->addAndMakeVisible(playerLoadButton);
         playerPlayButton.setTooltip("Play or stop the MIDI file (9P /player). In a DAW it plays while the host plays.");
-        playerPlayButton.onClick = [this] { processor.setPlayerPlaying(!processor.playerPlaying()); };
+        playerPlayButton.onClick = [this] {
+            if (processor.recordState() != LMWSynthProcessor::RecState::Off) { processor.stopRecording(); return; }   // S5.45
+            processor.setPlayerPlaying(!processor.playerPlaying());
+        };
         rackArea->addAndMakeVisible(playerPlayButton);
         playerBar = std::make_unique<PositionBar>(*this);
         rackArea->addAndMakeVisible(*playerBar);
+        // Spec S5.45: Rec / Stop rec, Save take..., Quantise.
+        playerRecButton.setTooltip("Record what you play (keys, MIDI in, SEQ) as a take; again to stop. With Count-in a bar "
+                                   "of clicks first, else the first note starts it (9P /player record)");
+        playerRecButton.onClick = [this] {
+            if (processor.recordState() == LMWSynthProcessor::RecState::Off) processor.startRecording();
+            else processor.stopRecording();
+        };
+        rackArea->addAndMakeVisible(playerRecButton);
+        playerSaveButton.setTooltip("Save the take (or the file) as a MIDI file in Documents/LMW-Synth MIDI; it then is the PLAYER's file");
+        playerSaveButton.onClick = [this] { saveTakeChooser(); };
+        rackArea->addAndMakeVisible(playerSaveButton);
+        playerQuantiseButton.setTooltip("Move each note to the nearest 1/8, 1/16 or 1/32 at BPM (the length kept; one undo step)");
+        playerQuantiseButton.onClick = [this] {
+            juce::PopupMenu m;
+            m.addItem(8, "1/8");
+            m.addItem(16, "1/16");
+            m.addItem(32, "1/32");
+            m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&playerQuantiseButton),
+                            [safe = juce::Component::SafePointer<LMWSynthEditor>(this)](int r) {
+                                if (safe != nullptr && r > 0) safe->processor.quantiseTake(r);
+                            });
+        };
+        rackArea->addAndMakeVisible(playerQuantiseButton);
     }
     // Spec S7.4, S7.6: Effects tab: SYNTH (out.out, the synth after OUT) | COMB | REVERB | MAIN (main.in, what
     // is heard); normalled SYNTH -> COMB -> REVERB -> MAIN, cables change the order.
@@ -1100,6 +1140,9 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     juce::MessageManager::callAsync([safe = juce::Component::SafePointer<juce::Component>(&keyboard)] {
         if (safe != nullptr && safe->isShowing()) safe->grabKeyboardFocus();
     });
+    juce::MessageManager::callAsync([safe = juce::Component::SafePointer<LMWSynthEditor>(this)] {   // Spec S5.45
+        if (safe != nullptr) safe->askRecovery();
+    });
 }
 
 // Spec S6.33: Hide unused. The hidden set follows the unit use (S6.26) — a panel or block without effect, except
@@ -1174,6 +1217,7 @@ std::vector<juce::Component*> LMWSynthEditor::groupComponents(std::size_t i) {
     }
     if (static_cast<int>(i) == playerGroup) {                 // Spec S5.37
         c.push_back(&playerInfo); c.push_back(&playerLoadButton); c.push_back(&playerPlayButton);
+        c.push_back(&playerRecButton); c.push_back(&playerSaveButton); c.push_back(&playerQuantiseButton);   // S5.45
         if (playerBar) c.push_back(playerBar.get());
     }
     if (static_cast<int>(i) == outGroup) c.push_back(&outLamp);
@@ -1295,9 +1339,14 @@ void LMWSynthEditor::timerCallback() {
                 }
                 playerInfo.setText(t, juce::dontSendNotification);
             }
-            const auto playText = processor.playerPlaying() ? juce::String("Stop") : juce::String("Play");
+            const bool recording = processor.recordState() != LMWSynthProcessor::RecState::Off;   // S5.45
+            const auto playText = processor.playerPlaying() || recording ? juce::String("Stop") : juce::String("Play");
             if (playerPlayButton.getButtonText() != playText) playerPlayButton.setButtonText(playText);
-            playerPlayButton.setEnabled(processor.playerSong() != nullptr);
+            playerPlayButton.setEnabled(processor.playerSong() != nullptr || recording);
+            const auto recText = recording ? juce::String("Stop rec") : juce::String("Rec");
+            if (playerRecButton.getButtonText() != recText) playerRecButton.setButtonText(recText);
+            playerSaveButton.setEnabled(processor.playerSong() != nullptr && !recording);
+            playerQuantiseButton.setEnabled(processor.playerSong() != nullptr && !recording);
             if (playerBar && playerBar->isShowing()) playerBar->repaint();
         }
         const auto runText = processor.seqRunning() ? juce::String("Stop") : juce::String("Run");
@@ -1461,7 +1510,8 @@ void LMWSynthEditor::updateSeqCollapse() {
             return false;
         };
         const bool used = q == 3 ? anySines()
-                        : q == 2 ? processor.playerSong() != nullptr     // S5.37: a file loaded
+                        : q == 2 ? processor.playerSong() != nullptr     // S5.37: a file loaded (S5.45: or a take,
+                                   || processor.recordState() != LMWSynthProcessor::RecState::Off   // or recording)
                         : (q == 0 ? processor.seqRunning()
                                   : processor.state().getRawParameterValue(lmw::param::seq2On)->load() >= 0.5f) || seqCabled(q);
         if (used) seqOpened[qi] = false;
@@ -1542,6 +1592,23 @@ void LMWSynthEditor::PositionBar::paint(juce::Graphics& g) {
     g.fillRect(r);
     g.setColour(kFg);
     g.drawRect(r, 1.0f);
+    using R = LMWSynthProcessor::RecState;
+    if (const auto st = editor.processor.recordState(); st != R::Off) {   // S5.45: armed, count-in, recording m:ss
+        const double t = editor.processor.recordTime();
+        const bool overdub = st == R::Recording && editor.processor.playerPlaying() && s != nullptr && s->length > 0.0;
+        if (st == R::Recording) {                         // the bar grows (a scale of 30 s steps), or the overdubbed song's position
+            const double scale = overdub ? std::max(s->length, t) : 30.0 * std::ceil((t + 0.5) / 30.0);
+            g.setColour(toJuce(editor.palette.unitColour(lmw::ui::theme::Unit::Env)));
+            g.fillRect(r.reduced(2.0f).withWidth(static_cast<float>((r.getWidth() - 4.0f) * std::clamp(t / scale, 0.0, 1.0))));
+        }
+        g.setColour(kFg);
+        g.setFont(lmw::app::smallFont(std::min(12.0f, r.getHeight() - 4.0f)));
+        const auto mmss = [](double v) { return juce::String(static_cast<int>(v) / 60) + ":" + juce::String(static_cast<int>(v) % 60).paddedLeft('0', 2); };
+        g.drawText(st == R::Armed ? juce::String("Armed: play to start") : st == R::CountIn ? juce::String("Count-in")
+                                                                         : "Recording " + mmss(t),
+                   getLocalBounds(), juce::Justification::centred);
+        return;
+    }
     if (s == nullptr || s->length <= 0.0) return;
     const double at = std::clamp(editor.processor.playerPosition() / s->length, 0.0, 1.0);
     g.setColour(toJuce(editor.palette.unitColour(lmw::ui::theme::Unit::Env)));   // a light colour: the text stays readable
@@ -1713,4 +1780,80 @@ bool LMWSynthEditor::tabKey(const juce::KeyPress& key) {
         }
     }
     return false;
+}
+
+// Spec S5.45: the Rec button — a red dot before the text (the text in the theme's text colour).
+void LMWSynthEditor::RecButton::paintButton(juce::Graphics& g, bool over, bool down) {
+    auto& lf = getLookAndFeel();
+    lf.drawButtonBackground(g, *this, findColour(getToggleState() ? buttonOnColourId : buttonColourId), over, down);
+    auto r = getLocalBounds().toFloat().reduced(4.0f, 2.0f);
+    const float d = std::min(10.0f, r.getHeight() - 4.0f);
+    const auto font = juce::FontOptions(std::min(15.0f, getHeight() * 0.6f));
+    const float textW = juce::GlyphArrangement::getStringWidth(juce::Font(font), getButtonText());
+    const float x = r.getCentreX() - (d + 5.0f + textW) / 2.0f;
+    const bool dark = lmw::ui::theme::current().dark;
+    g.setColour(isEnabled() ? (dark ? juce::Colour(0xffff5050) : juce::Colour(0xffc00000)) : lmw::app::kQuiet.colour());   // >= 3:1 (a mark)
+    if (getButtonText() == "Rec") g.fillEllipse(x, r.getCentreY() - d / 2.0f, d, d);
+    else g.fillRect(x, r.getCentreY() - d / 2.0f, d, d);   // Stop rec: a square
+    g.setColour(findColour(juce::TextButton::textColourOffId).withMultipliedAlpha(isEnabled() ? 1.0f : 0.5f));
+    g.setFont(font);
+    g.drawText(getButtonText(), juce::Rectangle<float>(x + d + 5.0f, r.getY(), textW + 2.0f, r.getHeight()), juce::Justification::centredLeft);
+}
+
+// Spec S5.45: Save take... — a .mid in Documents/LMW-Synth MIDI; it then is the PLAYER's file.
+void LMWSynthEditor::saveTakeChooser() {
+    const auto folder = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("LMW-Synth MIDI");
+    folder.createDirectory();
+    const auto name = processor.takeUnsaved() ? "take " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H%M") + ".mid"
+                                              : processor.playerName() + ".mid";
+    chooser = std::make_unique<juce::FileChooser>("Save the take as a MIDI file", folder.getChildFile(name), "*.mid");
+    chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                             | juce::FileBrowserComponent::warnAboutOverwriting,
+        [safe = juce::Component::SafePointer<LMWSynthEditor>(this)](const juce::FileChooser& fc) {
+            if (safe == nullptr || fc.getResult() == juce::File()) return;
+            auto f = fc.getResult();
+            if (!f.hasFileExtension(".mid;.midi")) f = f.withFileExtension(".mid");
+            juce::String error;
+            const LMWSynthProcessor::ScopedStep step(safe->processor, "Save take");
+            if (!safe->processor.saveTake(f, error)) safe->showError("Cannot save the take", error);
+        });
+}
+
+// Spec S5.45: a take that a crash left (its program gone): Recover (the PLAYER's take, not saved) or Discard. Asked once
+// per program start, newest first.
+void LMWSynthEditor::askRecovery() {
+    static bool asked = false;
+    if (asked) return;
+    const auto found = LMWSynthProcessor::recoveryOrphans();
+    if (found.empty()) { asked = true; return; }
+    asked = true;
+    struct Ask {
+        static void next(juce::Component::SafePointer<LMWSynthEditor> safe, std::vector<juce::File> left) {
+            if (safe == nullptr || left.empty()) return;
+            const auto f = left.front();
+            left.erase(left.begin());
+            juce::MemoryBlock data;
+            f.loadFileAsData(data);
+            const auto song = lmw::dsp::readMidiFile(std::string(static_cast<const char*>(data.getData()), data.getSize()));
+            if (!song) { f.deleteFile(); next(safe, std::move(left)); return; }
+            const auto len = static_cast<int>(song->length);
+            const auto text = "An unsaved take was found (" + f.getLastModificationTime().formatted("%Y-%m-%d %H:%M") + ", "
+                            + juce::String(len / 60) + ":" + juce::String(len % 60).paddedLeft('0', 2) + ", "
+                            + juce::String(song->notes) + " notes). LMW-Synth ended without saving it.";
+            auto opts = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon)
+                            .withTitle("Recover the take?").withMessage(text)
+                            .withButton("Recover", 1).withButton("Discard", 0).withAssociatedComponent(safe.getComponent());
+            juce::AlertWindow::showAsync(opts, [safe, f, left](int r) {
+                if (safe == nullptr) return;
+                if (r == 1) {
+                    juce::String error;
+                    if (!safe->processor.recoverTake(f, error)) safe->showError("Cannot recover the take", error);
+                } else {
+                    lmw::recovery::remove(f.getFullPathName().toStdString());
+                }
+                next(safe, left);
+            });
+        }
+    };
+    Ask::next(juce::Component::SafePointer<LMWSynthEditor>(this), found);
 }

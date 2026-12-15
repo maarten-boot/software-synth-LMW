@@ -1197,9 +1197,15 @@ void LMWSynthEditor::resized() {
             if (index == playerGroup) {                       // Spec S5.37: info, Load / Play, the bar; then the items
                 if (grp.collapsed) { playerLoadButton.setBounds(inner.removeFromTop(m.boxH + 8).reduced(byW(4, 2), 3)); continue; }
                 auto left = inner.removeFromLeft(5 * m.colW).reduced(byW(6, 3), 2);
-                auto buttons = left.removeFromBottom(m.boxH + 6);
-                playerLoadButton.setBounds(buttons.removeFromLeft(buttons.getWidth() / 2).reduced(2, 1));
-                playerPlayButton.setBounds(buttons.reduced(2, 1));
+                auto buttons2 = left.removeFromBottom(m.boxH + 6);       // S5.45: Save take... | Quantise
+                left.removeFromBottom(2);
+                auto buttons = left.removeFromBottom(m.boxH + 6);        // Load... | Play | Rec
+                const int third = buttons.getWidth() / 3;
+                playerLoadButton.setBounds(buttons.removeFromLeft(third).reduced(2, 1));
+                playerPlayButton.setBounds(buttons.removeFromLeft(third).reduced(2, 1));
+                playerRecButton.setBounds(buttons.reduced(2, 1));
+                playerSaveButton.setBounds(buttons2.removeFromLeft(buttons2.getWidth() * 3 / 5).reduced(2, 1));
+                playerQuantiseButton.setBounds(buttons2.reduced(2, 1));
                 left.removeFromBottom(4);
                 playerBar->setBounds(left.removeFromBottom(byH(24, 18)));
                 left.removeFromBottom(4);
