@@ -18,6 +18,7 @@
 #include "ui/Theme.h"
 #include "ui/CableEdit.h"
 #include "LMWVersion.h"
+#include "SessionRecorder.h"
 #include "NinePService.h"
 #include "EditorShared.h"
 
@@ -35,7 +36,9 @@ juce::File LMWSynthEditor::configFile() {
 void LMWSynthEditor::saveConfig() const {
     const auto file = configFile();
     file.getParentDirectory().createDirectory();
-    file.replaceWithText(juce::String(lmw::ui::writeConfig(settings)));
+    auto s = settings;
+    if (auto* rec = processor.session()) s.sessionRecord = rec->enabled();   // Spec S7.19: 9P may have switched it
+    file.replaceWithText(juce::String(lmw::ui::writeConfig(s)));
 #if JUCE_LINUX || JUCE_MAC || JUCE_BSD
     // Spec S12.6: with the API key in it, the file is the user's only.
     if (!settings.assistantKey.empty()) ::chmod(file.getFullPathName().toRawUTF8(), 0600);
@@ -314,6 +317,14 @@ void LMWSynthEditor::addMenuItems(juce::PopupMenu& m) const {
         layout.addItem(menuFirstId + 84, "Forget my default", own);
         m.addSubMenu("Layout", layout);
     }
+    if (auto* s = processor.session()) {                   // Spec S7.19 (standalone)
+        juce::PopupMenu session;
+        session.addItem(menuFirstId + 91, "Record sessions", true, s->enabled());
+        session.addItem(menuFirstId + 92, "Replay...");
+        session.addItem(menuFirstId + 93, "Stop replay", s->replaying());
+        session.addItem(menuFirstId + 94, "Open sessions folder");
+        m.addSubMenu("Session", session);
+    }
     if (assistant) m.addItem(menuFirstId + 41, "Assistant settings...");   // Spec S12.6 (standalone)
 }
 
@@ -363,6 +374,7 @@ void LMWSynthEditor::handleMenuItem(int id) {
             break;
         case 81: case 82: case 83: case 84: layoutMenu(id - menuFirstId - 80); break;           // Spec S6.44
         case 40: settings.panelGradient = !settings.panelGradient; saveConfig(); repaint(); if (rackArea) rackArea->repaint(); break;   // S6.30
+        case 91: case 92: case 93: case 94: sessionMenu(id - menuFirstId - 90); break;   // Spec S7.19
         case 51: undoStep(); break;
         case 52: redoStep(); break;
         case 41: showAssistantSettings(); break;

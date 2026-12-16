@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // LMWSynthProcessor: state, parameter texts, patch text, sound state, undo (Spec S2.5: split from PluginProcessor.cpp, code unchanged).
 #include "PluginProcessor.h"
+#include "SessionRecorder.h"
 #include "ui/Schematic.h"
 #include "dsp/PatchText.h"
 #include "app/StateMigration.h"
@@ -480,9 +481,20 @@ void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes) {
 }
 } // namespace
 
+// Spec S7.19: a replay puts keys back as undo does.
+void LMWSynthProcessor::applySoundKeys(const lmw::ui::History::State& changes) {
+    if (changes.empty()) return;
+    const juce::ScopedValueSetter<bool> applying(applyingHistory, true);
+    const bool swap = changes.contains("edit2");
+    if (swap) editBusy.store(true, std::memory_order_release);   // S6.38: the flag and the data change together
+    applyState(*this, changes);
+    if (swap) editBusy.store(false, std::memory_order_release);
+}
+
 bool LMWSynthProcessor::undo() {
     const auto step = history.undo();
     if (!step) return false;
+    const struct Note { LMWSynthProcessor& p; std::string name; ~Note() { if (p.session()) p.session()->stepDone(name, false); } } note{*this, step->name};   // S7.19
     const juce::ScopedValueSetter<bool> applying(applyingHistory, true);
     editBusy.store(true, std::memory_order_release);     // S6.38: the flag and the data change together
     const struct Done { std::atomic<bool>& b; ~Done() { b.store(false, std::memory_order_release); } } done{editBusy};
@@ -493,6 +505,7 @@ bool LMWSynthProcessor::undo() {
 bool LMWSynthProcessor::redo() {
     const auto step = history.redo();
     if (!step) return false;
+    const struct Note { LMWSynthProcessor& p; std::string name; ~Note() { if (p.session()) p.session()->stepDone(name, true); } } note{*this, step->name};   // S7.19
     const juce::ScopedValueSetter<bool> applying(applyingHistory, true);
     editBusy.store(true, std::memory_order_release);     // S6.38: the flag and the data change together
     const struct Done { std::atomic<bool>& b; ~Done() { b.store(false, std::memory_order_release); } } done{editBusy};

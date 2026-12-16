@@ -928,6 +928,14 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     loadLabel.setJustificationType(juce::Justification::centred);   // Spec S6.28
     loadLabel.setTitle("Load");
     addAndMakeVisible(loadLabel);
+    sessionLamp.setJustificationType(juce::Justification::centred);   // Spec S7.19
+    sessionLamp.setTitle("Session");
+    addChildComponent(sessionLamp);
+    addChildComponent(replayBar);
+    replayCover.setTooltip("Replaying: Pause or Stop the replay (the bar above) to edit");
+    addChildComponent(replayCover);
+    processor.sessionViewText = [this] { return viewText(); };
+    processor.sessionApplyView = [this](const std::string& line) { applyView(line); };
     // Spec S10.5: where the 9P server of this instance listens.
     titleButton.setTooltip("About LMW-Synth (click): version, licence, source.\n" + (processor.ninepEndpoints().empty()
         ? juce::String("9P server: not available")
@@ -1281,6 +1289,8 @@ void LMWSynthEditor::setScope(bool on) {
 
 LMWSynthEditor::~LMWSynthEditor() {
     stopTimer();
+    processor.sessionViewText = nullptr;                  // Spec S7.19
+    processor.sessionApplyView = nullptr;
     if (processor.editingLayer()) {                       // Spec S6.38 (choice J a): the plugin keeps the true order
         juce::String error;
         const LMWSynthProcessor::ScopedStep step(processor, "Back to Synth 1");
@@ -1450,6 +1460,7 @@ void LMWSynthEditor::timerCallback() {
         if (fxMatrix) fxMatrix->refresh();                    // S6.25
         repaint();
     }
+    updateSession();                                       // Spec S7.19
 }
 
 // A closed popup menu leaves keyboard focus nowhere, so computer-keyboard notes (S3.2) went silent until the

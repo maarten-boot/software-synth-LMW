@@ -202,6 +202,7 @@ double cutoffOver9P(const std::string& socket) {
 
 int main(int argc, char* argv[]) {
     if (argc < 2) { std::printf("usage: LMWHostTest <LMW-Synth.vst3>\n"); return 2; }
+    ::setenv("LMW_SESSION_ANYWHERE", "1", 1);         // Spec S7.19: the session recorder in the plugin too (4d-4)
     juce::ScopedJuceInitialiser_GUI juceInit;
     const juce::String path = juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]).getFullPathName();
 
@@ -1009,6 +1010,77 @@ int main(int argc, char* argv[]) {
             CHECK(before > 0.01 && std::fabs(on - before) < 1e-3 * before && silent < 1e-6);   // bit-identity: test_modular
             CHECK(after.find("out.in") == std::string::npos && after.find("vca.in") == std::string::npos);
             CHECK(write9P(sock, {"cables"}, "clear").empty());
+        }
+
+        // 4d-4. T-S7.19-session: the session recorder over 9P — on, changes and notes written to the file, PLAYER off,
+        // off, the file compressed (gzip), replayed from the .gz: the sound comes back as recorded and the notes play;
+        // Stop, then one undo step brings back the sound from before the replay.
+        {
+            const auto pump = [&](int ms) {
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                double e = 0.0;
+                const auto end = juce::Time::getMillisecondCounterHiRes() + ms;
+                while (juce::Time::getMillisecondCounterHiRes() < end) {
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(2);
+                    juce::MidiBuffer none;
+                    buffer.clear();
+                    a->processBlock(buffer, none);
+                    for (int i = 0; i < blockSize; ++i) e += double(buffer.getSample(0, i)) * buffer.getSample(0, i);
+                }
+                return e;
+            };
+            CHECK(read9P(sock, {"session"}) == "off\n");
+            CHECK(write9P(sock, {"session"}, "on").empty());
+            pump(100);
+            const auto status = read9P(sock, {"session"});
+            CHECK(status.rfind("recording session-", 0) == 0);
+            CHECK(write9P(sock, {"player"}, "play").find("off while the session is recorded") != std::string::npos);
+            CHECK(write9P(sock, {"params", "vcf1", "cutoff"}, "1500").empty());
+            CHECK(write9P(sock, {"cables"}, "vcf1.cutoff=lfo2.out@0.5").empty());
+            pump(50);
+            {   // a note played (MIDI in), as a host sends it
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                juce::MidiBuffer on; on.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 0);
+                a->processBlock(buffer, on);
+                pump(200);
+                juce::MidiBuffer off; off.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+                a->processBlock(buffer, off);
+                pump(100);
+            }
+            CHECK(write9P(sock, {"session"}, "flush").empty());
+            const auto dir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("LMW-Synth Sessions");
+            const auto name = juce::String(status.substr(10, status.find(' ', 10) - 10));
+            const auto text = dir.getChildFile(name).loadFileAsString();
+            CHECK(text.startsWith("LMW-Session 1 "));
+            CHECK(text.contains(" S p:vcf1.cutoff ") && text.contains(" S c:vcf1.cutoff lfo2.out@0.5\n") && text.contains(" m 90 3c 64\n")
+                  && text.contains(" m 80 3c 00\n") && text.contains(" D\n") && text.contains(" E\n") && text.contains(" C 20"));
+            CHECK(write9P(sock, {"session"}, "off").empty());
+            CHECK(read9P(sock, {"session"}) == "off\n");
+            CHECK(write9P(sock, {"player"}, "play").find("off while") == std::string::npos);
+            {   // compressed as the recorder does it (gzip); the original goes
+                juce::FileInputStream in(dir.getChildFile(name));
+                juce::GZIPCompressorOutputStream gz(new juce::FileOutputStream(dir.getChildFile(name + ".gz")), 9, true,
+                                                    juce::GZIPCompressorOutputStream::windowBitsGZIP);
+                gz.writeFromInputStream(in, -1);
+            }
+            CHECK(dir.getChildFile(name).deleteFile());
+            CHECK(write9P(sock, {"params", "vcf1", "cutoff"}, "3000").empty());
+            CHECK(write9P(sock, {"cables"}, "vcf1.cutoff=").empty());
+            CHECK(write9P(sock, {"session"}, ("replay " + name + ".gz").toStdString()).empty());
+            const auto replaying = read9P(sock, {"session"});
+            const double heard = pump(800);
+            const auto cutoff = read9P(sock, {"params", "vcf1", "cutoff"});
+            const auto cablesNow = read9P(sock, {"cables"});
+            std::printf("session: %s replaying: %s heard %.4f, cutoff %s", status.c_str(), replaying.c_str(), heard, cutoff.c_str());
+            CHECK(replaying.rfind("replaying " + name.toStdString() + ".gz ", 0) == 0);
+            CHECK(cutoff == "1500\n" && cablesNow.find("vcf1.cutoff=lfo2.out@0.5") != std::string::npos);
+            CHECK(heard > 0.01);                                                  // the replayed note sounds
+            CHECK(write9P(sock, {"session"}, "stop").empty());
+            CHECK(read9P(sock, {"session"}) == "off\n");
+            CHECK(write9P(sock, {"undo"}, "").empty());                           // "Replay": the sound from before
+            CHECK(read9P(sock, {"params", "vcf1", "cutoff"}) == "3000\n" && read9P(sock, {"cables"}).find("vcf1.cutoff=") == std::string::npos);
+            CHECK(write9P(sock, {"params", "vcf1", "cutoff"}, "18000").empty());
+            dir.deleteRecursively();
         }
 
         // 4e. /serial goes up with every change (parameters, cables, notes); /keys plays notes (Spec S10.10).

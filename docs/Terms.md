@@ -775,6 +775,33 @@ Where: PLAYER › Quantise; 9P /player quantise 1/16.
 
 See also: [Take](#take), [Overdub](#overdub)
 
+### Session recorder
+Writes down everything you do while you play and experiment: every note (keys, MIDI in, SEQ steps, DRUMS hits),
+every fader, cable, preset and Synth 2 change, the tab you look at, and each Undo / Redo, each with its time. You
+switch it on once (Menu › Session › Record sessions) and it stays on, also after a restart. A red "● Session m:ss"
+lamp in the header shows that it records.
+
+- The files go to Documents/LMW-Synth Sessions, one per hour (session-<date>_<time>.lmwsession); each starts with
+  the whole sound, so any file can be replayed on its own.
+- When the synth has been idle for 2 minutes, older files are compressed (.gz); the oldest are deleted beyond
+  2 GB or 90 days (config.ini: session_minutes, session_keep_mb, session_keep_days, session_folder).
+- PLAYER is off while the recorder is on.
+- Standalone only; in a DAW the DAW records.
+
+Where: Menu › Session; 9P /session on, off.
+
+See also: [Replay](#replay), [Undo](#undo), [Take](#take)
+
+### Replay
+Plays a session file back: you hear the notes and see the faders move, the cables change and the tabs switch as they
+did. The replay bar under the header has Play / Pause, Stop, the position (drag to jump), the speed (½×, 1×, 2×),
+the file, the time of day it was recorded and the last Undo / Redo. The next file of the same session follows on its
+own. While it replays you cannot edit; Stop keeps the sound as replayed, and Undo "Replay" brings back yours.
+
+Where: Menu › Session › Replay..., Stop replay; 9P /session replay <file>, pause, play, seek m:ss, speed 2, stop.
+
+See also: [Session recorder](#session-recorder)
+
 ### Drum machine
 DRUMS, on the Drums tab: eight tracks of steps (up to 64 each), each track its own drum sound (kick, snare,
 hi-hats, toms, clap, cowbell, conga, tabla, gong …, made like the RESONATOR plus noise), with Tune, Decay,

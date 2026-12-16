@@ -16,6 +16,7 @@
 #include "PluginEditor.h"
 #include "ui/ParamText.h"
 #include "ProcessorShared.h"
+#include "SessionRecorder.h"
 
 LMWSynthProcessor::LMWSynthProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
@@ -43,6 +44,11 @@ LMWSynthProcessor::LMWSynthProcessor()
     ninep = std::make_unique<NinePService>(*this);
     const auto settings = lmw::ui::parseConfig(LMWSynthEditor::configFile().loadFileAsString().toStdString());
     ninepAddress = ninep->start(settings.tcpEndpoint());
+    // Spec S7.19 (A a): the session recorder in the standalone (LMW_SESSION_ANYWHERE: also in a plugin, for the host test).
+    if (wrapperType == wrapperType_Standalone || std::getenv("LMW_SESSION_ANYWHERE") != nullptr) {
+        sessionRec = std::make_unique<SessionRecorder>(*this);
+        sessionRec->configure(settings);
+    }
     std::fprintf(stderr, "LMW-Synth 9P: %s\n", ninepAddress.empty() ? "(not available)" : ninepAddress.c_str());
 }
 
@@ -132,6 +138,7 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
 }
 
 LMWSynthProcessor::~LMWSynthProcessor() {
+    sessionRec.reset();                              // Spec S7.19: the session file closed first
     recTimer.stopTimer();                            // Spec S5.45: a normal close; the state keeps an unsaved take
     removeRecovery();
     ninep.reset();                                   // stops the 9P threads before anything else goes

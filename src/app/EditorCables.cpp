@@ -301,7 +301,7 @@ void LMWSynthEditor::cableStep(const juce::String& name, bool adding) {
 
 // Spec S6.14: undo / redo one step; the panels, labels and cables follow.
 void LMWSynthEditor::undoStep() {
-    if (!processor.undo()) return;
+    if (sessionReplaying() || !processor.undo()) return;   // S7.19: not during a replay
     refreshPatchInfo();
     updatePresetLabels();
     if (matrix) matrix->refresh();
@@ -310,7 +310,7 @@ void LMWSynthEditor::undoStep() {
 }
 
 void LMWSynthEditor::redoStep() {
-    if (!processor.redo()) return;
+    if (sessionReplaying() || !processor.redo()) return;
     refreshPatchInfo();
     updatePresetLabels();
     if (matrix) matrix->refresh();

@@ -537,6 +537,29 @@ private:
     private:
         LMWSynthEditor& editor;
     } editStrip{*this};
+    // Spec S7.19 (Phase 92): the session recorder — a lamp in the header while it records or replays, the replay bar
+    // under the header, and a cover over the rest so nothing is edited while a replay runs.
+    juce::Label sessionLamp;
+    class ReplayBar final : public juce::Component {
+    public:
+        explicit ReplayBar(LMWSynthEditor& e);
+        void resized() override;
+        void paint(juce::Graphics& g) override;
+        void refresh();                                   // the buttons, position and texts from the recorder
+        juce::TextButton playButton{"Pause"}, stopButton{"Stop"};
+        juce::Slider position;
+        juce::ComboBox speedBox;
+        juce::Label info;
+    private:
+        LMWSynthEditor& editor;
+    } replayBar{*this};
+    struct ReplayCover final : juce::Component, juce::SettableTooltipClient {
+        void paint(juce::Graphics&) override {}
+    } replayCover;
+    void updateSession();                                 // timer: lamp, bar, cover, PLAYER greyed
+    void sessionMenu(int item);                           // 1 Record sessions, 2 Replay..., 3 Stop replay, 4 Open folder
+    bool sessionReplaying() const;
+    std::uint32_t shownSession = ~0u;
     void updateStripText();                               // S6.41: name changes (timer) and Synth 1 / 2
     void savePatch();
     void loadPatch();

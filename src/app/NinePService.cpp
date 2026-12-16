@@ -3,6 +3,7 @@
 #include "NinePService.h"
 #include "LMWVersion.h"
 #include "PluginProcessor.h"
+#include "SessionRecorder.h"
 #include "PluginEditor.h"
 #include "dsp/PatchText.h"
 #include <cctype>
@@ -344,6 +345,7 @@ void NinePService::build() {
             std::string t(text);
             while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
             return onMessageThread([t](LMWSynthProcessor& p) -> std::string {
+                if ((t == "play" || t == "record") && p.playerOff()) return "player: off while the session is recorded";   // S7.19
                 if (t == "play") { if (p.playerSong() == nullptr) return "player: no file loaded"; p.setPlayerPlaying(true); return {}; }
                 if (t == "stop") { p.stopRecording(); p.setPlayerPlaying(false); return {}; }
                 if (t == "record") { p.startRecording(); return {}; }
@@ -370,6 +372,21 @@ void NinePService::build() {
                     return p.loadPlayerFile(juce::File(juce::String::fromUTF8(t.substr(5).c_str())), error) ? std::string() : error.toStdString();
                 }
                 return "player: load <path>, play, stop, loop on|off, record, overdub on|off, click on|off, quantise 1/8|1/16|1/32, save <path>";
+            }).value_or("busy");
+        });
+    // Spec S7.19: /session — the session recorder (standalone): reads off / on / recording <file> m:ss / replaying
+    // <file> m:ss / m:ss [paused]; takes on, off, replay <file>, pause, play, stop, seek m:ss, speed 0.5|1|2, flush.
+    tree.file("session",
+        [this] {
+            return onMessageThread([](LMWSynthProcessor& p) {
+                return p.session() ? p.session()->statusText() : std::string("not here (standalone only)\n");
+            }).value_or("");
+        },
+        [this](std::string_view text) -> std::string {
+            std::string t(text);
+            while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
+            return onMessageThread([t](LMWSynthProcessor& p) -> std::string {
+                return p.session() ? p.session()->command(t) : std::string("session: standalone only");
             }).value_or("busy");
         });
     // Spec S5.35: /seq — the sequencer: reads "running step <n>" (1-16) or "stopped"; takes run, stop (or toggle).

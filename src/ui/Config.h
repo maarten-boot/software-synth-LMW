@@ -18,6 +18,10 @@
 //                                     socket_audio, socket_cv, socket_gate)
 //   cable_opacity  = 20 .. 100          (Custom: cables at rest, %)
 //   theme_name     = <name>             (Custom taken from a saved theme, Documents/LMW-Synth Presets/THEME)
+//   session_record = yes | no           (Spec S7.19: the session recorder, standalone; default no)
+//   session_folder = <path>             (default Documents/LMW-Synth Sessions)
+//   session_minutes = 10 .. 1440        (per file, default 60); session_file_mb (default 100)
+//   session_keep_mb (default 2048), session_keep_days (default 90): what is kept, the oldest go first
 // Unknown keys and unreadable values are ignored (the default is kept). Pure C++, no JUCE.
 #pragma once
 #include "ui/Contrast.h"
@@ -65,6 +69,13 @@ struct Settings {
     std::optional<double> assistantLimit;      // dollars per session, 0 = none (default 2)
     bool assistantNoticeSeen = false;          // S12.8: the privacy notice was accepted once
     std::vector<std::pair<std::string, std::string>> assistantPrices;   // S12.7: price_<model> = in out cache-read [cache-write]
+    // Spec S7.19: the session recorder (standalone).
+    bool sessionRecord = false;
+    std::string sessionFolder;                 // "" = Documents/LMW-Synth Sessions
+    double sessionMinutes = 60.0;              // per file, 10 .. 1440
+    double sessionFileMB = 100.0;
+    double sessionKeepMB = 2048.0;
+    double sessionKeepDays = 90.0;
 
     // The theme's colours (before the contrast is applied): a preset, or Custom = Default with the
     // user's colours on top.
@@ -223,6 +234,20 @@ inline Settings parseConfig(std::string_view text) {
             s.assistantNoticeSeen = v == "true" || v == "yes" || v == "1";
         } else if (key.rfind("price_", 0) == 0 && key.size() > 6 && !value.empty()) {
             s.assistantPrices.emplace_back(key.substr(6), std::string(value));
+        } else if (key == "session_record") {                    // Spec S7.19
+            const auto v = detail::lower(value);
+            s.sessionRecord = v == "yes" || v == "true" || v == "on" || v == "1";
+        } else if (key == "session_folder") {
+            s.sessionFolder = std::string(value);
+        } else if (key == "session_minutes" || key == "session_file_mb" || key == "session_keep_mb" || key == "session_keep_days") {
+            double d = -1;
+            const std::string v(value);
+            if (std::sscanf(v.c_str(), "%lf", &d) == 1 && d > 0) {
+                if (key == "session_minutes") s.sessionMinutes = std::clamp(d, 10.0, 1440.0);
+                else if (key == "session_file_mb") s.sessionFileMB = std::max(1.0, d);
+                else if (key == "session_keep_mb") s.sessionKeepMB = d;
+                else s.sessionKeepDays = d;
+            }
         } else if (key == "keyboard") {
             const auto v = detail::lower(value);
             if (v == "shown" || v == "show" || v == "true" || v == "yes" || v == "1") s.keyboard = true;
@@ -285,6 +310,17 @@ inline std::string writeConfig(const Settings& s) {
         std::snprintf(o, sizeof o, "%.0f", static_cast<double>(c.cableOpacity) * 100.0);
         out += "cable_opacity = " + std::string(o) + "\n";
         if (!s.themeName.empty()) out += "theme_name = " + s.themeName + "\n";
+    }
+    {                                                        // Spec S7.19
+        char b[160];
+        std::snprintf(b, sizeof b, "session_minutes = %g\nsession_file_mb = %g\nsession_keep_mb = %g\nsession_keep_days = %g\n",
+                      s.sessionMinutes, s.sessionFileMB, s.sessionKeepMB, s.sessionKeepDays);
+        out += "# session_record: the session recorder (Menu > Session > Record sessions), yes or no; session_folder: where the\n"
+               "# files go (empty: Documents/LMW-Synth Sessions); session_minutes per file (10 .. 1440), session_file_mb at most\n"
+               "# per file; session_keep_mb and session_keep_days: what is kept (the oldest files go first)\n";
+        out += std::string("session_record = ") + (s.sessionRecord ? "yes" : "no") + "\n";
+        out += "session_folder = " + s.sessionFolder + "\n";
+        out += b;
     }
     if (!s.assistantStore.empty() || !s.assistantModel.empty() || !s.assistantEffort.empty() || s.assistantLimit
         || s.assistantNoticeSeen || !s.assistantPrices.empty()) {

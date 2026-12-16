@@ -455,7 +455,7 @@ void LMWSynthProcessor::runSequencer(int n) noexcept {
     if (hostClock) s.bpm = *host->getBpm();
     s2.bpm = s.bpm;
     const bool key = seqMode() == lmw::dsp::SeqMode::Key;
-    bool want = seqRunning();
+    bool want = seqRunning() && !sessHold.load(std::memory_order_relaxed);   // S7.19: a replay plays the recorded steps
     if (key) want = want && seqKeyCount > 0;
     else if (hostClock) want = want && host->getIsPlaying();
     const int transpose = key ? seqLastKey - lmw::dsp::seqKeyCentre : 0;
@@ -559,7 +559,8 @@ void LMWSynthProcessor::runDrums(float* left, float* right, int n) noexcept {
         else if (drumKeyAt >= 0) { from = drumKeyAt; keyStart = true; drumArmed.store(false, std::memory_order_relaxed); }
     }
     const bool want = drumRun.load(std::memory_order_relaxed) && !drumArmed.load(std::memory_order_relaxed)
-                   && raw.drumsOn->load() >= 0.5f && (!hostClockNow || hostPlayingNow);
+                   && raw.drumsOn->load() >= 0.5f && (!hostClockNow || hostPlayingNow)
+                   && !sessHold.load(std::memory_order_relaxed);   // S7.19: a replay plays the recorded hits
     const auto& pattern = drumBuffers[static_cast<std::size_t>(drumActive.load(std::memory_order_acquire))];
     if (!want && drumClock.running()) drumClock.stop();
     if (want) {
@@ -573,6 +574,11 @@ void LMWSynthProcessor::runDrums(float* left, float* right, int n) noexcept {
         drumClock.process(n, pattern, bpm, lmw::dsp::seqRateBeats[rate], raw.drumsSwing->load(), [&](int off, int t, float v) {
             if (raw.drumMute[static_cast<std::size_t>(t)]->load() >= 0.5f || drumTriggerCount >= static_cast<int>(drumTriggers.size())) return;
             drumTriggers[static_cast<std::size_t>(drumTriggerCount++)] = {off, t, -1, v};
+            SessNote sn;                                 // Spec S7.19: the pattern's hits recorded
+            sn.kind = SessNote::Hit;
+            sn.part = t;
+            sn.velocity = v;
+            sessionNote(off, sn);
         }, from);
     }
     for (int t = 0; t < lmw::dsp::drumTracks; ++t)
@@ -665,6 +671,23 @@ void LMWSynthProcessor::unloadPlayer() {
 
 // Spec S5.35: a sequencer event at its sample: the outputs, then the note (through LAYER as a key would).
 void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept {
+    if (ev.part == 3) {                                  // Spec S7.19: a replayed MIDI message (keys, wheels, MIDI in)
+        midiOffset = ev.offset;
+        const unsigned char d[3] = {static_cast<unsigned char>(ev.note & 0xFF), static_cast<unsigned char>((ev.note >> 8) & 0x7F),
+                                    static_cast<unsigned char>((ev.note >> 16) & 0x7F)};
+        handleMidi(d, std::clamp(ev.channel, 1, 3));
+        return;
+    }
+    if (ev.part < 2 && (ev.kind == lmw::dsp::SeqEvent::Kind::On || ev.kind == lmw::dsp::SeqEvent::Kind::Off
+                        || ev.kind == lmw::dsp::SeqEvent::Kind::Cv)) {   // Spec S7.19: SEQ / SEQ 2 steps recorded
+        SessNote sn;
+        sn.kind = SessNote::Seq;
+        sn.part = ev.part;
+        sn.step = ev.kind == lmw::dsp::SeqEvent::Kind::On ? 0 : ev.kind == lmw::dsp::SeqEvent::Kind::Off ? 1 : 2;
+        sn.note = static_cast<unsigned char>(std::clamp(ev.note, 0, 127));
+        sn.velocity = ev.velocity; sn.pitch = ev.pitch; sn.gate = ev.gate; sn.accent = ev.accent;
+        sessionNote(ev.offset, sn);
+    }
     if (ev.part < 2) {                                   // S5.37: the PLAYER (part 2) has no outputs
         engine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);   // S5.36: seq2.* for SEQ 2's steps
         layerEngine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);
@@ -737,6 +760,7 @@ void LMWSynthProcessor::handleMidi(const juce::uint8* data, int size) noexcept {
     using M = lmw::dsp::MidiEvent::Kind;
     using K = lmw::dsp::NoteEvent::Kind;
     const auto m = lmw::dsp::parseMidi(data, size);
+    sessionMidi(midiOffset, data, size);                 // Spec S7.19
     {                                                    // Spec S5.45: MIDI in recorded (Normal / All: recordEvent)
         using N = lmw::dsp::MidiNote;
         const auto ch = static_cast<std::uint8_t>(m.channel);
@@ -779,6 +803,7 @@ void LMWSynthProcessor::handleMidi(const juce::uint8* data, int size) noexcept {
 void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples();
+    blockWallMs = juce::Time::getMillisecondCounterHiRes();   // Spec S7.19: the session's clock
     struct LoadTimer {                                   // Spec S6.28: the whole block, whichever way it returns
         LMWSynthProcessor& p; int samples; double start = juce::Time::getMillisecondCounterHiRes();
         ~LoadTimer() {
@@ -823,8 +848,14 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     recorderBegin(n);                                    // Spec S5.45: Rec / Stop, the count-in
     lmw::dsp::NoteEvent e;                               // on-screen / QWERTY notes, lock-free
     while (guiToAudio.pop(e)) {
-        if (e.kind != lmw::dsp::NoteEvent::Kind::AllOff)   // S5.45: the keyboard on screen / QWERTY recorded
+        if (e.kind != lmw::dsp::NoteEvent::Kind::AllOff) {  // S5.45: the keyboard on screen / QWERTY recorded
             recordEvent(0, {0.0, e.kind == lmw::dsp::NoteEvent::Kind::On, e.note, e.channel, e.velocity});
+            const bool on = e.kind == lmw::dsp::NoteEvent::Kind::On;   // S7.19: as MIDI bytes
+            const unsigned char d[3] = {static_cast<unsigned char>((on ? 0x90 : 0x80) | ((std::clamp<int>(e.channel, 1, 16) - 1) & 0x0F)),
+                                        static_cast<unsigned char>(e.note & 0x7F),
+                                        static_cast<unsigned char>(on ? std::clamp(juce::roundToInt(e.velocity * 127.0f), 1, 127) : 0)};
+            sessionMidi(0, d, 3);
+        }
         applyNoteEvent(e);
     }
     // Spec S6.24: the on-screen wheels (or 9P), then the bend at the current range (the range may have changed).
@@ -832,12 +863,17 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     {
         bendValue.store(b, std::memory_order_relaxed);
         recordEvent(0, {0.0, false, 0, 1, b, lmw::dsp::MidiNote::Bend});   // S5.45 (Record All)
+        const int v = std::clamp(juce::roundToInt((b + 1.0f) * 8192.0f), 0, 16383);   // S7.19: as MIDI bytes
+        const unsigned char d[3] = {0xE0, static_cast<unsigned char>(v & 0x7F), static_cast<unsigned char>(v >> 7)};
+        sessionMidi(0, d, 3);
     }
     if (const float w = modRequest.exchange(std::numeric_limits<float>::quiet_NaN(), std::memory_order_relaxed); !std::isnan(w)) {
         engine.setModWheel(w);
         layerEngine.setModWheel(w);
         modWheelValue.store(w, std::memory_order_relaxed);
         recordEvent(0, {0.0, false, 1, 1, w, lmw::dsp::MidiNote::Control});   // S5.45 (Record All)
+        const unsigned char d[3] = {0xB0, 1, static_cast<unsigned char>(std::clamp(juce::roundToInt(w * 127.0f), 0, 127))};
+        sessionMidi(0, d, 3);                            // S7.19
     }
     applyBend();
 
@@ -848,6 +884,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     runSequencer(n);                                     // Spec S5.35: this block's steps
     runPlayer(n);                                        // Spec S5.37: the music box
     recorderSync();                                      // Spec S5.45: Overdub follows the player
+    sessionReplay(n);                                    // Spec S7.19: replayed notes, steps and hits due now
     int pos = 0;                                         // sample-accurate MIDI and sequencer events, in time order
     const auto renderTo = [&](int at) {
         engine.render(left + pos, right ? right + pos : nullptr, at - pos);

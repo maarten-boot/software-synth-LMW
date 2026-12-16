@@ -12,3 +12,6 @@
 - User: "commit" → docs and pictures committed.
 - User: "write the L63 session recorder spec" → S7.19 Session recorder (Phase 92) proposed with choices A–R; waiting for confirmation.
 - Spec S7.19 Session recorder (Phase 92) written: Spec index, Plan row 92 (L63 → Phase 92), T-S7.19-session planned; implementation next.
+- User: "continue" → Phase 92 built: ctest 72/72 (T-S5.44-additive timing flaky under load), host test pass (4d-4 record / gzip / replay / undo), Xvfb checked (lamp, replay bar, seek, PLAYER refused, gzip after 2 idle minutes); Spec As built, Plan, Tests, Terms, Tutorial lesson 10 step 6, AI guide, Changes; Ubuntu 24 binary building.
+- Ubuntu 24 binary built (build-u24/Standalone/LMW-Synth, 12:01, Phase 92); ctest 72/72 in the container; waiting for the user test and "commit".
+- User: "commit" → Phase 92 (S7.19) committed; Plan rows 92 and L63 to Plan-done.

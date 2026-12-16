@@ -541,7 +541,7 @@ public:
         if (!song) return {};
         return unsavedTake ? juce::String("take (not saved)") : juce::File(playerFilePath()).getFileNameWithoutExtension();
     }
-    void setPlayerPlaying(bool on) noexcept { playerWanted.store(on && song != nullptr, std::memory_order_relaxed); }
+    void setPlayerPlaying(bool on) noexcept { playerWanted.store(on && song != nullptr && !playerOff(), std::memory_order_relaxed); }
     bool playerPlaying() const noexcept { return playerWanted.load(std::memory_order_relaxed); }
     double playerPosition() const noexcept { return playerPos.load(std::memory_order_relaxed); }
     void playerSeek(double seconds) noexcept { playerSeekTo.store(std::max(0.0, seconds), std::memory_order_relaxed); }
@@ -549,7 +549,7 @@ public:
     // set); Stop ends the take, which becomes the PLAYER's song, not saved (kept in the state and, against a crash, in
     // a recovery file) until Save take.
     enum class RecState { Off = 0, CountIn = 1, Armed = 2, Recording = 3 };
-    void startRecording() noexcept { recRequest.store(1, std::memory_order_relaxed); }
+    void startRecording() noexcept { if (!playerOff()) recRequest.store(1, std::memory_order_relaxed); }
     void stopRecording() noexcept { recRequest.store(2, std::memory_order_relaxed); }
     RecState recordState() const noexcept { return static_cast<RecState>(recShown.load(std::memory_order_relaxed)); }
     double recordTime() const noexcept { return recTimeShown.load(std::memory_order_relaxed); }
@@ -574,6 +574,36 @@ public:
     lmw::dsp::SeqMode seqMode() const noexcept {
         return raw.seqMode->load() >= 0.5f ? lmw::dsp::SeqMode::Key : lmw::dsp::SeqMode::Free;
     }
+
+    // Spec S7.19 (Phase 92): the session recorder (standalone; nullptr in a plugin). The audio thread sends the notes,
+    // SEQ / SEQ 2 steps and DRUMS hits played (popSessionNote) while recording, and plays replayed ones
+    // (pushSessionNote) when due; while a replay runs (hold) SEQ and DRUMS do not run their own clocks. PLAYER is off
+    // while the recorder is on or replays.
+    struct SessNote {
+        enum Kind : unsigned char { Midi, Seq, Hit, AllOff } kind = Midi;
+        double ms = 0.0;               // Time::getMillisecondCounterHiRes: when played (recorded) or due (replayed)
+        unsigned char size = 0;        // Midi: 1 .. 3 bytes
+        std::array<unsigned char, 3> midi{};
+        int part = 0;                  // Seq: 0 SEQ, 1 SEQ 2; Hit: the track
+        unsigned char step = 0;        // Seq: 0 on, 1 off, 2 cv
+        unsigned char note = 0;
+        float velocity = 0.0f, pitch = 0.0f, gate = 0.0f, accent = 0.0f;
+    };
+    class SessionRecorder* session() noexcept { return sessionRec.get(); }
+    bool popSessionNote(SessNote& n) noexcept { return sessFromAudio.pop(n); }
+    bool pushSessionNote(const SessNote& n) noexcept { return sessToAudio.push(n); }
+    void setSessionFlags(bool record, bool hold, bool playerIsOff) noexcept {
+        sessRecord.store(record, std::memory_order_relaxed);
+        sessHold.store(hold, std::memory_order_relaxed);
+        sessPlayerOff.store(playerIsOff, std::memory_order_relaxed);
+        if (playerIsOff) { playerWanted.store(false, std::memory_order_relaxed); recRequest.store(2, std::memory_order_relaxed); }
+    }
+    bool playerOff() const noexcept { return sessPlayerOff.load(std::memory_order_relaxed); }
+    // Puts back keys of soundState() as undo does (S6.14), not as steps of their own. Message thread.
+    void applySoundKeys(const lmw::ui::History::State& changes);
+    // Spec S7.19: the editor's view lines (tab, edit, scroll) and how to apply one; set by the editor while it is open.
+    std::function<std::string()> sessionViewText;
+    std::function<void(const std::string&)> sessionApplyView;
 
 private:
     // What a float's NormalisableRange does not keep (for /info): the unit its text shows ("%" = value x 100,
@@ -797,6 +827,17 @@ private:
     std::array<std::atomic<int>, lmw::dsp::drumTracks> drumShown{};
     std::vector<float> drumBufL, drumBufR;
     inline static const juce::Identifier drumsProp{"drumsPattern"};
+    // Spec S7.19: the session recorder's side of the audio thread.
+    std::unique_ptr<class SessionRecorder> sessionRec;
+    lmw::dsp::SpscQueue<SessNote, 4096> sessFromAudio, sessToAudio;
+    std::atomic<bool> sessRecord{false}, sessHold{false}, sessPlayerOff{false};
+    double blockWallMs = 0.0;                         // audio thread: this block's start (millisecond counter)
+    std::array<SessNote, 1024> sessPending{};         // replayed notes not yet due
+    int sessPendingCount = 0;
+    std::array<lmw::dsp::SeqEvent, 256> replayEvents{};
+    void sessionNote(int offset, SessNote n) noexcept;              // recorded (while sessRecord)
+    void sessionMidi(int offset, const unsigned char* data, int size) noexcept;
+    void sessionReplay(int n) noexcept;                             // the due replayed notes into seqEvents / drumTriggers
     std::array<bool, 128> seqKeys{};                  // Key mode: the keys held (they steer, they do not play)
     int seqKeyCount = 0, seqLastKey = 60;
     bool seqKeyStarted = false;

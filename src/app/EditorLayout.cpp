@@ -1157,11 +1157,20 @@ void LMWSynthEditor::resized() {
     title.removeFromLeft(m.gap);
     loadLabel.setBounds(title.removeFromRight(wide ? 90 : 76).reduced(0, 3));   // Spec S6.28: left of Undo
     title.removeFromRight(m.gap / 2);
+    if (sessionLamp.isVisible()) {                        // Spec S7.19: left of the load meter
+        sessionLamp.setBounds(title.removeFromRight(wide ? 130 : 112).reduced(0, 3));
+        title.removeFromRight(m.gap / 2);
+    }
     patchLabel.setBounds(title);
     area.removeFromTop(m.gap);
     if (editStrip.isVisible()) {                          // Spec S6.38: under the header while Synth 2 is edited
         editStrip.setBounds(area.removeFromTop(juce::roundToInt(m.titleH * 0.75f)));
         area.removeFromTop(m.gap);
+    }
+    if (replayBar.isVisible()) {                          // Spec S7.19: under the header while a replay runs
+        replayBar.setBounds(area.removeFromTop(m.titleH));
+        area.removeFromTop(m.gap);
+        replayCover.setBounds(area.withBottom(getHeight()));
     }
     // Spec S6.12, S6.16: the 88 keys (52 white) at their normal width — as wide as the default rack layout (in
     // compact view at least 16 px, then the keyboard scrolls) — at the right; the free space on the left is

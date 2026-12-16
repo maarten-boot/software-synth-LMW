@@ -200,6 +200,7 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   All (also bend, mod wheel, controllers; also how loaded files play), `player.overdub` Off / On (add to the take),
   `player.click` Off / On, `player.countin` Off / 1 bar, `player.bpm` 40-240 (click, count-in, quantise, the saved
   file); /player quantise 1/8|1/16|1/32. Not a sound parameter: leave these alone when designing a sound.
+- **Session recorder (Spec S7.19, standalone)**: 9P /session reads off / on / "recording <file> m:ss" / "replaying <file> m:ss / m:ss"; takes on, off, replay <file> (in Documents/LMW-Synth Sessions, .lmwsession or .gz), pause, play, stop, seek m:ss, speed 0.5|1|2. While on, /player refuses play and record. Not a parameter: a config.ini setting (session_record).
 - **Two sounds at once (LAYER, Spec S5.33)**: `set_layer` with a preset name puts a whole second sound under
   the main one, e.g. String section + layer "Choir (aah)" at layer.level 0.5, or a split: layer.mode
   "Split low", layer.split C4, layer "Sub bass" for the left hand. layer.transpose -12 an octave lower,
