@@ -779,6 +779,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         // Spec S6.44: the own default (config file) for Reset layout and a state without a (valid) layout.
         if (!settings.layout.empty()) rack->setOwnDefault(settings.layout);
         if (!rack->parse(processor.state().state.getProperty(kLayoutProp).toString().toStdString())) rack->reset();
+        shownRackLayout = processor.rackLayout();          // Spec S7.19 U
     }
     // Spec S6.6: patch points per panel (since S5.15 noise.out and noise.rand are on the NOISE panel).
     {
@@ -1444,6 +1445,7 @@ void LMWSynthEditor::timerCallback() {
         refreshPatchInfo();
     if (schematic) schematic->poll(processor.schematicLayout());   // Key faders; layout from a loaded patch
     if (fxSchematic) fxSchematic->poll(processor.schematicLayout());   // S6.31
+    pollRackLayout();                                     // Spec S7.19 U
     if (++presetLabelTick >= 8) { presetLabelTick = 0; updatePresetLabels(); updatePatchLabel(); updateUndoButtons(); updateLoadLabel(); }   // S7.5, S7.7, S6.28: ~4/s
     if (++systemThemeTick >= 30) {                       // Spec S6.29: Follow system, about once a second
         systemThemeTick = 0;

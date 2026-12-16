@@ -606,6 +606,8 @@ private:
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
     std::optional<lmw::ui::RackLayout> rack;              // panel order per row (Spec S6.5)
+    juce::String shownRackLayout;                         // Spec S7.19 U: the stored layout the rack shows
+    void pollRackLayout();
     std::vector<juce::Rectangle<int>> rowBounds;          // from resized()
     int draggedPanel = -1;
     // Spec S7.14: the effects order on the Effects tab.

@@ -646,12 +646,14 @@ title to move it; drag a panel below the last row (a "new row" band shows) to st
 A rack larger than the window scrolls: the scroll bars, the mouse wheel (Shift + wheel sideways), dragging the
 empty grey space, Home / End; Tab brings a control into view.
 
+Moving a panel (also Reset layout) is one undo step, "Rack layout"; the session recorder records it.
+
 Your own default layout (kept in the config file, key layout):
 - arrange the panels, then Menu › Layout › Save as my default; Reset layout and a new window then use it;
 - Menu › Layout › Factory layout puts the panels back as they came;
 - Forget my default makes the factory layout the default again.
 
-Where: the Synth tab; Reset layout; Menu › Layout.
+Where: the Synth tab; Reset layout; Menu › Layout; 9P /view move <panel> left|right|up|down.
 
 See also: [Panel](#panel), [Compact](#compact)
 
@@ -777,7 +779,8 @@ See also: [Take](#take), [Overdub](#overdub)
 
 ### Session recorder
 Writes down everything you do while you play and experiment: every note (keys, MIDI in, SEQ steps, DRUMS hits),
-every fader, cable, preset and Synth 2 change, the tab you look at, and each Undo / Redo, each with its time. You
+every fader, cable, preset and Synth 2 change, every panel moved in the rack or on the Schematic, the tab you look
+at, and each Undo / Redo, each with its time. You
 switch it on once (Menu › Session › Record sessions) and it stays on, also after a restart. A red "● Session m:ss"
 lamp in the header shows that it records.
 
@@ -1059,7 +1062,7 @@ Where: Menu › Theme.
 See also: [Contrast](#contrast), [Highlight](#highlight)
 
 ### Undo
-Takes back the last change to the sound (a fader drag, a cable, a preset); Redo does it again. The
+Takes back the last change to the sound (a fader drag, a cable, a preset, a panel or block moved); Redo does it again. The
 last 100 changes of this session.
 
 Where: the ↶ Undo and Redo ↷ buttons; Ctrl+Z, Ctrl+Shift+Z.

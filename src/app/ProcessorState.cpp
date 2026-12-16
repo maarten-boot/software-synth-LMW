@@ -425,6 +425,7 @@ lmw::ui::History::State LMWSynthProcessor::soundState() const {
         if (guiPatch.isPatched(in)) s["c:" + std::string(lmw::dsp::inputNames[static_cast<std::size_t>(i)])] = lmw::dsp::pinsToText(guiPatch, in);
     }
     s["schematic"] = schematicLayout().toStdString();
+    s["rack"] = rackLayout().toStdString();               // Spec S7.19 S
     s["name"] = patchName().toStdString();
     s["notes"] = notes().toStdString();
     s["layer"] = layerToText(layer);                      // Spec S5.33
@@ -455,6 +456,8 @@ void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes) {
                 for (const auto& pin : *pins) p.requestPatch(*in, pin.source, pin.level);
         } else if (key == "schematic") {
             p.setSchematicLayout(juce::String::fromUTF8(text.c_str()));
+        } else if (key == "rack") {                              // Spec S7.19 S
+            p.setRackLayout(juce::String::fromUTF8(text.c_str()));
         } else if (key == "name") {
             p.setPatchName(juce::String::fromUTF8(text.c_str()));
         } else if (key == "notes") {

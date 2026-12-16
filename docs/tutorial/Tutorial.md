@@ -434,7 +434,8 @@ Time 30 ms, Feedback 70 %: a short metallic repeat (a slap echo).
 5. The **Notes** tab: write what you did; it is saved with the patch.
 6. *Menu › Session › Record sessions* (standalone): from now on everything you play and change is written down with
    its time; a red *● Session* lamp shows it. Experiment for a few minutes, then *Menu › Session › Replay…* and choose
-   the newest file: you hear what you played and see the faders move and the cables change. *Stop* keeps that sound;
+   the newest file: you hear what you played and see the faders move, the cables change and the panels you moved
+   (rack or Schematic) go to their new places. *Stop* keeps that sound;
    *Undo* "Replay" brings back yours. Switch it off again in the same menu if you do not want to keep sessions.
 
 **Listen for:** "\*" means "changed since" — nothing is lost until you choose another preset.

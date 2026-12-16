@@ -971,12 +971,25 @@ void LMWSynthEditor::showPanelMenu(int panel) {
 }
 
 void LMWSynthEditor::layoutChanged(int focusPanel) {
-    processor.state().state.setProperty(kLayoutProp, juce::String(rack->serialize()), nullptr);
+    {
+        const LMWSynthProcessor::ScopedStep step(processor, "Rack layout");   // Spec S7.19 S: undo, session recorder
+        processor.setRackLayout(juce::String(rack->serialize()));
+    }
+    shownRackLayout = processor.rackLayout();
     updateSize();
     if (focusPanel >= 0) {
         auto& h = *headers[static_cast<std::size_t>(focusPanel)];
         if (h.isShowing()) h.grabKeyboardFocus();
     }
+}
+
+// Spec S7.19 U: a stored rack layout changed by undo, a replay or a restored state: the rack follows.
+void LMWSynthEditor::pollRackLayout() {
+    const auto stored = processor.rackLayout();
+    if (!rack || stored == shownRackLayout) return;
+    shownRackLayout = stored;
+    if (!rack->parse(stored.toStdString())) rack->reset();
+    updateSize();
 }
 
 void LMWSynthEditor::paint(juce::Graphics& g) {

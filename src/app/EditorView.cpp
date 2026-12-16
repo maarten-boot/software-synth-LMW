@@ -655,6 +655,18 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             int x = 0, y = 0;
             if (std::sscanf(value.c_str(), "%d %d", &x, &y) != 2) return "bad scroll: " + value + " (x y)";
             rackView.setViewPosition(x, y);
+        } else if (key == "move") {                               // Spec S7.19 V: a rack panel, as its title bar's arrow keys
+            const auto sp = value.rfind(' ');
+            const auto name = sp == std::string::npos ? std::string() : trimmedText(value.substr(0, sp));
+            const auto dir = sp == std::string::npos ? std::string() : value.substr(sp + 1);
+            static constexpr std::array<const char*, 4> dirs{"left", "right", "up", "down"};
+            const auto d = std::find_if(dirs.begin(), dirs.end(), [&](const char* n) { return sameText(n, dir); });
+            if (d == dirs.end()) return "bad move: " + value + " (<panel> left|right|up|down)";
+            const auto title = juce::String::fromUTF8(name.c_str());
+            const auto it = std::find_if(groups.begin(), groups.end(), [&](const Group& g) { return g.title.equalsIgnoreCase(title); });
+            if (it == groups.end()) return "unknown panel: " + name;
+            if (!movePanel(static_cast<int>(it - groups.begin()), static_cast<int>(d - dirs.begin())))
+                return "cannot move " + name + " " + dir;
         } else if (key == "env") {                                // Spec S7.18: an ENV panel's page (pictures)
             int n = 0;
             char page[16] = {};
@@ -672,7 +684,7 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
         } else if (key == "focus" && value == "none") {
             unfocusAllComponents();                       // no keyboard cursor (Matrix, Schematic) in a picture
         } else {
-            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, env, sines, scroll, pointer away, focus none)";
+            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, move, env, sines, scroll, pointer away, focus none)";
         }
     }
     return {};

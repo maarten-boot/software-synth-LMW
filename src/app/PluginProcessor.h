@@ -399,6 +399,10 @@ public:
     // the saved state and in patch files.
     juce::String schematicLayout() const { return apvts.state.getProperty(schematicProp).toString(); }
     void setSchematicLayout(const juce::String& text) { apvts.state.setProperty(schematicProp, text, nullptr); }
+    // Spec S7.19 S: the Synth tab's rack panel order (RackLayout::serialize(), empty: the default), a sound key
+    // "rack" (undo, session recorder); the editor follows a change.
+    juce::String rackLayout() const { return apvts.state.getProperty(rackProp).toString(); }
+    void setRackLayout(const juce::String& text) { apvts.state.setProperty(rackProp, text, nullptr); }
     std::uint32_t patchFileVersion() const noexcept { return loadedPatches; }   // changes on every load
     // Spec S7.5: the preset last chosen per module ("env1", "vcf2", "vco3", "comb", "delay", "reverb"): its name and the
     // values it set ("key=value;key=value", empty for Default), kept in the saved state (not in patch
@@ -681,6 +685,7 @@ private:
     lmw::dsp::SpscQueue<lmw::dsp::NoteEvent, 256> audioToGui;
     lmw::dsp::SpscQueue<lmw::dsp::PatchCommand, 256> patchToAudio;   // a whole patch: 26 x (1 + 4)
     inline static const juce::Identifier notesProp{"notes"}, nameProp{"patchName"}, schematicProp{"schematicLayout"},
+                                         rackProp{"uiLayout"},   // Spec S6.5 (the editor's kLayoutProp)
                                          soundProp{"soundRecorded"};   // Spec S7.7
     std::uint32_t loadedPatches = 0;                  // message thread only
     std::unique_ptr<class NinePService> ninep;        // Spec S10: 9P server (started in the constructor)

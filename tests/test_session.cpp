@@ -131,6 +131,28 @@ int main() {
         CHECK(s::stateAt(ev, 6).state == sound);                                    // the first dump is the sound
         CHECK(s::clockText(61000) == "1:01" && s::clockText(3723000) == "1:02:03");
     }
+    {   // T-S7.19-layout (S7.19 S–V): the rack order and the Schematic places as state lines, read back and replayed
+        const std::string rack = "0,1,2,3,4;5,6,7,14;8,9,10,11,12,13", moved = "1,0,2,3,4;5,6,7,14;8,9,10,11,12,13";
+        std::vector<s::Event> ev;
+        ev.push_back(mark(0, K::DumpBegin));
+        ev.push_back(state(0, "rack", ""));
+        ev.push_back(state(0, "schematic", ""));
+        ev.push_back(mark(0, K::DumpEnd));
+        ev.push_back(state(1000, "rack", moved));
+        ev.push_back(state(2000, "schematic", "lfo1:4,5;keys:2,23"));
+        ev.push_back(state(3000, "rack", rack));
+        std::string text = s::format(s::Header{"2026-12-16T21:00:00", "1.16.0", ""});
+        for (const auto& e : ev) text += s::format(e);
+        const auto f = s::read(text);
+        CHECK(f && f->events == ev);
+        CHECK(f && f->events[4].key == "rack" && f->events[4].text == moved);
+        auto snap = s::stateAt(ev, s::indexAt(ev, 1500));
+        CHECK(snap.state["rack"] == moved && snap.state["schematic"].empty());
+        snap = s::stateAt(ev, s::indexAt(ev, 2500));
+        CHECK(snap.state["rack"] == moved && snap.state["schematic"] == "lfo1:4,5;keys:2,23");
+        snap = s::stateAt(ev, ev.size());
+        CHECK(snap.state["rack"] == rack);
+    }
     if (failures == 0) std::printf("ok\n");
     else std::printf("%d FAILED\n", failures);
     return failures == 0 ? 0 : 1;

@@ -1474,6 +1474,56 @@ int main(int argc, char* argv[]) {
                 CHECK(write9P(sockA, {"view"}, "scope maybe").find("bad scope") != std::string::npos);
                 CHECK(write9P(sockA, {"view"}, "scope off").empty() && read9P(sockA, {"view"}).find("\nscope off\n") != std::string::npos);
                 CHECK(read9P(sockA, {"params", "scope", "time"}) == "20 ms\n");
+                CHECK(write9P(sockA, {"view"}, "move NOISE sideways").find("bad move") != std::string::npos);
+                CHECK(write9P(sockA, {"view"}, "move NOPE left").find("unknown panel") != std::string::npos);
+                {   // T-S7.19-layout (S7.19 S–V): a rack move is one undo step "Rack layout", recorded as a "rack" line,
+                    // replayed (the same order), and undone with "Replay" after Stop.
+                    const auto wait = [](int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil(ms); };
+                    const auto noiseAt = [&] {
+                        const auto v = read9P(sockA, {"view"});
+                        const auto e = v.find(" NOISE\n");
+                        if (e == std::string::npos) return -1;
+                        const auto b = v.rfind("\npanel ", e) + 7;
+                        return std::atoi(v.c_str() + b);
+                    };
+                    const int before = noiseAt();
+                    CHECK(write9P(sockA, {"session"}, "on").empty());
+                    wait(150);
+                    const auto status = read9P(sockA, {"session"});
+                    CHECK(write9P(sockA, {"view"}, "move NOISE right").empty());   // as the title bar's Right key
+                    wait(150);
+                    const int moved = noiseAt();
+                    const auto history = read9P(sockA, {"history"});
+                    std::printf("rack layout: NOISE x %d -> %d\n", before, moved);
+                    CHECK(before > 0 && moved > before && history.find("> Rack layout\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"undo"}, "").empty());
+                    wait(150);
+                    CHECK(noiseAt() == before);
+                    CHECK(write9P(sockA, {"redo"}, "").empty());
+                    wait(150);
+                    CHECK(noiseAt() == moved);
+                    CHECK(write9P(sockA, {"session"}, "flush").empty());
+                    const auto dir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("LMW-Synth Sessions");
+                    const auto name = juce::String(status.substr(10, status.find(' ', 10) - 10));
+                    const auto text = dir.getChildFile(name).loadFileAsString();
+                    CHECK(text.contains(" S rack \n") || text.contains(" S rack\n"));   // the dump: the default layout
+                    CHECK(text.contains(" U Rack layout\n") && text.contains(" R Rack layout\n"));
+                    CHECK(write9P(sockA, {"session"}, "off").empty());
+                    CHECK(write9P(sockA, {"undo"}, "").empty());                 // back to the default, then replayed
+                    wait(150);
+                    CHECK(noiseAt() == before);
+                    CHECK(write9P(sockA, {"session"}, ("replay " + name).toStdString()).empty());
+                    wait(1500);
+                    const int replayed = noiseAt();
+                    CHECK(write9P(sockA, {"session"}, "stop").empty());
+                    wait(150);
+                    std::printf("rack layout replayed: NOISE x %d\n", replayed);
+                    CHECK(noiseAt() == moved);                                   // Stop keeps the replayed layout
+                    CHECK(write9P(sockA, {"undo"}, "").empty());                 // "Replay": your own layout
+                    wait(150);
+                    CHECK(noiseAt() == before);
+                    dir.deleteRecursively();
+                }
                 // (keyboard and compact are not changed here: they are also written to the user's config file)
                 CHECK(write9P(sockA, {"view"}, "tab schematic\nsize 1600 900\npointer away\nfocus none\n").empty());
                 const auto view2 = read9P(sockA, {"view"});
