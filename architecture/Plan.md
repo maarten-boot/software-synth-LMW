@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-15 (after Phase 90: S5.47 A–J against src/dsp/Modular.h, Patch.h (setModular, normals, normalSource), Engine.h (moduleUse, read paths, drone), PluginProcessor setModular, NinePService (/params/patch/modular, /ports), the editor (OUT Modular button, Routing greyed, Matrix / Schematic / hover through currentPatch, unitUse), tests/test_modular.cpp, host test 4d-3, Terms, Tutorial, AI guide, docs/Modules.md): matches; fixed: S5.47 I (the hover says "not connected", not "none") and D (worded per input, as built).
+Last crosscheck 2026-12-16 (after Phase 91: S6.45 A–H against PanelPopup (Page / Modular buttons, buttonsText), setEnvPage (reopen in place), showModular (repaint), the Synth tab pointer, /view edit_buttons, the host test, Terms, Tutorial): matches; fixed: E (the read-only edit_buttons line named), F (the button check is in the host test, not a unit test; Tests row too), A (CLAUDE.md: a new title-bar button also goes into PanelPopup). Releases 2, no CI artifacts older than 14 days. Before: 2026-12-15 (after Phase 90: S5.47 A–J against src/dsp/Modular.h, Patch.h (setModular, normals, normalSource), Engine.h (moduleUse, read paths, drone), PluginProcessor setModular, NinePService (/params/patch/modular, /ports), the editor (OUT Modular button, Routing greyed, Matrix / Schematic / hover through currentPatch, unitUse), tests/test_modular.cpp, host test 4d-3, Terms, Tutorial, AI guide, docs/Modules.md): matches; fixed: S5.47 I (the hover says "not connected", not "none") and D (worded per input, as built).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|

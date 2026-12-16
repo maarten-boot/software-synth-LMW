@@ -50,6 +50,7 @@ Plan-done.md history; Changes.md, Conversation-YYYY-MM-DD.md. docs/ (Terms.md, t
   `scripts/modules-doc.py fetch build/lmw9p "unix!<socket>"` and `write` (docs/modules.json, the tables); a new panel
   also needs a block + text in docs/Modules.md, a new port its use text in src/dsp/PortUse.h; pictures:
   `LMW_PICTURES_ONLY=modules scripts/pictures.sh`. Else ctest T-S7.18-modules fails.
+- Title-bar button (PanelHeader): also in PanelPopup (S6.45: the Schematic pop-up) and its buttonsText (/view edit_buttons).
 - Panel: groups.push_back (PluginEditor.cpp constructor) + the default order list (by title) + ports; faders / choices array sizes in
   PluginEditor.h; module presets (Kind, keys, test_presets count); instrument presets (families, test_instruments).
 
