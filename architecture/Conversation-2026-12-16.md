@@ -16,3 +16,7 @@
 - Ubuntu 24 binary built (build-u24/Standalone/LMW-Synth, 12:01, Phase 92); ctest 72/72 in the container; waiting for the user test and "commit".
 - User: "commit" → Phase 92 (S7.19) committed; Plan rows 92 and L63 to Plan-done.
 - User: "crosscheck first" → crosscheck after Phase 92 (S7.19 A–R against the code, tests, docs): matches; fixed: I / L (compression and cleanup skip a file changed in the last 5 minutes: another standalone's open file), E (spec: only the rack scroll), As built; CLAUDE.md session files; Plan crosscheck line; releases 2, no old CI artifacts; Handover.md written; ctest 72/72.
+- User (after /clear): "continue with architecture/Handover.md" → state read; releases 2, no CI artifacts > 14 days; Ubuntu 24 binary rebuild started (adds the crosscheck fix); asked for the Phase 92 desktop test.
+- Ubuntu 24 binary rebuilt (13:19, Phase 92 + crosscheck fix); ctest 72/72 in the container.
+- User: "the session recorder does not record moving modules around either on synth or on schematic, is that expected?" → yes per S7.19 E a (view = tab, pop-up, rack scroll, cables); panel order / block positions are layout, not recorded; offered an extension (spec with choices).
+- User: "all recommended" (S–V) → checked first: Schematic moves already recorded and replayed (sound key "schematic"; Xvfb: LFO 1 moved by Shift+arrow, replay put it back and forward); only the rack order (uiLayout) missing; spec S7.19 S–V (rack as sound key "rack", undo step "Rack layout"), Plan row 93, T-S7.19-layout planned.
