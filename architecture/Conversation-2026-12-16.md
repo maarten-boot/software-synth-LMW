@@ -6,3 +6,7 @@
 - User: "commit" → Phase 91 (S6.45) committed; Plan row 91 to Plan-done.
 - User: "crosscheck first" → crosscheck after Phase 91 (S6.45 A–H against the code, host test, docs): matches; fixed: E (edit_buttons named), F (host test, not unit; Tests row), A (CLAUDE.md: title-bar button also in PanelPopup); Plan crosscheck line; releases 2, no CI artifacts older than 14 days; architecture/Handover.md written (new global rule); ready for /clear after commit.
 - User: "commit" → crosscheck and Handover.md committed; ready for /clear.
+- User (after /clear): "ok read architecture/Handover.md" → read; main ahead 3; 2 releases; asked for the Phase 90 / 91 desktop test and the next step.
+- User: "yes Phase 90 and 91 are ok" → Plan-done rows 90, 91: user tested OK on the desktop 2026-12-16; Handover updated.
+- User: "yes re-generate the pictures" → build, `scripts/pictures.sh` on :141: all README / lesson / module pictures redone (OUT title shows Modular; modules/out.png checked); Handover updated.
+- User: "commit" → docs and pictures committed.

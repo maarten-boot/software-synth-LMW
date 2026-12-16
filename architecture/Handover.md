@@ -9,16 +9,13 @@
 ## Where the work stopped
 - Phase 91 (S6.45, title-bar buttons in the Schematic pop-up: Modular, Page; "Synth tab" moves the pointer) done,
   committed and crosschecked.
-- User-tested on the desktop: Phases 86–89 OK. Phases 90 (Modular mode) and 91: committed at the user's word "commit";
-  no explicit "OK" from the desktop test yet — ask.
-- Pictures not regenerated for the OUT title "Modular" button (README / lesson pictures still show the old OUT title).
+- User-tested on the desktop: Phases 86–91 OK (90, 91 confirmed 2026-12-16).
 
 ## Next steps (user picks)
 - L63 Session recorder: write the spec. Decided: opt-in; 1 hour per file (configurable), then the next file; compress
   when the machine is idle, replay reads compressed files; PLAYER off while recording; undo / redo recorded; a full
   dump at each file start. Open: where stored, total kept (size / age), file / compression format.
 - Else L3 / L4 (FM), L6 (audio input), L17 (bus links between Synth 1 and 2).
-- Optional: `scripts/pictures.sh` for the OUT title button.
 
 ## How to run / test
 - Build + test: `cmake --build build -j8 && (cd build && ctest -j8)` (71 tests).
