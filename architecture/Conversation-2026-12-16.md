@@ -10,3 +10,5 @@
 - User: "yes Phase 90 and 91 are ok" → Plan-done rows 90, 91: user tested OK on the desktop 2026-12-16; Handover updated.
 - User: "yes re-generate the pictures" → build, `scripts/pictures.sh` on :141: all README / lesson / module pictures redone (OUT title shows Modular; modules/out.png checked); Handover updated.
 - User: "commit" → docs and pictures committed.
+- User: "write the L63 session recorder spec" → S7.19 Session recorder (Phase 92) proposed with choices A–R; waiting for confirmation.
+- Spec S7.19 Session recorder (Phase 92) written: Spec index, Plan row 92 (L63 → Phase 92), T-S7.19-session planned; implementation next.
