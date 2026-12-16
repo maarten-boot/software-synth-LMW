@@ -13,6 +13,11 @@ namespace {
 constexpr double idleMs = 2.0 * 60000.0;                 // I a: idle for 2 minutes before compressing
 constexpr double lookaheadMs = 40.0;                     // replayed notes go to the audio thread this early
 constexpr std::size_t dumpAtKeys = 40;                   // M a: a change this large (a load) is written as a dump
+// A file changed in the last 5 minutes may be another standalone's open file (it writes a clock line each minute):
+// left alone by compression and cleanup (crosscheck 2026-12-16).
+bool inUseElsewhere(const juce::File& f) {
+    return juce::Time::getCurrentTime() - f.getLastModificationTime() < juce::RelativeTime::minutes(5.0);
+}
 
 // I a: on Linux the 1-minute load below half the cores; elsewhere the synth's own idleness only.
 bool machineAtRest() {
@@ -292,7 +297,7 @@ void SessionRecorder::maintain(double now) {
     if (cleanupDue) { cleanupDue = false; cleanup(); }
     if (now - lastActivity < idleMs || !machineAtRest() || !dir.isDirectory()) return;
     for (const auto& f : dir.findChildFiles(juce::File::findFiles, false, juce::String("session-*") + ss::extension)) {
-        if (f == file || (replay && f == replay->file)) continue;
+        if (f == file || (replay && f == replay->file) || inUseElsewhere(f)) continue;
         packing = true;
         packer = std::thread([this, f] { compressFile(f); packing = false; });
         return;
@@ -304,7 +309,7 @@ void SessionRecorder::cleanup() {
     std::vector<ss::Stored> files;
     const auto now = juce::Time::getCurrentTime();
     for (const auto& f : dir.findChildFiles(juce::File::findFiles, false, "session-*")) {
-        if (!ss::isSessionFile(f.getFileName().toStdString())) continue;
+        if (!ss::isSessionFile(f.getFileName().toStdString()) || (f != file && inUseElsewhere(f))) continue;
         files.push_back({f.getFileName().toStdString(), static_cast<std::uint64_t>(f.getSize()),
                          (now - f.getLastModificationTime()).inDays()});
     }

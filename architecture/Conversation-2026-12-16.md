@@ -15,3 +15,4 @@
 - User: "continue" → Phase 92 built: ctest 72/72 (T-S5.44-additive timing flaky under load), host test pass (4d-4 record / gzip / replay / undo), Xvfb checked (lamp, replay bar, seek, PLAYER refused, gzip after 2 idle minutes); Spec As built, Plan, Tests, Terms, Tutorial lesson 10 step 6, AI guide, Changes; Ubuntu 24 binary building.
 - Ubuntu 24 binary built (build-u24/Standalone/LMW-Synth, 12:01, Phase 92); ctest 72/72 in the container; waiting for the user test and "commit".
 - User: "commit" → Phase 92 (S7.19) committed; Plan rows 92 and L63 to Plan-done.
+- User: "crosscheck first" → crosscheck after Phase 92 (S7.19 A–R against the code, tests, docs): matches; fixed: I / L (compression and cleanup skip a file changed in the last 5 minutes: another standalone's open file), E (spec: only the rack scroll), As built; CLAUDE.md session files; Plan crosscheck line; releases 2, no old CI artifacts; Handover.md written; ctest 72/72.

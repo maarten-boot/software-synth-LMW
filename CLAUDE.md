@@ -31,15 +31,17 @@ Plan-done.md history; Changes.md, Conversation-YYYY-MM-DD.md. docs/ (Terms.md, t
   Oscillator.h (waves, Sines), Resonator.h, Sequencer.h, Drums.h, MidiFile.h, Layer.h — pure C++, unit-tested.
 - src/app processor (one class, several files): PluginProcessor.cpp (constructor, bindRaw, LAYER, effect order,
   useParams), ProcessorParameters.cpp (createLayout), ProcessorAudio.cpp (prepare, effects, pullParameters, SEQ /
-  PLAYER / DRUMS, MIDI, processBlock), ProcessorState.cpp (state, value texts, patch text, sound state, undo);
+  PLAYER / DRUMS, MIDI, processBlock), ProcessorState.cpp (state, value texts, patch text, sound state, undo),
+  ProcessorRecord.cpp (PLAYER records), ProcessorSession.cpp (session recorder, audio side);
   shared helpers ProcessorShared.h.
 - src/app editor (one class): PluginEditor.cpp (look and feel, constructor = panels: groups, ports; timer, keys),
   EditorLayout.cpp (faders, view size, panel pop-up, panel / effect moves, paint, resized), EditorCables.cpp
   (sockets, cables, socket menu), EditorMenus.cpp (config, menus, themes, contrast, About), EditorView.cpp (tabs,
   Schematic layout, scrolling, /preset /view /snapshot, use), EditorPresets.cpp (module / instrument presets, patch
   files, LAYER menu); shared EditorShared.h.
-- src/app other: NinePService.cpp (9P files), ModulePresets.h / InstrumentPresets.h / DrumPresets.h, SchematicView, DrumsView.h.
-- src/ui: Schematic.h (blocks, canvas), Config.h, ViewSize.h, RackLayout.h.
+- src/app other: SessionRecorder.cpp (S7.19: session files, gzip, cleanup, replay; editor side EditorSession.cpp),
+  NinePService.cpp (9P files), ModulePresets.h / InstrumentPresets.h / DrumPresets.h, SchematicView, DrumsView.h.
+- src/ui: Schematic.h (blocks, canvas), Config.h, ViewSize.h, RackLayout.h, Session.h (session file format).
 - tests/: test_*.cpp per feature, tests/host/HostTest.cpp (VST3 in JUCE's host, 9P, audio).
 
 ## A new parameter / port / panel — what moves
