@@ -47,3 +47,7 @@
 - User: "L59: OK" → Phase 89 user-tested OK; noted in Plan-done; open: 90 (L47).
 - User: "the schematic has the popups on right click ... modular switch is not there ... (probably all module presets also, add that?)" → checked: the pop-up already has the Presets button (S6.35 B); missing are the title-bar Modular (OUT) and Page (ENV) buttons; spec S6.45 proposed.
 - User: "all recommended; when we press the synth tab on a module popup in the schematic could we move the mouse centered over that module ?" → S6.45 written (A–G a, H: pointer to the panel centre); Plan row 91, T-S6.45-popupbuttons planned; Phase 91 started.
+- Phase 91 (S6.45) built: PanelPopup Page / Modular buttons, page sync (reopen in place), Modular repaint, Synth tab moves the pointer, /view edit_buttons (read only); ctest 70/71 (T-S5.44-additive timing, another session loads the CPU); host test building.
+- User: "build the Ubuntu 24 binary when done" → after the host test.
+- Host test pass (T-S6.45-popupbuttons); Xvfb: pop-up Modular → 16 cables, Page → Shape in place, Synth tab → pointer at the panel centre; docs (Terms, Tutorial lesson 8 step 1, Changes, Spec As built, Tests pass, Plan); docs tests pass; Ubuntu 24 binary building.
+- Ubuntu 24 build: compiled, but its ctest failed T-S5.44-additive (timing: +231 ms over the 200 ms limit; another program, mini-daw, used 277 % of the 4 cores), so the script did not copy the binary; build-u24/Standalone/LMW-Synth is still Phase 90. To do: rerun scripts/build-ubuntu24.sh when the machine is quiet. Phase 91 not committed.

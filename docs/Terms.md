@@ -622,7 +622,9 @@ It is drawn at the Synth tab's text size; Ctrl + wheel or Ctrl + / − zooms (Ct
 - Drag on empty space (or Ctrl / Shift-click, Ctrl + A) to select several symbols; drag one of them to move
   them all.
 - Right-click a block (or select it and press Enter) to open its panel beside it: the same faders and boxes as
-  on the Synth tab, to tune one module while you look at the patch; × or Esc closes it.
+  on the Synth tab, to tune one module while you look at the patch; × or Esc closes it. Its title bar has the
+  panel's buttons too: Presets, Page (ENV) and Modular (OUT). Synth tab shows the panel there and puts the mouse
+  pointer on it.
 
 The Schematic tab ends with OUT → EFFECTS (the effects in their order); the effects themselves (SYNTH → COMB …
 REVERB → MAIN) have their own Schematic on the Effects tab, below the panels and the effects matrix

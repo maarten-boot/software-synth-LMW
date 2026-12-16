@@ -458,7 +458,10 @@ std::string LMWSynthEditor::viewText() const {
         s += "area " + rect(schematicView.getBounds()) + " schematic\n";
         for (const auto& [name, r] : schematic->blockAreas()) s += "panel " + rect(getLocalArea(schematic.get(), r)) + " " + name + "\n";
         if (panelPopup)                                    // Spec S6.35
+        {
             s += "area " + rect(panelPopup->getBounds()) + " edit " + groups[static_cast<std::size_t>(panelPopup->group)].title.toStdString() + "\n";
+            s += "edit_buttons " + panelPopup->buttonsText() + "\n";   // Spec S6.45 (read only)
+        }
     }
     if (currentTab == 2 && matrix != nullptr) s += "area " + rect(matrix->getBounds()) + " matrix\n";
     if (currentTab == 6 && drumsView != nullptr) s += "area " + rect(drumsView->getBounds()) + " drums\n";   // S5.39

@@ -258,6 +258,7 @@ void LMWSynthEditor::showModular() {
     if (schematic) schematic->repaint();
     if (fxSchematic) fxSchematic->repaint();
     if (matrix) matrix->refresh();
+    if (panelPopup) panelPopup->repaint();                // S6.45 (D a): its Modular box too
     repaint();
 }
 
@@ -308,6 +309,10 @@ void LMWSynthEditor::setEnvPage(int env, int page) {
     showGroups();
     if (envDrawings[static_cast<std::size_t>(env)]) envDrawings[static_cast<std::size_t>(env)]->update();
     headers[static_cast<std::size_t>(envGroups[static_cast<std::size_t>(env)])]->repaint();
+    if (panelPopup && panelPopup->group == envGroups[static_cast<std::size_t>(env)])   // S6.45 (C a): one page setting;
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<LMWSynthEditor>(this)] {   // after the click
+            if (safe != nullptr) safe->reopenPanelPopup(true);
+        });
 }
 
 LMWSynthEditor::EnvDrawing::EnvDrawing(LMWSynthEditor& e, int envIndex) : editor(e), env(envIndex) {
@@ -385,6 +390,14 @@ LMWSynthEditor::PanelPopup::PanelPopup(LMWSynthEditor& e, int groupIndex) : grou
         presets = std::make_unique<PresetButton>(editor, module, grp.title);
         addAndMakeVisible(*presets);
     }
+    if (const int env = editor.envOfGroup(group); env >= 0) {   // Spec S6.45 (A a): the title-bar buttons too
+        pageButton = std::make_unique<PageButton>(editor, env);
+        addAndMakeVisible(*pageButton);
+    }
+    if (grp.title == "OUT") {
+        modularButton = std::make_unique<ModularButton>(editor);
+        addAndMakeVisible(*modularButton);
+    }
     if (group == editor.scopeGroup) {                      // Spec S6.32: its own screen on the same buffer
         auto& p = editor.processor;
         scope = std::make_unique<ScopeView>(p.scopeBuffer(),
@@ -413,6 +426,9 @@ LMWSynthEditor::PanelPopup::PanelPopup(LMWSynthEditor& e, int groupIndex) : grou
             safe->showTab(safe->processor.editingLayer() ? 7 : 0);   // S6.38: Synth 2's panel
             safe->scrollIntoView(*safe->headers[static_cast<std::size_t>(g)]);
             safe->headers[static_cast<std::size_t>(g)]->grabKeyboardFocus();
+            // Spec S6.45 (H): the mouse pointer to the panel's centre (where the system lets a program move it)
+            if (const auto b = safe->groups[static_cast<std::size_t>(g)].bounds; !b.isEmpty() && safe->rackArea->isShowing())
+                juce::Desktop::setMousePosition(safe->rackArea->localPointToGlobal(b.getCentre()));
         });
     };
     close.setTooltip("Close (Esc)");
@@ -498,8 +514,10 @@ void LMWSynthEditor::PanelPopup::resized() {
     top.removeFromRight(4);
     synthTab.setBounds(top.removeFromRight(editor.byW(84, 70)).reduced(0, 2));
     panel = r.withSizeKeepingCentre(grp.columns() * m.colW, r.getHeight());
-    if (presets) presets->setBounds(juce::Rectangle<int>(panel.getX() + 1, panel.getY() + 1, panel.getWidth() - 2, m.header - 5)
-                                        .removeFromRight(presets->preferredWidth()).reduced(2));
+    const auto bar = juce::Rectangle<int>(panel.getX() + 1, panel.getY() + 1, panel.getWidth() - 2, m.header - 5);
+    if (presets) presets->setBounds(bar.withTrimmedLeft(bar.getWidth() - presets->preferredWidth()).reduced(2));
+    if (pageButton) pageButton->setBounds(bar.withWidth(pageButton->preferredWidth()).reduced(2));         // S6.45 (B a): as on
+    if (modularButton) modularButton->setBounds(bar.withWidth(modularButton->preferredWidth()).reduced(2));   // the Synth tab
     auto inner = panel.reduced(0, 3).withTrimmedTop(m.header);
     if (scope) {                                          // as on the Synth tab: the screen, Time and On under it
         auto bottom = inner.removeFromBottom(m.boxH + 6).reduced(editor.byW(4, 2), 2);
@@ -531,10 +549,12 @@ void LMWSynthEditor::PanelPopup::paint(juce::Graphics& g) {
     g.setFont(titleFont);
     g.drawText(title, bar, juce::Justification::centred);
     if (const auto label = editor.presetLabel(editor.panelPresetModule(group)); label.isNotEmpty()) {   // S7.5, S5.42
-        const int room = (bar.getWidth() - juce::roundToInt(juce::GlyphArrangement::getStringWidth(titleFont, title))) / 2 - 10;
+        const int left = pageButton ? pageButton->getRight() + 3 : bar.getX() + 5;   // S6.45: right of the page button
+        const int room = (bar.getWidth() - juce::roundToInt(juce::GlyphArrangement::getStringWidth(titleFont, title))) / 2 - 5
+                         - (left - bar.getX());
         if (room > 16) {
             g.setFont(juce::FontOptions(m.titleFont * 0.85f));
-            g.drawText(label, bar.withX(bar.getX() + 5).withWidth(room), juce::Justification::centredLeft, true);
+            g.drawText(label, bar.withX(left).withWidth(room), juce::Justification::centredLeft, true);
         }
     }
     g.drawHorizontalLine(bar.getBottom(), static_cast<float>(panel.getX()), static_cast<float>(panel.getRight()));
@@ -585,10 +605,25 @@ void LMWSynthEditor::openPanelPopup(const juce::String& title) {
     panelPopup->grabKeyboardFocus();
 }
 
-void LMWSynthEditor::reopenPanelPopup() {
+void LMWSynthEditor::reopenPanelPopup(bool keepPlace) {
     if (!panelPopup) return;
     const auto title = groups[static_cast<std::size_t>(panelPopup->group)].title;
+    const auto place = panelPopup->getPosition();
     openPanelPopup(title);
+    if (keepPlace && panelPopup) {                        // S6.45: a new page in the same place, inside the window
+        const auto b = panelPopup->getBounds();
+        panelPopup->setTopLeftPosition(std::clamp(place.x, 0, std::max(0, getWidth() - b.getWidth())),
+                                       std::clamp(place.y, 0, std::max(0, getHeight() - b.getHeight())));
+    }
+}
+
+std::string LMWSynthEditor::PanelPopup::buttonsText() const {   // S6.45: "presets page=Basic modular=off"
+    std::string s;
+    const auto add = [&s](const std::string& w) { s += (s.empty() ? "" : " ") + w; };
+    if (presets) add("presets");
+    if (pageButton) add("page=" + std::string(envPageTitles[static_cast<std::size_t>(editor.groups[static_cast<std::size_t>(group)].page)]));
+    if (modularButton) add(std::string("modular=") + (editor.processor.modular() ? "on" : "off"));
+    return s.empty() ? "none" : s;
 }
 
 void LMWSynthEditor::closePanelPopup() {

@@ -326,6 +326,7 @@ private:
         bool keyPressed(const juce::KeyPress&) override;
         juce::Rectangle<int> preferredSize() const;
         void scopeChanged() { scopeOn.setToggleState(editor.settings.scope, juce::dontSendNotification); if (scope) scope->update(); }
+        std::string buttonsText() const;                  // S6.45: its title-bar buttons, for /view
         const int group;
     private:
         void copyItem(const Item& src);
@@ -334,6 +335,8 @@ private:
         std::vector<std::unique_ptr<Choice>> choices;
         std::vector<Item> items;
         std::unique_ptr<PresetButton> presets;
+        std::unique_ptr<PageButton> pageButton;     // Spec S6.45: the title-bar buttons of the Synth tab panel
+        std::unique_ptr<ModularButton> modularButton;
         std::unique_ptr<ScopeView> scope;
         juce::ToggleButton scopeOn{"On"};
         juce::TextButton synthTab{"Synth tab"}, close{juce::String::fromUTF8("\xc3\x97")};
@@ -344,7 +347,7 @@ private:
     std::unique_ptr<PanelPopup> panelPopup;
     void openPanelPopup(const juce::String& title);       // a Synth tab panel title; next to its Schematic block
     void closePanelPopup();
-    void reopenPanelPopup();                              // at the current size (View size, scale marks)
+    void reopenPanelPopup(bool keepPlace = false);        // at the current size (View size, scale marks); S6.45: page
     int strip() const { return byH(26, 20); }              // S6.35: the pop-up's top strip
 
     std::unique_ptr<RackArea> rackArea;                   // created first: every rack component is its child

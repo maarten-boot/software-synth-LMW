@@ -1519,6 +1519,21 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"params", "vcf1", "res"}, "0.4").empty());   // the same parameter as the Synth tab
                     CHECK(read9P(sockA, {"params", "vcf1", "res"}) == "0.4\n");
                     CHECK(write9P(sockA, {"view"}, "edit MIXER").empty() && read9P(sockA, {"view"}).find("\nedit MIXER\n") != std::string::npos);   // one at a time
+                    {   // T-S6.45-popupbuttons: the title-bar buttons of the panel, Page one setting, Modular in step.
+                        CHECK(read9P(sockA, {"view"}).find("\nedit_buttons none\n") != std::string::npos);   // MIXER: none
+                        CHECK(write9P(sockA, {"view"}, "edit OUT").empty());
+                        CHECK(read9P(sockA, {"view"}).find("\nedit_buttons modular=off\n") != std::string::npos);
+                        CHECK(write9P(sockA, {"params", "patch", "modular"}, "On").empty());
+                        CHECK(read9P(sockA, {"view"}).find("\nedit_buttons modular=on\n") != std::string::npos);
+                        CHECK(write9P(sockA, {"params", "patch", "modular"}, "Off").empty());
+                        CHECK(write9P(sockA, {"view"}, "edit ENV 2 \xe2\x86\x92 VCF").empty());
+                        CHECK(read9P(sockA, {"view"}).find("\nedit_buttons presets page=Basic\n") != std::string::npos);
+                        CHECK(write9P(sockA, {"view"}, "env 2 time").empty());   // the Synth tab's page: the pop-up follows
+                        juce::Thread::sleep(300);
+                        const auto v2 = read9P(sockA, {"view"});
+                        CHECK(v2.find("\nedit_buttons presets page=Time\n") != std::string::npos && v2.find("\nedit ENV 2 \xe2\x86\x92 VCF\n") != std::string::npos);
+                        CHECK(write9P(sockA, {"view"}, "env 2 basic").empty());
+                    }
                     CHECK(write9P(sockA, {"view"}, "edit Piano").find("unknown panel") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "edit none").empty() && read9P(sockA, {"view"}).find("\nedit none\n") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "edit scope").empty());   // SCOPE with its screen; a tab change closes it

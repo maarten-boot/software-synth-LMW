@@ -317,6 +317,8 @@ that you hear new overtones instead of vibrato.
 1. *VCO 1 › PM* from 0 up to 2: the plain sine gets brighter and brighter. The fader is the
    **index**; the lower half of its travel (0–2) is the most musical. On the Schematic, right-click the
    *VCO 1* block: its panel opens beside it, so you can turn PM while you watch the cable (× or Esc closes it).
+   Its title bar has the panel's buttons (Presets; Page on ENV, Modular on OUT); *Synth tab* takes you to the
+   panel there, with the mouse pointer on it.
 
    ![VCO 1's panel opened from the Schematic, beside its block](../images/lesson8-popup.png)
 2. *VCO 2 › Oct* +1: a different, bell-like set of overtones. *VCO 2 › Tune* 3.5 or 7: metallic.
