@@ -321,7 +321,7 @@ void LMWSynthEditor::addMenuItems(juce::PopupMenu& m) const {
         juce::PopupMenu session;
         session.addItem(menuFirstId + 91, "Record sessions", true, s->enabled());
         session.addItem(menuFirstId + 92, "Replay...");
-        session.addItem(menuFirstId + 93, "Stop replay", s->replaying());
+        session.addItem(menuFirstId + 93, "Exit replay", s->replaying());
         session.addItem(menuFirstId + 94, "Open sessions folder");
         m.addSubMenu("Session", session);
     }

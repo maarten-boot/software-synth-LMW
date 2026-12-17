@@ -4,3 +4,5 @@
 - Ubuntu 24 binary built (05:32, Phase 93), container ctest 72/72; user to desktop test.
 - User: "session looks ok but the play stop should give more control: stop, resume, forward / back, go to a position, search a moment, an explicit pause and exit (stop must not exit the replay), start over (or a movable slider)" → Phase 92 / 93 desktop test OK; spec S7.19 W–AD (replay transport) proposed with choices.
 - User: "all recommended" → spec S7.19 W–AD committed (Plan row 94, T-S7.19-transport planned); implementing.
+- Phase 94 built: replay transport (Session.h changes / time of day / Go to / marks, recorder stop / skip / jumps / files, two-row bar, keys, 9P); found and fixed: seek at 0:00 did not show the first dump (Stop while paused); Go to takes a time of day as @hh:mm (plain hh:mm = m:ss); ctest: T-S5.44-additive failed (timing, load 4.5), rest pass; host test all passed; Xvfb crop and keys OK; Terms, Tutorial, AI guide, Changes, Spec As built, Tests; Ubuntu 24 build next.
+- User: "commit" → Phase 94 (S7.19 W–AD) committed; Plan row 94 to Plan-done (Ubuntu 24 binary still queued for a quiet machine).

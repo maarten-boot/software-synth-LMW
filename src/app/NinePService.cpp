@@ -375,7 +375,8 @@ void NinePService::build() {
             }).value_or("busy");
         });
     // Spec S7.19: /session — the session recorder (standalone): reads off / on / recording <file> m:ss / replaying
-    // <file> m:ss / m:ss [paused]; takes on, off, replay <file>, pause, play, stop, seek m:ss, speed 0.5|1|2, flush.
+    // <file> m:ss / m:ss [paused]; takes on, off, replay <file>, play, pause, stop, exit, start, back, forward, prev-change,
+    // next-change, prev-file, next-file, seek m:ss, at hh:mm, speed 0.5|1|2, flush (Phase 94: W–AD).
     tree.file("session",
         [this] {
             return onMessageThread([](LMWSynthProcessor& p) {

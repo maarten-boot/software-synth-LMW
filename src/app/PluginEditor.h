@@ -545,19 +545,31 @@ private:
         explicit ReplayBar(LMWSynthEditor& e);
         void resized() override;
         void paint(juce::Graphics& g) override;
+        void mouseDown(const juce::MouseEvent&) override { grabKeyboardFocus(); }
+        bool keyPressed(const juce::KeyPress& key) override;   // S7.19 AD: Space, Left / Right, Home, Esc
         void refresh();                                   // the buttons, position and texts from the recorder
-        juce::TextButton playButton{"Pause"}, stopButton{"Stop"};
+        static int rows() { return 2; }                   // S7.19 AB: transport, then slider and info
+        // S7.19 W–AC: Start, back, Play, Pause, Stop, forward, previous / next change, previous / next file, Exit.
+        juce::TextButton startButton, backButton, playButton{"Play"}, pauseButton{"Pause"}, stopButton{"Stop"},
+                         forwardButton, prevChangeButton, nextChangeButton, prevFileButton, nextFileButton,
+                         eventsButton{"Events"}, exitButton{"Exit"};
+        juce::Label goToLabel;
+        juce::TextEditor goToField;
         juce::Slider position;
         juce::ComboBox speedBox;
         juce::Label info;
     private:
+        void act(const std::function<void(SessionRecorder&)>& f);   // on the recorder, then focus back to the bar
+        void showEvents();
         LMWSynthEditor& editor;
+        juce::String filesFor;                            // the file whose previous / next were looked up
+        std::vector<double> ticks;                        // S7.19 AB: dumps / loads on the slider
     } replayBar{*this};
     struct ReplayCover final : juce::Component, juce::SettableTooltipClient {
         void paint(juce::Graphics&) override {}
     } replayCover;
     void updateSession();                                 // timer: lamp, bar, cover, PLAYER greyed
-    void sessionMenu(int item);                           // 1 Record sessions, 2 Replay..., 3 Stop replay, 4 Open folder
+    void sessionMenu(int item);                           // 1 Record sessions, 2 Replay..., 3 Exit replay, 4 Open folder
     bool sessionReplaying() const;
     std::uint32_t shownSession = ~0u;
     void updateStripText();                               // S6.41: name changes (timer) and Synth 1 / 2

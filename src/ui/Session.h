@@ -17,6 +17,7 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -340,6 +341,131 @@ inline std::string clockText(double ms) {
     if (s >= 3600) std::snprintf(b, sizeof b, "%ld:%02ld:%02ld", s / 3600, (s / 60) % 60, s % 60);
     else std::snprintf(b, sizeof b, "%ld:%02ld", s / 60, s % 60);
     return b;
+}
+
+// ---- Replay transport (Phase 94, S7.19 W–AD) ----
+
+// Z a: a "change" is a sound change, a dump (a load) or an undo / redo step; notes, clock and view lines are not.
+inline bool isChange(const Event& e) {
+    using K = Event::Kind;
+    return e.kind == K::State || e.kind == K::DumpBegin || e.kind == K::Undo || e.kind == K::Redo;
+}
+
+// The starts of the changes: changes less than changeGapMs apart are one (a fader drag); a dump is one of its own
+// (its lines with it), and the change after it starts a new one however soon.
+inline constexpr double changeGapMs = 1000.0;
+inline std::vector<double> changeStarts(const std::vector<Event>& ev) {
+    std::vector<double> out;
+    double last = -1e300;
+    bool inDump = false;
+    for (const auto& e : ev) {
+        if (e.kind == Event::Kind::DumpEnd) { inDump = false; last = -1e300; continue; }
+        if (inDump || !isChange(e)) continue;
+        if (e.kind == Event::Kind::DumpBegin) { out.push_back(e.ms); inDump = true; continue; }
+        if (e.ms - last >= changeGapMs) out.push_back(e.ms);
+        last = e.ms;
+    }
+    return out;
+}
+
+// The next change after `ms`; the previous one before it (backTolerance earlier, so a second press while it plays
+// goes further back, as a player's "previous" does).
+inline std::optional<double> nextChange(const std::vector<Event>& ev, double ms) {
+    for (const double t : changeStarts(ev))
+        if (t > ms + 1.0) return t;
+    return std::nullopt;
+}
+inline std::optional<double> prevChange(const std::vector<Event>& ev, double ms, double backTolerance = 500.0) {
+    std::optional<double> found;
+    for (const double t : changeStarts(ev))
+        if (t < ms - backTolerance) found = t;
+    return found;
+}
+
+// "YYYY-MM-DDTHH:MM:SS" as seconds since 1970-01-01 (the civil calendar, no time zone).
+inline std::optional<double> civilSeconds(std::string_view t) {
+    int y = 0, mo = 0, d = 0, h = 0, mi = 0, s = 0;
+    const std::string str(t);
+    if (std::sscanf(str.c_str(), "%d-%d-%dT%d:%d:%d", &y, &mo, &d, &h, &mi, &s) != 6) return std::nullopt;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31 || h < 0 || h > 23 || mi < 0 || mi > 59 || s < 0 || s > 60) return std::nullopt;
+    y -= mo <= 2;                                        // days from civil (H. Hinnant)
+    const long era = (y >= 0 ? y : y - 399) / 400;
+    const long yoe = y - era * 400;
+    const long doy = (153 * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    const double days = static_cast<double>(era * 146097 + doe - 719468);
+    return days * 86400.0 + h * 3600.0 + mi * 60.0 + s;
+}
+
+// AA a: the position (ms) of a time of day hh:mm in a file: the first such moment from the file's start (the header),
+// measured from the last clock line before it; nothing when the file does not reach it.
+inline std::optional<double> msAtClock(const File& f, int hh, int mm) {
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return std::nullopt;
+    const auto start = civilSeconds(f.header.started);
+    if (!start) return std::nullopt;
+    double target = std::floor(*start / 86400.0) * 86400.0 + hh * 3600.0 + mm * 60.0;
+    if (target < *start - 60.0) target += 86400.0;          // after midnight (within the minute of the start: that one)
+    double refMs = 0.0, refSec = *start;
+    for (const auto& e : f.events) {
+        if (e.kind != Event::Kind::Clock) continue;
+        const auto c = civilSeconds(e.text);
+        if (!c || *c > target) continue;
+        if (*c >= refSec) { refSec = *c; refMs = e.ms; }
+    }
+    const double ms = std::max(0.0, refMs + (target - refSec) * 1000.0);
+    const double end = f.events.empty() ? 0.0 : f.events.back().ms;
+    if (ms > end) return std::nullopt;
+    return ms;
+}
+
+// AA a: a Go to text: "m:ss" or "h:mm:ss" = a position; "@hh:mm" (or "at hh:mm") = a time of day.
+struct GoTo { bool clock = false; double ms = 0.0; int hh = 0, mm = 0; };
+inline std::optional<GoTo> parseGoTo(std::string_view t) {
+    while (!t.empty() && t.front() == ' ') t.remove_prefix(1);
+    while (!t.empty() && t.back() == ' ') t.remove_suffix(1);
+    GoTo g;
+    if (!t.empty() && t.front() == '@') { g.clock = true; t.remove_prefix(1); }
+    else if (t.rfind("at ", 0) == 0) { g.clock = true; t.remove_prefix(3); }
+    std::vector<int> parts;
+    std::string cur;
+    for (const char c : std::string(t) + ":") {
+        if (c == ':') {
+            if (cur.empty() || cur.size() > 4) return std::nullopt;
+            parts.push_back(std::atoi(cur.c_str()));
+            cur.clear();
+        } else if (c >= '0' && c <= '9') cur += c;
+        else return std::nullopt;
+    }
+    if (g.clock) {
+        if (parts.size() != 2 || parts[0] > 23 || parts[1] > 59) return std::nullopt;
+        g.hh = parts[0]; g.mm = parts[1];
+        return g;
+    }
+    if (parts.size() == 2 && parts[1] < 60) g.ms = (parts[0] * 60.0 + parts[1]) * 1000.0;
+    else if (parts.size() == 3 && parts[1] < 60 && parts[2] < 60) g.ms = (parts[0] * 3600.0 + parts[1] * 60.0 + parts[2]) * 1000.0;
+    else return std::nullopt;
+    return g;
+}
+
+// AA a: the Events menu: every dump (the file start, a load: with the sound's name), a name change, undo / redo.
+struct Mark { double ms = 0.0; std::string text; bool dump = false; };
+inline std::vector<Mark> marks(const std::vector<Event>& ev) {
+    std::vector<Mark> out;
+    for (std::size_t i = 0; i < ev.size(); ++i) {
+        const auto& e = ev[i];
+        if (e.kind == Event::Kind::DumpBegin) {
+            std::string name;
+            for (std::size_t j = i + 1; j < ev.size() && ev[j].kind == Event::Kind::State; ++j)
+                if (ev[j].key == "name") name = ev[j].text;
+            out.push_back({e.ms, std::string(out.empty() && e.ms < 1.0 ? "Start" : "Load") + (name.empty() ? "" : ": " + name), true});
+            while (i + 1 < ev.size() && ev[i + 1].kind == Event::Kind::State) ++i;
+        } else if (e.kind == Event::Kind::State && e.key == "name") {
+            out.push_back({e.ms, "Name: " + e.text, false});
+        } else if (e.kind == Event::Kind::Undo || e.kind == Event::Kind::Redo) {
+            out.push_back({e.ms, std::string(e.kind == Event::Kind::Undo ? "Undo " : "Redo ") + e.text, false});
+        }
+    }
+    return out;
 }
 
 } // namespace lmw::ui::session

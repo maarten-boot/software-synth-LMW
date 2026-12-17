@@ -406,8 +406,12 @@ void SessionRecorder::seek(double ms) {
     const auto& ev = replay->data.events;
     ms = std::clamp(ms, 0.0, length());
     const auto at = ss::indexAt(ev, ms);
-    // The sound as it was then (from the dump before it), as one set of changes; then the view.
-    const auto snap = ss::stateAt(ev, at);
+    // The sound as it was then, the events at that very time included (Stop at 0:00: the file's first dump; W a),
+    // from the dump before it, as one set of changes; then the view. Playing on starts at `at` (its notes; its state
+    // lines once more, the same values).
+    std::size_t upto = at;
+    while (upto < ev.size() && ev[upto].ms <= ms) ++upto;
+    const auto snap = ss::stateAt(ev, upto);
     if (!snap.state.empty()) applyKeys(snap.state);
     for (const auto& [k, line] : snap.view) applyView(line);
     replay->next = at;
@@ -504,21 +508,110 @@ void SessionRecorder::replayTick(double now) {
     flushKeys();
     if (replay->next < ev.size()) return;
     // The end: the file that continues this one (its header names it), else stop at the end.
-    const auto name = replay->file.getFileName().toStdString();
-    const auto base = ss::baseName(name);
-    for (const auto& f : replay->file.getParentDirectory().findChildFiles(juce::File::findFiles, false, "session-*")) {
+    if (openNextFile()) {
+        startPos = 0.0;
+        startWall = now;
+        ++serial;
+        return;
+    }
+    if (pos >= length()) { startPos = length(); replayPaused = true; allNotesOff(); ++serial; }
+}
+
+juce::File SessionRecorder::chainFile(const std::string& base) const {
+    if (!replay || base.empty()) return {};
+    const auto d = replay->file.getParentDirectory();
+    for (const auto& name : {juce::String::fromUTF8(base.c_str()), juce::String::fromUTF8(base.c_str()) + ".gz"})
+        if (d.getChildFile(name).existsAsFile()) return d.getChildFile(name);
+    return {};
+}
+
+bool SessionRecorder::openNextFile() {
+    if (!replay) return false;
+    const auto base = ss::baseName(replay->file.getFileName().toStdString());
+    auto files = replay->file.getParentDirectory().findChildFiles(juce::File::findFiles, false, "session-*");
+    files.sort();                                        // by name = date-time: the nearest first
+    for (const auto& f : files) {
         if (!ss::isSessionFile(f.getFileName().toStdString()) || ss::baseName(f.getFileName().toStdString()) <= base) continue;
         juce::String error;
         auto keep = std::move(replay);
-        if (loadReplay(f, error) && ss::baseName(replay->data.header.after) == base) {
-            startPos = 0.0;
-            startWall = now;
-            ++serial;
-            return;
-        }
+        if (loadReplay(f, error) && ss::baseName(replay->data.header.after) == base) return true;
         replay = std::move(keep);
     }
-    if (pos >= length()) { startPos = length(); replayPaused = true; allNotesOff(); ++serial; }
+    return false;
+}
+
+void SessionRecorder::stop() {
+    if (!replay) return;
+    setPaused(true);
+    seek(0.0);
+}
+
+void SessionRecorder::skip(double ms) {
+    if (replay) seek(position() + ms);
+}
+
+bool SessionRecorder::jumpChange(bool next) {
+    if (!replay) return false;
+    const auto& ev = replay->data.events;
+    const auto t = next ? ss::nextChange(ev, position()) : ss::prevChange(ev, position());
+    if (!t) return false;
+    seek(*t + 1.0);                                      // just after it: the change shown, also while paused
+    return true;
+}
+
+juce::String SessionRecorder::goTo(const juce::String& text) {
+    if (!replay) return "no replay running";
+    const auto g = ss::parseGoTo(text.toStdString());
+    if (!g) return "Go to: m:ss, h:mm:ss (in the file) or @hh:mm (time of day)";
+    if (!g->clock) {
+        if (g->ms > length()) return "Go to: the file is " + juce::String(ss::clockText(length())) + " long";
+        seek(g->ms);
+        return {};
+    }
+    const auto ms = ss::msAtClock(replay->data, g->hh, g->mm);
+    if (!ms) return "Go to: " + juce::String::formatted("%02d:%02d", g->hh, g->mm) + " is not in this file";
+    seek(*ms);
+    return {};
+}
+
+void SessionRecorder::toStart() {
+    if (!replay) return;
+    for (int guard = 0; guard < 10000; ++guard) {          // back along the "after" names
+        const auto prev = chainFile(ss::baseName(replay->data.header.after));
+        juce::String error;
+        auto keep = std::move(replay);
+        if (prev == juce::File() || !loadReplay(prev, error)) { replay = std::move(keep); break; }
+    }
+    seek(0.0);
+    ++serial;
+}
+
+bool SessionRecorder::hasOtherFile(bool next) const {
+    if (!replay) return false;
+    if (!next) return chainFile(ss::baseName(replay->data.header.after)) != juce::File();
+    const auto base = ss::baseName(replay->file.getFileName().toStdString());
+    for (const auto& f : replay->file.getParentDirectory().findChildFiles(juce::File::findFiles, false, "session-*"))
+        if (ss::isSessionFile(f.getFileName().toStdString()) && ss::baseName(f.getFileName().toStdString()) > base) return true;
+    return false;
+}
+
+bool SessionRecorder::otherFile(bool next) {
+    if (!replay) return false;
+    if (next) {
+        if (!openNextFile()) return false;
+    } else {
+        const auto prev = chainFile(ss::baseName(replay->data.header.after));
+        juce::String error;
+        auto keep = std::move(replay);
+        if (prev == juce::File() || !loadReplay(prev, error)) { replay = std::move(keep); return false; }
+    }
+    seek(0.0);
+    ++serial;
+    return true;
+}
+
+std::vector<ss::Mark> SessionRecorder::marks() const {
+    return replay ? ss::marks(replay->data.events) : std::vector<ss::Mark>{};
 }
 
 // ---- 9P ----
@@ -540,16 +633,26 @@ std::string SessionRecorder::command(const std::string& t) {
                      ? juce::File(juce::String::fromUTF8(t.substr(7).c_str())) : dir.getChildFile(juce::String::fromUTF8(t.substr(7).c_str()));
         return startReplay(f).toStdString();
     }
-    if (!replay && (t == "pause" || t == "play" || t == "stop" || t.rfind("seek ", 0) == 0 || t.rfind("speed ", 0) == 0))
-        return "session: no replay running";
+    const bool needs = t == "pause" || t == "play" || t == "stop" || t == "exit" || t == "start" || t == "back" || t == "forward"
+                       || t == "prev-change" || t == "next-change" || t == "prev-file" || t == "next-file"
+                       || t.rfind("seek ", 0) == 0 || t.rfind("at ", 0) == 0 || t.rfind("speed ", 0) == 0;
+    if (!replay && needs) return "session: no replay running";
     if (t == "pause") { setPaused(true); return {}; }
-    if (t == "play") { setPaused(false); return {}; }
-    if (t == "stop") { stopReplay(); return {}; }
-    if (t.rfind("seek ", 0) == 0) {
-        int m = 0, s = 0;
-        if (std::sscanf(t.c_str() + 5, "%d:%d", &m, &s) != 2) return "session: seek m:ss";
-        seek((m * 60.0 + s) * 1000.0);
+    if (t == "play") {
+        if (replayPaused && position() >= length()) seek(0.0);   // at the end: from the start again
+        setPaused(false);
         return {};
+    }
+    if (t == "stop") { stop(); return {}; }
+    if (t == "exit") { stopReplay(); return {}; }
+    if (t == "start") { toStart(); return {}; }
+    if (t == "back") { skip(-10000.0); return {}; }
+    if (t == "forward") { skip(10000.0); return {}; }
+    if (t == "prev-change" || t == "next-change") return jumpChange(t == "next-change") ? std::string() : "session: no change there";
+    if (t == "prev-file" || t == "next-file") return otherFile(t == "next-file") ? std::string() : "session: no file there";
+    if (t.rfind("seek ", 0) == 0 || t.rfind("at ", 0) == 0) {
+        const auto error = goTo(juce::String::fromUTF8((t[0] == 'a' ? t : t.substr(5)).c_str()));
+        return error.isEmpty() ? std::string() : "session: " + error.toStdString();
     }
     if (t.rfind("speed ", 0) == 0) {
         const double s = std::atof(t.c_str() + 6);
@@ -557,5 +660,6 @@ std::string SessionRecorder::command(const std::string& t) {
         setSpeed(s);
         return {};
     }
-    return "session: on, off, replay <file>, pause, play, stop, seek m:ss, speed 0.5|1|2, flush";
+    return "session: on, off, replay <file>, play, pause, stop, exit, start, back, forward, prev-change, next-change, "
+           "prev-file, next-file, seek m:ss, at hh:mm, speed 0.5|1|2, flush";
 }

@@ -1181,7 +1181,7 @@ void LMWSynthEditor::resized() {
         area.removeFromTop(m.gap);
     }
     if (replayBar.isVisible()) {                          // Spec S7.19: under the header while a replay runs
-        replayBar.setBounds(area.removeFromTop(m.titleH));
+        replayBar.setBounds(area.removeFromTop(m.titleH * ReplayBar::rows() + 8));   // S7.19 AB: two rows, the ticks
         area.removeFromTop(m.gap);
         replayCover.setBounds(area.withBottom(getHeight()));
     }

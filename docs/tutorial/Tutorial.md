@@ -435,8 +435,10 @@ Time 30 ms, Feedback 70 %: a short metallic repeat (a slap echo).
 6. *Menu › Session › Record sessions* (standalone): from now on everything you play and change is written down with
    its time; a red *● Session* lamp shows it. Experiment for a few minutes, then *Menu › Session › Replay…* and choose
    the newest file: you hear what you played and see the faders move, the cables change and the panels you moved
-   (rack or Schematic) go to their new places. *Stop* keeps that sound;
-   *Undo* "Replay" brings back yours. Switch it off again in the same menu if you do not want to keep sessions.
+   (rack or Schematic) go to their new places. Use the replay bar: *Pause*, *▶▶* to skip ahead, *Change ▶* to
+   jump to the next thing you changed, *Events* for the presets you loaded, *Go to* 1:30; *Stop* goes back to the
+   start. *Exit* keeps the replayed sound; *Undo* "Replay" brings back yours. Switch it off again in the same menu if
+   you do not want to keep sessions.
 
 **Listen for:** "\*" means "changed since" — nothing is lost until you choose another preset.
 **Try yourself:** start from *Default* and build your own flute with lessons 2–9; save it.

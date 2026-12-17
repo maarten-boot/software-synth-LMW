@@ -32,8 +32,17 @@ public:
 
     // Replay (P a).
     juce::String startReplay(const juce::File& f);        // error text, or empty
-    void stopReplay();
+    void stopReplay();                                    // X a: Exit (the replayed sound kept; undo "Replay")
     void setPaused(bool p);
+    // Transport (Phase 94, S7.19 W–AD).
+    void stop();                                          // W a: halt and back to the start of the file (bar stays)
+    void skip(double ms);                                 // Z a: ±10 s / ±1 min
+    bool jumpChange(bool next);                           // Z a: the previous / next change; false: none
+    juce::String goTo(const juce::String& text);          // AA a: m:ss, h:mm:ss or @hh:mm; error text or empty
+    void toStart();                                       // AB a: 0:00 of the first file of the chain
+    bool otherFile(bool next);                            // AC a: the previous / next file of the chain; false: none
+    bool hasOtherFile(bool next) const;
+    std::vector<lmw::ui::session::Mark> marks() const;    // AA a: the Events menu, the slider's ticks
     void seek(double ms);
     void setSpeed(double s);
     bool replaying() const noexcept { return replay != nullptr; }
@@ -65,6 +74,8 @@ private:
     void cleanup();
     void replayTick(double now);
     bool loadReplay(const juce::File& f, juce::String& error);
+    juce::File chainFile(const std::string& base) const;  // the file of that name (plain or .gz) beside the replayed one
+    bool openNextFile();                                  // the file whose header names this one; false: none
     void applyKeys(const lmw::ui::session::State& keys);
     void applyView(const std::string& line);
     void allNotesOff();

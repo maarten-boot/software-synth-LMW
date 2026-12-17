@@ -1014,7 +1014,8 @@ int main(int argc, char* argv[]) {
 
         // 4d-4. T-S7.19-session: the session recorder over 9P — on, changes and notes written to the file, PLAYER off,
         // off, the file compressed (gzip), replayed from the .gz: the sound comes back as recorded and the notes play;
-        // Stop, then one undo step brings back the sound from before the replay.
+        // Stop (back to the start), the next change, Go to (T-S7.19-transport); Exit, then one undo step brings back the
+        // sound from before the replay.
         {
             const auto pump = [&](int ms) {
                 juce::AudioBuffer<float> buffer(2, blockSize);
@@ -1075,7 +1076,26 @@ int main(int argc, char* argv[]) {
             CHECK(replaying.rfind("replaying " + name.toStdString() + ".gz ", 0) == 0);
             CHECK(cutoff == "1500\n" && cablesNow.find("vcf1.cutoff=lfo2.out@0.5") != std::string::npos);
             CHECK(heard > 0.01);                                                  // the replayed note sounds
-            CHECK(write9P(sock, {"session"}, "stop").empty());
+            {   // T-S7.19-transport (S7.19 W–AD): Stop goes back to the start and stays; the next change; Go to; Exit
+                CHECK(write9P(sock, {"session"}, "stop").empty());
+                pump(50);
+                const auto stopped = read9P(sock, {"session"});
+                std::printf("session stopped: %s", stopped.c_str());
+                CHECK(stopped.rfind("replaying " + name.toStdString() + ".gz 0:00 / ", 0) == 0 && stopped.find(" paused\n") != std::string::npos);
+                CHECK(read9P(sock, {"cables"}).find("vcf1.cutoff=lfo2.out") == std::string::npos);   // the sound at the start
+                CHECK(write9P(sock, {"session"}, "prev-change").find("no change there") != std::string::npos);
+                CHECK(write9P(sock, {"session"}, "next-change").empty());           // its first line: the cutoff
+                pump(50);
+                CHECK(read9P(sock, {"params", "vcf1", "cutoff"}) == "1500\n");
+                CHECK(read9P(sock, {"session"}).find(" paused\n") != std::string::npos);   // a jump keeps the pause
+                CHECK(write9P(sock, {"session"}, "seek 9:00").find("long") != std::string::npos);
+                CHECK(write9P(sock, {"session"}, "at 25:00").find("Go to") != std::string::npos);
+                CHECK(write9P(sock, {"session"}, "next-file").find("no file there") != std::string::npos);
+                CHECK(write9P(sock, {"session"}, "start").empty() && write9P(sock, {"session"}, "forward").empty());
+                CHECK(write9P(sock, {"session"}, "back").empty() && read9P(sock, {"session"}).find(" 0:00 / ") != std::string::npos);
+                CHECK(write9P(sock, {"session"}, "next-change").empty());
+                CHECK(write9P(sock, {"session"}, "exit").empty());
+            }
             CHECK(read9P(sock, {"session"}) == "off\n");
             CHECK(write9P(sock, {"undo"}, "").empty());                           // "Replay": the sound from before
             CHECK(read9P(sock, {"params", "vcf1", "cutoff"}) == "3000\n" && read9P(sock, {"cables"}).find("vcf1.cutoff=") == std::string::npos);
@@ -1477,7 +1497,7 @@ int main(int argc, char* argv[]) {
                 CHECK(write9P(sockA, {"view"}, "move NOISE sideways").find("bad move") != std::string::npos);
                 CHECK(write9P(sockA, {"view"}, "move NOPE left").find("unknown panel") != std::string::npos);
                 {   // T-S7.19-layout (S7.19 S–V): a rack move is one undo step "Rack layout", recorded as a "rack" line,
-                    // replayed (the same order), and undone with "Replay" after Stop.
+                    // replayed (the same order), and undone with "Replay" after Exit.
                     const auto wait = [](int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil(ms); };
                     const auto noiseAt = [&] {
                         const auto v = read9P(sockA, {"view"});
@@ -1515,10 +1535,10 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"session"}, ("replay " + name).toStdString()).empty());
                     wait(1500);
                     const int replayed = noiseAt();
-                    CHECK(write9P(sockA, {"session"}, "stop").empty());
+                    CHECK(write9P(sockA, {"session"}, "exit").empty());
                     wait(150);
                     std::printf("rack layout replayed: NOISE x %d\n", replayed);
-                    CHECK(noiseAt() == moved);                                   // Stop keeps the replayed layout
+                    CHECK(noiseAt() == moved);                                   // Exit keeps the replayed layout
                     CHECK(write9P(sockA, {"undo"}, "").empty());                 // "Replay": your own layout
                     wait(150);
                     CHECK(noiseAt() == before);

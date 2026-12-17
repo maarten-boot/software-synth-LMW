@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// T-S7.19-session: the session recorder's files (src/ui/Session.h, Spec S7.19): events written and read back, a
+// T-S7.19-session (and -layout, -transport): the session recorder's files (src/ui/Session.h, Spec S7.19): events written and read back, a
 // cut-off last line, rotation by time and size, thinning to 10 ms, cleanup by size and age, a dump replays to the
 // same state. (.gz reading is the host test's: it needs JUCE's zlib.)
 #include "ui/Session.h"
@@ -152,6 +152,56 @@ int main() {
         CHECK(snap.state["rack"] == moved && snap.state["schematic"] == "lfo1:4,5;keys:2,23");
         snap = s::stateAt(ev, ev.size());
         CHECK(snap.state["rack"] == rack);
+    }
+    {   // T-S7.19-transport (S7.19 W–AD): previous / next change (notes not counted, a drag is one), the time of day,
+        // the Go to text, the events list
+        std::vector<s::Event> ev;
+        ev.push_back(mark(0, K::DumpBegin));
+        ev.push_back(state(0, "name", "Init"));
+        ev.push_back(state(0, "p:vcf1.cutoff", "1000"));
+        ev.push_back(mark(0, K::DumpEnd));
+        s::Event note = mark(2000, K::Midi);
+        note.size = 3; note.midi = {0x90, 60, 100};
+        ev.push_back(note);                                                        // a note: not a change
+        ev.push_back(state(5000, "p:vcf1.cutoff", "1100"));                       // a drag: one change
+        ev.push_back(state(5010, "p:vcf1.cutoff", "1200"));
+        ev.push_back(state(5400, "p:vcf1.cutoff", "1300"));
+        ev.push_back(mark(30000, K::Clock, "2026-12-17T23:59:30"));
+        ev.push_back(mark(60000, K::Undo, "Cutoff"));
+        ev.push_back(mark(70000, K::View, "tab Matrix"));                         // a view line: not a change
+        ev.push_back(mark(90000, K::Clock, "2026-12-18T00:00:31"));               // the clock 1 s ahead of the file
+        ev.push_back(mark(100000, K::DumpBegin));
+        ev.push_back(state(100000, "name", "Bass 2"));
+        ev.push_back(mark(100000, K::DumpEnd));
+        ev.push_back(state(130000, "name", "My bass"));
+        CHECK((s::changeStarts(ev) == std::vector<double>{0, 5000, 60000, 100000, 130000}));
+        CHECK(s::nextChange(ev, 0) == 5000.0 && s::nextChange(ev, 2000) == 5000.0 && s::nextChange(ev, 5000) == 60000.0);
+        CHECK(!s::nextChange(ev, 130000));
+        CHECK(s::prevChange(ev, 60200) == 5000.0 && s::prevChange(ev, 60800) == 60000.0 && !s::prevChange(ev, 300));
+        {   // a change soon after a dump is a change of its own
+            std::vector<s::Event> soon{mark(0, K::DumpBegin), state(0, "a", "1"), mark(0, K::DumpEnd), state(120, "a", "2"),
+                                       state(130, "b", "1")};
+            CHECK((s::changeStarts(soon) == std::vector<double>{0, 120}) && s::nextChange(soon, 0) == 120.0);
+        }
+        s::File f{s::Header{"2026-12-17T23:59:00", "1.16.0", ""}, ev};
+        CHECK(s::civilSeconds("1970-01-02T00:00:01") == 86401.0 && !s::civilSeconds("17:00"));
+        CHECK(s::msAtClock(f, 23, 59) == 0.0);                                    // the start's own minute
+        CHECK(s::msAtClock(f, 0, 0) == 60000.0);                                  // after midnight: from the 23:59:30 line
+        CHECK(s::msAtClock(f, 0, 1) == 90000.0 + 29000.0);                        // from the 00:00:31 line
+        CHECK(!s::msAtClock(f, 0, 5) && !s::msAtClock(f, 12, 0) && !s::msAtClock(f, 24, 0));
+        auto g = s::parseGoTo("1:30");
+        CHECK(g && !g->clock && g->ms == 90000.0);
+        g = s::parseGoTo(" 1:02:03 ");
+        CHECK(g && !g->clock && g->ms == 3723000.0);
+        g = s::parseGoTo("@14:05");
+        CHECK(g && g->clock && g->hh == 14 && g->mm == 5);
+        g = s::parseGoTo("at 9:30");
+        CHECK(g && g->clock && g->hh == 9 && g->mm == 30);
+        CHECK(!s::parseGoTo("1:75") && !s::parseGoTo("@25:00") && !s::parseGoTo("abc") && !s::parseGoTo("") && !s::parseGoTo("5"));
+        const auto m = s::marks(ev);
+        CHECK(m.size() == 4);
+        CHECK(m.size() == 4 && m[0].text == "Start: Init" && m[0].dump && m[1].text == "Undo Cutoff" && m[1].ms == 60000.0
+              && m[2].text == "Load: Bass 2" && m[2].dump && m[3].text == "Name: My bass" && !m[3].dump);
     }
     if (failures == 0) std::printf("ok\n");
     else std::printf("%d FAILED\n", failures);

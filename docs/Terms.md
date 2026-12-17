@@ -797,11 +797,19 @@ See also: [Replay](#replay), [Undo](#undo), [Take](#take)
 
 ### Replay
 Plays a session file back: you hear the notes and see the faders move, the cables change and the tabs switch as they
-did. The replay bar under the header has Play / Pause, Stop, the position (drag to jump), the speed (½×, 1×, 2×),
-the file, the time of day it was recorded and the last Undo / Redo. The next file of the same session follows on its
-own. While it replays you cannot edit; Stop keeps the sound as replayed, and Undo "Replay" brings back yours.
+did. The replay bar under the header has two rows. The top row: *|◀ Start* (0:00 of the first file of the session),
+*◀◀* / *▶▶* (10 s back / forward, 1 min with Shift), *Play*, *Pause*, *Stop* (back to the start of the file; the
+replay stays open), *◀ Change* / *Change ▶* (the previous / next change of the sound: a fader, a cable, a load, an
+undo step; notes do not count), *◀ File* / *File ▶* (the files of the session), *Go to* (type 1:30 for a moment in the
+file, or @14:05 for a time of day, then Return), *Events* (a list of loads, name changes and undo / redo steps: click
+one to jump there), the speed (½×, 1×, 2×) and *Exit*. The bottom row: the position slider (drag it: it shows the
+time; the ticks under it are loads) and the file, the time of day it was recorded and the last Undo / Redo. Keys,
+when the bar has the focus: Space Play / Pause, Left / Right 10 s (Shift: 1 min), Home Start, Esc Stop. The next
+file of the same session follows on its own. While it replays you cannot edit; *Exit* keeps the sound as replayed,
+and Undo "Replay" brings back yours.
 
-Where: Menu › Session › Replay..., Stop replay; 9P /session replay <file>, pause, play, seek m:ss, speed 2, stop.
+Where: Menu › Session › Replay..., Exit replay; 9P /session replay <file>, play, pause, stop, exit, start, back,
+forward, prev-change, next-change, prev-file, next-file, seek m:ss, at hh:mm, speed 2.
 
 See also: [Session recorder](#session-recorder)
 
