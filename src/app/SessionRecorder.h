@@ -76,6 +76,8 @@ private:
     bool loadReplay(const juce::File& f, juce::String& error);
     juce::File chainFile(const std::string& base) const;  // the file of that name (plain or .gz) beside the replayed one
     bool openNextFile();                                  // the file whose header names this one; false: none
+    juce::File nextFile() const;                          // that file (only the headers read), or none
+    static std::string headerAfter(const juce::File& f);  // the "after" name in a file's header (.gz too)
     void applyKeys(const lmw::ui::session::State& keys);
     void applyView(const std::string& line);
     void allNotesOff();

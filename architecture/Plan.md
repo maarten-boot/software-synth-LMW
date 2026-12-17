@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-16 (after Phase 93: S7.19 S–V against ProcessorState.cpp soundState / applyState ("rack"), EditorLayout.cpp layoutChanged (every caller: drag, title-bar keys, panel menu, Reset layout button, Menu › Layout) and pollRackLayout, PluginEditor.cpp (constructor, timer), EditorView.cpp /view move, test_session.cpp, host test section 5): matches; fixed: S7.12 /view list now names move; As built notes that an empty "rack" shows the own default (S6.44) of the machine that replays. Earlier: after Phase 92, S7.19 A–R matched (compression / cleanup skip files changed in the last 5 minutes).
+Last crosscheck 2026-12-17 (after Phase 94: S7.19 W–AD against Session.h (changeStarts, msAtClock, parseGoTo, marks), SessionRecorder (stop, skip, jumpChange, goTo, toStart, otherFile, seek, 9P), EditorSession.cpp (bar, keys, Events), menu, docs): matches, with the noted deviation (time of day typed as @hh:mm); fixed: File ▶ / the end of a file now find the next file by its header only (before: any later file made File ▶ active); host test: a two-file session. Releases: 2 kept (1.16.0, 1.15.0).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|

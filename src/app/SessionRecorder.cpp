@@ -525,18 +525,34 @@ juce::File SessionRecorder::chainFile(const std::string& base) const {
     return {};
 }
 
-bool SessionRecorder::openNextFile() {
-    if (!replay) return false;
+std::string SessionRecorder::headerAfter(const juce::File& f) {
+    std::unique_ptr<juce::InputStream> in = std::make_unique<juce::FileInputStream>(f);
+    if (!static_cast<juce::FileInputStream*>(in.get())->openedOk()) return {};
+    if (f.getFileName().endsWithIgnoreCase(".gz"))
+        in = std::make_unique<juce::GZIPDecompressorInputStream>(in.release(), true, juce::GZIPDecompressorInputStream::gzipFormat);
+    const auto head = ss::read(in->readNextLine().toStdString() + "\n");
+    return head ? ss::baseName(head->header.after) : std::string();
+}
+
+juce::File SessionRecorder::nextFile() const {
+    if (!replay) return {};
     const auto base = ss::baseName(replay->file.getFileName().toStdString());
     auto files = replay->file.getParentDirectory().findChildFiles(juce::File::findFiles, false, "session-*");
     files.sort();                                        // by name = date-time: the nearest first
     for (const auto& f : files) {
-        if (!ss::isSessionFile(f.getFileName().toStdString()) || ss::baseName(f.getFileName().toStdString()) <= base) continue;
-        juce::String error;
-        auto keep = std::move(replay);
-        if (loadReplay(f, error) && ss::baseName(replay->data.header.after) == base) return true;
-        replay = std::move(keep);
+        const auto name = f.getFileName().toStdString();
+        if (ss::isSessionFile(name) && ss::baseName(name) > base && headerAfter(f) == base) return f;
     }
+    return {};
+}
+
+bool SessionRecorder::openNextFile() {
+    const auto f = nextFile();
+    if (f == juce::File()) return false;
+    juce::String error;
+    auto keep = std::move(replay);
+    if (loadReplay(f, error)) return true;
+    replay = std::move(keep);
     return false;
 }
 
@@ -589,10 +605,7 @@ void SessionRecorder::toStart() {
 bool SessionRecorder::hasOtherFile(bool next) const {
     if (!replay) return false;
     if (!next) return chainFile(ss::baseName(replay->data.header.after)) != juce::File();
-    const auto base = ss::baseName(replay->file.getFileName().toStdString());
-    for (const auto& f : replay->file.getParentDirectory().findChildFiles(juce::File::findFiles, false, "session-*"))
-        if (ss::isSessionFile(f.getFileName().toStdString()) && ss::baseName(f.getFileName().toStdString()) > base) return true;
-    return false;
+    return nextFile() != juce::File();
 }
 
 bool SessionRecorder::otherFile(bool next) {

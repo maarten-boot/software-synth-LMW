@@ -1094,6 +1094,26 @@ int main(int argc, char* argv[]) {
                 CHECK(write9P(sock, {"session"}, "start").empty() && write9P(sock, {"session"}, "forward").empty());
                 CHECK(write9P(sock, {"session"}, "back").empty() && read9P(sock, {"session"}).find(" 0:00 / ") != std::string::npos);
                 CHECK(write9P(sock, {"session"}, "next-change").empty());
+                // A session of two files (the header's "after"), with another session's file between them by name.
+                const auto base = name.toStdString();
+                dir.getChildFile("session-2099-01-01_00-00-00.lmwsession").replaceWithText(
+                    "LMW-Session 1 2099-01-01T00:00:00 1.16.0\n0.0 D\n0.0 S p:vcf1.cutoff 0.11\n0.0 E\n");
+                dir.getChildFile("session-2099-01-02_00-00-00.lmwsession").replaceWithText(
+                    "LMW-Session 1 2099-01-02T00:00:00 1.16.0 after " + base + "\n0.0 D\n0.0 S p:vcf1.cutoff 0.123\n0.0 E\n500.0 C 2099-01-02T00:00:00\n");
+                CHECK(write9P(sock, {"session"}, "prev-file").find("no file there") != std::string::npos);
+                const auto cutoffFirst = read9P(sock, {"params", "vcf1", "cutoff"});
+                CHECK(write9P(sock, {"session"}, "next-file").empty());
+                pump(50);
+                const auto cutoffNext = read9P(sock, {"params", "vcf1", "cutoff"});   // its dump: 0.123 (normalised)
+                std::printf("session files: cutoff %s -> %s", cutoffFirst.c_str(), cutoffNext.c_str());
+                CHECK(read9P(sock, {"session"}).rfind("replaying session-2099-01-02_00-00-00.lmwsession ", 0) == 0);
+                CHECK(cutoffNext != cutoffFirst);
+                CHECK(write9P(sock, {"session"}, "next-file").find("no file there") != std::string::npos);
+                CHECK(write9P(sock, {"session"}, "start").empty());               // the first file of the chain
+                CHECK(read9P(sock, {"session"}).rfind("replaying " + base + ".gz 0:00", 0) == 0);
+                CHECK(read9P(sock, {"params", "vcf1", "cutoff"}) != cutoffNext);
+                CHECK(write9P(sock, {"session"}, "next-file").empty() && write9P(sock, {"session"}, "prev-file").empty());
+                CHECK(read9P(sock, {"session"}).rfind("replaying " + base + ".gz ", 0) == 0);
                 CHECK(write9P(sock, {"session"}, "exit").empty());
             }
             CHECK(read9P(sock, {"session"}) == "off\n");
