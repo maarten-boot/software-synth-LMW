@@ -13,3 +13,5 @@
 - User: "commit" → committed.
 - User: "pushed, test the binary when ready" → Ubuntu 24 binary built (72/72, speed check skipped), smoke test on Xvfb: GUI renders, 9P session record / replay / next-change / prev-change / stop (0:00 paused) / play / exit (sound kept, undo "Replay") OK; version string 0cc5ef2-dirty (built from the tree before commit dec94fd, same code).
 - User: "commit the log line" → committed.
+- User: "continue" → next handover step proposed: replay bar picture for Tutorial lesson 10 (S7.19 AE–AH: /view area replay, scripted session paused halfway, bar + lamp crops, lesson10-replay.png).
+- User: "all recommended" → spec S7.19 AE–AH committed (Plan row 95, T-S7.19-picture planned); implementing.
