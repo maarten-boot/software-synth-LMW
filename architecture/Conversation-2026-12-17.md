@@ -8,3 +8,6 @@
 - User: "commit" → Phase 94 (S7.19 W–AD) committed; Plan row 94 to Plan-done (Ubuntu 24 binary still queued for a quiet machine).
 - User: "crosscheck first" → crosscheck after Phase 94 (S7.19 W–AD against Session.h, SessionRecorder, EditorSession, menu, 9P, docs): matches (deviation @hh:mm noted); fixed: the next file found by header only (File ▶ was active for another session's later file); host test: two-file session; Plan crosscheck line; Handover.md written.
 - User: "commit the crosscheck" → host test passed (two-file session); crosscheck committed.
+- User: "build the Ubuntu 24 binary" → container build: compiled, ctest 71/72, T-S5.44-additive failed on its speed check (+225 ms over the 200 ms budget, load ~5.5), so nothing was copied; proposed skipping the speed check in the container.
+- User: "yes, skip the speed test in the container" → test_additive skips only its speed check when LMW_SKIP_SPEED is set; build-ubuntu24.sh sets it for the container ctest (native ctest still checks speed); container build restarted.
+- User: "commit" → committed.
