@@ -11,3 +11,5 @@
 - User: "build the Ubuntu 24 binary" → container build: compiled, ctest 71/72, T-S5.44-additive failed on its speed check (+225 ms over the 200 ms budget, load ~5.5), so nothing was copied; proposed skipping the speed check in the container.
 - User: "yes, skip the speed test in the container" → test_additive skips only its speed check when LMW_SKIP_SPEED is set; build-ubuntu24.sh sets it for the container ctest (native ctest still checks speed); container build restarted.
 - User: "commit" → committed.
+- User: "pushed, test the binary when ready" → Ubuntu 24 binary built (72/72, speed check skipped), smoke test on Xvfb: GUI renders, 9P session record / replay / next-change / prev-change / stop (0:00 paused) / play / exit (sound kept, undo "Replay") OK; version string 0cc5ef2-dirty (built from the tree before commit dec94fd, same code).
+- User: "commit the log line" → committed.
