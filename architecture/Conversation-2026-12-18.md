@@ -23,3 +23,5 @@
   Host test: Tubular bells (FM) env1.decay 6 > max 5 → 5; OUT Volumes 0.235 / 0.415 / 0.279 / 0.530 → 75 of 75 within ±2 dB, host all passed (456 parameters); modules.json regenerated; container build failed on the two missing pictures → pictures.sh run (operator.png, lesson8-operator.png; row 4 shifts other crops); Ubuntu 24 build restarted. Spec As built, Tests, Plan 98 / L3 to Plan-done, Plan item for the additive speed check.
   Ubuntu 24 binary 19:39 (container 74/74).
 - User: "commit" → Phase 98 committed.
+- User: "pushed, run the crosscheck" → S7.20 / S5.48 against the code: matches (noted: vcoN.* names, no ratio 15, no Presets on OPERATOR); fixed: OPERATOR got the VCO colour (Theme unitOf "ope"; test_contrast), 18 pictures; follow-ups /view operator / sines shown, additive speed check; Plan crosscheck line; Handover.md. Releases 2: no cleanup.
+- User: "commit the crosscheck" → committed.

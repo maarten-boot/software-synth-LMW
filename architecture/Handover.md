@@ -1,37 +1,37 @@
-# Handover (snapshot 2026-12-18, after the Phase 95 / 96 crosscheck)
+# Handover (snapshot 2026-12-18, after the Phase 97 / 98 crosscheck)
 
 ## State
-- main: Phase 95 (replay bar picture, S7.19 AE–AH) and Phase 96 (header and colours, S6.46) committed; the
-  crosscheck commit after them. The user pushes / tags.
-- Releases 1.16.0, 1.15.0 (2 kept); no CI artifacts older than 14 days (checked 2026-12-17).
-- Ubuntu 24 binary: build-u24/Standalone/LMW-Synth from 2026-12-18 10:06 (Phase 96, before the crosscheck's
-  window-title fix). Rebuild with scripts/build-ubuntu24.sh for the title fix.
-- The container build skips only the additive speed check (LMW_SKIP_SPEED=1, commit dec94fd); native ctest still checks it.
+- main: Phase 97 (perceptual loudness, S7.20) and Phase 98 (Op FM per VCO, S5.48) committed and pushed; the
+  crosscheck commit (OPERATOR colour) after them when the user says "commit".
+- Releases 1.16.0, 1.15.0 (2 kept). CI artifacts older than 14 days: 24, but only 2 releases → no cleanup due.
+- Ubuntu 24 binary: build-u24/Standalone/LMW-Synth 19:39 (Phase 98, before the OPERATOR colour fix).
 
 ## Where the work stopped
-- Phase 96 desktop-tested by the user ("commit"); crosscheck done: window title now "LMW-Synth <version>".
-- Open: the user's desktop test of Phase 94 replay transport was never reported in detail (Phase 95 "looks ok").
-- Open question from 2026-12-16 (not answered): Schematic moves "not recorded" — which view?
+- Crosscheck done; one fix (OPERATOR in the VCO colour), 18 pictures updated. Not yet committed.
 
 ## Next steps (user picks)
-- Ubuntu 24 binary with the title fix, if wanted.
-- L3 / L4 (FM), L6 (audio input), L17 (bus links between Synth 1 and 2).
+- Ubuntu 24 binary with the colour fix, if wanted; release 1.17.0 (Phases 95–98).
+- Follow-ups: /view should say which VCO SINES / OPERATOR show; T-S5.44-additive speed check (+205 … +243 ms vs
+  200 ms even when quiet): the limit or the cost.
+- L4 (multi-operator FM engine), L6 / L17 on request.
 
 ## How to run / test
-- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (72 tests; at most 2 jobs).
-- Host test: `cmake --build build-host -j2` (slow, >10 min: run in the background), own Xvfb `:141`, HOME in the
-  scratchpad (CLAUDE.md "Commands"); prints "header: Menu Tab Effects Routing Patch …".
-- Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh [build] [outdir]` (an outdir in the scratchpad tries it
-  without touching docs/images); ends with the session replay pictures (lesson10-*.png).
-- 9P /view: read "header …" (left to right, "*" = pressed), "area … replay|lamp"; write "press effects|routing".
+- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (73 tests; exclude T-S5.44-additive when busy).
+- Host test: `cmake --build build-host -j2` (slow: background), own Xvfb `:141`, HOME in the scratchpad; prints
+  "loudness <name> ±x dB … out.gain a -> b" per instrument: a new instrument preset needs its out.gain in the
+  volume table of InstrumentPresets.h (median ±2 dB, 75 presets now).
+- Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh`; many PNGs differ in bytes only: restore the
+  pixel-identical ones before committing.
+- New panel / parameter / port: CLAUDE.md "what moves"; modules.json via a running standalone and
+  `scripts/modules-doc.py fetch build/lmw9p "unix!<socket>"` then `write`; a missing picture fails T-S9.8-html and
+  T-S7.18-modules in the container build.
 
 ## Gotchas
-- unitOf goes by the first 3 letters: "out" → Mix, "sin" → Vco now; a new module name starting with these gets
-  those colours.
-- Menu ids: 85 = Reset layout (61–63 are themes, 57+ dark themes, 71+ view sizes, 81–84 Layout, 91+ Session).
-- The header has no title any more; About (Menu) has the version and 9P address.
-- T-S5.44-additive is a timing test: fails while other programs load the cores (skipped in the container).
+- unitOf goes by the first 3 letters: "out" → Mix, "sin" / "add" / "ope" → Vco.
+- Op FM parameters are vcoN.ratio / fine / index / feedback (the spec said opfmN.*); OPERATOR rebinds its controls
+  per VCO (showOperator), like SINES (showSinesBank).
+- ENV decay max is 5 s: the host test 4h rejects instrument values out of range.
 
 ## Files to read first
-- CLAUDE.md (project), architecture/Plan.md (open items, last crosscheck), architecture/Conversation-2026-12-18.md.
-- architecture/spec/S6.md S6.46; src/app/EditorLayout.cpp resized(), EditorView.cpp quickTab / viewText, EditorMenus.cpp.
+- architecture/Plan.md (open items, crosscheck line), architecture/spec/S5.md S5.48, src/dsp/Oscillator.h opFm,
+  src/app/PluginEditor.cpp (OPERATOR block, showOperator, operatorInUse).
