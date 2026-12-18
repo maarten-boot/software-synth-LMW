@@ -7,6 +7,7 @@
 #include "app/ModulePresets.h"
 #include "app/InstrumentPresets.h"
 #include "dsp/MidiFile.h"
+#include "dsp/Loudness.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_events/juce_events.h>
 #include <cmath>
@@ -28,6 +29,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <initializer_list>
 #include <map>
 #include <string>
@@ -827,17 +829,15 @@ int main(int argc, char* argv[]) {
             file.deleteFile();
         }
 
-        // 4h-2. Spec S7.16: loudness. Each instrument loaded as a patch (missing parameters: their defaults), then C4
-        // held (one note: a chord would favour the polyphonic ones) for 2.5 s through the whole plugin, effects included;
-        // the loudest 50 ms (RMS), in dB against String section, within +-2 dB.
+        // 4h-2. Spec S7.20 (was S7.16): perceptual loudness. Each instrument loaded as a patch (missing parameters: their
+        // defaults); three notes at 1/4, 1/2 and 3/4 of its playing range, each held 2.5 s at velocity 100 through the
+        // whole plugin, effects included; K-weighted (BS.1770), the loudest 400 ms window, power-averaged over the
+        // three; in dB against String section, within +-2 dB. The old measure (plain RMS, loudest 50 ms of C4) printed beside.
         {
+            struct Level { double old = -999.0, now = -999.0; };
             auto loudness = [&](const lmw::instruments::Instrument& ins) {
                 std::string text = "# LMW-Synth patch\nformat = 1\nstate_version = 6\nname = " + ins.name + "\n\n[parameters]\n";
-                int voices = 8;
-                for (const auto& [id, value] : ins.values) {
-                    text += id + " = " + value + "\n";
-                    if (id == "voice.count") voices = std::atoi(value.c_str());
-                }
+                for (const auto& [id, value] : ins.values) text += id + " = " + value + "\n";
                 text += "\n[cables]\n";
                 std::string c = ins.cables;
                 for (std::size_t at = 0; !c.empty();) {
@@ -846,40 +846,66 @@ int main(int argc, char* argv[]) {
                     c = at == std::string::npos ? std::string() : c.substr(at + 1);
                 }
                 text += "\n[notes]\n";
-                if (const auto e = write9P(sock, {"patch"}, text); !e.empty()) { std::printf("  %s: %s\n", ins.name.c_str(), e.c_str()); return -999.0; }
-                a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
-                (void)voices;
-                const std::vector<int> notes{60};                // per note: solo and polyphonic presets compared alike
+                Level level;
+                if (const auto e = write9P(sock, {"patch"}, text); !e.empty()) { std::printf("  %s: %s\n", ins.name.c_str(), e.c_str()); return level; }
                 juce::AudioBuffer<float> buffer(2, blockSize);
-                // The loudest 50 ms (both channels) of a note held 2.5 s: fair to slow pads and to plucked sounds alike.
-                const int window = static_cast<int>(0.05 * sampleRate);
-                double e = 0.0, best = 0.0; long count = 0;
                 const int blocks = static_cast<int>(2.5 * sampleRate / blockSize);
-                for (int blk = 0; blk < blocks; ++blk) {
-                    juce::MidiBuffer midi;
-                    if (blk == 0) for (const int n : notes) midi.addEvent(juce::MidiMessage::noteOn(1, n, static_cast<juce::uint8>(100)), 0);
-                    buffer.clear();
-                    a->processBlock(buffer, midi);
-                    for (int i = 0; i < blockSize; ++i) {
-                        for (int ch = 0; ch < 2; ++ch) { const double v = buffer.getSample(ch, i); e += v * v; }
-                        if (++count == window) { best = std::max(best, e / (2.0 * window)); e = 0.0; count = 0; }
+                // One note held 2.5 s from a fresh start; `each` sees every stereo sample.
+                const auto play = [&](int note, const std::function<void(double, double)>& each) {
+                    a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+                    for (int blk = 0; blk < blocks; ++blk) {
+                        juce::MidiBuffer midi;
+                        if (blk == 0) midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100)), 0);
+                        buffer.clear();
+                        a->processBlock(buffer, midi);
+                        for (int i = 0; i < blockSize; ++i) each(buffer.getSample(0, i), buffer.getSample(1, i));
                     }
+                    juce::MidiBuffer off;
+                    off.addEvent(juce::MidiMessage::noteOff(1, note), 0);
+                    buffer.clear(); a->processBlock(buffer, off);
+                };
+                {   // S7.16: the loudest 50 ms (RMS, both channels) of C4
+                    const int window = static_cast<int>(0.05 * sampleRate);
+                    double e = 0.0, best = 0.0; long count = 0;
+                    play(60, [&](double l, double r) {
+                        e += l * l + r * r;
+                        if (++count == window) { best = std::max(best, e / (2.0 * window)); e = 0.0; count = 0; }
+                    });
+                    level.old = 10.0 * std::log10(best + 1e-12);
                 }
-                juce::MidiBuffer off;
-                for (const int n : notes) off.addEvent(juce::MidiMessage::noteOff(1, n), 0);
-                buffer.clear(); a->processBlock(buffer, off);
-                return 10.0 * std::log10(best + 1e-12);
+                double power = 0.0;
+                const auto notes = lmw::instruments::loudnessNotes(lmw::instruments::rangeOf(ins.name, ins.family));
+                const double window = ins.family == "Percussion" ? 0.1 : 0.4;   // S7.20: a single hit over 100 ms
+                for (const int n : notes) {
+                    lmw::dsp::loudness::Meter meter(sampleRate, window);
+                    play(n, [&](double l, double r) { meter.add(l, r); });
+                    power += meter.maxPower() / static_cast<double>(notes.size());
+                }
+                level.now = lmw::dsp::loudness::Meter::lufs(power);
+                return level;
             };
-            double reference = 0.0;
-            for (const auto& ins : lmw::instruments::builtIn()) if (ins.name == "String section") reference = loudness(ins);
+            // S7.20 (user 2026-12-18): the median instrument is the reference (String section sat 4.7 dB below it).
+            std::vector<std::pair<const lmw::instruments::Instrument*, Level>> levels;
+            for (const auto& ins : lmw::instruments::builtIn()) levels.emplace_back(&ins, loudness(ins));
+            std::vector<double> sorted;
+            for (const auto& [ins, l] : levels) sorted.push_back(l.now);
+            std::sort(sorted.begin(), sorted.end());
+            const double median = sorted.size() % 2 ? sorted[sorted.size() / 2] : 0.5 * (sorted[sorted.size() / 2 - 1] + sorted[sorted.size() / 2]);
+            double oldReference = 0.0;
+            for (const auto& [ins, l] : levels) if (ins->name == "String section") oldReference = l.old;
+            std::printf("loudness: median %.1f LUFS\n", median);
             int within = 0, total = 0;
-            for (const auto& ins : lmw::instruments::builtIn()) {
-                const double d = loudness(ins) - reference;
+            for (const auto& [ins, l] : levels) {
+                const double d = l.now - median, dOld = l.old - oldReference;
+                double gain = 0.8;
+                for (const auto& [id, value] : ins->values) if (id == "out.gain") gain = std::atof(value.c_str());
                 ++total;
                 if (std::fabs(d) <= 2.0) ++within;
-                std::printf("  loudness %-22s %+5.1f dB%s\n", ins.name.c_str(), d, std::fabs(d) <= 2.0 ? "" : "  (outside +-2 dB)");
+                const auto r = lmw::instruments::rangeOf(ins->name, ins->family);
+                std::printf("  loudness %-24s %+5.1f dB (old %+5.1f) notes %d-%d  out.gain %.3f -> %.3f%s\n", ins->name.c_str(), d, dOld,
+                            r.low, r.high, gain, gain * std::pow(10.0, -d / 20.0), std::fabs(d) <= 2.0 ? "" : "  (outside +-2 dB)");
             }
-            std::printf("loudness: %d of %d instruments within +-2 dB of String section\n", within, total);
+            std::printf("loudness: %d of %d instruments within +-2 dB of the median\n", within, total);
             CHECK(within == total);
             CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Default\n\n[parameters]\n\n[cables]\n\n[notes]\n").empty());
         }

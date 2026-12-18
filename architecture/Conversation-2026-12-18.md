@@ -13,3 +13,8 @@
 - User: "all recommended; one question when you make loudness comparisons do you take into account that humans have a specific loudness curve? (it seems often that violin and some other sounds are more quiet than expected)" → spec S5.48 committed (Plan row 97, T-S5.48-opfm planned); answered: the loudness check is plain RMS (no hearing curve), proposed a perceptual measure as a later item.
 - User: "perceptual loudness check first, then L3" → spec S7.20 A–H proposed (L3 becomes Phase 98).
 - User: "all recommended" → spec S7.20 committed (Plan row 97, T-S7.20-loudness planned); implementing.
+- First table (String section reference): 8 of 71 within ±2 dB; String section 4.7 dB below the median; Oboe +9.6, Choir −9.2 against the median; Violin about average.
+- User: "use the median as reference, percussion with 100 ms" → spec S7.20 D changed; host test against the median, Percussion 100 ms windows; all 71 OUT Volumes set (Oboe −9.6 dB, Choir +9.2 …).
+- User: "show me the final loudness table" → planned changes shown (the rerun still building).
+- User: "build the Ubuntu 24 binary when the host test passes" → host test passed (71 of 71 within −1.2 … +0.8 dB of the median); Ubuntu 24 build started; Terms Loudness, AI guide, Spec As built, Tests, Plan row 97 to Plan-done, Changes.
+- User: "commit" → ctest 72/72 without T-S5.44-additive (its speed check fails at load 6.4: +207 ms, to recheck when quiet); Ubuntu 24 binary 13:31 (container 73/73); Phase 97 committed.

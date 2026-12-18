@@ -369,81 +369,81 @@ inline const std::vector<Instrument>& builtIn() {
             {"Percussion", {"Hand drum", "Tabla", "Marimba (resonator)", "Glockenspiel", "Gamelan gong", "Wood block"}},   // S5.38
             {"Voices", {"Choir (aah)", "Male voice (ooo)"}},
             {"Synth", {"Pad (slow)", "PWM strings", "Acid bass", "Filter sine", "Hollow lead", "Ping-pong pluck", "Wobble pad", "Shimmer space"}}};
-        // Spec S7.16 (choice B a, user 2026-11-27: "a is ok"): OUT Volume per instrument so each sounds as loud as the
-        // others — the loudest 50 ms of a held C4 measured through the whole plugin (host test 4h-2), every one set to
-        // about 9 dB below what String section was (the synth cannot raise a quiet one above Volume 100 %).
+        // Spec S7.20 (Phase 97, user 2026-12-18): OUT Volume per instrument so each sounds as loud as the others —
+        // K-weighted loudness (BS.1770; Percussion over 100 ms) of three notes in its range, measured through the whole
+        // plugin (host test 4h-2), every one set to the median of all (was S7.16: plain RMS of C4 against String section).
         const std::vector<std::pair<std::string_view, std::string_view>> volume{
-            {"Flute", "0.318"},
-            {"Recorder", "0.349"},
-            {"Oboe", "0.962"},
-            {"Clarinet", "0.410"},
-            {"Bassoon", "0.747"},
-            {"Trumpet", "0.529"},
-            {"French horn", "0.425"},
-            {"Violin", "0.553"},
-            {"String section", "0.284"},
-            {"Organ", "0.374"},
-            {"Piano", "0.322"},
-            {"Harpsichord", "0.819"},
-            {"Guitar (plucked)", "0.547"},
-            {"Marimba", "0.857"},
-            {"Pad (slow)", "0.560"},
-            {"Choir (aah)", "0.210"},
-            {"Male voice (ooo)", "0.681"},
-            {"Violin (PM vibrato)", "0.488"},
-            {"PWM strings", "0.341"},
-            {"Electric piano (FM)", "0.493"},
-            {"Choral flute", "0.401"},
-            {"Acid bass", "1.000"},
-            {"Filter sine", "0.415"},
-            {"Hollow lead", "0.996"},
-            {"Ping-pong pluck", "0.973"},
-            {"Wobble pad", "0.940"},
-            {"Shimmer space", "0.379"},
-            {"Shakuhachi", "0.460"},
+            {"Flute", "0.319"},
+            {"Recorder", "0.333"},
+            {"Oboe", "0.318"},
+            {"Clarinet", "0.392"},
+            {"Bassoon", "0.860"},
+            {"Trumpet", "0.665"},
+            {"French horn", "0.513"},
+            {"Violin", "0.520"},
+            {"String section", "0.489"},
+            {"Organ", "0.418"},
+            {"Piano", "0.317"},
+            {"Harpsichord", "0.830"},
+            {"Guitar (plucked)", "0.501"},
+            {"Marimba", "0.998"},
+            {"Pad (slow)", "0.828"},
+            {"Choir (aah)", "0.609"},
+            {"Male voice (ooo)", "0.701"},
+            {"Violin (PM vibrato)", "0.479"},
+            {"PWM strings", "0.514"},
+            {"Electric piano (FM)", "0.541"},
+            {"Choral flute", "0.366"},
+            {"Acid bass", "1.828"},
+            {"Filter sine", "0.455"},
+            {"Hollow lead", "1.110"},
+            {"Ping-pong pluck", "1.359"},
+            {"Wobble pad", "0.964"},
+            {"Shimmer space", "0.397"},
+            {"Shakuhachi", "0.424"},
             {"Bansuri", "0.349"},
-            {"Pan flute", "0.333"},
-            {"Duduk", "1.000"},
-            {"Erhu", "1.000"},
-            {"Shamisen", "0.499"},
-            {"Koto", "0.410"},
-            {"Sitar", "0.341"},
-            {"Oud", "0.401"},
-            {"Kalimba", "0.643"},
-            {"Gamelan", "0.962"},
-            {"Steel pan", "0.580"},
-            {"Didgeridoo", "0.593"},
-            {"Church organ", "0.993"},         // S5.34 (measured in Phase 61)
-            {"Jazz organ", "0.728"},
-            {"Tubular bells", "1.980"},
-            {"Music box", "1.862"},            // S5.37 (measured in Phase 63)
-            {"Kalliope", "1.995"},
-            {"Hand drum", "2.160"},            // S5.38 (measured in Phase 64)
-            {"Tabla", "0.794"},
-            {"Marimba (resonator)", "2.660"},
-            {"Glockenspiel", "0.851"},
-            {"Gamelan gong", "0.881"},
-            {"Wood block", "3.020"},
-            {"Recorder (additive)", "0.408"},  // S5.44 (measured in Phase 77)
-            {"Flute (additive)", "0.462"},
-            {"Pan flute (additive)", "0.330"},  // S5.44 H (measured in Phase 78)
-            {"Ocarina", "0.278"},
-            {"Clarinet (additive)", "1.11"},     // user 2026-12-13; Phase 80 with Fill (measured)
-            {"Organ (additive)", "0.870"},       // user 2026-12-13; Phase 80 with Fill (measured)
-            {"Bells (additive)", "1.36"},
-            {"Trumpet (additive)", "1.46"},      // L61 (measured in Phase 81)
-            {"French horn (additive)", "0.828"},
-            {"Trombone", "1.23"},
-            {"Oboe (additive)", "1.14"},
-            {"Shakuhachi (additive)", "0.440"},
-            {"Bansuri (additive)", "0.353"},
-            {"Duduk (additive)", "0.800"},
-            {"Koto (additive)", "1.73"},         // L61 (measured in Phase 82)
-            {"Kalimba (additive)", "0.756"},   // Phase 84: retuned (+0.9 dB)
-            {"Erhu (additive)", "1.22"},
-            {"Gamelan (additive)", "0.782"},     // L61 (measured in Phase 84)
-            {"Steel pan (additive)", "0.908"},
-            {"Vibraphone (additive)", "0.586"}};
+            {"Pan flute", "0.304"},
+            {"Duduk", "0.809"},
+            {"Erhu", "0.797"},
+            {"Shamisen", "0.529"},
+            {"Koto", "0.406"},
+            {"Sitar", "0.311"},
+            {"Oud", "0.428"},
+            {"Kalimba", "0.671"},
+            {"Gamelan", "0.863"},
+            {"Steel pan", "0.567"},
+            {"Didgeridoo", "1.536"},
+            {"Church organ", "0.906"},         // S5.34 (measured in Phase 61)
+            {"Jazz organ", "0.667"},
+            {"Tubular bells", "2.022"},
+            {"Music box", "1.581"},            // S5.37 (measured in Phase 63)
+            {"Kalliope", "1.862"},
+            {"Hand drum", "2.687"},            // S5.38 (measured in Phase 64)
+            {"Tabla", "0.857"},
+            {"Marimba (resonator)", "3.834"},
+            {"Glockenspiel", "0.563"},
+            {"Gamelan gong", "0.895"},
+            {"Wood block", "2.638"},
+            {"Recorder (additive)", "0.364"},  // S5.44 (measured in Phase 77)
+            {"Flute (additive)", "0.431"},
+            {"Pan flute (additive)", "0.331"},  // S5.44 H (measured in Phase 78)
+            {"Ocarina", "0.268"},
+            {"Clarinet (additive)", "0.640"},     // user 2026-12-13; Phase 80 with Fill (measured)
+            {"Organ (additive)", "0.816"},       // user 2026-12-13; Phase 80 with Fill (measured)
+            {"Bells (additive)", "1.736"},
+            {"Trumpet (additive)", "1.225"},      // L61 (measured in Phase 81)
+            {"French horn (additive)", "0.789"},
+            {"Trombone", "1.175"},
+            {"Oboe (additive)", "0.844"},
+            {"Shakuhachi (additive)", "0.413"},
+            {"Bansuri (additive)", "0.338"},
+            {"Duduk (additive)", "0.733"},
+            {"Koto (additive)", "2.085"},         // L61 (measured in Phase 82)
+            {"Kalimba (additive)", "0.992"},   // Phase 84: retuned (+0.9 dB)
+            {"Erhu (additive)", "0.874"},
+            {"Gamelan (additive)", "1.194"},     // L61 (measured in Phase 84)
+            {"Steel pan (additive)", "1.119"},
+            {"Vibraphone (additive)", "0.715"}};
         for (auto& i : v)
             for (const auto& [name, gain] : volume) if (i.name == name) i.values.emplace_back("out.gain", std::string(gain));
         for (auto& i : v)
@@ -452,6 +452,30 @@ inline const std::vector<Instrument>& builtIn() {
         return v;
     }();
     return list;
+}
+
+// Spec S7.20 (Phase 97): the playing range of an instrument (MIDI notes, low and high), for the loudness check:
+// the three notes at 1/4, 1/2 and 3/4 of it. The family's range, or the instrument's own where it does not fit.
+struct Range { int low = 48, high = 84; };
+inline Range rangeOf(std::string_view name, std::string_view family) noexcept {
+    static constexpr std::pair<std::string_view, Range> own[]{
+        {"Bassoon", {34, 72}}, {"Didgeridoo", {36, 48}}, {"Trombone", {40, 72}}, {"French horn", {41, 77}},
+        {"French horn (additive)", {41, 77}}, {"Recorder", {72, 96}}, {"Recorder (additive)", {72, 96}},
+        {"Pan flute", {67, 96}}, {"Pan flute (additive)", {67, 96}}, {"Ocarina", {72, 91}}, {"Duduk", {55, 79}},
+        {"Duduk (additive)", {55, 79}}, {"String section", {43, 88}}, {"Erhu", {62, 93}}, {"Erhu (additive)", {62, 93}},
+        {"Tubular bells", {60, 77}}, {"Glockenspiel", {79, 108}}, {"Music box", {60, 96}}, {"Gamelan gong", {36, 60}},
+        {"Male voice (ooo)", {41, 67}}, {"Choir (aah)", {48, 81}}, {"Acid bass", {28, 55}}, {"Church organ", {36, 96}},
+        {"Hand drum", {48, 72}}, {"Tabla", {48, 72}}, {"Wood block", {60, 84}}};
+    for (const auto& [n, r] : own) if (n == name) return r;
+    static constexpr std::pair<std::string_view, Range> byFamily[]{
+        {"Woodwinds", {60, 96}}, {"Brass", {52, 84}}, {"Strings", {55, 93}}, {"Keyboards", {36, 96}},
+        {"Plucked & mallets", {48, 88}}, {"Percussion", {48, 84}}, {"Voices", {48, 79}}, {"Synth", {36, 84}}};
+    for (const auto& [f, r] : byFamily) if (f == family) return r;
+    return {};
+}
+inline std::array<int, 3> loudnessNotes(Range r) noexcept {   // 1/4, 1/2 and 3/4 up the range
+    const int span = r.high - r.low;
+    return {r.low + span / 4, r.low + span / 2, r.low + (3 * span) / 4};
 }
 
 // Spec S7.7: own instrument presets are patch files in Documents/LMW-Synth Presets/INSTRUMENT.

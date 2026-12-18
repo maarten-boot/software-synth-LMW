@@ -581,6 +581,17 @@ Where: Menu › Hide unused.
 
 See also: [No effect](#no-effect), [Rack](#rack)
 
+### Loudness
+How loud a sound seems to the ear, which is not the same as its level: the ear hears 2–5 kHz best and deep bass
+less, and a short hit seems softer than a held note of the same level. The instrument presets are balanced by
+perceived loudness (K-weighting after ITU-R BS.1770, in LUFS): three notes in each instrument's own range, the
+loudest 400 ms (100 ms for percussion), each set with OUT Volume to the middle of all presets within ±2 dB. So
+a bright oboe has a low OUT Volume and a soft choir a high one.
+
+Where: OUT › Volume of each instrument preset.
+
+See also: [Level](#level), [Instrument preset](#instrument-preset)
+
 ### Level
 How much of a cable's signal arrives, 0–100 % (−100 … +100 % on modulation inputs). Set it in a
 socket's menu (right-click), with the Matrix slider, or over 9P.
