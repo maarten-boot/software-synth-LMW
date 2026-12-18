@@ -1,0 +1,5 @@
+- User: "ok show me the list of tests i have to do" → list of manual tests given.
+- User: "The OPERATOR colour, the /view lines and Op FM all look OK" → T-S5.48-opfm user-tested OK (Tests).
+- User: "Phase 97, loudness: ok ; Phases 85–89: ok ; Phase 96, header and colours: ok" → T-S7.20-loudness, T-S5.45-record, T-S5.46-sineshape, T-S6.44-default, T-S6.46-header, T-S7.17-terms, T-S7.18-modules user-tested OK (Tests).
+- User: "the ADDITIVE presets sounding exactly as before (item 3): ok" → T-S5.44-breath row: user-tested OK.
+- User: "the session recorder: ok, but we will later move it to the top menu next to cpu; i have to think about this; commit the test results" → T-S7.19 rows user-tested OK; Plan L64 (session recorder in the header, user to decide); committed.
