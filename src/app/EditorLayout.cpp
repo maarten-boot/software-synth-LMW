@@ -1142,32 +1142,34 @@ void LMWSynthEditor::resized() {
     auto title = area.removeFromTop(m.titleH);
     // Compact, or a window narrower than the full header (S6.21: down to 1280 px): shorter texts and buttons.
     const bool wide = wideCols() && getWidth() >= 1520;
+    // Spec S6.46: left Menu, the tab box, Effects, Sound routing, the patch name; right the lamp, CPU, Undo, Redo,
+    // Presets, Load, Save, View size (no title, Hide unused or Reset layout button: About, Hide unused and Reset
+    // layout are in the Menu).
+    menuButton.setBounds(title.removeFromLeft(wide ? 70 : 60).reduced(0, 2));        // Spec S6.11
+    title.removeFromLeft(m.gap);
+    tabBox.setBounds(title.removeFromLeft(wide ? 130 : 112).reduced(0, 2));   // Spec S6.37: the tabs as one box
+    title.removeFromLeft(m.gap / 2);
+    effectsTabButton.setButtonText(wide ? "Effects" : "FX");
+    effectsTabButton.setBounds(title.removeFromLeft(wide ? 76 : 40).reduced(0, 2));
+    title.removeFromLeft(m.gap / 2);
+    routingTabButton.setButtonText(wide ? "Sound routing" : "Routing");
+    routingTabButton.setBounds(title.removeFromLeft(wide ? 120 : 70).reduced(0, 2));
+    title.removeFromLeft(m.gap);
     viewBox.setBounds(title.removeFromRight(wide ? 116 : 100).reduced(0, 2));   // Spec S6.34: "Compact H" fits
-    title.removeFromRight(m.gap);
-    resetLayoutButton.setButtonText(wide ? "Reset layout" : "Reset");
-    resetLayoutButton.setBounds(title.removeFromRight(wide ? 110 : 56).reduced(0, 2));
-    title.removeFromRight(m.gap / 2);
-    hideButton.setBounds(title.removeFromRight(wide ? 150 : 110).reduced(0, 2));   // Spec S6.33
     title.removeFromRight(m.gap);
     saveButton.setBounds(title.removeFromRight(wide ? 76 : 64).reduced(0, 2));
     title.removeFromRight(m.gap / 2);
     loadButton.setBounds(title.removeFromRight(wide ? 76 : 64).reduced(0, 2));
     title.removeFromRight(m.gap / 2);
     instrumentButton.setBounds(title.removeFromRight(wide ? 76 : 64).reduced(0, 2));   // Spec S7.7
-    title.removeFromRight(m.gap / 2);
-    menuButton.setBounds(title.removeFromRight(wide ? 70 : 60).reduced(0, 2));       // Spec S6.11
-    title.removeFromRight(m.gap / 2);
+    title.removeFromRight(m.gap);
     // Spec S6.14: "↶ Undo" / "Redo ↷"; compact view only the arrows (the hover text names the step).
     undoButton.setButtonText(juce::String::fromUTF8(wide ? "\xe2\x86\xb6 Undo" : "\xe2\x86\xb6"));
     redoButton.setButtonText(juce::String::fromUTF8(wide ? "Redo \xe2\x86\xb7" : "\xe2\x86\xb7"));
     redoButton.setBounds(title.removeFromRight(wide ? 76 : 34).reduced(0, 2));
     title.removeFromRight(m.gap / 2);
     undoButton.setBounds(title.removeFromRight(wide ? 76 : 34).reduced(0, 2));
-    titleButton.fontHeight = m.titleH * 0.6f;
-    titleButton.setBounds(title.removeFromLeft(titleTextWidth()).reduced(0, 2));
-    title.removeFromLeft(m.gap);
-    tabBox.setBounds(title.removeFromLeft(wide ? 130 : 112).reduced(0, 2));   // Spec S6.37: the tabs as one box
-    title.removeFromLeft(m.gap);
+    title.removeFromRight(m.gap / 2);
     loadLabel.setBounds(title.removeFromRight(wide ? 90 : 76).reduced(0, 3));   // Spec S6.28: left of Undo
     title.removeFromRight(m.gap / 2);
     if (sessionLamp.isVisible()) {                        // Spec S7.19: left of the load meter

@@ -22,7 +22,8 @@ and sockets: the [module reference](../Modules.md).
 
 **Tabs**: the window has several pages — Synth, Matrix, Schematic, (Synth 2, Matrix 2, Schematic 2 and Sound
 routing: the second sound, Lesson 9), Effects, Drums, Notes, Assistant. Choose one in the tab box at the left of the
-header (or Ctrl+1 … Ctrl+9, Ctrl+0); "the Matrix tab" below means that page.
+header, right of *Menu* (or Ctrl+1 … Ctrl+9, Ctrl+0); the two most used have their own buttons beside it,
+*Effects* and *Sound routing* (click again to go back). "The Matrix tab" below means that page.
 
 **Playing**: the on-screen keyboard (mouse), a MIDI keyboard, or the computer keyboard:
 `a w s e d f t g y h u j k o l p ;` play C4 to E5 (the row `a s d f g h j k l ;` are the white keys).
@@ -59,10 +60,10 @@ colour to the page.
 
 ![Panel gradient on: each coloured panel fades from its title colour down to the page](../images/lesson1-gradient.png)
 
-*Hide unused* (top right, on the Synth and Schematic tabs) leaves only the modules that make this sound —
+*Menu › Hide unused* (on the Synth and Schematic tabs) leaves only the modules that make this sound —
 the others ([no effect](../Terms.md#no-effect), dashed) step aside, and the rest closes up. Patch a cable or
-raise a fader and the module it brings in appears. Panels cannot be moved meanwhile; *Show all* (or *Reset
-layout*) brings everything back.
+raise a fader and the module it brings in appears. Panels cannot be moved meanwhile; *Menu › Hide unused*
+again (or *Menu › Reset layout*) brings everything back.
 
 ![Hide unused with the Lesson 1 sound: only the modules that make it](../images/lesson1-hide.png)
 
@@ -457,7 +458,7 @@ LMW-Synth is also a small file server (the **9P** protocol): every parameter, th
 and the keys are files. Tools and other programs (such as the Kukel GUI, or an AI assistant later)
 use it to control the synth.
 
-1. Hover over the title *LMW-Synth* (top left): the hover text gives the address, e.g.
+1. *Menu › About LMW-Synth...* gives the address, e.g.
    `unix!/run/user/1000/lmw-synth/12345-1.sock`.
 2. In a terminal, with the `lmw9p` tool that comes with LMW-Synth:
    ```sh

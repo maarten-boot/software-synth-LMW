@@ -1508,6 +1508,27 @@ int main(int argc, char* argv[]) {
                 CHECK(view.find("\nscales ") != std::string::npos && view.find("\nrings ") != std::string::npos);   // S6.20 (not changed here: config)
                 CHECK(view.find("\nlayout_default factory\n") != std::string::npos);   // T-S6.44-default: no own default in a new HOME
                 CHECK(view.find("\nscroll ") != std::string::npos && write9P(sockA, {"view"}, "scroll 0 0").empty());   // S6.21
+                {   // T-S6.46-header: Menu at the left, the tab box, Effects, Sound routing; no title / Hide / Reset button.
+                    const auto headerOf = [&] {
+                        const auto v = read9P(sockA, {"view"});
+                        const auto at = v.find("\nheader ");
+                        return at == std::string::npos ? std::string() : v.substr(at + 8, v.find('\n', at + 1) - at - 8);
+                    };
+                    const auto h = headerOf();
+                    std::printf("header: %s\n", h.c_str());
+                    CHECK(h.rfind("Menu Tab Effects Routing Patch ", 0) == 0 && h.find("Presets Load Save View") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "tab matrix").empty());
+                    CHECK(write9P(sockA, {"view"}, "press effects").empty());
+                    CHECK(read9P(sockA, {"view"}).rfind("tab Effects\n", 0) == 0 && headerOf().find("Effects* ") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "press routing").empty());
+                    CHECK(read9P(sockA, {"view"}).rfind("tab Sound routing\n", 0) == 0 && headerOf().find("Routing* ") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "press routing").empty());    // pressed: back to the tab before (Effects)
+                    CHECK(read9P(sockA, {"view"}).rfind("tab Effects\n", 0) == 0);
+                    CHECK(write9P(sockA, {"view"}, "press effects").empty());    // and from there back to the Matrix
+                    CHECK(read9P(sockA, {"view"}).rfind("tab Matrix\n", 0) == 0);
+                    CHECK(write9P(sockA, {"view"}, "press nothing").find("bad press") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "tab synth").empty());
+                }
                 // T-S6.32-scope: the SCOPE panel; off by default, on and off over /view (also the config file).
                 CHECK(view.find(" SCOPE\n") != std::string::npos && view.find("\nscope off\n") != std::string::npos);
                 CHECK(write9P(sockA, {"view"}, "scope on").empty() && read9P(sockA, {"view"}).find("\nscope on\n") != std::string::npos);

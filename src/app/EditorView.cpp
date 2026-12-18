@@ -42,6 +42,14 @@ void LMWSynthEditor::showTab(int tab) {
     showPage(pageOf(tab));
 }
 
+// Spec S6.46: the Effects / Sound routing buttons — show that tab, or (already shown) go back to the one before.
+void LMWSynthEditor::quickTab(int tab) {
+    int& before = tab == 1 ? effectsBefore : routingBefore;
+    if (shownTab == tab) { showTab(before == tab ? 0 : before); return; }
+    before = shownTab;
+    showTab(tab);
+}
+
 void LMWSynthEditor::syncSynth2() {
     const bool two = shownTab >= 7 && shownTab <= 9, editing = processor.editingLayer();
     const bool layer = processor.layerSound().has_value() || editing;
@@ -87,8 +95,8 @@ void LMWSynthEditor::showPage(int tab) {
     const bool strip = processor.editingLayer() || tab == 0 || tab == 2 || tab == 4;
     updateStripText();
     if (strip != editStrip.isVisible()) { editStrip.setVisible(strip); resized(); }
-    const juce::Component* alwaysShown[] = {&titleButton, &instrumentButton, &tabBox, &editStrip, &patchLabel, &loadLabel, &loadButton,
-                                            &saveButton, &menuButton, &undoButton, &redoButton, &resetLayoutButton, &viewBox, &keyboard, &keyboardButton,
+    const juce::Component* alwaysShown[] = {&effectsTabButton, &routingTabButton, &instrumentButton, &tabBox, &editStrip, &patchLabel, &loadLabel, &loadButton,
+                                            &saveButton, &menuButton, &undoButton, &redoButton, &viewBox, &keyboard, &keyboardButton,
                                             // Spec S6.24 (found 2026-11-26: they vanished on the other tabs): the playing controls follow
                                             // the keyboard (shown / hidden in resized()), not the tab
                                             &bendWheel, &modWheelCtl, &glideSlider, &glideModeBox, &bendRangeBox,
@@ -108,7 +116,6 @@ void LMWSynthEditor::showPage(int tab) {
         child->setVisible(effect ? tab == 1 : tab == 0);   // hidden controls take no Tab focus either
     }
     showGroups();                                            // Spec S6.33: hidden panels stay hidden
-    hideButton.setVisible(tab == 0 || tab == 4);
     if (cables) cables->setVisible(tab == 0 || tab == 1);   // Spec S7.6: cables on the Effects tab too
     matrix->setVisible(tab == 2);
     schematicView.setVisible(tab == 4);
@@ -117,7 +124,8 @@ void LMWSynthEditor::showPage(int tab) {
     if (additiveView) additiveView->setVisible(tab == additiveTab);   // Spec S5.44
     if (routingView) { routingView->setVisible(tab == 10); if (tab == 10) routingView->refresh(); }   // Spec S6.39
     if (assistant) assistant->setVisible(tab == 5);
-    resetLayoutButton.setEnabled(true);
+    effectsTabButton.setToggleState(shownTab == 1, juce::dontSendNotification);   // Spec S6.46: pressed while shown
+    routingTabButton.setToggleState(shownTab == 10, juce::dontSendNotification);
     if (tab == 2) matrix->grabKeyboardFocus();
     if (tab == 3) notesEditor.grabKeyboardFocus();
     if (tab == 4) schematic->grabKeyboardFocus();
@@ -472,6 +480,20 @@ std::string LMWSynthEditor::viewText() const {
     if (currentTab == 1 && fxMatrix != nullptr)   // Spec S6.25: the effects matrix, editor pixels
         s += "area " + rect(getLocalArea(rackArea.get(), fxMatrix->getBounds())) + " fxmatrix\n";
     if (keyboardShown) s += "area " + rect(keyboard.getBounds()) + " keyboard\n";
+    {                                                      // Spec S6.46 (read only): the header's items, left to right
+        std::vector<std::pair<int, std::string>> items;
+        const std::pair<const juce::Component*, const char*> header[] = {
+            {&menuButton, "Menu"}, {&tabBox, "Tab"}, {&effectsTabButton, "Effects"}, {&routingTabButton, "Routing"},
+            {&patchLabel, "Patch"}, {&sessionLamp, "Lamp"}, {&loadLabel, "CPU"}, {&undoButton, "Undo"}, {&redoButton, "Redo"},
+            {&instrumentButton, "Presets"}, {&loadButton, "Load"}, {&saveButton, "Save"}, {&viewBox, "View"}};
+        for (const auto& [c, name] : header)
+            if (c->isVisible() && !c->getBounds().isEmpty()) items.emplace_back(c->getX(), name);
+        std::stable_sort(items.begin(), items.end());
+        s += "header";
+        for (const auto& [x, name] : items) s += " " + name + (name == std::string("Effects") && effectsTabButton.getToggleState() ? "*"
+                                                         : name == std::string("Routing") && routingTabButton.getToggleState() ? "*" : "");
+        s += "\n";
+    }
     if (replayBar.isVisible()) s += "area " + rect(replayBar.getBounds()) + " replay\n";     // S7.19 AE (pictures)
     if (sessionLamp.isVisible()) s += "area " + rect(sessionLamp.getBounds()) + " lamp\n";
     return s;
@@ -685,8 +707,12 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             juce::Desktop::getInstance().setMousePosition(getScreenPosition() - juce::Point<int>(0, 8));
         } else if (key == "focus" && value == "none") {
             unfocusAllComponents();                       // no keyboard cursor (Matrix, Schematic) in a picture
+        } else if (key == "press") {                              // Spec S6.46: the header's Effects / Sound routing
+            if (value == "effects") effectsTabButton.triggerClick();
+            else if (value == "routing") routingTabButton.triggerClick();
+            else return "bad press: " + value + " (effects, routing)";
         } else {
-            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, move, env, sines, scroll, pointer away, focus none)";
+            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, move, env, sines, scroll, press, pointer away, focus none)";
         }
     }
     return {};

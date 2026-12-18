@@ -937,15 +937,6 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     addChildComponent(replayCover);
     processor.sessionViewText = [this] { return viewText(); };
     processor.sessionApplyView = [this](const std::string& line) { applyView(line); };
-    // Spec S10.5: where the 9P server of this instance listens.
-    titleButton.setTooltip("About LMW-Synth (click): version, licence, source.\n" + (processor.ninepEndpoints().empty()
-        ? juce::String("9P server: not available")
-        : "9P server (connect with a 9P client, e.g. 9p -a " + juce::String(processor.ninepEndpoints()).upToFirstOccurrenceOf(" ", false, false)
-              + " ls):\n" + juce::String(processor.ninepEndpoints()).replace(" ", "\n")));
-    titleButton.setButtonText("LMW-Synth " LMW_VERSION);  // Spec S6.10
-    titleButton.setTitle("About LMW-Synth " LMW_VERSION);
-    titleButton.onClick = [this] { showAbout(); };
-    addAndMakeVisible(titleButton);
     addAndMakeVisible(patchLabel);
     menuButton.setTooltip("About LMW-Synth, contrast, and more (Spec S6.11)");
     menuButton.onClick = [this] { showMainMenu(); };
@@ -1088,24 +1079,13 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     addChildComponent(schematicView);
     for (auto* c : effectComponents) c->setVisible(false);  // Effects tab not shown at start
 
-    updateResetTooltip();                                    // Spec S6.44: names the own default when there is one
-    resetLayoutButton.onClick = [this] {
-        if (hideUnused && (currentTab == 0 || currentTab == 4)) { setHideUnused(false); return; }   // S6.33: the full view
-        if (currentTab == 4) { schematic->resetLayout(); return; }   // Spec S6.7: the schematic's blocks
-        if (currentTab == 1) {                                       // Spec S7.14 (user 2026-11-26): the effects order,
-            resetEffectOrder();                                      // S6.31: and the effects Schematic's places
-            fxSchematic->resetLayout();
-            return;
-        }
-        rack->reset();
-        layoutChanged(-1);
-    };
-    addAndMakeVisible(resetLayoutButton);
-    hideButton.setClickingTogglesState(false);            // Spec S6.33
-    hideButton.onClick = [this] { setHideUnused(!hideUnused); };
-    hideButton.setTooltip("Hide the modules that have no effect on the sound now (dashed), on the Synth and Schematic "
-                          "tabs. Panels and symbols cannot be moved meanwhile; Reset layout shows all again.");
-    addAndMakeVisible(hideButton);
+    // Spec S6.46: Effects and Sound routing beside the tab box (the most used pages after Synth).
+    effectsTabButton.setTooltip("Show the Effects tab (COMB, ENSEMBLE, DELAY, REVERB); click again to go back");
+    routingTabButton.setTooltip("Show Sound routing (Synth 1 and Synth 2, layer / split); click again to go back");
+    effectsTabButton.onClick = [this] { quickTab(1); };
+    routingTabButton.onClick = [this] { quickTab(10); };
+    addAndMakeVisible(effectsTabButton);
+    addAndMakeVisible(routingTabButton);
 
     // Spec S6.34 (S6.4: a Compact toggle): the View box, remembered in the saved state and the config file.
     for (const auto v : lmw::ui::viewSizes) viewBox.addItem(lmw::ui::viewSizeLabel(v), static_cast<int>(v) + 1);
@@ -1185,9 +1165,7 @@ void LMWSynthEditor::setHideUnused(bool on) {
     else {
         hiddenGroup.clear(); hiddenBlock.clear();
         if (schematic) schematic->setHidden({});
-        hideButton.setButtonText("Hide unused");
-        hideButton.setTooltip("Hide the modules that have no effect on the sound now (dashed), on the Synth and Schematic "
-                              "tabs. Panels and symbols cannot be moved meanwhile; Reset layout shows all again.");
+        hiddenCount = 0;
         resized(); showGroups(); rackArea->repaint();
     }
 }
@@ -1224,10 +1202,7 @@ void LMWSynthEditor::updateHidden(bool force) {
     hiddenGroup = std::move(g); hiddenBlock = std::move(b);
     if (schematic) schematic->setHidden(hiddenBlock);
     if (panelPopup && groupHidden(static_cast<std::size_t>(panelPopup->group))) closePanelPopup();   // Spec S6.35 (choice F a)
-    hideButton.setButtonText(wideCols() ? "Show all (" + juce::String(names.size()) + " hidden)" : "Show all (" + juce::String(names.size()) + ")");
-    hideButton.setTooltip(names.isEmpty() ? juce::String("Nothing hidden: every module has an effect. Click to show all (and move again).")
-                                          : "Hidden (no effect on the sound now): " + names.joinIntoString(", ")
-                                            + ". Click (or Reset layout) to show all and move panels again.");
+    hiddenCount = names.size();
     resized(); showGroups(); rackArea->repaint();
 }
 

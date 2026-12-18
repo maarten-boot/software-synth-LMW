@@ -240,6 +240,12 @@ void LMWSynthEditor::addMenuItems(juce::PopupMenu& m) const {
         m.addItem(redo);
         m.addSeparator();
     }
+    {                                                      // Spec S6.46: was a header button; what it resets follows the tab
+        const juce::String what = currentTab == 1 ? " (effects order)" : currentTab == 4 ? " (symbols)"
+                                : rack && rack->hasOwnDefault() ? " (my default)" : juce::String();
+        m.addItem(menuFirstId + 85, "Reset layout" + what);
+        m.addSeparator();
+    }
     m.addItem(menuFirstId + 1, "About LMW-Synth...");
     m.addItem(menuFirstId + 2, "Change history...");          // what changed in each version
     m.addItem(menuFirstId + 3, "Terms...");                   // Spec S7.10: the words LMW-Synth uses
@@ -296,7 +302,8 @@ void LMWSynthEditor::addMenuItems(juce::PopupMenu& m) const {
     m.addItem(menuFirstId + 22, "Show fader scales", true, settings.showScales);   // Spec S6.20: beginner aids
     m.addItem(menuFirstId + 23, "Show socket rings", true, settings.socketRings);
     m.addItem(menuFirstId + 24, "Scope", true, settings.scope);   // Spec S6.32: the oscilloscope
-    m.addItem(menuFirstId + 25, "Hide unused", true, hideUnused); // Spec S6.33
+    m.addItem(menuFirstId + 25, hideUnused ? "Hide unused (" + juce::String(hiddenCount) + " hidden)" : juce::String("Hide unused"),
+              true, hideUnused);                           // Spec S6.33; S6.46: no header button any more
     {                                                      // Spec S6.34: also in the header's View box
         juce::PopupMenu size;
         for (const auto v : lmw::ui::viewSizes)
@@ -343,14 +350,20 @@ void LMWSynthEditor::layoutMenu(int item) {
         if (item == 2) rack->reset(); else rack->resetFactory();
         layoutChanged(-1);
     }
-    updateResetTooltip();
 }
 
-void LMWSynthEditor::updateResetTooltip() {
-    resetLayoutButton.setTooltip(juce::String("Put all module panels back in ")
-                                 + (rack && rack->hasOwnDefault() ? "your own default layout (Menu > Layout)" : "their original places")
-                                 + " (on the Schematic tab: all symbols; on the Effects tab: the effects order COMB, ENSEMBLE, DELAY, REVERB; "
-                                   "on the effects Schematic: its symbols)");
+// Spec S6.46 (was the header's Reset layout button): the Synth tab's panels to the own default (S6.44) or the
+// factory layout; the Schematic's symbols; on the Effects tab the effects order and the effects Schematic.
+void LMWSynthEditor::resetLayout() {
+    if (hideUnused && (currentTab == 0 || currentTab == 4)) { setHideUnused(false); return; }   // S6.33: the full view
+    if (currentTab == 4) { schematic->resetLayout(); return; }   // Spec S6.7: the schematic's blocks
+    if (currentTab == 1) {                                       // Spec S7.14 (user 2026-11-26): the effects order,
+        resetEffectOrder();                                      // S6.31: and the effects Schematic's places
+        fxSchematic->resetLayout();
+        return;
+    }
+    rack->reset();
+    layoutChanged(-1);
 }
 
 void LMWSynthEditor::handleMenuItem(int id) {
@@ -367,6 +380,7 @@ void LMWSynthEditor::handleMenuItem(int id) {
         case 22: settings.showScales = !settings.showScales; saveConfig(); applyAids(); break;   // Spec S6.20
         case 23: settings.socketRings = !settings.socketRings; saveConfig(); applyAids(); break;
         case 24: setScope(!settings.scope); break;                                               // Spec S6.32
+        case 85: resetLayout(); break;                                                           // Spec S6.46
         case 25: setHideUnused(!hideUnused); break;                                              // Spec S6.33
         case 26: case 27: case 28: case 29: setPanelGap(lmw::ui::panelGaps[static_cast<std::size_t>(id - menuFirstId - 26)]); break;   // S6.34
         case 71: case 72: case 73: case 74: case 75:                                             // Spec S6.34: View size
@@ -678,22 +692,6 @@ void LMWLookAndFeel::drawPopupMenuItem(juce::Graphics& g, const juce::Rectangle<
 }
 
 // ---- Spec S7: tabs, notes and patch files ----
-
-int LMWSynthEditor::titleTextWidth() const {      // "LMW-Synth 0.1.0" in the title font, plus the label's border
-    return juce::roundToInt(juce::GlyphArrangement::getStringWidth(titleButton.font(), titleButton.getButtonText())) + 12;
-}
-
-void LMWSynthEditor::TitleButton::paintButton(juce::Graphics& g, bool highlighted, bool down) {
-    g.setColour(kFg);
-    g.setFont(font());
-    const auto text = getLocalBounds().reduced(4, 0);
-    g.drawText(getButtonText(), text, juce::Justification::centredLeft, false);
-    if (highlighted || down) {                               // underline: it can be clicked
-        const int width = juce::roundToInt(juce::GlyphArrangement::getStringWidth(font(), getButtonText()));
-        g.fillRect(text.getX(), getHeight() / 2 + juce::roundToInt(fontHeight * 0.55f), width, down ? 2 : 1);
-    }
-    if (hasKeyboardFocus(false)) g.drawRect(getLocalBounds(), 2);
-}
 
 // Spec S6.10: the About dialog (black on white like every alert): version, commit, licence, source, JUCE, 9P.
 void LMWSynthEditor::showAbout() {

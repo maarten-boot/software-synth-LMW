@@ -65,14 +65,14 @@ inline constexpr Unit unitOf(std::string_view name) noexcept {
         c[i] = (ch >= 'A' && ch <= 'Z') ? static_cast<char>(ch - 'A' + 'a') : ch;
     }
     const std::string_view k(c, 3);
-    if (k == "vco" || k == "add") return Unit::Vco;                    // ADDITIVE (S5.44): a sound source as the VCOs
+    if (k == "vco" || k == "add" || k == "sin") return Unit::Vco;     // ADDITIVE (S5.44), SINES (S6.46): sound sources as the VCOs
     if (k == "noi") return Unit::Noise;
     if (k == "vcf" || k == "for" || k == "com" || k == "res") return Unit::Vcf;   // FORMANT (S5.16), COMB (S7.6), RESONATOR (S6.42) are filters too
     if (k == "del" || k == "rev" || k == "ens") return Unit::Effect;   // DELAY (S7.8), REVERB, ENSEMBLE (S7.11)
     if (k == "vca" || k == "mvc") return Unit::Vca;                     // MVCA 1-3 (S5.32): the VCA green
     if (k == "env") return Unit::Env;
     if (k == "lfo") return Unit::Lfo;
-    if (k == "mix") return Unit::Mix;
+    if (k == "mix" || k == "out") return Unit::Mix;                    // OUT in the MIXER grey (S6.46)
     return Unit::None;
 }
 
@@ -108,7 +108,7 @@ struct Palette {
     }
     // Spec S6.30 (Phase 52): the top of a panel gradient — the unit's title colour, moved towards the page just as
     // far as needed for the text (and the quiet text) on it to keep the contrast setting; none for the white and
-    // grey units (KEYS, OUT, MAIN, MIXER, MIX 2: they stay plain).
+    // grey units (KEYS, MAIN, MIXER, MIX 2, OUT: they stay plain).
     std::optional<Rgb> gradientTop(Unit u) const noexcept {
         if (u == Unit::None || u == Unit::Mix || u == Unit::Count) return std::nullopt;
         const Rgb t = unitColour(u), q = quiet();
@@ -188,8 +188,8 @@ inline std::optional<ThemePreset> parseTheme(std::string_view name) noexcept {
 // key: config.ini "color_<key>". New items go at the end (indices are kept).
 struct ThemeItem { std::string_view key, label; bool textOnIt; };   // textOnIt: black text on it (else a line on white)
 inline constexpr std::array<ThemeItem, 17> themeItems{{
-    {"vco", "VCO", true}, {"noise", "NOISE", true}, {"vcf", "VCF, FORMANT, COMB", true}, {"vca", "VCA", true},
-    {"env", "ENV", true}, {"lfo", "LFO", true}, {"mixer", "MIXER", true}, {"effects", "ENSEMBLE, DELAY, REVERB", true},
+    {"vco", "VCO, SINES, ADDITIVE", true}, {"noise", "NOISE", true}, {"vcf", "VCF, FORMANT, COMB", true}, {"vca", "VCA", true},
+    {"env", "ENV", true}, {"lfo", "LFO", true}, {"mixer", "MIXER, MIX 2, OUT", true}, {"effects", "ENSEMBLE, DELAY, REVERB", true},
     {"background", "Background around the panels", true}, {"band", "Matrix highlight band", true},
     {"cable", "Cables at rest (colour)", false},
     {"highlight", "Selected socket (highlight)", true},

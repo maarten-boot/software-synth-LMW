@@ -43,10 +43,11 @@ See also: [Module](#module), [Rack](#rack), [Fader](#fader)
 ### Tab
 One page of the window: Synth, Matrix, Schematic, [Synth 2](#synth-2) / Matrix 2 / Schematic 2 for the layer,
 [Sound routing](#sound-routing), Effects, Drums, Notes, (in the standalone app) Assistant and [Additive](#additive). Choose one in the tab
-box at the left of the header, or with Ctrl+1 … Ctrl+9, Ctrl+0 for the first ten (in the box's order; on the
+box at the left of the header (right of Menu; Effects and Sound routing also have their own buttons beside it,
+pressed while shown, click again to go back), or with Ctrl+1 … Ctrl+9, Ctrl+0 for the first ten (in the box's order; on the
 Schematic Ctrl+0 resets the zoom); Ctrl+PageDown / Ctrl+PageUp go to the next / previous one.
 
-Where: the tab box in the header.
+Where: the tab box in the header; the Effects and Sound routing buttons.
 
 See also: [Schematic](#schematic), [Panel](#panel)
 
@@ -570,12 +571,13 @@ Where: the Schematic, the Synth and Effects tabs.
 See also: [Normalled](#normalled), [Level](#level), [Mix](#mix), [Hide unused](#hide-unused)
 
 ### Hide unused
-A header button on the Synth and Schematic tabs that hides every unit with [no effect](#no-effect), so
+A Menu item (ticked while on) on the Synth and Schematic tabs that hides every unit with [no effect](#no-effect), so
 only what makes the sound is left; the other panels close up (your layout stays as it was). It follows
 your changes: patch a cable or raise a fader and the unit appears. Panels and symbols cannot be moved
-while it is on; *Show all* or *Reset layout* brings everything back.
+while it is on; Menu › Hide unused again (the item counts the hidden units) or Menu › Reset layout brings
+everything back.
 
-Where: header › Hide unused; Menu › Hide unused.
+Where: Menu › Hide unused.
 
 See also: [No effect](#no-effect), [Rack](#rack)
 
@@ -653,7 +655,7 @@ Your own default layout (kept in the config file, key layout):
 - Menu › Layout › Factory layout puts the panels back as they came;
 - Forget my default makes the factory layout the default again.
 
-Where: the Synth tab; Reset layout; Menu › Layout; 9P /view move <panel> left|right|up|down.
+Where: the Synth tab; Menu › Reset layout; Menu › Layout; 9P /view move <panel> left|right|up|down.
 
 See also: [Panel](#panel), [Compact](#compact)
 
@@ -1081,7 +1083,7 @@ See also: [Patch](#patch)
 A simple file protocol: every parameter, the cables, the notes and the keys are files that other
 programs can read and write.
 
-Where: hover the title LMW-Synth for the address; the lmw9p tool.
+Where: Menu › About LMW-Synth... for the address; the lmw9p tool.
 
 See also: [lmw-mcp](#lmw-mcp)
 

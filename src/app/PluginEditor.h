@@ -206,13 +206,6 @@ private:
     };
     // Spec S6.10: the title "LMW-Synth <version>" in bold, as a button that opens the About dialog
     // (underlined on hover; a frame when focused). Its hover text gives the 9P address (S10.5).
-    class TitleButton final : public juce::Button {
-    public:
-        TitleButton() : juce::Button("LMW-Synth") {}
-        void paintButton(juce::Graphics&, bool highlighted, bool down) override;
-        juce::Font font() const { return juce::Font(juce::FontOptions(fontHeight, juce::Font::bold)); }
-        float fontHeight = 16.0f;
-    };
     // Title bar of a module panel (Spec S6.5): drag it to move the panel; when focused, arrow keys
     // move it; right-click, Enter or the context-menu key opens a move menu. Other keys (QWERTY
     // notes) pass on to the editor.
@@ -490,7 +483,6 @@ private:
     void dragPanel(int panel, juce::Point<int> where);    // editor coordinates
     void dropPanel(int panel, juce::Point<int> where);
     void layoutMenu(int item);                                  // Spec S6.44: Menu > Layout
-    void updateResetTooltip();
     void cancelDrag();
     bool movePanel(int panel, int direction);             // 0 left, 1 right, 2 up, 3 down
     void showPanelMenu(int panel);
@@ -600,7 +592,6 @@ private:
     juce::String presetLabel(const juce::String& module) const;
     std::map<juce::String, juce::String> presetLabels;   // module -> shown label
     int presetLabelTick = 0;
-    int titleTextWidth() const;
     juce::String describeInput(lmw::dsp::In) const;   // "<source> → <input> (normalled|cable)"
     juce::String describeInputOnly(lmw::dsp::In) const;   // without the LFO Delay note (S5.24)
     lmw::ui::schematic::LfoDelays lfoDelays() const;     // lfo1.delay, lfo2.delay (s)
@@ -642,10 +633,10 @@ private:
     void showEffectMenu(int effect);
     void resetEffectOrder();                                    // the default order (Reset layout on the Effects tab)
     std::optional<DropTarget> drop;
-    juce::TextButton resetLayoutButton{"Reset layout"};
+    void resetLayout();                                   // Menu › Reset layout (S6.46: was a header button)
     // Spec S6.33: Hide unused — the no-effect modules hidden on the Synth and Schematic tabs, no moving meanwhile.
-    juce::TextButton hideButton{"Hide unused"};
     bool hideUnused = false;
+    int hiddenCount = 0;                                  // S6.46: shown in Menu › Hide unused
     std::vector<bool> hiddenGroup;                        // per Synth-tab panel, while hideUnused
     std::vector<bool> hiddenBlock;                        // per Schematic block, while hideUnused
     void setHideUnused(bool on);
@@ -672,6 +663,10 @@ private:
     // Spec S6.37: the tabs as one choice box (item id = showTab index + 1, in the header's order tabOrder);
     // Ctrl+1 … Ctrl+7 and Ctrl+PageDown / PageUp (keyPressed) pick one.
     juce::ComboBox tabBox;
+    // Spec S6.46: Effects and Sound routing beside the tab box; pressed while shown, a second click goes back.
+    juce::TextButton effectsTabButton{"Effects"}, routingTabButton{"Sound routing"};
+    int effectsBefore = 0, routingBefore = 0;             // the tab shown before each was chosen (its "back")
+    void quickTab(int tab);
     // Synth, Matrix, Schematic, Synth 2, Matrix 2, Schematic 2 (S6.38), Sound routing (S6.39), Effects, Drums, Notes, Assistant,
     // Additive (S5.44: last, so Ctrl+1 … 0 keep their tabs)
     static constexpr std::array<int, 12> tabOrder{0, 2, 4, 7, 8, 9, 10, 1, 6, 3, 5, 11};
@@ -803,7 +798,6 @@ private:
     LimitLamp outLamp{"OUT"}, mainLamp{"MAIN"};           // Spec S5.31
     int outGroup = -1;                                    // the OUT panel's group (for its lamp)
     void updateLoadLabel();
-    TitleButton titleButton;              // "LMW-Synth <version>", opens About (S6.10); hover text: 9P address
     void showAbout();
     juce::TextEditor notesEditor;
     int currentTab = 0;
