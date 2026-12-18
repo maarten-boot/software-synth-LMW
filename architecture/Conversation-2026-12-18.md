@@ -32,3 +32,5 @@
 - Host test passed (sines / operator lines in /view checked); native ctest 73/73 (without T-S5.44-additive).
 - User: "rebuild the Ubuntu 24 binary, then commit" → Ubuntu 24 build started.
 - Ubuntu 24 binary 22:24 (with /view sines / operator), container ctest 74/74; committed.
+- User: "pushed, look at the additive speed check" → investigating.
+- User: "all recommended" → spec S5.44 CPU check relative committed (A table sine without guard / floor, B 60 % of the plain voices); implementing.
