@@ -19,6 +19,7 @@
 #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
 #include "PluginEditor.h"
 #include "LMWIcon.h"
+#include "LMWVersion.h"
 #include "ninep/Transport.h"
 #include <atomic>
 #if !JUCE_WINDOWS
@@ -260,7 +261,8 @@ public:
             return;
         }
         mainWindow = std::make_unique<LMWStandaloneWindow>(
-            getApplicationName(), lookAndFeel.findColour(juce::ResizableWindow::backgroundColourId),
+            getApplicationName() + " " + LMW_VERSION,   // Spec S6.46: the version in the title (no longer in the header)
+            lookAndFeel.findColour(juce::ResizableWindow::backgroundColourId),
             createPluginHolder());
         // Spec S6.16: minimise, maximise (fill the screen / back) and close; JUCE's standalone has no maximise.
         mainWindow->setTitleBarButtonsRequired(juce::DocumentWindow::allButtons, false);

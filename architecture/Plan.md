@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-17 (after Phase 94: S7.19 W–AD against Session.h (changeStarts, msAtClock, parseGoTo, marks), SessionRecorder (stop, skip, jumpChange, goTo, toStart, otherFile, seek, 9P), EditorSession.cpp (bar, keys, Events), menu, docs): matches, with the noted deviation (time of day typed as @hh:mm); fixed: File ▶ / the end of a file now find the next file by its header only (before: any later file made File ▶ active); host test: a two-file session. Releases: 2 kept (1.16.0, 1.15.0).
+Last crosscheck 2026-12-18 (after Phases 95 / 96: S7.19 AE–AH against EditorView viewText, pictures.sh, Tutorial lesson 10; S6.46 A–H against Theme.h unitOf, EditorLayout resized, EditorMenus (Reset layout, Hide unused, About), EditorView quickTab / header / press, docs): matches, with noted additions (/view "area … lamp", "header", "press"); fixed: the standalone window title had no version (D says the version stays there): now "LMW-Synth 1.16.0"; compact header at 1280 px checked (no overlap). Releases: 2 kept (1.16.0, 1.15.0).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
