@@ -25,3 +25,10 @@
 - User: "commit" → Phase 98 committed.
 - User: "pushed, run the crosscheck" → S7.20 / S5.48 against the code: matches (noted: vcoN.* names, no ratio 15, no Presets on OPERATOR); fixed: OPERATOR got the VCO colour (Theme unitOf "ope"; test_contrast), 18 pictures; follow-ups /view operator / sines shown, additive speed check; Plan crosscheck line; Handover.md. Releases 2: no cleanup.
 - User: "commit the crosscheck" → committed.
+- User: "build the Ubuntu 24 binary with the colour fix" → Ubuntu 24 build started.
+- User: "meanwhile fix the /view follow-up for SINES and OPERATOR" → /view reads "sines <n>", "operator <n>" (writing them already worked); host test check, S7 /view text, Plan follow-up done, Changes.
+- User: "run the host test when the build finishes" → queued after the native build.
+- Ubuntu 24 binary 21:38 (colour fix), container ctest 74/74.
+- Host test passed (sines / operator lines in /view checked); native ctest 73/73 (without T-S5.44-additive).
+- User: "rebuild the Ubuntu 24 binary, then commit" → Ubuntu 24 build started.
+- Ubuntu 24 binary 22:24 (with /view sines / operator), container ctest 74/74; committed.

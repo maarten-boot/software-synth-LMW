@@ -457,6 +457,8 @@ std::string LMWSynthEditor::viewText() const {
     s += std::string("unused ") + (hideUnused ? "hide" : "show") + "\n";              // Spec S6.33
     s += std::string("layout_default ") + (rack->hasOwnDefault() ? "own" : "factory") + "\n";   // Spec S6.44 (read only)
     s += "edit " + (panelPopup ? groups[static_cast<std::size_t>(panelPopup->group)].title.toStdString() : std::string("none")) + "\n";   // S6.35
+    s += "sines " + std::to_string(sinesShown + 1) + "\n";             // Spec S5.42 / S7.18: the VCO SINES shows
+    s += "operator " + std::to_string(operatorShown + 1) + "\n";       // Spec S5.48: the VCO OPERATOR shows
     s += "scroll " + std::to_string(rackView.getViewPositionX()) + " " + std::to_string(rackView.getViewPositionY()) + "\n";   // S6.21
     if (currentTab == 0 || currentTab == 1)
         for (const auto& g : currentTab == 0 ? groups : effectGroups)

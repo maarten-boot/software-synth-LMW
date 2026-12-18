@@ -1534,6 +1534,13 @@ int main(int argc, char* argv[]) {
                 CHECK(view.find("\nscales ") != std::string::npos && view.find("\nrings ") != std::string::npos);   // S6.20 (not changed here: config)
                 CHECK(view.find("\nlayout_default factory\n") != std::string::npos);   // T-S6.44-default: no own default in a new HOME
                 CHECK(view.find("\nscroll ") != std::string::npos && write9P(sockA, {"view"}, "scroll 0 0").empty());   // S6.21
+                CHECK(view.find("\nsines 1\n") != std::string::npos && view.find("\noperator 1\n") != std::string::npos);   // S5.42 / S5.48
+                CHECK(write9P(sockA, {"view"}, "sines 2").empty() && write9P(sockA, {"view"}, "operator 3").empty());
+                {
+                    const auto v = read9P(sockA, {"view"});
+                    CHECK(v.find("\nsines 2\n") != std::string::npos && v.find("\noperator 3\n") != std::string::npos);
+                }
+                CHECK(write9P(sockA, {"view"}, "sines 1").empty() && write9P(sockA, {"view"}, "operator 1").empty());
                 {   // T-S6.46-header: Menu at the left, the tab box, Effects, Sound routing; no title / Hide / Reset button.
                     const auto headerOf = [&] {
                         const auto v = read9P(sockA, {"view"});
