@@ -291,6 +291,9 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
         m.octave[n]      = static_cast<int>(r.octave[n]->load()) - 2;    // choice index 0..4 = -2..+2
         m.tune[n]        = r.tune[n]->load();
         m.mixVco[n]      = r.mixVco[n]->load();
+        m.opfm[n] = {lmw::dsp::opFmRatios[static_cast<std::size_t>(std::clamp(static_cast<int>(r.opRatio[n]->load() + 0.5f), 0,
+                                                                           static_cast<int>(lmw::dsp::opFmRatios.size()) - 1))],
+                     r.opFine[n]->load(), r.opIndex[n]->load(), r.opFeedback[n]->load()};   // Spec S5.48
     }
     m.mixNoise    = r.mixNoise->load();
     const auto slope = [&r](std::size_t n) { return static_cast<lmw::dsp::FilterSlope>(static_cast<int>(r.vcfSlope[n]->load())); };

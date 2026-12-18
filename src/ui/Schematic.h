@@ -80,9 +80,9 @@ inline const std::vector<Block>& blocks() {
         {"LFO 1",  Shape::Triangle, {2, 5, 10, 12},    {In::Lfo1Rate, In::Lfo1Shape}, {Out::Lfo1}},   // rate: S5.19, shape: S5.28
         {"KEYS",   Shape::Keys,     {2, 23, 12, 11},  {}, {Out::KeysPitch, Out::KeysGate, Out::KeysVel, Out::KeysMod}},   // mod: S6.24
         // VCO 1-3: 12 x 14 like the VCFs since S5.20 (three inputs: pitch, fm, pm); 11 x 10 before
-        {"VCO 1",  Shape::Triangle, {26, 1, 12, 16},  {In::Vco1Pitch, In::Vco1Fm, In::Vco1Pm, In::Vco1Shape}, {Out::Vco1}},
-        {"VCO 2",  Shape::Triangle, {26, 18, 12, 16}, {In::Vco2Pitch, In::Vco2Fm, In::Vco2Pm, In::Vco2Shape}, {Out::Vco2}},
-        {"VCO 3",  Shape::Triangle, {26, 35, 12, 16}, {In::Vco3Pitch, In::Vco3Fm, In::Vco3Pm, In::Vco3Shape}, {Out::Vco3}},
+        {"VCO 1",  Shape::Triangle, {26, 1, 12, 16},  {In::Vco1Pitch, In::Vco1Fm, In::Vco1Pm, In::Vco1Shape, In::Vco1Index}, {Out::Vco1}},
+        {"VCO 2",  Shape::Triangle, {26, 18, 12, 16}, {In::Vco2Pitch, In::Vco2Fm, In::Vco2Pm, In::Vco2Shape, In::Vco2Index}, {Out::Vco2}},
+        {"VCO 3",  Shape::Triangle, {26, 35, 12, 16}, {In::Vco3Pitch, In::Vco3Fm, In::Vco3Pm, In::Vco3Shape, In::Vco3Index}, {Out::Vco3}},
         {"NOISE",  Shape::Noise,    {26, 54, 11, 8},  {}, {Out::Noise, Out::Rand}},
         {"MIX",    Shape::Triangle, {48, 14, 12, 26}, {In::MixIn1, In::MixIn2, In::MixIn3, In::MixIn4}, {Out::Mix}},
         {"VCF 1",  Shape::Triangle, {68, 20, 12, 14}, {In::Vcf1In, In::Vcf1Cutoff, In::Vcf1Res}, {Out::Vcf1}},

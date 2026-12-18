@@ -356,19 +356,47 @@ inline const std::vector<Instrument>& builtIn() {
             v.push_back(like("Gamelan gong", "Default", join(join(strike, res("Gong")), reverb("Concert hall")), {}, ""));
             v.push_back(like("Wood block", "Default", join(join(strike, res("Woodblock")), reverb("Small room")), {}, ""));
         }
+        // Spec S5.48 (Phase 98): Op FM — a sine carrier and its own modulator per VCO (OPERATOR); ENV 2 into the
+        // operator's Index input makes the brightness fall after the attack, as on the classic FM synths. By ear.
+        v.push_back({"Tubular bells (FM)", join({{"voice.count", "12"}, {"vco1.wave", "Op FM"}, {"vco1.ratio", "3.5"},
+                                                 {"vco1.fine", "0.04"}, {"vco1.index", "1"},
+                                                 {"env1.attack", "0.002"}, {"env1.decay", "5"}, {"env1.sustain", "0"}, {"env1.release", "3"},
+                                                 {"env2.attack", "0.001"}, {"env2.decay", "1.5"}, {"env2.sustain", "0"}, {"env2.release", "1"}},
+                                                reverb("Concert hall")),
+                     "vco1.index=env2.out@0.4"});
+        v.push_back({"DX piano", join({{"voice.count", "12"}, {"out.spread", "0.4"}, byKeys,
+                                       {"vco1.wave", "Op FM"}, {"vco1.ratio", "1"}, {"vco1.index", "0.6"}, {"vco1.feedback", "0.1"},
+                                       {"vco2.wave", "Op FM"}, {"vco2.ratio", "14"}, {"vco2.index", "0"}, {"mix.vco2", "0.25"},
+                                       {"env1.attack", "0.002"}, {"env1.decay", "3"}, {"env1.sustain", "0"}, {"env1.release", "0.5"},
+                                       {"env2.attack", "0.001"}, {"env2.decay", "0.6"}, {"env2.sustain", "0"}, {"env2.release", "0.3"}},
+                                      join(delay("Slapback"), reverb("Small room"))),
+                     "vco1.index=env2.out@0.15+keys.vel@0.08;vco2.index=env2.out@0.3"});   // the tine: a short bright click
+        v.push_back({"FM brass", join({{"voice.count", "8"}, vibrato, delayed, {"vco1.wave", "Op FM"}, {"vco1.ratio", "1"},
+                                       {"vco1.index", "1.5"}, {"vco1.feedback", "0.35"}, {"vco1.fm", "0.08"},
+                                       {"env1.attack", "0.06"}, {"env1.decay", "0.3"}, {"env1.sustain", "0.8"}, {"env1.release", "0.2"},
+                                       {"env2.attack", "0.08"}, {"env2.decay", "0.4"}, {"env2.sustain", "0.5"}, {"env2.release", "0.2"}},
+                                      reverb("Chamber")),
+                     "vco1.index=env2.out@0.2+keys.vel@0.1"});   // the bite: brighter as the note swells, and harder
+        v.push_back({"FM bass", join({solo, {"keys.glide", "0.04"}, legato, {"vco1.wave", "Op FM"}, {"vco1.octave", "-1"},
+                                      {"vco1.ratio", "1"}, {"vco1.index", "1"}, {"vco1.feedback", "0.5"},
+                                      {"env1.attack", "0.001"}, {"env1.decay", "0.6"}, {"env1.sustain", "0.5"}, {"env1.release", "0.1"},
+                                      {"env2.attack", "0.001"}, {"env2.decay", "0.2"}, {"env2.sustain", "0"}, {"env2.release", "0.1"}},
+                                     reverb("Ambience")),
+                     "vco1.index=env2.out@0.35"});   // the pluck
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
             {"Woodwinds", {"Flute", "Recorder", "Recorder (additive)", "Flute (additive)", "Pan flute (additive)", "Ocarina", "Oboe", "Clarinet", "Clarinet (additive)", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute", "Duduk",
                            "Oboe (additive)", "Shakuhachi (additive)", "Bansuri (additive)", "Duduk (additive)"}},   // L61 (Phase 81)
-            {"Brass", {"Trumpet", "French horn", "Didgeridoo", "Trumpet (additive)", "French horn (additive)", "Trombone"}},   // L61 (Phase 81)
+            {"Brass", {"Trumpet", "French horn", "Didgeridoo", "Trumpet (additive)", "French horn (additive)", "Trombone", "FM brass"}},   // L61 (Phase 81)
             {"Strings", {"Violin", "Violin (PM vibrato)", "String section", "Erhu", "Erhu (additive)"}},   // L61 (Phase 82)
-            {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells", "Organ (additive)", "Bells (additive)"}},   // S5.34
+            {"Keyboards", {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells", "Organ (additive)", "Bells (additive)",
+                           "Tubular bells (FM)", "DX piano"}},   // S5.34; S5.48
             {"Plucked & mallets", {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan",
                                    "Music box", "Kalliope", "Koto (additive)", "Kalimba (additive)",   // S5.37; L61 (Phase 82)
                                    "Gamelan (additive)", "Steel pan (additive)", "Vibraphone (additive)"}},   // L61 (Phase 84)
             {"Percussion", {"Hand drum", "Tabla", "Marimba (resonator)", "Glockenspiel", "Gamelan gong", "Wood block"}},   // S5.38
             {"Voices", {"Choir (aah)", "Male voice (ooo)"}},
-            {"Synth", {"Pad (slow)", "PWM strings", "Acid bass", "Filter sine", "Hollow lead", "Ping-pong pluck", "Wobble pad", "Shimmer space"}}};
+            {"Synth", {"Pad (slow)", "PWM strings", "Acid bass", "Filter sine", "Hollow lead", "Ping-pong pluck", "Wobble pad", "Shimmer space", "FM bass"}}};
         // Spec S7.20 (Phase 97, user 2026-12-18): OUT Volume per instrument so each sounds as loud as the others —
         // K-weighted loudness (BS.1770; Percussion over 100 ms) of three notes in its range, measured through the whole
         // plugin (host test 4h-2), every one set to the median of all (was S7.16: plain RMS of C4 against String section).
@@ -393,6 +421,7 @@ inline const std::vector<Instrument>& builtIn() {
             {"Violin (PM vibrato)", "0.479"},
             {"PWM strings", "0.514"},
             {"Electric piano (FM)", "0.541"},
+            {"Tubular bells (FM)", "0.235"}, {"DX piano", "0.415"}, {"FM brass", "0.279"}, {"FM bass", "0.530"},   // S5.48
             {"Choral flute", "0.366"},
             {"Acid bass", "1.828"},
             {"Filter sine", "0.455"},
@@ -463,7 +492,7 @@ inline Range rangeOf(std::string_view name, std::string_view family) noexcept {
         {"French horn (additive)", {41, 77}}, {"Recorder", {72, 96}}, {"Recorder (additive)", {72, 96}},
         {"Pan flute", {67, 96}}, {"Pan flute (additive)", {67, 96}}, {"Ocarina", {72, 91}}, {"Duduk", {55, 79}},
         {"Duduk (additive)", {55, 79}}, {"String section", {43, 88}}, {"Erhu", {62, 93}}, {"Erhu (additive)", {62, 93}},
-        {"Tubular bells", {60, 77}}, {"Glockenspiel", {79, 108}}, {"Music box", {60, 96}}, {"Gamelan gong", {36, 60}},
+        {"Tubular bells", {60, 77}}, {"Tubular bells (FM)", {60, 77}}, {"FM bass", {28, 55}}, {"Glockenspiel", {79, 108}}, {"Music box", {60, 96}}, {"Gamelan gong", {36, 60}},
         {"Male voice (ooo)", {41, 67}}, {"Choir (aah)", {48, 81}}, {"Acid bass", {28, 55}}, {"Church organ", {36, 96}},
         {"Hand drum", {48, 72}}, {"Tabla", {48, 72}}, {"Wood block", {60, 84}}};
     for (const auto& [n, r] : own) if (n == name) return r;

@@ -152,6 +152,10 @@ p9 write params/sines2/level4 0.6
 p9 write view "sines 2";     modshot sines-vco2.png 3 SINES
 p9 write view "sines 1"
 p9 write preset "Default"
+p9 write params/vco1/wave "Op FM"                        # Spec S5.48: OPERATOR solid with VCO 1 on Op FM
+p9 write params/vco1/ratio 3.5; p9 write params/vco1/index 3
+modshot operator.png 3 OPERATOR
+p9 write preset "Default"
 p9 write params/seq2/on On;  modshot seq2.png 4 "SEQ 2"
 p9 write params/seq2/on Off
 p9 write view "tab Effects"
@@ -331,6 +335,11 @@ p9 write preset "Marimba (resonator)"
 p9 write view "tab Synth"
 p9 write view "scroll 0 600"
 shot lesson8-resonator.png RESONATOR
+echo "OPERATOR (S5.48): DX piano"
+p9 write preset "DX piano"
+p9 write view "tab Synth"; p9 write view "scroll 0 600"
+shot lesson8-operator.png OPERATOR
+p9 write view "scroll 0 0"
 p9 write view "scroll 0 0"
 echo "DRUMS (S5.39): Rock on the Drums tab, running (S5.41: their own Run, SEQ stays stopped)"
 p9 write preset "Default"

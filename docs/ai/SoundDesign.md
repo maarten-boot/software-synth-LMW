@@ -54,7 +54,7 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
 ## Modules and the parameters that matter
 
 - **voice.count** 1-32 [8]: 1 for solo instruments (winds, brass, a lead), 6-16 for chords and pads.
-- **VCO 1-3** (`vcoN.wave` Sine / Saw / Square / Triangle / Pulse / Sines; `vcoN.octave` -2..+2; `vcoN.tune` ±7
+- **VCO 1-3** (`vcoN.wave` Sine / Saw / Square / Triangle / Pulse / Sines / Op FM; `vcoN.octave` -2..+2; `vcoN.tune` ±7
   semitones; `vcoN.fm` 0-12 st vibrato depth from LFO 1; `vcoN.pm` 0-10 phase-modulation index):
   Saw = bright, strings and brass; Square = hollow, clarinet; Triangle = soft, recorder; Sine = pure,
   flute and organ; Pulse = narrow and nasal, oboe, good under FORMANT. Detune VCO 2/3 by 0.05-0.15 st
@@ -62,6 +62,14 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   `vcoN.shape` 0-1 bends the wave (0 = plain): Square narrows to a pulse, Triangle leans to a saw, Saw doubles
   (an octave up at 1), Sine brightens. PWM: Square at shape 0.3-0.5 and a cable `vcoN.shape=lfo2.out@0.3`
   with lfo2.rate 0.2-0.5 (preset "PWM strings"). `lfoN.shape` does the same to an LFO's wave.
+- **OPERATOR / Op FM** (Spec S5.48; for each VCO set to the wave Op FM, own settings per VCO): a sine carrier
+  phase-modulated by its own sine modulator. `vcoN.ratio` 0.5, 1, 1.5, 2, 3, 3.5, 4, 5 ... 14, 16 (modulator /
+  carrier; default 1), `vcoN.fine` ±0.5 added to the ratio (inharmonic), `vcoN.index` 0-10 (brightness, default 2),
+  `vcoN.feedback` 0-1 (the modulator towards a saw: brass, buzz). `vcoN.shape` bends the modulator towards a
+  half-sine. Input `vcoN.index` adds 10 per 1.0 (no normal): `vcoN.index=env2.out@0.2` (a bright start that fades),
+  `+keys.vel@0.1` (velocity). The index is lowered by itself near Nyquist. Ratio 1 index 1.5 feedback 0.35 = brass;
+  ratio 1 index 0.5 + env = e-piano; ratio 3.5 fine 0.04 = bell; octave -1 ratio 1 feedback 0.5 = bass. Presets
+  "Tubular bells (FM)", "DX piano", "FM brass", "FM bass"; VCO module presets FM bell / e-piano / brass / bass.
 - **SINES** (Spec S5.34; for every VCO set to the wave Sines): `sines.level1`-`sines.level9` 0-1, the organ
   drawbars 16', 5 1/3', 8', 4', 2 2/3', 2', 1 3/5', 1 1/3', 1' (a drawbar n = n/8; default 8' only);
   `sines.set` Organ / Harmonic (1-9 x) / Odd (1, 3 ... 17 x) / Bell (bell partials); `sines.chain` 0-1 each sine
@@ -143,7 +151,8 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
 - **Plucked string**: Saw or Pulse, cutoff 1200, env 2.5, ENV 1 and ENV 2 attack 0.002 decay 2 sustain 0,
   COMB Key 1 feedback 0.6 mix 0.3 (preset "Guitar (plucked)").
 - **Bell / electric piano**: VCO 1 and 2 Sine, cable `vco1.pm=vco2.out`, vco1.pm 1-3, VCO 2 octave +1 or
-  tune 7 st for a metallic ratio, decaying envelope (preset "Electric piano (FM)").
+  tune 7 st for a metallic ratio, decaying envelope (preset "Electric piano (FM)"). In one VCO: wave Op FM (see
+  OPERATOR) with `vco1.index=env2.out@0.3` (presets "DX piano", "Tubular bells (FM)").
 - **Pad**: two or three detuned Saws, cutoff 1200, res 0.3, attack 1.5, release 3, slow LFO, reverb 0.3.
 - **SEQ, a 16-step sequencer (Spec S5.35)**: `seq.note1`-`seq.note16` (C1-C7, e.g. "D#2"), `seq.gate1`-16
   (On / Tie / Off), `seq.accent1`-16 (On / Off), `seq.length` 1-16, `seq.tempo` 40-240 BPM (a DAW's own tempo

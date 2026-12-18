@@ -239,7 +239,44 @@ it gives the clear, glassy tones of electric pianos and bells.
 
 Where: VCO › PM fader and socket.
 
-See also: [FM](#fm), [VCO](#vco)
+See also: [FM](#fm), [VCO](#vco), [Op FM](#op-fm)
+
+### Op FM
+A VCO wave: a sine (the carrier) whose phase is bent by a second sine of its own (the modulator), as on the
+classic FM synthesizers — bells, electric pianos, brass and basses from one VCO, without cables. Its settings are
+on the OPERATOR panel: Ratio, Fine, Index and Feedback. Shape bends the modulator from a sine towards a
+half-sine; Oct, Tune, FM and PM work on the carrier as on any wave. High notes get a lower Index on their own,
+so they do not alias.
+
+Where: VCO › Wave › Op FM; settings in OPERATOR.
+
+See also: [Operator](#operator), [Ratio](#ratio), [Index](#index), [PM](#pm)
+
+### Operator
+On FM synthesizers a sine oscillator with its own envelope. Here: the panel OPERATOR, the modulator of the VCOs
+set to Op FM. Its VCO box picks which VCO's settings it shows (each VCO has its own); its Idx 1 / 2 / 3 sockets
+are the three VCOs' Index inputs. Dashed (no effect) while no VCO in use plays Op FM.
+
+Where: OPERATOR panel, 4th row, beside SINES.
+
+See also: [Op FM](#op-fm), [Ratio](#ratio), [Index](#index)
+
+### Ratio
+In Op FM the modulator's pitch as a multiple of the VCO's (0.5 to 16). Whole numbers give harmonic tones
+(1: brass and strings, 2: hollow, reed-like); 3.5 and Fine away from 0 give bells, gongs and metal.
+
+Where: OPERATOR › Ratio and Fine.
+
+See also: [Op FM](#op-fm), [Index](#index)
+
+### Index
+In Op FM how strongly the modulator bends the carrier, 0 to 10: the brightness. 0 is a pure sine; around 1–3
+warm and clear, higher harsh. The Index input adds to the fader (1.0 = +10): ENV 2 there makes a note bright at
+its start and mellow as it rings, keys.vel makes harder notes brighter.
+
+Where: OPERATOR › Index; sockets OPERATOR › Idx 1 / 2 / 3 (vco1.index … vco3.index).
+
+See also: [Op FM](#op-fm), [Ratio](#ratio), [Envelope](#envelope)
 
 ### Mixer
 Adds the three VCOs and the noise together, each at its own level, before the filters.

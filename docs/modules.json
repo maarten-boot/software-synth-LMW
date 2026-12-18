@@ -28,7 +28,7 @@
     {
      "id": "vco1.wave",
      "label": "Wave",
-     "tip": "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells)"
+     "tip": "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells). Op FM: a sine bent by its own modulator, set on the OPERATOR panel (bells, e-piano, brass, bass); Shape then bends the modulator"
     },
     {
      "id": "vco1.octave",
@@ -92,7 +92,7 @@
     {
      "id": "vco2.wave",
      "label": "Wave",
-     "tip": "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells)"
+     "tip": "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells). Op FM: a sine bent by its own modulator, set on the OPERATOR panel (bells, e-piano, brass, bass); Shape then bends the modulator"
     },
     {
      "id": "vco2.octave",
@@ -156,7 +156,7 @@
     {
      "id": "vco3.wave",
      "label": "Wave",
-     "tip": "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells)"
+     "tip": "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells). Op FM: a sine bent by its own modulator, set on the OPERATOR panel (bells, e-piano, brass, bass); Shape then bends the modulator"
     },
     {
      "id": "vco3.octave",
@@ -1167,6 +1167,90 @@
     }
    ],
    "sockets": []
+  },
+  {
+   "title": "OPERATOR",
+   "tab": "Synth",
+   "row": 3,
+   "settings": [
+    {
+     "id": "vco1.ratio",
+     "label": "Ratio",
+     "tip": "The modulator's pitch as a multiple of the VCO's: whole numbers sound harmonic (1 = brass, strings; 2 = hollow, reed; 3.5 = bell-like); Fine detunes it for bells and metal"
+    },
+    {
+     "id": "vco2.ratio",
+     "label": "Ratio",
+     "tip": "The modulator's pitch as a multiple of the VCO's: whole numbers sound harmonic (1 = brass, strings; 2 = hollow, reed; 3.5 = bell-like); Fine detunes it for bells and metal"
+    },
+    {
+     "id": "vco3.ratio",
+     "label": "Ratio",
+     "tip": "The modulator's pitch as a multiple of the VCO's: whole numbers sound harmonic (1 = brass, strings; 2 = hollow, reed; 3.5 = bell-like); Fine detunes it for bells and metal"
+    },
+    {
+     "id": "vco1.fine",
+     "label": "Fine",
+     "tip": "Added to the Ratio, -0.5 to +0.5: off the harmonics, for bells, gongs and metal\nScale: linear around 0"
+    },
+    {
+     "id": "vco2.fine",
+     "label": "Fine",
+     "tip": "Added to the Ratio, -0.5 to +0.5: off the harmonics, for bells, gongs and metal\nScale: linear around 0"
+    },
+    {
+     "id": "vco3.fine",
+     "label": "Fine",
+     "tip": "Added to the Ratio, -0.5 to +0.5: off the harmonics, for bells, gongs and metal\nScale: linear around 0"
+    },
+    {
+     "id": "vco1.index",
+     "label": "Index",
+     "tip": "How strongly the modulator bends the carrier, 0 to 10: the brightness. 0 = a pure sine.\nIndex input (Idx 1-3): added, 1.0 = +10 (ENV 2 for a bright start, keys.vel for velocity)\nScale: curved, more travel at small values (half way = 2.00)"
+    },
+    {
+     "id": "vco2.index",
+     "label": "Index",
+     "tip": "How strongly the modulator bends the carrier, 0 to 10: the brightness. 0 = a pure sine.\nIndex input (Idx 1-3): added, 1.0 = +10 (ENV 2 for a bright start, keys.vel for velocity)\nScale: curved, more travel at small values (half way = 2.00)"
+    },
+    {
+     "id": "vco3.index",
+     "label": "Index",
+     "tip": "How strongly the modulator bends the carrier, 0 to 10: the brightness. 0 = a pure sine.\nIndex input (Idx 1-3): added, 1.0 = +10 (ENV 2 for a bright start, keys.vel for velocity)\nScale: curved, more travel at small values (half way = 2.00)"
+    },
+    {
+     "id": "vco1.feedback",
+     "label": "Feedback",
+     "tip": "The modulator modulates itself: from a sine towards a saw (brass, buzz); high = noisy\nScale: linear"
+    },
+    {
+     "id": "vco2.feedback",
+     "label": "Feedback",
+     "tip": "The modulator modulates itself: from a sine towards a saw (brass, buzz); high = noisy\nScale: linear"
+    },
+    {
+     "id": "vco3.feedback",
+     "label": "Feedback",
+     "tip": "The modulator modulates itself: from a sine towards a saw (brass, buzz); high = noisy\nScale: linear"
+    }
+   ],
+   "sockets": [
+    {
+     "name": "vco1.index",
+     "dir": "in",
+     "use": "Op FM brightness: adds to OPERATOR's Index (1.0 = +10). Patch ENV 2 for a bright start that mellows, or keys.vel for harder = brighter"
+    },
+    {
+     "name": "vco2.index",
+     "dir": "in",
+     "use": "Op FM brightness: adds to OPERATOR's Index (1.0 = +10). Patch ENV 2 for a bright start that mellows, or keys.vel for harder = brighter"
+    },
+    {
+     "name": "vco3.index",
+     "dir": "in",
+     "use": "Op FM brightness: adds to OPERATOR's Index (1.0 = +10). Patch ENV 2 for a bright start that mellows, or keys.vel for harder = brighter"
+    }
+   ]
   },
   {
    "title": "SEQ",
@@ -3021,7 +3105,8 @@
     "Square",
     "Triangle",
     "Pulse",
-    "Sines"
+    "Sines",
+    "Op FM"
    ],
    "default": "Saw"
   },
@@ -3101,7 +3186,8 @@
     "Square",
     "Triangle",
     "Pulse",
-    "Sines"
+    "Sines",
+    "Op FM"
    ],
    "default": "Saw"
   },
@@ -3181,7 +3267,8 @@
     "Square",
     "Triangle",
     "Pulse",
-    "Sines"
+    "Sines",
+    "Op FM"
    ],
    "default": "Saw"
   },
@@ -10170,6 +10257,177 @@
     "On"
    ],
    "default": "Off"
+  },
+  {
+   "id": "vco1.ratio",
+   "name": "VCO 1 Op Ratio",
+   "kind": "choice",
+   "choices": [
+    "0.5",
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "3.5",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "16"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "vco1.fine",
+   "name": "VCO 1 Op Fine",
+   "kind": "float",
+   "min": -0.5,
+   "max": 0.5,
+   "default": 0.0,
+   "unit": "",
+   "scale": "pm"
+  },
+  {
+   "id": "vco1.index",
+   "name": "VCO 1 Op Index",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 2.0,
+   "unit": "rad",
+   "centre": 2.0,
+   "scale": "curve"
+  },
+  {
+   "id": "vco1.feedback",
+   "name": "VCO 1 Op Feedback",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "vco2.ratio",
+   "name": "VCO 2 Op Ratio",
+   "kind": "choice",
+   "choices": [
+    "0.5",
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "3.5",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "16"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "vco2.fine",
+   "name": "VCO 2 Op Fine",
+   "kind": "float",
+   "min": -0.5,
+   "max": 0.5,
+   "default": 0.0,
+   "unit": "",
+   "scale": "pm"
+  },
+  {
+   "id": "vco2.index",
+   "name": "VCO 2 Op Index",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 2.0,
+   "unit": "rad",
+   "centre": 2.0,
+   "scale": "curve"
+  },
+  {
+   "id": "vco2.feedback",
+   "name": "VCO 2 Op Feedback",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "vco3.ratio",
+   "name": "VCO 3 Op Ratio",
+   "kind": "choice",
+   "choices": [
+    "0.5",
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "3.5",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "16"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "vco3.fine",
+   "name": "VCO 3 Op Fine",
+   "kind": "float",
+   "min": -0.5,
+   "max": 0.5,
+   "default": 0.0,
+   "unit": "",
+   "scale": "pm"
+  },
+  {
+   "id": "vco3.index",
+   "name": "VCO 3 Op Index",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 2.0,
+   "unit": "rad",
+   "centre": 2.0,
+   "scale": "curve"
+  },
+  {
+   "id": "vco3.feedback",
+   "name": "VCO 3 Op Feedback",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
   }
  ],
  "ports": {
@@ -10439,6 +10697,21 @@
    "type": "cv"
   },
   "additive.mix": {
+   "dir": "in",
+   "normal": "none",
+   "type": "cv"
+  },
+  "vco1.index": {
+   "dir": "in",
+   "normal": "none",
+   "type": "cv"
+  },
+  "vco2.index": {
+   "dir": "in",
+   "normal": "none",
+   "type": "cv"
+  },
+  "vco3.index": {
    "dir": "in",
    "normal": "none",
    "type": "cv"

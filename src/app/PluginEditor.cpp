@@ -269,8 +269,9 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                       "(an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave.\n"
                       "Sines: each sine bends brighter (as Sine) and the high sines get louder against the low ones.\n"
                       "Shape input: added to the fader (an LFO here gives pulse-width modulation)")),
-             stacked(addChoice(P::vcoWave[i], "Wave", {"Sine", "Saw", "Square", "Triangle", "Pulse", "Sines"},
-                               "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells)"),
+             stacked(addChoice(P::vcoWave[i], "Wave", {"Sine", "Saw", "Square", "Triangle", "Pulse", "Sines", "Op FM"},
+                               "Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells). "
+                               "Op FM: a sine bent by its own modulator, set on the OPERATOR panel (bells, e-piano, brass, bass); Shape then bends the modulator"),
                      addChoice(P::vcoOctave[i], "Oct", {"-2", "-1", "0", "+1", "+2"}, "Octave: the whole wave 1 or 2 octaves down (-) or up (+); Tune adds semitones"))}, {}});
     }
     // Spec S5.15: NOISE — colour, and the sample & hold random source (Rate, Smooth); both shared.
@@ -506,6 +507,40 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         lmw::app::tagParam(sinesLinkChoice->box, P::sinesLink[2]);
         sinesGroup = static_cast<int>(groups.size());
         groups.push_back({"SINES", 3, std::move(items), {}});
+    }
+    {   // Spec S5.48: OPERATOR — the wave Op FM's modulator (any VCO; the VCO box picks whose settings it shows).
+        std::vector<Item> items;
+        juce::StringArray ratios;
+        for (const float r : lmw::dsp::opFmRatios) ratios.add(juce::String(r, r == std::floor(r) ? 0 : 1));
+        auto vco = addViewChoice("VCO", {"VCO 1", "VCO 2", "VCO 3"},
+            "Which VCO's operator the controls show: each VCO set to the wave Op FM has its own. Only VCOs set to Op FM "
+            "can be chosen.");
+        auto ratio = addChoice(P::vcoRatio[0], "Ratio", ratios,
+            "The modulator's pitch as a multiple of the VCO's: whole numbers sound harmonic (1 = brass, strings; 2 = "
+            "hollow, reed; 3.5 = bell-like); Fine detunes it for bells and metal");
+        operatorVcoChoice = vco.choice; operatorRatioChoice = ratio.choice;
+        vco.choice->box.setSelectedId(1, juce::dontSendNotification);
+        vco.choice->box.onChange = [this] { showOperator(std::max(0, operatorVcoChoice->box.getSelectedId() - 1)); };
+        items.push_back(stacked(vco, ratio));
+        items.push_back(addFader(P::vcoFine[0], "Fine", [] {
+            return juce::String("Added to the Ratio, -0.5 to +0.5: off the harmonics, for bells, gongs and metal");
+        }));
+        items.push_back(addFader(P::vcoIndex[0], "Index", [] {
+            return juce::String("How strongly the modulator bends the carrier, 0 to 10: the brightness. 0 = a pure sine.\n"
+                                "Index input (Idx 1-3): added, 1.0 = +10 (ENV 2 for a bright start, keys.vel for velocity)");
+        }));
+        items.push_back(addFader(P::vcoFeedback[0], "Feedback", [] {
+            return juce::String("The modulator modulates itself: from a sine towards a saw (brass, buzz); high = noisy");
+        }));
+        for (std::size_t k = 0; k < 3; ++k) operatorFaders[k] = items[k + 1].fader;
+        for (std::size_t v = 1; v < 3; ++v) {             // Spec S7.18: the controls also set VCO 2's and VCO 3's
+            lmw::app::tagParam(operatorRatioChoice->box, P::vcoRatio[v]);
+            lmw::app::tagParam(operatorFaders[0]->slider, P::vcoFine[v]);
+            lmw::app::tagParam(operatorFaders[1]->slider, P::vcoIndex[v]);
+            lmw::app::tagParam(operatorFaders[2]->slider, P::vcoFeedback[v]);
+        }
+        operatorGroup = static_cast<int>(groups.size());
+        groups.push_back({"OPERATOR", 3, std::move(items), {}});
     }
     {   // Spec S5.35, S5.36: SEQ and SEQ 2 — the step faders and buttons are laid out by hand (8 columns); the settings
         // are items. SEQ 2 has no Tempo or Mode of its own (one clock), but On and Chain.
@@ -753,7 +788,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 {"KEYS", "LFO 1", "NOISE", "VCO 1", "VCO 2", "VCO 3"},
                 {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "ENV 1", "VCA", "OUT"},                                        // S5.40: LFO 2 to row 4 (MIX 2 wider)
-                {"SINES", "RESONATOR", "ADDITIVE", "LFO 2"},                                      // S5.34, S5.38, S5.44: a 4th row
+                {"SINES", "OPERATOR", "RESONATOR", "ADDITIVE", "LFO 2"},                          // S5.34, S5.48, S5.38, S5.44: a 4th row
                 {"SEQ", "SEQ 2", "PLAYER"}};                                                      // S5.35-S5.37: the sequencers, a 5th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
@@ -845,6 +880,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             ports.push_back({g, 2, false, in(lmw::dsp::vcoPitchIn(n)), "Pitch"});
             ports.push_back({g, 3, false, in(lmw::dsp::vcoShapeIn(n)), "Shape"});   // Spec S5.28
             ports.push_back({g, 4, true, out(lmw::dsp::vcoOut(n)), "Out"});
+            static constexpr const char* idx[3]{"Idx 1", "Idx 2", "Idx 3"};
+            ports.push_back({static_cast<std::size_t>(operatorGroup), n + 1, false, in(lmw::dsp::vcoIndexIn(n)), idx[n]});   // Spec S5.48
         }
         groupJacks.resize(groups.size());
         for (const auto& d : ports) {
@@ -1189,8 +1226,10 @@ void LMWSynthEditor::updateHidden(bool force) {
                 && shownUse.unit("vco" + std::to_string(n + 1)) != lmw::dsp::Use::Unused) return true;
         return false;
     }();
+    const bool operatorUsed = operatorInUse();            // Spec S5.48
     for (std::size_t i = 0; i < groups.size(); ++i)
-        if ((g[i] = static_cast<int>(i) == sinesGroup ? !sinesUsed : hidden(panelUnit(groupJacks[i])))) names.add(groups[i].title);
+        if ((g[i] = static_cast<int>(i) == sinesGroup ? !sinesUsed
+                  : static_cast<int>(i) == operatorGroup ? !operatorUsed : hidden(panelUnit(groupJacks[i])))) names.add(groups[i].title);
     for (std::size_t i = 0; i < b.size(); ++i) {
         const auto& blk = sc::blocks()[i];
         if (blk.page != sc::Page::Synth) continue;
@@ -1359,6 +1398,18 @@ void LMWSynthEditor::timerCallback() {
         }
         const auto runText = processor.seqRunning() ? juce::String("Stop") : juce::String("Run");
         if (seqRunButton.getButtonText() != runText) seqRunButton.setButtonText(runText);
+    }
+    if (operatorVcoChoice != nullptr) {                    // Spec S5.48: only VCOs set to Op FM (VCO 1 when none)
+        std::array<bool, 3> on{};
+        bool any = false;
+        for (std::size_t n = 0; n < 3; ++n)
+            any |= on[n] = juce::roundToInt(processor.state().getRawParameterValue(lmw::param::vcoWave[n])->load())
+                           == static_cast<int>(lmw::dsp::Waveform::OpFm);
+        if (any && !on[static_cast<std::size_t>(operatorShown)])
+            for (int n = 0; n < 3; ++n)
+                if (on[static_cast<std::size_t>(n)]) { showOperator(n); break; }
+        for (int n = 0; n < 3; ++n)
+            operatorVcoChoice->box.setItemEnabled(n + 1, on[static_cast<std::size_t>(n)] || (!any && n == 0));
     }
     if (sinesSource() != sinesBound) showSinesBank(sinesShown);   // S5.42: Same as VCO 1 switched (or undo / 9P)
     if (sinesVcoChoice != nullptr) {                       // S5.42: only VCOs set to Sines can be chosen (VCO 1 when none)
@@ -1587,6 +1638,39 @@ void LMWSynthEditor::showSinesBank(int vco) {
     shownSinesSet = -1;                                    // the names follow this registration's Set
     updatePresetLabels();
     if (sinesGroup >= 0) headers[static_cast<std::size_t>(sinesGroup)]->repaint();
+}
+
+// Spec S5.48: a VCO in use plays Op FM (else OPERATOR has no effect: dashed, hidden by Hide unused).
+bool LMWSynthEditor::operatorInUse() const {
+    for (std::size_t n = 0; n < 3; ++n)
+        if (juce::roundToInt(processor.state().getRawParameterValue(lmw::param::vcoWave[n])->load()) == static_cast<int>(lmw::dsp::Waveform::OpFm)
+            && shownUse.unit("vco" + std::to_string(n + 1)) != lmw::dsp::Use::Unused) return true;
+    return false;
+}
+
+// Spec S5.48: the OPERATOR controls bound to VCO `vco`'s Op FM settings.
+void LMWSynthEditor::showOperator(int vco) {
+    if (operatorRatioChoice == nullptr || operatorFaders[2] == nullptr) return;
+    namespace P = lmw::param;
+    operatorShown = std::clamp(vco, 0, 2);
+    const auto v = static_cast<std::size_t>(operatorShown);
+    auto& state = processor.state();
+    const std::array<const char*, 3> ids{P::vcoFine[v], P::vcoIndex[v], P::vcoFeedback[v]};
+    for (std::size_t k = 0; k < 3; ++k) {
+        auto& f = *operatorFaders[k];
+        if (f.paramId == ids[k]) continue;
+        f.attachment.reset();
+        f.paramId = ids[k];
+        f.attachment = std::make_unique<SliderAttachment>(state, ids[k], f.slider);
+    }
+    if (operatorRatioChoice->paramId != P::vcoRatio[v]) {
+        operatorRatioChoice->attachment.reset();
+        operatorRatioChoice->paramId = P::vcoRatio[v];
+        operatorRatioChoice->attachment = std::make_unique<ComboAttachment>(state, P::vcoRatio[v], operatorRatioChoice->box);
+    }
+    if (operatorVcoChoice->box.getSelectedId() != operatorShown + 1)
+        operatorVcoChoice->box.setSelectedId(operatorShown + 1, juce::dontSendNotification);
+    if (operatorGroup >= 0) headers[static_cast<std::size_t>(operatorGroup)]->repaint();
 }
 
 void LMWSynthEditor::openSeqPanel(int group) {

@@ -603,8 +603,8 @@ private:
     bool shownOsDark = false;                             // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 154> faders;                         // exactly the faders made (154 since S5.45: PLAYER BPM; 153 since S5.44: ADDITIVE Level; 152 since S5.43: ENV pages; 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
-    std::array<Choice, 41> choices;                        // 41 since S5.45 (PLAYER Overdub, Click, Count-in, Record), 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike), 36 since S5.42 (SINES VCO, Same as VCO 1), 37 since S5.44 (ADDITIVE On)
+    std::array<Fader, 157> faders;                         // exactly the faders made (157 since S5.48: OPERATOR Fine, Index, Feedback; 154 since S5.45: PLAYER BPM; 153 since S5.44: ADDITIVE Level; 152 since S5.43: ENV pages; 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
+    std::array<Choice, 43> choices;                        // 43 since S5.48 (OPERATOR VCO, Ratio), 41 since S5.45 (PLAYER Overdub, Click, Count-in, Record), 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR Model, Strike), 36 since S5.42 (SINES VCO, Same as VCO 1), 37 since S5.44 (ADDITIVE On)
     std::size_t usedFaders = 0, usedChoices = 0;
     std::vector<Group> groups;
     std::vector<std::unique_ptr<PanelHeader>> headers;    // one per group, same index
@@ -779,6 +779,14 @@ private:
     Choice* sinesSetChoice = nullptr;
     Choice* sinesLinkChoice = nullptr;
     Fader* sinesChainFader = nullptr;
+    // Spec S5.48: OPERATOR — the Op FM settings of the VCO chosen in its VCO box (only VCOs on Op FM can be chosen).
+    int operatorGroup = -1;
+    int operatorShown = 0;
+    Choice* operatorVcoChoice = nullptr;
+    Choice* operatorRatioChoice = nullptr;
+    std::array<Fader*, 3> operatorFaders{};                // Fine, Index, Feedback
+    void showOperator(int vco);
+    bool operatorInUse() const;
     void setScope(bool on);
     std::unique_ptr<class AssistantView> assistant;       // Spec S12: the Assistant tab (standalone only)
     // Spec S7.4: the Effects tab — fixed panels (not part of the rack), one so far: REVERB.

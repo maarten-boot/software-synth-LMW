@@ -332,6 +332,13 @@ that you hear new overtones instead of vibrato.
    saw-like tone.
 5. The PM violin: *lfo1.out* into all three PM inputs, PM 0.6 on VCO 1 and 2, Saw waves — see
    *Presets › Strings › Violin (PM vibrato)*.
+   **FM in one VCO** ([Op FM](../Terms.md#op-fm)): remove the cables, *VCO 1 › Wave* Op FM. The **OPERATOR**
+   panel (4th row) is now solid: VCO 1's own modulator. *Index* 0 is a plain sine, 2 bright; *Ratio* 3.5 and
+   *Fine* +0.04 make a bell, *Feedback* 40 % with Ratio 1 brass. A cable *ENV 2 › Out → OPERATOR › Idx 1* makes
+   each note bright at the start and mellow as it rings — the same as the MVCA patch in step 3, without the
+   MVCA. *Presets › Keyboards › DX piano* and *Tubular bells (FM)* are built this way.
+
+   ![The OPERATOR panel with VCO 1 on Op FM](../images/lesson8-operator.png)
 
 6. **Struck instead of played**: *Presets › Percussion › Marimba (resonator)*. The **RESONATOR** (4th row)
    is a struck object ([resonator](../Terms.md#resonator)): a strike ([exciter](../Terms.md#exciter)) sets

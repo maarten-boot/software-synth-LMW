@@ -86,7 +86,8 @@ inline const std::vector<std::string_view>& keys(Kind k) {
     static const std::vector<std::string_view> env{"attack", "decay", "sustain", "release",   // S5.43: + delay ... releasecurve
                                                    "delay", "vary", "attackcurve", "decaycurve", "releasecurve"};
     static const std::vector<std::string_view> vcf{"cutoff", "res", "env", "key", "slope", "type"};
-    static const std::vector<std::string_view> vco{"wave", "octave", "tune", "fm", "pm", "shape"};   // pm: S5.20, shape: S5.28
+    static const std::vector<std::string_view> vco{"wave", "octave", "tune", "fm", "pm", "shape",   // pm: S5.20, shape: S5.28
+                                                   "ratio", "fine", "index", "feedback"};          // S5.48: Op FM
     static const std::vector<std::string_view> reverb{"mix", "size", "damping", "width", "predelay", "type"};   // S7.15: + predelay, type
     static const std::vector<std::string_view> formant{"vowel", "voice", "res", "mix"};
     static const std::vector<std::string_view> comb{"freq", "key", "feedback", "damping", "mix"};
@@ -125,6 +126,8 @@ namespace detail {
 inline Preset make(std::string name, Kind k, std::vector<std::string> values) {
     Preset p{std::move(name), {}};
     if (k == Kind::Env) while (values.size() < keys(k).size()) values.emplace_back("0");   // S5.43: as before
+    if (k == Kind::Vco)                                    // S5.48: the Op FM settings at their defaults
+        for (const char* d : {"1", "0", "2", "0"}) if (values.size() < keys(k).size()) values.emplace_back(d);
     const auto& ks = keys(k);
     for (std::size_t i = 0; i < ks.size() && i < values.size(); ++i) p.values.emplace_back(std::string(ks[i]), values[i]);
     return p;
@@ -191,6 +194,11 @@ inline const std::vector<Preset>& builtIn(Kind k) {
         make("Fifth above", Kind::Vco, {"Saw", "0", "7", "0", "0", "0"}),
         make("Sub bass", Kind::Vco, {"Square", "-2", "0", "0", "0", "0"}),
         make("PWM (Shape 50 %)", Kind::Vco, {"Square", "0", "0", "0.1", "0", "0.5"}),   // S5.28: patch an LFO into Shape
+        // S5.48: Op FM (ratio, fine, index, feedback after the six); patch ENV 2 into OPERATOR's Idx for a decaying brightness
+        make("FM bell", Kind::Vco, {"Op FM", "0", "0", "0", "0", "0", "3.5", "0.04", "4", "0"}),
+        make("FM e-piano", Kind::Vco, {"Op FM", "0", "0", "0", "0", "0", "1", "0", "1.5", "0.1"}),
+        make("FM brass", Kind::Vco, {"Op FM", "0", "0", "0.08", "0", "0", "1", "0", "2.5", "0.35"}),
+        make("FM bass", Kind::Vco, {"Op FM", "-1", "0", "0", "0", "0", "1", "0", "3", "0.5"}),
     };
     // mix 0-1, size 0-1, damping 0-1, width 0-1, pre-delay 0-0.2 s, type (S7.15: the presets are the Hall's; by ear, user)
     static const std::vector<Preset> reverb{

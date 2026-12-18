@@ -8,6 +8,9 @@
 // levels from the shared SINES panel (SineBank); Shape tilts them towards the high ones; Chain lets each sine
 // phase-modulate the next. A sine at or above 0.45 x the sample rate is left out (no aliasing).
 // Spec S5.46 (Phase 89): with Sines, Shape also phase-distorts each sine like the Sine wave (one sine brightens too).
+// Spec S5.48 (Phase 98): wave Op FM — a sine carrier phase-modulated by its own sine modulator at Ratio (+ Fine) x the
+// pitch, Index in radians, Feedback on the modulator (the mean of its last two values); Shape bends the modulator
+// towards a half-sine. The Index is lowered so carrier + modulator x (Index + 1) stays below 0.45 x the sample rate.
 #pragma once
 #include <algorithm>
 #include <array>
@@ -17,7 +20,19 @@
 namespace lmw::dsp {
 
 // Order = parameter choice order; Pulse (Spec S5.18), then Sines (S5.34) last, so saved states keep their waves.
-enum class Waveform { Sine = 0, Saw, Square, Triangle, Pulse, Sines };
+enum class Waveform { Sine = 0, Saw, Square, Triangle, Pulse, Sines, OpFm };   // OpFm: S5.48
+
+// Spec S5.48: the OPERATOR settings of one VCO (vcoN.ratio, fine, index, feedback).
+inline constexpr std::array<float, 18> opFmRatios{0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 3.5f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f, 9.0f,
+                                                  10.0f, 11.0f, 12.0f, 13.0f, 14.0f, 16.0f};
+inline constexpr float opFmMaxIndex = 10.0f;
+inline constexpr double opFmFeedbackCycles = 0.25;      // Feedback 100 %: the modulator bends its own phase by pi/2
+struct OpFm {
+    float ratio = 1.0f;                                  // modulator / carrier (a choice of opFmRatios)
+    float fine = 0.0f;                                   // -0.5 .. +0.5, added to the ratio
+    float index = 0.0f;                                  // 0 .. 10 radians (the socket's CV already added)
+    float feedback = 0.0f;                               // 0 .. 1
+};
 
 // Spec S5.34: the sines' ratios to the VCO's pitch per set.
 inline constexpr int numSines = 9;
@@ -62,12 +77,14 @@ public:
     void setFrequency(double hz) noexcept { frequency = hz; updateIncrement(); }
     void setWaveform(Waveform w) noexcept { wave = w; }
     void setShape(double s) noexcept { shape = s < 0.0 ? 0.0 : (s > 1.0 ? 1.0 : s); }   // Spec S5.28
-    void reset() noexcept { phase = 0.0; sinePhase.fill(0.0); }
+    void reset() noexcept { phase = 0.0; sinePhase.fill(0.0); modPhase = 0.0; mod1 = mod2 = 0.0; }
 
     // Spec S5.20: `phaseOffset` in cycles (phase modulation); 0 = the plain oscillator, exactly.
     // Spec S5.34: `bank` the SINES panel for the wave Sines (without one: a plain sine).
-    float next(double phaseOffset = 0.0, const SineBank* bank = nullptr) noexcept {
+    // Spec S5.48: `op` the OPERATOR settings for the wave Op FM (without: a plain sine).
+    float next(double phaseOffset = 0.0, const SineBank* bank = nullptr, const OpFm* op = nullptr) noexcept {
         if (wave == Waveform::Sines) return sines(phaseOffset, bank);
+        if (wave == Waveform::OpFm) return opFm(phaseOffset, op);
         double t = phase;
         if (phaseOffset < 0.0 || phaseOffset > 0.0) { t += phaseOffset; t -= std::floor(t); }
         const double dt = increment;
@@ -85,14 +102,41 @@ public:
                 y = (raw + (1.0 - 2.0 * pulseWidth)) / (2.0 - 2.0 * pulseWidth);   // mean 0, peak +1
                 break;
             }
-            case Waveform::Sines: break;                          // handled in next()
+            case Waveform::Sines:
+            case Waveform::OpFm: break;                          // handled in next()
         }
         phase += dt;
         if (phase >= 1.0) phase -= 1.0;
         return static_cast<float>(y);
     }
 
+    double modulatorIncrement() const noexcept { return modInc; }   // for tests
+
 private:
+    // Spec S5.48: the carrier (this VCO's pitch, with PM from outside) and its modulator.
+    float opFm(double phaseOffset, const OpFm* op) noexcept {
+        const double dt = increment;
+        double y;
+        if (op == nullptr) y = tableSine(phase + phaseOffset);
+        else {
+            const double ratio = std::max(0.01, static_cast<double>(op->ratio) + static_cast<double>(op->fine));
+            modInc = dt * ratio;
+            double m = 0.0, index = std::clamp(static_cast<double>(op->index), 0.0, static_cast<double>(opFmMaxIndex));
+            if (modInc > 0.0) index = std::min(index, std::max(0.0, (0.45 - dt) / modInc - 1.0));   // no aliasing
+            if (index > 0.0) {
+                const double fb = static_cast<double>(op->feedback) * opFmFeedbackCycles * 0.5 * (mod1 + mod2);
+                m = static_cast<double>(tableSine(modPhase + fb));
+                if (shape > 0.0) m = (1.0 - shape) * m + shape * std::max(m, 0.0);   // towards a half-sine
+            }
+            mod2 = mod1; mod1 = m;
+            y = tableSine(phase + phaseOffset + index * m / (2.0 * std::numbers::pi));
+            modPhase += modInc;
+            modPhase -= std::floor(modPhase);
+        }
+        phase += dt;
+        if (phase >= 1.0) phase -= 1.0;
+        return static_cast<float>(y);
+    }
     // Spec S5.34: the sum of the sines, each level x (1 + 2 x Shape x ratio / highest ratio), divided by the sum of
     // those gains when above 1 (one sine at 100 % = the Sine wave; the peak never above 1). S5.46: Shape above 0
     // also phase-distorts each sine (distortedSine).
@@ -153,7 +197,8 @@ private:
                 const double sum = (2.0 * t - 1.0 - polyBlep(t, dt)) + (2.0 * t2 - 1.0 - polyBlep(t2, dt));
                 return sum / (2.0 - 2.0 * o);
             }
-            case Waveform::Sines: return 0.0;              // handled in next()
+            case Waveform::Sines:
+            case Waveform::OpFm: return 0.0;               // handled in next()
             case Waveform::Sine: {                         // phase distortion: the first half of the wave in d of the cycle
                 const double d = std::max(0.5 - 0.45 * s, std::min(0.5, 6.0 * dt));   // limited: stays clean up high
                 const double u = t < d ? 0.5 * t / d : 0.5 + 0.5 * (t - d) / (1.0 - d);
@@ -180,6 +225,7 @@ private:
     Waveform wave = Waveform::Saw;
     double shape = 0.0;                                     // Spec S5.28
     std::array<double, numSines> sinePhase{};               // Spec S5.34
+    double modPhase = 0.0, modInc = 0.0, mod1 = 0.0, mod2 = 0.0;   // Spec S5.48: the Op FM modulator
 };
 
 } // namespace lmw::dsp

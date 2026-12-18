@@ -87,6 +87,7 @@ struct ModParams {
     float glide = 0.0f;                                  // keys.glide (s, Spec S5.27): 0 = off
     GlideMode glideMode = GlideMode::Always;             // keys.glidemode
     std::array<SineBank, 3> sines;                       // Spec S5.34, S5.42: VCO 1-3's registrations (Link resolved)
+    std::array<OpFm, 3> opfm{};                          // Spec S5.48: VCO 1-3's OPERATOR (vcoN.ratio, fine, index, feedback)
     ResParams res;                                       // Spec S5.38: RESONATOR
     bool resUsed = false;                                // set by the engine: MIX 2 Level 2 above 0 or res.out patched
     AdditiveParams additive;                             // Spec S5.44: ADDITIVE
@@ -262,7 +263,10 @@ public:
             const In shapeIn = vcoShapeIn(n);
             osc[i].setShape(patch.isPatched(shapeIn) ? std::clamp(mp.vcoShape[i] + read(shapeIn, g, patch), 0.0f, 1.0f)
                                                      : mp.vcoShape[i]);
-            out[o(vcoOut(n))] = osc[i].next(pm, &mp.sines[static_cast<std::size_t>(i)]);   // S5.34, S5.42: its own registration
+            OpFm op = mp.opfm[i];                         // Spec S5.48: vcoN.index adds 10 per 1.0 (only while patched)
+            if (const In indexIn = vcoIndexIn(n); patch.isPatched(indexIn))
+                if (const float x = read(indexIn, g, patch); std::isfinite(x)) op.index += x * opFmMaxIndex;
+            out[o(vcoOut(n))] = osc[i].next(pm, &mp.sines[i], &op);   // S5.34, S5.42: its own registration
         }
 
         out[o(Out::Mix)] = read(In::MixIn1, g, patch) * mp.mixVco[0] + read(In::MixIn2, g, patch) * mp.mixVco[1]

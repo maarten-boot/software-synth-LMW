@@ -194,7 +194,7 @@ int main() {
         }
         std::printf("types: inputs %d audio, %d cv, %d gate; outputs %d audio, %d cv, %d gate\n", audioIn, cvIn, gateIn, audioOut, cvOut, gateOut);
         CHECK(gateIn == 3 && gateOut == 3 && alsoAudio == 7);   // S5.44: additive.gate, additive.fm
-        CHECK(cvIn == 34 && audioIn == 22 && cvOut == 12 && audioOut == 20);   // S5.44 I: + 2 CV (additive.bright, mix); S5.44: + 2 CV (additive.pitch, fm), + 1 audio out (additive.out)   // S6.32: + 1 CV (scope.in); S5.32: + 3 CV (mvcaN.cv), + 3 audio in / out (mvcaN.in, .out); 26 / 17 / 8 / 15 before   // 25 CV inputs since S5.28 (five Shape inputs)   // + MIX 2 (S5.26), + keys.mod (S6.24)   // 20 CV inputs since S5.25 (out.pan)
+        CHECK(cvIn == 37 && audioIn == 22 && cvOut == 12 && audioOut == 20);   // S5.48: + 3 CV (vcoN.index); S5.44 I: + 2 CV (additive.bright, mix); S5.44: + 2 CV (additive.pitch, fm), + 1 audio out (additive.out)   // S6.32: + 1 CV (scope.in); S5.32: + 3 CV (mvcaN.cv), + 3 audio in / out (mvcaN.in, .out); 26 / 17 / 8 / 15 before   // 25 CV inputs since S5.28 (five Shape inputs)   // + MIX 2 (S5.26), + keys.mod (S6.24)   // 20 CV inputs since S5.25 (out.pan)
         CHECK(typeOf(In::Vco1Fm) == SignalType::Cv && typeOf(In::MixIn1) == SignalType::Audio && typeOf(In::Env2Gate) == SignalType::Gate);
         CHECK(typeOf(Out::KeysGate) == SignalType::Gate && typeOf(Out::Env1) == SignalType::Cv && typeOf(Out::Rand) == SignalType::Cv
               && typeOf(Out::Noise) == SignalType::Audio && typeOf(Out::ReverbOut) == SignalType::Audio);

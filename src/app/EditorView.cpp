@@ -698,6 +698,10 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             const auto it = std::find_if(envPageTitles.begin(), envPageTitles.end(), [&](const char* t) { return sameText(t, page); });
             if (it == envPageTitles.end()) return "bad env: " + value + " (1|2 basic|shape|time)";
             setEnvPage(n - 1, static_cast<int>(it - envPageTitles.begin()));
+        } else if (key == "operator") {                           // Spec S5.48: the VCO whose operator OPERATOR shows
+            int n = 0;
+            if (std::sscanf(value.c_str(), "%d", &n) != 1 || n < 1 || n > 3) return "bad operator: " + value + " (1, 2 or 3)";
+            showOperator(n - 1);
         } else if (key == "sines") {                              // Spec S7.18: the VCO whose sines SINES shows
             int n = 0;
             if (std::sscanf(value.c_str(), "%d", &n) != 1 || n < 1 || n > 3) return "bad sines: " + value + " (1, 2 or 3)";
@@ -712,7 +716,7 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             else if (value == "routing") routingTabButton.triggerClick();
             else return "bad press: " + value + " (effects, routing)";
         } else {
-            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, move, env, sines, scroll, press, pointer away, focus none)";
+            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, move, env, sines, operator, scroll, press, pointer away, focus none)";
         }
     }
     return {};
@@ -780,7 +784,9 @@ void LMWSynthEditor::updateUse(bool force) {
     const bool repaintNeeded = force || !(r == shownUse);
     shownUse = r;
     shownUseParams = up;
-    for (std::size_t i = 0; i < headers.size(); ++i) headers[i]->setNote(useNote(panelUnit(groupJacks[i])));
+    for (std::size_t i = 0; i < headers.size(); ++i)
+        headers[i]->setNote(static_cast<int>(i) != operatorGroup ? useNote(panelUnit(groupJacks[i]))   // Spec S5.48
+                            : operatorInUse() ? juce::String() : juce::String("No effect on the sound: no VCO in use plays Op FM."));
     for (std::size_t e = 0; e < effectHeaders.size(); ++e) effectHeaders[e]->setNote(useNote(panelUnit(effectGroupJacks[e + 1])));
     if (schematic) schematic->setUse(shownUse, [this](std::string_view u) { return useNote(u); });
     if (fxSchematic) fxSchematic->setUse(shownUse, [this](std::string_view u) { return useNote(u); });
@@ -791,7 +797,9 @@ void LMWSynthEditor::updateUse(bool force) {
 // input unchanged (S6.26). 2 px when dashed, so the gaps show.
 void LMWSynthEditor::drawPanelFrame(juce::Graphics& g, juce::Rectangle<int> b, const std::vector<Jack*>& jacks, int thickness) const {
     const auto unit = panelUnit(jacks);
-    const auto use = unit == "seq" || unit == "seq2" ? lmw::dsp::Use::Used : shownUse.unit(unit);   // S5.35: it plays notes without cables
+    auto use = unit == "seq" || unit == "seq2" ? lmw::dsp::Use::Used : shownUse.unit(unit);   // S5.35: it plays notes without cables
+    if (operatorGroup >= 0 && &jacks == &groupJacks[static_cast<std::size_t>(operatorGroup)])   // Spec S5.48: Op FM in use
+        use = operatorInUse() ? lmw::dsp::Use::Used : lmw::dsp::Use::Unused;
     g.setColour(kFg);
     if (use == lmw::dsp::Use::Used) { g.drawRect(b, thickness); return; }
     const float shortDash[] = {6.0f, 5.0f}, longDash[] = {16.0f, 6.0f};

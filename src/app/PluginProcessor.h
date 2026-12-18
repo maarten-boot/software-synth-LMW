@@ -40,6 +40,11 @@ inline constexpr std::array<const char*, 3> vcoPm    {"vco1.pm",     "vco2.pm", 
 inline constexpr std::array<const char*, 3> vcoShape {"vco1.shape",  "vco2.shape",  "vco3.shape"};   // Spec S5.28
 inline constexpr std::array<const char*, 3> vcoOctave{"vco1.octave", "vco2.octave", "vco3.octave"};
 inline constexpr std::array<const char*, 3> vcoTune  {"vco1.tune",   "vco2.tune",   "vco3.tune"};
+// Spec S5.48: the wave Op FM's OPERATOR settings per VCO (added last).
+inline constexpr std::array<const char*, 3> vcoRatio   {"vco1.ratio",    "vco2.ratio",    "vco3.ratio"};
+inline constexpr std::array<const char*, 3> vcoFine    {"vco1.fine",     "vco2.fine",     "vco3.fine"};
+inline constexpr std::array<const char*, 3> vcoIndex   {"vco1.index",    "vco2.index",    "vco3.index"};
+inline constexpr std::array<const char*, 3> vcoFeedback{"vco1.feedback", "vco2.feedback", "vco3.feedback"};
 inline constexpr std::array<const char*, 3> mixVco   {"mix.vco1",    "mix.vco2",    "mix.vco3"};
 inline constexpr const char* mixNoise    = "mix.noise";
 // Spec S5.15: NOISE module — colour of the noise, and the sample & hold random source.
@@ -738,6 +743,7 @@ private:
         std::array<std::atomic<float>*, 4> mix2Level{}, mix2Pan{};   // Spec S5.26, S5.40
         std::array<std::atomic<float>*, 3> mvcaLevel{};              // Spec S5.32
         std::array<std::atomic<float>*, 3> wave{}, fm{}, pm{}, octave{}, tune{}, mixVco{}, shape{};
+        std::array<std::atomic<float>*, 3> opRatio{}, opFine{}, opIndex{}, opFeedback{};   // Spec S5.48
     } raw;
 
     // Spec S5.33: LAYER. Its sound's values (plain, as getRawParameterValue gives) in layerValues, read through

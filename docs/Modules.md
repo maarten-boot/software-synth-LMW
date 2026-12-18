@@ -24,7 +24,7 @@ pictures show the *Default* sound.
 - Synth tab: [VCO](#vco-1-vco-2-vco-3) · [NOISE](#noise) · [MIXER](#mixer) · [VCF](#vcf-1-vcf-2) ·
   [FORMANT](#formant) · [MIX 2](#mix-2) · [MVCA](#mvca-1-mvca-2-mvca-3) · [SCOPE](#scope) · [KEYS](#keys) ·
   [ENV](#env-1-env-2) · [LFO](#lfo-1-lfo-2) · [VCA](#vca) · [OUT](#out) · [SINES](#sines) ·
-  [RESONATOR](#resonator) · [ADDITIVE](#additive)
+  [OPERATOR](#operator) · [RESONATOR](#resonator) · [ADDITIVE](#additive)
 - Playing: [SEQ and SEQ 2](#seq-and-seq-2) · [PLAYER](#player) · [DRUMS](#drums)
 - [Additive tab](#additive-tab)
 - Effects tab: [the chain](#effects-tab) · [COMB](#comb) · [ENSEMBLE](#ensemble) · [DELAY](#delay) ·
@@ -52,7 +52,7 @@ of the key. Each has its own wave, octave, tuning and [Shape](Terms.md#shape), a
 | PM | `vco1.pm`<br>`vco2.pm`<br>`vco3.pm` | 0 to 10 radians | 0 radians | Phase modulation (FM as on DX synths): index in radians for 1.0 at the PM input. Patch another VCO here (it becomes the modulator), or this VCO's own Out (feedback). 0 = off; a sine carrier and modulator sound clearest |
 | Tune | `vco1.tune`<br>`vco2.tune`<br>`vco3.tune` | -7 to 7 semitones | 0 semitones | Detune, -7 to +7 semitones; Oct shifts by whole octaves |
 | Shape | `vco1.shape`<br>`vco2.shape`<br>`vco3.shape` | 0 to 100 % | 0 % | Shape of the wave: Square narrows to a pulse (PWM), Triangle leans to a saw, Saw doubles (an octave up at 100 %), Sine bends brighter, Pulse narrows further. 0 = the plain wave. Sines: each sine bends brighter (as Sine) and the high sines get louder against the low ones. Shape input: added to the fader (an LFO here gives pulse-width modulation) |
-| Wave | `vco1.wave`<br>`vco2.wave`<br>`vco3.wave` | Sine / Saw / Square / Triangle / Pulse / Sines | Saw | Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells) |
+| Wave | `vco1.wave`<br>`vco2.wave`<br>`vco3.wave` | Sine / Saw / Square / Triangle / Pulse / Sines / Op FM | Saw | Waveform. Pulse: narrow (12.5 %), bright and nasal, good under FORMANT. Sines: the 9 sines of the SINES panel (organ, bells). Op FM: a sine bent by its own modulator, set on the OPERATOR panel (bells, e-piano, brass, bass); Shape then bends the modulator |
 | Oct | `vco1.octave`<br>`vco2.octave`<br>`vco3.octave` | -2 / -1 / 0 / +1 / +2 | 0 | Octave: the whole wave 1 or 2 octaves down (-) or up (+); Tune adds semitones |
 
 | Socket | In / out | Type | Normally | What it is for |
@@ -404,6 +404,32 @@ each at its level. Each VCO has its own registration: the VCO box chooses which 
 <!-- modules:SINES end -->
 
 **Typical use**: VCO 1 on Sines with 16', 8' and 4' up for a church organ; Set Bell for bells. Tutorial: Lesson 2.
+
+### OPERATOR
+
+![OPERATOR with VCO 1 on the wave Op FM](images/modules/operator.png)
+
+The modulator of the wave [Op FM](Terms.md#op-fm): a VCO set to Op FM plays a sine whose phase this sine of its
+own bends, as on the classic FM synthesizers. Each VCO has its own settings: the VCO box chooses which one the
+controls show (only VCOs on Op FM can be chosen). The VCO's Shape bends the modulator towards a half-sine; Oct,
+Tune, FM and PM work on the carrier. Near the top of the keyboard the Index is lowered by itself, so high notes
+do not alias. Dashed (no effect) while no VCO in use plays Op FM.
+
+<!-- modules:OPERATOR begin -->
+| Setting | Parameter | Range | Default | What it does |
+|---|---|---|---|---|
+| Ratio | `vco1.ratio`<br>`vco2.ratio`<br>`vco3.ratio` | 18 choices: 0.5 … 16 | 1 | The modulator's pitch as a multiple of the VCO's: whole numbers sound harmonic (1 = brass, strings; 2 = hollow, reed; 3.5 = bell-like); Fine detunes it for bells and metal |
+| Fine | `vco1.fine`<br>`vco2.fine`<br>`vco3.fine` | -0.5 to 0.5 | 0 | Added to the Ratio, -0.5 to +0.5: off the harmonics, for bells, gongs and metal |
+| Index | `vco1.index`<br>`vco2.index`<br>`vco3.index` | 0 to 10 radians | 2 radians | How strongly the modulator bends the carrier, 0 to 10: the brightness. 0 = a pure sine. Index input (Idx 1-3): added, 1.0 = +10 (ENV 2 for a bright start, keys.vel for velocity) |
+| Feedback | `vco1.feedback`<br>`vco2.feedback`<br>`vco3.feedback` | 0 to 100 % | 0 % | The modulator modulates itself: from a sine towards a saw (brass, buzz); high = noisy |
+
+| Socket | In / out | Type | Normally | What it is for |
+|---|---|---|---|---|
+| `vco1.index`<br>`vco2.index`<br>`vco3.index` | in | CV | — | Op FM brightness: adds to OPERATOR's Index (1.0 = +10). Patch ENV 2 for a bright start that mellows, or keys.vel for harder = brighter |
+<!-- modules:OPERATOR end -->
+
+**Typical use**: Ratio 1, Index 1.5, Feedback 35 % for brass; Ratio 3.5, Fine +0.04 for a bell; ENV 2 into Idx 1
+for a bright attack that mellows (DX piano). Tutorial: Lesson 8.
 
 ### RESONATOR
 

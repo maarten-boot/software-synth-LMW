@@ -69,7 +69,7 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         const juce::String name = "VCO " + juce::String(static_cast<int>(n) + 1);
         Range tune(-7.0f, 7.0f, 0.01f);
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::vcoWave[n], 1}, name + " Wave",
-                  juce::StringArray{"Sine", "Saw", "Square", "Triangle", "Pulse", "Sines"}, 1),   // Pulse: S5.18, Sines: S5.34
+                  juce::StringArray{"Sine", "Saw", "Square", "Triangle", "Pulse", "Sines", "Op FM"}, 1),   // Pulse: S5.18, Sines: S5.34, Op FM: S5.48
               std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::vcoOctave[n], 1}, name + " Octave",
                   juce::StringArray{"-2", "-1", "0", "+1", "+2"}, 2),
               f(P::vcoTune[n], (name + " Tune").toRawUTF8(), tune, 0.0f, semis),
@@ -376,5 +376,16 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
     l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::patchModular, 1}, "Modular mode",
                                                        juce::StringArray{"Off", "On"}, 0,
                                                        juce::AudioParameterChoiceAttributes().withAutomatable(false)));
+    // Spec S5.48 (Phase 98): the wave Op FM's OPERATOR per VCO (added last; unused unless a VCO plays Op FM).
+    for (std::size_t n = 0; n < 3; ++n) {
+        const juce::String name = "VCO " + juce::String(static_cast<int>(n) + 1);
+        juce::StringArray ratios;
+        for (const float r : lmw::dsp::opFmRatios) ratios.add(juce::String(r, r == std::floor(r) ? 0 : 1));
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::vcoRatio[n], 1}, name + " Op Ratio", ratios, 1),
+              f(P::vcoFine[n], (name + " Op Fine").toRawUTF8(), Range(-0.5f, 0.5f), 0.0f,
+                attr([](float v) { return tx::printf1("%+.2f", v); }, tx::parseNumber, "")),
+              f(P::vcoIndex[n], (name + " Op Index").toRawUTF8(), skewed(0.0f, lmw::dsp::opFmMaxIndex, 2.0f), 2.0f, index),
+              f(P::vcoFeedback[n], (name + " Op Feedback").toRawUTF8(), Range(0.0f, 1.0f), 0.0f, percent));
+    }
     return l;
 }

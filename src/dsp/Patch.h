@@ -35,6 +35,7 @@ enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vc
                                 ResIn,                                   // Spec S5.38: RESONATOR (any audio excites it)
                                 AdditivePitch, AdditiveFm, AdditiveGate, // Spec S5.44: ADDITIVE
                                 AdditiveBright, AdditiveMix,             // Spec S5.44 I (Phase 79)
+                                Vco1Index, Vco2Index, Vco3Index,         // Spec S5.48: Op FM index (OPERATOR)
                                 CombIn, EnsembleIn, DelayIn, ReverbIn, MainIn,   // effects (Spec S7.6, S7.8, S7.11)
                                 Count };
 
@@ -45,6 +46,7 @@ inline constexpr In vcoPitchIn(int n) noexcept { return static_cast<In>(static_c
 inline constexpr In vcoFmIn(int n) noexcept { return static_cast<In>(static_cast<int>(In::Vco1Fm) + 3 * n); }
 inline constexpr In vcoPmIn(int n) noexcept { return static_cast<In>(static_cast<int>(In::Vco1Pm) + 3 * n); }   // S5.20
 inline constexpr In vcoShapeIn(int n) noexcept { return static_cast<In>(static_cast<int>(In::Vco1Shape) + n); }   // S5.28
+inline constexpr In vcoIndexIn(int n) noexcept { return static_cast<In>(static_cast<int>(In::Vco1Index) + n); }   // S5.48
 
 inline constexpr int numOutputs = static_cast<int>(Out::Count);
 inline constexpr int numInputs  = static_cast<int>(In::Count);
@@ -72,6 +74,7 @@ inline constexpr std::array<std::string_view, numInputs> inputNames{
     "res.in",                                                               // S5.38
     "additive.pitch", "additive.fm", "additive.gate",                       // S5.44
     "additive.bright", "additive.mix",                                      // S5.44 I
+    "vco1.index", "vco2.index", "vco3.index",                               // S5.48
     "comb.in", "ensemble.in", "delay.in", "reverb.in", "main.in"};
 
 // An input without a normalled source reads 0 until a cable is plugged in (Spec S5.13: vcfN.res).
@@ -95,6 +98,7 @@ inline constexpr std::array<Out, numInputs> normalled{
     noSource,                                                     // S5.38: res.in (its own strike while free)
     Out::KeysPitch, noSource, Out::KeysGate,                      // S5.44: additive.pitch, additive.fm, additive.gate
     noSource, noSource,                                           // S5.44 I: additive.bright, additive.mix (0 until patched)
+    noSource, noSource, noSource,                                 // S5.48: vcoN.index (0 until patched)
     Out::OutOut, Out::CombOut, Out::EnsembleOut, Out::DelayOut, Out::ReverbOut};   // S7.6, S7.8, S7.11: out.out -> COMB -> ENSEMBLE -> DELAY -> REVERB -> main.in
 
 // Name of an output, or "none" for noSource (hover texts, 9P /ports).
@@ -211,13 +215,18 @@ inline std::vector<int> synthMatrixInputs() {
     std::vector<int> v;
     for (int i = 0; i < numInputs; ++i) {
         const auto in = static_cast<In>(i);
-        if (isEffectIn(in) || (in >= In::Vco1Shape && in <= In::Lfo2Shape) || in == In::FormantRes || isMvcaIn(in)) continue;
+        if (isEffectIn(in) || (in >= In::Vco1Shape && in <= In::Lfo2Shape) || in == In::FormantRes || isMvcaIn(in)
+            || (in >= In::Vco1Index && in <= In::Vco3Index)) continue;
         if (in == In::MixIn1)                                    // S5.32: the mini VCAs before MIXER, as in the rack
             for (int k = static_cast<int>(In::Mvca1In); k <= static_cast<int>(In::Mvca3Cv); ++k) v.push_back(k);
         v.push_back(i);
         if (in == In::FormantVowel) v.push_back(static_cast<int>(In::FormantRes));   // S5.29: beside the vowel input
         // S5.28: each Shape input next to its unit's other inputs (vcoN.pm, lfoN.rate), not at the end
-        for (int n = 0; n < numVcos; ++n) if (in == vcoPmIn(n)) v.push_back(static_cast<int>(vcoShapeIn(n)));
+        for (int n = 0; n < numVcos; ++n)
+            if (in == vcoPmIn(n)) {
+                v.push_back(static_cast<int>(vcoShapeIn(n)));
+                v.push_back(static_cast<int>(vcoIndexIn(n)));    // S5.48: beside them
+            }
         if (in == In::Lfo1Rate) v.push_back(static_cast<int>(In::Lfo1Shape));
         if (in == In::Lfo2Rate) v.push_back(static_cast<int>(In::Lfo2Shape));
     }
@@ -260,6 +269,7 @@ inline constexpr bool bipolar(In i) noexcept {
         case In::ScopeIn:                                     // S6.32: any signal; a negative level shows it inverted
         case In::AdditivePitch: case In::AdditiveFm:          // S5.44
         case In::AdditiveBright: case In::AdditiveMix:        // S5.44 I
+        case In::Vco1Index: case In::Vco2Index: case In::Vco3Index:   // S5.48
             return true;
         default:
             return false;

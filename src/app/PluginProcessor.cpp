@@ -87,6 +87,7 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.effectsOrder = get(P::effectsOrder);
     for (std::size_t n = 0; n < 3; ++n) {
         r.wave[n] = get(P::vcoWave[n]); r.fm[n] = get(P::vcoFm[n]); r.pm[n] = get(P::vcoPm[n]); r.shape[n] = get(P::vcoShape[n]); r.octave[n] = get(P::vcoOctave[n]);
+        r.opRatio[n] = get(P::vcoRatio[n]); r.opFine[n] = get(P::vcoFine[n]); r.opIndex[n] = get(P::vcoIndex[n]); r.opFeedback[n] = get(P::vcoFeedback[n]);   // S5.48
         r.tune[n] = get(P::vcoTune[n]); r.mixVco[n] = get(P::mixVco[n]);
     }
     r.layerLevel = get(P::layerLevel); r.layerTranspose = get(P::layerTranspose); r.layerDetune = get(P::layerDetune);   // S5.33

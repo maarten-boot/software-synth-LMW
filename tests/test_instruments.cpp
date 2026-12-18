@@ -38,13 +38,13 @@ int main() {
             int modules = 0;
             for (const auto& [id, value] : i.values)
                 modules += (id.rfind("env1.", 0) == 0 || id.rfind("env2.", 0) == 0 || id.rfind("vcf1.", 0) == 0 || id.rfind("vco1.", 0) == 0) ? 1 : 0;
-            CHECK(modules == 9 + 9 + 6 + 6);   // VCO: + shape (S5.28); ENV: + delay, vary, 3 curves (S5.43)
+            CHECK(modules == 9 + 9 + 6 + 10);   // VCO: + ratio, fine, index, feedback (S5.48); + shape (S5.28); ENV: + delay, vary, 3 curves (S5.43)
             bool solo = false; for (const auto& [id, value] : i.values) solo = solo || (id == "voice.count" && value == "1");
             CHECK(solo);
         }
     // S5.24: the solo instruments with vibrato start it after the attack (lfo1.delay 0.4 s); the others have none.
     {
-        const std::set<std::string> delayed{"Flute", "Oboe", "Clarinet", "Bassoon", "Trumpet", "French horn", "Violin", "Male voice (ooo)", "Choral flute", "Hollow lead"};
+        const std::set<std::string> delayed{"Flute", "Oboe", "Clarinet", "Bassoon", "Trumpet", "French horn", "Violin", "Male voice (ooo)", "Choral flute", "Hollow lead", "FM brass"};   // FM brass: S5.48
         for (const auto& i : list) {
             std::string d;
             for (const auto& [id, value] : i.values) if (id == "lfo1.delay") d = value;
@@ -72,10 +72,10 @@ int main() {
             CHECK(lower.size() == list.size());
         }
         CHECK(perFamily["Woodwinds"] == 19 &&   // + Oboe, Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81), + Clarinet (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
-              perFamily["Brass"] == 6 &&   // + Trumpet (additive), French horn (additive), Trombone (L61)
-              perFamily["Strings"] == 5 && perFamily["Keyboards"] == 9   // Strings + Erhu (additive) (L61, Phase 82)
+              perFamily["Brass"] == 7 &&   // + Trumpet (additive), French horn (additive), Trombone (L61)
+              perFamily["Strings"] == 5 && perFamily["Keyboards"] == 11   // Strings + Erhu (additive) (L61, Phase 82)
               && perFamily["Plucked & mallets"] == 16 &&   // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), + Koto, Kalimba (additive) (L61, Phase 82)
-              perFamily["Percussion"] == 6 && perFamily["Voices"] == 2 && perFamily["Synth"] == 8);
+              perFamily["Percussion"] == 6 && perFamily["Voices"] == 2 && perFamily["Synth"] == 9);
         auto value = [&](const std::string& name, const std::string& id) {
             for (const auto& i : list) if (i.name == name) for (const auto& [k, v] : i.values) if (k == id) return v;
             return std::string();
@@ -91,7 +91,7 @@ int main() {
             CHECK(cables(n).find("vcf1.cutoff=env2.out+keys.vel@0.4") != std::string::npos);   // velocity brightens, ENV 2 kept
     }
     std::printf("%zu built-in instrument presets\n", list.size());
-    CHECK(list.size() == 71);   // + Gamelan, Steel pan, Vibraphone (additive) (L61, Phase 84), + Koto, Kalimba, Erhu (additive) (L61, Phase 82), + 7 brass and woodwinds (additive) (L61, Phase 81), + Clarinet (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44) + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
+    CHECK(list.size() == 75);   // + Gamelan, Steel pan, Vibraphone (additive) (L61, Phase 84), + Koto, Kalimba, Erhu (additive) (L61, Phase 82), + 7 brass and woodwinds (additive) (L61, Phase 81), + Clarinet (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44) + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
     {   // S7.13: the World group, 13 instruments; + Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81); + Koto, Kalimba, Erhu (additive) (Phase 82); + Gamelan, Steel pan (additive) (Phase 84)
         int world = 0;
         for (const auto& i : list) world += i.group == "World" ? 1 : 0;

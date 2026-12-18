@@ -18,3 +18,8 @@
 - User: "show me the final loudness table" → planned changes shown (the rerun still building).
 - User: "build the Ubuntu 24 binary when the host test passes" → host test passed (71 of 71 within −1.2 … +0.8 dB of the median); Ubuntu 24 build started; Terms Loudness, AI guide, Spec As built, Tests, Plan row 97 to Plan-done, Changes.
 - User: "commit" → ctest 72/72 without T-S5.44-additive (its speed check fails at load 6.4: +207 ms, to recheck when quiet); Ubuntu 24 binary 13:31 (container 73/73); Phase 97 committed.
+- User: "continue" → Phase 98 (S5.48 Op FM) implemented: wave Op FM (Oscillator::opFm), vcoN.index sockets, 12 parameters vcoN.ratio / fine / index / feedback (named vcoN.* not opfmN.*: the VCO module presets carry them), OPERATOR panel (row 4 beside SINES, VCO box, Idx 1–3 sockets, dashed while unused, /view operator <n>), Schematic VCO blocks + index, 4 VCO module presets, 4 instrument presets; tests/test_opfm.cpp (T-S5.48-opfm); counts updated; Terms, Tutorial lesson 8 step 5, AI guide, Modules.md block, Changes.
+- User: "build the Ubuntu 24 binary when the host test passes" → waiting for the host test (new presets need their OUT Volume from its loudness lines).
+  Host test: Tubular bells (FM) env1.decay 6 > max 5 → 5; OUT Volumes 0.235 / 0.415 / 0.279 / 0.530 → 75 of 75 within ±2 dB, host all passed (456 parameters); modules.json regenerated; container build failed on the two missing pictures → pictures.sh run (operator.png, lesson8-operator.png; row 4 shifts other crops); Ubuntu 24 build restarted. Spec As built, Tests, Plan 98 / L3 to Plan-done, Plan item for the additive speed check.
+  Ubuntu 24 binary 19:39 (container 74/74).
+- User: "commit" → Phase 98 committed.
