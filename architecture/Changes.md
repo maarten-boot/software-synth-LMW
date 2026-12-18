@@ -3,6 +3,9 @@
 Changes between releases.
 
 ## Unreleased
+
+## 1.17.0 (2026-12-19)
+- 2026-12-19: Patches and saved settings from 1.16.0 load unchanged: Modular mode is Off and no VCO plays Op FM, so they sound as before. A patch saved in 1.17.0 opens in 1.16.0 too, with these differences: a VCO on Op FM becomes Saw, Modular mode is lost (the normal connections come back), the PLAYER record settings are left out; a patch with a cable to a VCO Idx socket (vco1.index … vco3.index) is refused, as 1.16.0 does not know those sockets. Instrument loudness changed (see below): a saved patch keeps its own OUT Volume.
 - 2026-12-18: ADDITIVE uses about a fifth less CPU (the same sound).
 - 2026-12-18: 9P /view now says which VCO the SINES and OPERATOR panels show ("sines 2", "operator 1").
 - 2026-12-18: New VCO wave Op FM: the VCO plays a sine bent by a second sine of its own, as on the classic FM synthesizers (bells, electric pianos, brass, basses) without cables. Its settings are on the new OPERATOR panel (4th row, beside SINES): pick the VCO, then Ratio (and Fine), Index (brightness) and Feedback; each VCO has its own. The Idx sockets take an envelope or velocity for brightness that changes per note. Shape bends the modulator. New presets: Tubular bells (FM), DX piano, FM brass, FM bass; VCO module presets FM bell, FM e-piano, FM brass, FM bass. Sounds without Op FM are unchanged.

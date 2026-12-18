@@ -3,3 +3,6 @@
 - User: "Phase 97, loudness: ok ; Phases 85–89: ok ; Phase 96, header and colours: ok" → T-S7.20-loudness, T-S5.45-record, T-S5.46-sineshape, T-S6.44-default, T-S6.46-header, T-S7.17-terms, T-S7.18-modules user-tested OK (Tests).
 - User: "the ADDITIVE presets sounding exactly as before (item 3): ok" → T-S5.44-breath row: user-tested OK.
 - User: "the session recorder: ok, but we will later move it to the top menu next to cpu; i have to think about this; commit the test results" → T-S7.19 rows user-tested OK; Plan L64 (session recorder in the header, user to decide); committed.
+- User: "pushed, prepare release 1.17.0" → preparing.
+- Release 1.17.0 prepared: version 1.17.0, Changes 1.17.0 with the upgrade note (1.16.0 patches unchanged; in 1.16.0: Op FM → Saw, Modular lost, PLAYER record settings left out, vcoN.index cable refused), S6.10, Plan-done 85–98 and the speed row released in 1.17.0; ctest 74/74; Ubuntu 24 build started.
+- User: "commit the release" → release 1.17.0 committed (Ubuntu 24 build still running).
