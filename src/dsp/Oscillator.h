@@ -54,18 +54,19 @@ struct SineBank {
 inline constexpr double sinesChainCycles = 0.3;                      // at Chain 1: about 1.9 rad from the sine below
 
 // A sine from a table (4096 points, linear): 1 cycle = t 0..1. Error below 1e-6.
-inline float tableSine(double t) noexcept {
-    static const std::array<float, 4097> table = [] {
-        std::array<float, 4097> a{};
-        for (std::size_t i = 0; i < a.size(); ++i) a[i] = static_cast<float>(std::sin(2.0 * std::numbers::pi * static_cast<double>(i) / 4096.0));
-        return a;
-    }();
-    t -= std::floor(t);
+inline const std::array<float, 4097> sineTable = [] {   // built once at start-up (no guard on each call): not for other start-up code
+    std::array<float, 4097> a{};
+    for (std::size_t i = 0; i < a.size(); ++i) a[i] = static_cast<float>(std::sin(2.0 * std::numbers::pi * static_cast<double>(i) / 4096.0));
+    return a;
+}();
+// t already in 0..1 (a wrapped phase): the same value as tableSine(t), without the floor.
+inline float tableSineUnit(double t) noexcept {
     const double x = t * 4096.0;
     const auto i = static_cast<std::size_t>(x);
     const float f = static_cast<float>(x - static_cast<double>(i));
-    return table[i] + (table[i + 1] - table[i]) * f;
+    return sineTable[i] + (sineTable[i + 1] - sineTable[i]) * f;
 }
+inline float tableSine(double t) noexcept { return tableSineUnit(t - std::floor(t)); }
 
 // Spec S5.18: narrow pulse, high for 12.5 % of the cycle; DC removed and scaled to a peak of +1
 // (-1/7 .. +1), like an AC-coupled analogue pulse: quieter than the square, rich in overtones.

@@ -34,3 +34,9 @@
 - Ubuntu 24 binary 22:24 (with /view sines / operator), container ctest 74/74; committed.
 - User: "pushed, look at the additive speed check" → investigating.
 - User: "all recommended" → spec S5.44 CPU check relative committed (A table sine without guard / floor, B 60 % of the plain voices); implementing.
+- User: "i will tell you when the machine is idle so you can redo the test" → the speed run waits for the user; build + ctest now.
+- Build + ctest 74/74 (bit-identical: all sound tests unchanged); speed run in ctest +118 ms (36 %) / Breath and Fill +140 ms (43 %), limit 60 %; the idle rerun waits for the user.
+- User: "machine is idle, redo the speed test" → idle: old +126 … +155 ms, new ADDITIVE +102 … +111 ms (40–42 %), Breath and Fill +124 … +147 ms (48–56 %); 60 % thin, proposed 75 %.
+- User: "raise the limit to 75 %" → limit 75 %; Spec As built, Tests pass, Plan row to Plan-done, Changes.
+- User: "rebuild the Ubuntu 24 binary, then commit" → Ubuntu 24 build started.
+- Ubuntu 24 binary 23:28 (table sine speed-up), container ctest 74/74; committed.

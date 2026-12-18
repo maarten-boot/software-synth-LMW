@@ -221,7 +221,7 @@ public:
                 const float level = p.table[0][i] * gain[i] * cvGain[i];
                 weight += level;
                 if (level <= 0.0f || e <= 0.0f || incV[i] <= 0.0) continue;
-                sum += level * e * lfoGain[i] * tableSine(phase[i]);
+                sum += level * e * lfoGain[i] * tableSineUnit(phase[i]);
                 phase[i] += incV[i];
                 if (phase[i] >= 1.0) phase[i] -= 1.0;
             }
@@ -233,7 +233,7 @@ public:
                 const float b = burst * chiffWeight[i];
                 const bool on = level > 0.0f && e > 0.0f;
                 if ((!on && b <= 0.0f) || incV[i] <= 0.0) continue;
-                const float s = tableSine(phase[i]);
+                const float s = tableSineUnit(phase[i]);
                 if (on) sum += level * e * lfoGain[i] * s;
                 sum += b * s;
                 phase[i] += incV[i];
