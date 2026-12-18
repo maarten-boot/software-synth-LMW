@@ -8,3 +8,6 @@
 - User: "commit the crosscheck" → committed.
 - User: "build the Ubuntu 24 binary" → built 10:58 (1.16.0 dcfdf30, window title with version), container ctest 72/72.
 - User: "commit the log line" → committed.
+- User: "continue" → open items listed (L3, L4, L6, L17; open questions).
+- User: "start L3 FM per VCO; you can shelve L17 for "on request", the same with L6; the replay now moves the modules, skip the "not recorded" it was an older binary" → L6, L17 on request; the open question closed; spec S5.48 A–I proposed.
+- User: "all recommended; one question when you make loudness comparisons do you take into account that humans have a specific loudness curve? (it seems often that violin and some other sounds are more quiet than expected)" → spec S5.48 committed (Plan row 97, T-S5.48-opfm planned); answered: the loudness check is plain RMS (no hearing curve), proposed a perceptual measure as a later item.
