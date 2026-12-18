@@ -341,4 +341,25 @@ sleep 1.0
 shot drums.png drums
 p9 write drums stop
 p9 write view "tab Synth"
+echo "Session replay (S7.19 AE-AH), Lesson 10 step 6: a short session, replayed and paused halfway"
+p9 write preset "Default"
+p9 write view "tab Synth"
+p9 write session on; sleep 1.5
+p9 write params/vco1/tune 5; sleep 1.5
+p9 write preset "String section"; sleep 1.5
+p9 write params/vco1/tune -3; sleep 1.5
+p9 write session flush; p9 write session off
+session=$(ls "$work/home/Documents/LMW-Synth Sessions/"*.lmwsession* | head -1)
+p9 write session "replay $session"; sleep 0.5
+p9 write session pause
+p9 write session "seek 0:02"; sleep 0.5
+shot lesson10-replay.png replay
+p9 write view "pointer away"; p9 write view "focus none"; sleep 0.5
+p9 cat snapshot > "$work/full.png"
+box=$(p9 cat view | awk '$1 == "size" { w = $2 } $1 == "area" && $6 == "lamp" { x = ($2 > 8 ? $2 - 8 : 0); printf "%dx%d+%d+0", w - x, $3 + $5 + 8, x }')
+[ -n "$box" ] || { echo "pictures.sh: no session lamp"; exit 1; }
+convert "$work/full.png" -crop "$box" +repage "$out/lesson10-lamp.png"
+echo "  $out/lesson10-lamp.png"
+p9 write session exit
+p9 write preset "Default"
 echo "done"

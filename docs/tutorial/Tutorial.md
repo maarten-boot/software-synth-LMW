@@ -440,6 +440,10 @@ Time 30 ms, Feedback 70 %: a short metallic repeat (a slap echo).
    start. *Exit* keeps the replayed sound; *Undo* "Replay" brings back yours. Switch it off again in the same menu if
    you do not want to keep sessions.
 
+   ![The header while a session replays: the red ▶ Replay lamp left of the CPU meter](../images/lesson10-lamp.png)
+
+   ![The replay bar, paused at 0:02 of 0:04: Start, skip, Play / Pause / Stop, previous / next change and file, Go to, Events, speed, Exit; the slider with a tick at the preset load](../images/lesson10-replay.png)
+
 **Listen for:** "\*" means "changed since" — nothing is lost until you choose another preset.
 **Try yourself:** start from *Default* and build your own flute with lessons 2–9; save it.
 

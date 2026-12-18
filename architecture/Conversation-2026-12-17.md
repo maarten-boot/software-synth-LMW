@@ -15,3 +15,5 @@
 - User: "commit the log line" → committed.
 - User: "continue" → next handover step proposed: replay bar picture for Tutorial lesson 10 (S7.19 AE–AH: /view area replay, scripted session paused halfway, bar + lamp crops, lesson10-replay.png).
 - User: "all recommended" → spec S7.19 AE–AH committed (Plan row 95, T-S7.19-picture planned); implementing.
+- Phase 95 built: /view area replay / lamp; pictures.sh session section → lesson10-replay.png (paused 0:02 / 0:04, load tick), lesson10-lamp.png; Tutorial lesson 10 step 6; host test passed (area checks), ctest 72/72; Spec As built, Plan row 95 to Plan-done, Tests pass, Changes; Ubuntu 24 build started.
+- User (2026-12-18): "ok looks ok; some layout changes: color the Out module like Mix; Color the Sines module like VCO; move the reset layout to the Menu; Remove the top left LMW-Synth + version …; remove the Hide unused from the menu bar …; Move the Menu selector to the far Left; … return the Effects and the Sound Routing to the Menu bar" → Phase 95 desktop check OK; spec S6.46 A–H proposed (header and colours).

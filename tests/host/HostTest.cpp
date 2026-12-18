@@ -1555,8 +1555,12 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"session"}, ("replay " + name).toStdString()).empty());
                     wait(1500);
                     const int replayed = noiseAt();
+                    // T-S7.19-picture: the replay bar and the lamp as /view areas while replaying, gone after Exit.
+                    CHECK(read9P(sockA, {"view"}).find(" replay\n") != std::string::npos);
+                    CHECK(read9P(sockA, {"view"}).find(" lamp\n") != std::string::npos);
                     CHECK(write9P(sockA, {"session"}, "exit").empty());
                     wait(150);
+                    CHECK(read9P(sockA, {"view"}).find(" replay\n") == std::string::npos);
                     std::printf("rack layout replayed: NOISE x %d\n", replayed);
                     CHECK(noiseAt() == moved);                                   // Exit keeps the replayed layout
                     CHECK(write9P(sockA, {"undo"}, "").empty());                 // "Replay": your own layout

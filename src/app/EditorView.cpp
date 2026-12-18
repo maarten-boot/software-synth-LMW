@@ -472,6 +472,8 @@ std::string LMWSynthEditor::viewText() const {
     if (currentTab == 1 && fxMatrix != nullptr)   // Spec S6.25: the effects matrix, editor pixels
         s += "area " + rect(getLocalArea(rackArea.get(), fxMatrix->getBounds())) + " fxmatrix\n";
     if (keyboardShown) s += "area " + rect(keyboard.getBounds()) + " keyboard\n";
+    if (replayBar.isVisible()) s += "area " + rect(replayBar.getBounds()) + " replay\n";     // S7.19 AE (pictures)
+    if (sessionLamp.isVisible()) s += "area " + rect(sessionLamp.getBounds()) + " lamp\n";
     return s;
 }
 
