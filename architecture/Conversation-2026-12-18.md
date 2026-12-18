@@ -6,3 +6,5 @@
 - User: "commit" → Phase 96 committed.
 - User: "yes, run the crosscheck" → crosscheck after Phases 95 / 96 (S7.19 AE–AH, S6.46 A–H against the code and docs): matches (noted additions /view lamp, header, press); fixed: standalone window title without version → "LMW-Synth 1.16.0"; compact header at 1280 px OK; Plan crosscheck line; Handover.md written.
 - User: "commit the crosscheck" → committed.
+- User: "build the Ubuntu 24 binary" → built 10:58 (1.16.0 dcfdf30, window title with version), container ctest 72/72.
+- User: "commit the log line" → committed.
