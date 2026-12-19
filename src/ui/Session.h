@@ -9,7 +9,7 @@
 //                                  run:seq / run:drums; no text = empty (a cable removed)
 //   V <line>                       a view line, as /view takes it (tab, edit, scroll)
 //   m <hex> [<hex> [<hex>]]        a MIDI message played (keys, QWERTY, wheels, MIDI in)
-//   q <part> on|off|cv <note> <velocity> <pitch> <gate> <accent>   a SEQ (part 0) / SEQ 2 (part 1) step
+//   q <part> on|off|cv <note> <velocity> <pitch> <gate> <accent>   a SEQ (part 0) / SEQ 2 (part 1) / STEPS track (4 .. 7) step
 //   h <track> <velocity>           a DRUMS pattern hit
 //   U <name> / R <name>            undo / redo of the step named
 // Texts escape backslash, new line and carriage return (\\, \n, \r). A last line without its new line (a crash
@@ -166,7 +166,7 @@ inline std::optional<Event> parse(std::string_view line) {
             const auto note = detail::number(detail::word(rest)), vel = detail::number(detail::word(rest)),
                        pitch = detail::number(detail::word(rest)), gate = detail::number(detail::word(rest)),
                        acc = detail::number(detail::word(rest));
-            if (!part || !note || !vel || !pitch || !gate || !acc || (*part != 0 && *part != 1)) return std::nullopt;
+            if (!part || !note || !vel || !pitch || !gate || !acc || (*part != 0 && *part != 1 && (*part < 4 || *part > 7))) return std::nullopt;   // S5.49: 4 .. 7 STEPS
             if (st == "on") e.step = Event::Step::On;
             else if (st == "off") e.step = Event::Step::Off;
             else if (st == "cv") e.step = Event::Step::Cv;

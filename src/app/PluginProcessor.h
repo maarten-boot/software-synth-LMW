@@ -19,6 +19,7 @@
 #include "dsp/Sequencer.h"
 #include "dsp/MidiFile.h"
 #include "dsp/Drums.h"
+#include "dsp/Steps.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -45,6 +46,14 @@ inline constexpr std::array<const char*, 3> vcoRatio   {"vco1.ratio",    "vco2.r
 inline constexpr std::array<const char*, 3> vcoFine    {"vco1.fine",     "vco2.fine",     "vco3.fine"};
 inline constexpr std::array<const char*, 3> vcoIndex   {"vco1.index",    "vco2.index",    "vco3.index"};
 inline constexpr std::array<const char*, 3> vcoFeedback{"vco1.feedback", "vco2.feedback", "vco3.feedback"};
+// Spec S5.49: STEPS (added last).
+inline constexpr const char* stepsOn        = "steps.on";
+inline constexpr const char* stepsMode      = "steps.mode";
+inline constexpr const char* stepsSwing     = "steps.swing";
+inline constexpr const char* stepsGateScale = "steps.gatescale";
+inline constexpr std::array<const char*, 4> stepsTarget   {"steps.target1", "steps.target2", "steps.target3", "steps.target4"};
+inline constexpr std::array<const char*, 4> stepsMute     {"steps.mute1", "steps.mute2", "steps.mute3", "steps.mute4"};
+inline constexpr std::array<const char*, 4> stepsTranspose{"steps.transpose1", "steps.transpose2", "steps.transpose3", "steps.transpose4"};
 inline constexpr std::array<const char*, 3> mixVco   {"mix.vco1",    "mix.vco2",    "mix.vco3"};
 inline constexpr const char* mixNoise    = "mix.noise";
 // Spec S5.15: NOISE module — colour of the noise, and the sample & hold random source.
@@ -541,6 +550,16 @@ public:
     bool drumsRunning() const noexcept { return drumRun.load(std::memory_order_relaxed); }
     int drumsState() const noexcept { return !drumsRunning() ? 0 : drumArmed.load(std::memory_order_relaxed) ? 1 : 2; }
     int seqStep(int which = 0) const noexcept { return (which == 1 ? seqShownStep2 : seqShownStep).load(std::memory_order_relaxed); }
+    // Spec S5.49 (Phase 101): STEPS. Its own Run (not stored; also SEQ's Run when steps.on); the pattern (message
+    // thread; kept in the state, the patch file's [steps], undo); the step each track plays (-1 none).
+    void setStepsRunning(bool on) noexcept { stepsRun.store(on, std::memory_order_relaxed); }
+    bool stepsRunning() const noexcept { return stepsRun.load(std::memory_order_relaxed); }
+    bool stepsPlaying() const noexcept { return stepsNow.load(std::memory_order_relaxed); }
+    int stepsStep(int track) const noexcept { return stepsShown[static_cast<std::size_t>(std::clamp(track, 0, 3))].load(std::memory_order_relaxed); }
+    const lmw::dsp::StepsPattern& stepsPattern() const noexcept { return stepsPat; }
+    void setStepsPattern(const lmw::dsp::StepsPattern& p);
+    // Key mode of SEQ or of STEPS: the played keys transpose (and start) the sequencer instead of sounding.
+    bool keysTranspose() const noexcept;
     // Spec S5.37 (Phase 63): PLAYER — a MIDI file played on the synth (message thread, but the atomics).
     bool loadPlayerFile(const juce::File& f, juce::String& error);
     void unloadPlayer();
@@ -629,6 +648,7 @@ private:
     void renderLayer(float* left, float* right, int n) noexcept;   // Spec S5.33: added in
     lmw::dsp::SeqSettings seqSettings(int which) const noexcept;  // Spec S5.35, S5.36 (1 = SEQ 2)
     void runSequencer(int n) noexcept;                            // fills seqEvents for this block
+    void runSteps(int n) noexcept;                                // Spec S5.49: STEPS' events, merged into seqEvents
     void runPlayer(int n) noexcept;                               // Spec S5.37: adds the PLAYER's notes to seqEvents
     void mergeSeqEvents(const lmw::dsp::SeqEvent* more, int count) noexcept;
     void runDrums(float* left, float* right, int n) noexcept;      // Spec S5.39: after the synth, before the effects
@@ -744,6 +764,8 @@ private:
         std::array<std::atomic<float>*, 3> mvcaLevel{};              // Spec S5.32
         std::array<std::atomic<float>*, 3> wave{}, fm{}, pm{}, octave{}, tune{}, mixVco{}, shape{};
         std::array<std::atomic<float>*, 3> opRatio{}, opFine{}, opIndex{}, opFeedback{};   // Spec S5.48
+        std::atomic<float> *stepsOn{}, *stepsMode{}, *stepsSwing{}, *stepsGateScale{};      // Spec S5.49
+        std::array<std::atomic<float>*, 4> stepsTarget{}, stepsMute{}, stepsTranspose{};
     } raw;
 
     // Spec S5.33: LAYER. Its sound's values (plain, as getRawParameterValue gives) in layerValues, read through
@@ -838,6 +860,18 @@ private:
     std::array<std::atomic<int>, lmw::dsp::drumTracks> drumShown{};
     std::vector<float> drumBufL, drumBufR;
     inline static const juce::Identifier drumsProp{"drumsPattern"};
+    // Spec S5.49: STEPS.
+    lmw::dsp::StepsPattern stepsPat;                  // message thread
+    std::array<lmw::dsp::StepsPattern, 2> stepsBuffers{};   // the audio thread reads stepsBuffers[stepsActive]
+    std::atomic<int> stepsActive{0};
+    std::atomic<bool> stepsRun{false}, stepsNow{false};
+    std::array<lmw::dsp::StepsTrackPlayer, lmw::dsp::stepsTracks> stepsPlayers{};
+    std::array<std::atomic<int>, lmw::dsp::stepsTracks> stepsShown{};
+    std::array<lmw::dsp::SeqEvent, 256> stepsEvents{};
+    int stepsEventCount = 0;
+    double stepsBeat = 0.0;
+    bool stepsWasRunning = false;
+    inline static const juce::Identifier stepsProp{"stepsPattern"};
     // Spec S7.19: the session recorder's side of the audio thread.
     std::unique_ptr<class SessionRecorder> sessionRec;
     lmw::dsp::SpscQueue<SessNote, 4096> sessFromAudio, sessToAudio;

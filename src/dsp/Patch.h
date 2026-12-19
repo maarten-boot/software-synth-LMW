@@ -17,6 +17,10 @@ enum class Out : std::uint8_t { KeysPitch, KeysGate, KeysVel, KeysMod, Vco1, Vco
                                 Mvca1, Mvca2, Mvca3,                      // Spec S5.32: the mini VCAs
                                 SeqPitch, SeqGate, SeqAccent,             // Spec S5.35: the step sequencer
                                 Seq2Pitch, Seq2Gate, Seq2Accent,          // Spec S5.36: SEQ 2
+                                Steps1Pitch, Steps1Gate, Steps1Vel, Steps1Cv,   // Spec S5.49: STEPS tracks 1 .. 4
+                                Steps2Pitch, Steps2Gate, Steps2Vel, Steps2Cv,
+                                Steps3Pitch, Steps3Gate, Steps3Vel, Steps3Cv,
+                                Steps4Pitch, Steps4Gate, Steps4Vel, Steps4Cv,
                                 Res,                                      // Spec S5.38: RESONATOR
                                 Additive,                                 // Spec S5.44: ADDITIVE
                                 OutOut, CombOut, EnsembleOut, DelayOut, ReverbOut,   // effects (Spec S7.6, S7.8, S7.11): after OUT
@@ -39,6 +43,12 @@ enum class In  : std::uint8_t { Vco1Pitch, Vco1Fm, Vco1Pm, Vco2Pitch, Vco2Fm, Vc
                                 CombIn, EnsembleIn, DelayIn, ReverbIn, MainIn,   // effects (Spec S7.6, S7.8, S7.11)
                                 Count };
 
+// Spec S5.49: STEPS track t's outputs (pitch, gate, velocity, cv).
+inline constexpr int stepsOutputs = 4;
+inline constexpr bool isStepsOut(Out o) noexcept { return o >= Out::Steps1Pitch && o <= Out::Steps4Cv; }
+inline constexpr int stepsOutIndex(Out o) noexcept { return static_cast<int>(o) - static_cast<int>(Out::Steps1Pitch); }
+inline constexpr Out stepsOut(int track, int k) noexcept { return static_cast<Out>(static_cast<int>(Out::Steps1Pitch) + stepsOutputs * track + k); }
+
 // Spec S5.10: three VCOs per voice.
 inline constexpr int numVcos = 3;
 inline constexpr Out vcoOut(int n) noexcept { return static_cast<Out>(static_cast<int>(Out::Vco1) + n); }
@@ -58,6 +68,10 @@ inline constexpr std::array<std::string_view, numOutputs> outputNames{
     "mvca1.out", "mvca2.out", "mvca3.out",                                  // S5.32
     "seq.pitch", "seq.gate", "seq.accent",                                  // S5.35
     "seq2.pitch", "seq2.gate", "seq2.accent",                               // S5.36
+    "steps1.pitch", "steps1.gate", "steps1.velocity", "steps1.cv",          // S5.49
+    "steps2.pitch", "steps2.gate", "steps2.velocity", "steps2.cv",
+    "steps3.pitch", "steps3.gate", "steps3.velocity", "steps3.cv",
+    "steps4.pitch", "steps4.gate", "steps4.velocity", "steps4.cv",
     "res.out",                                                              // S5.38
     "additive.out",                                                         // S5.44
     "out.out", "comb.out", "ensemble.out", "delay.out", "reverb.out"};
@@ -287,6 +301,10 @@ inline constexpr SignalType typeOf(In i) noexcept {
 inline constexpr SignalType typeOf(Out o) noexcept {
     switch (o) {
         case Out::KeysGate: case Out::SeqGate: case Out::Seq2Gate: return SignalType::Gate;   // S5.35, S5.36
+        case Out::Steps1Gate: case Out::Steps2Gate: case Out::Steps3Gate: case Out::Steps4Gate: return SignalType::Gate;   // S5.49
+        case Out::Steps1Pitch: case Out::Steps1Vel: case Out::Steps1Cv: case Out::Steps2Pitch: case Out::Steps2Vel: case Out::Steps2Cv:
+        case Out::Steps3Pitch: case Out::Steps3Vel: case Out::Steps3Cv: case Out::Steps4Pitch: case Out::Steps4Vel: case Out::Steps4Cv:
+            return SignalType::Cv;
         case Out::SeqPitch: case Out::SeqAccent: case Out::Seq2Pitch: case Out::Seq2Accent: return SignalType::Cv;
         case Out::KeysPitch: case Out::KeysVel: case Out::KeysMod: case Out::Rand: case Out::Lfo1: case Out::Lfo2: case Out::Env1: case Out::Env2:
             return SignalType::Cv;
@@ -308,7 +326,8 @@ inline constexpr bool removes(float level) noexcept { return level < -1.0f; }
 inline constexpr bool isGlobal(Out o) noexcept {
     return o == Out::Lfo1 || o == Out::Lfo2 || o == Out::Noise || o == Out::Rand || o == Out::KeysMod
         || o == Out::SeqPitch || o == Out::SeqGate || o == Out::SeqAccent      // S5.35: one sequencer for all voices
-        || o == Out::Seq2Pitch || o == Out::Seq2Gate || o == Out::Seq2Accent;
+        || o == Out::Seq2Pitch || o == Out::Seq2Gate || o == Out::Seq2Accent
+        || isStepsOut(o);                                                       // S5.49: STEPS, shared
 }
 
 // Spec S5.14 (Phase 10): a patch is a pin matrix. Every input has up to maxPins pins, each an output

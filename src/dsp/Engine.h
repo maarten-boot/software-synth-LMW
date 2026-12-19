@@ -117,6 +117,7 @@ struct GlobalSignals {
     float lfo = 0.0f, lfo2 = 0.0f, noise = 0.0f, modWheel = 0.0f, rand = 0.0f;
     float seqPitch = 0.0f, seqGate = 0.0f, seqAccent = 0.0f;   // Spec S5.35
     float seq2Pitch = 0.0f, seq2Gate = 0.0f, seq2Accent = 0.0f;   // Spec S5.36
+    const float* steps = nullptr;                                 // Spec S5.49: the 16 STEPS outputs (track x 4)
 };
 
 // Spec S5.25: equal-power pan, scaled so the centre is exactly 1 on both sides (today's level); a voice fully
@@ -439,6 +440,7 @@ private:
         if (src == Out::Seq2Pitch) return g.seq2Pitch;        // Spec S5.36
         if (src == Out::Seq2Gate) return g.seq2Gate;
         if (src == Out::Seq2Accent) return g.seq2Accent;
+        if (isStepsOut(src)) return g.steps != nullptr ? g.steps[stepsOutIndex(src)] : 0.0f;   // Spec S5.49
         return out[o(src)];                    // computed earlier this sample, or previous sample (feedback)
     }
     // Spec S5.14: the normalled source, or the sum of level x output over the input's pins.
@@ -570,6 +572,12 @@ public:
         seqSignals[at] = pitch; seqSignals[at + 1] = gate; seqSignals[at + 2] = accent;
     }
     void setModWheel(float v) noexcept { modWheel = std::clamp(v, 0.0f, 1.0f); }   // Spec S3.5
+    // Spec S5.49: STEPS track t's outputs from now on (pitch 1.0 per octave from C4, gate, velocity 0..1, cv 0..1).
+    void setStepsSignals(int track, float pitch, float gate, float velocity, float cv) noexcept {
+        if (track < 0 || track >= 4) return;
+        const auto at = static_cast<std::size_t>(track * stepsOutputs);
+        stepsSignals[at] = pitch; stepsSignals[at + 1] = gate; stepsSignals[at + 2] = velocity; stepsSignals[at + 3] = cv;
+    }
 
     // Patch (Spec S5.4, S5.14). Call on the audio thread (the processor feeds it from a lock-free queue).
     // connect(): one cable at full level, replacing the input's pins. addPin(): add a pin or set its level.
@@ -627,6 +635,7 @@ public:
     // Spec S6.32: the oscilloscope's buffer while it is on (nullptr: off, nothing written). Audio thread.
     void setScope(ScopeBuffer* b) noexcept { scope = b; }
     std::array<float, 6> seqSignals{};                   // Spec S5.35, S5.36 (public: read by tests)
+    std::array<float, 16> stepsSignals{};                // Spec S5.49: STEPS track x (pitch, gate, velocity, cv)
 
     void render(float* left, float* right, int n) noexcept {
         for (int i = 0; i < n; ++i) {
@@ -646,7 +655,7 @@ public:
             if (lfo2ShapePatched) lfo2.setShape(std::clamp(mod.lfo2Shape + readShared(In::Lfo2Shape), 0.0f, 1.0f));
             const GlobalSignals g{polarize(lfo.next(), mod.lfoPolarity[0]), polarize(lfo2.next(), mod.lfoPolarity[1]),   // S5.30
                                   noise.next(), modWheel, random.next(), seqSignals[0], seqSignals[1], seqSignals[2],
-                                  seqSignals[3], seqSignals[4], seqSignals[5]};
+                                  seqSignals[3], seqSignals[4], seqSignals[5], stepsSignals.data()};
             lastGlobal = g;
             // Spec S5.25: Pan and Spread glide (20 ms); while both are 0 and out.pan has no cable the output is
             // the mono sum on both sides, exactly as before.

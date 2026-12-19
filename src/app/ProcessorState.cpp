@@ -78,6 +78,7 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size) {
         const auto playerPath = tree.getProperty(playerProp).toString();               // Spec S5.37
         const auto takeText = tree.getProperty(takeProp).toString();                   // Spec S5.45: an unsaved take
         const auto drumText = tree.getProperty(drumsProp).toString().toStdString();     // Spec S5.39
+        const auto stepsText = tree.getProperty(stepsProp).toString().toStdString();   // Spec S5.49
         apvts.replaceState(tree);
         // An unreadable cable list is ignored (no cables) rather than failing the whole state.
         // Cable changes go through the message thread (single producer of the cable queue, Spec
@@ -98,11 +99,13 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size) {
             setLayer(std::move(layerSound));
             restorePlayer(*this, playerPath);
             setDrumPattern(lmw::dsp::parseDrumPattern(drumText));
+            setStepsPattern(lmw::dsp::stepsParsePattern(stepsText, {}).value_or(lmw::dsp::StepsPattern{}));
         } else {
-            juce::MessageManager::callAsync([weak = juce::WeakReference<LMWSynthProcessor>(this), cables, layerSound, playerPath, restorePlayer, drumText] {
+            juce::MessageManager::callAsync([weak = juce::WeakReference<LMWSynthProcessor>(this), cables, layerSound, playerPath, restorePlayer, drumText, stepsText] {
                 if (auto* p = weak.get()) {
                     p->setPatch(cables); p->setLayer(layerSound); restorePlayer(*p, playerPath);
                     p->setDrumPattern(lmw::dsp::parseDrumPattern(drumText));
+                    p->setStepsPattern(lmw::dsp::stepsParsePattern(stepsText, {}).value_or(lmw::dsp::StepsPattern{}));
                 }
             });
         }
@@ -310,6 +313,7 @@ juce::String LMWSynthProcessor::patchText(const juce::String& name) const {
         }
     p.playerFile = playerFilePath().toStdString();       // Spec S5.37
     if (!(drums == lmw::dsp::DrumPattern{})) p.drums = lmw::dsp::drumPatternText(drums);   // Spec S5.39
+    if (!stepsPat.empty()) p.steps = lmw::dsp::stepsPatternText(stepsPat);                      // Spec S5.49
     if (layer) {                                         // Spec S5.33
         const auto l = swapped ? mainAsLayer() : *layer;   // S6.38: Synth 2's data is the layer
         p.layer.emplace();
@@ -363,6 +367,7 @@ bool LMWSynthProcessor::loadPatchText(const juce::String& text, juce::String& er
         setLayer(std::move(s));
         // Spec S5.37: the patch's MIDI file (none: unloaded); a missing file is named in the error (the rest loads).
         setDrumPattern(lmw::dsp::parseDrumPattern(p->drums));   // Spec S5.39 (none: an empty pattern)
+        setStepsPattern(lmw::dsp::stepsParsePattern(p->steps, {}).value_or(lmw::dsp::StepsPattern{}));   // Spec S5.49
         juce::String playerError;
         if (p->playerFile.empty()) unloadPlayer();
         else if (!loadPlayerFile(juce::File(juce::String::fromUTF8(p->playerFile.c_str())), playerError)) {
@@ -433,6 +438,7 @@ lmw::ui::History::State LMWSynthProcessor::soundState() const {
     s["player"] = song && !unsavedTake ? playerFilePath().toStdString() : std::string();   // Spec S5.37
     s["take"] = unsavedTake ? apvts.state.getProperty(takeProp).toString().toStdString() : std::string();   // S5.45 (base64)
     s["drums"] = lmw::dsp::drumPatternText(drums);        // Spec S5.39
+    s["steps"] = lmw::dsp::stepsPatternText(stepsPat);     // Spec S5.49
     for (int i = 0; i < apvts.state.getNumProperties(); ++i) {
         const auto id = apvts.state.getPropertyName(i).toString();
         if (id.startsWith("preset_") || id.startsWith("presetValues_") || id == soundProp.toString())
@@ -468,6 +474,8 @@ void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes) {
             p.setLayer(LMWSynthProcessor::layerFromText(text));
         } else if (key == "drums") {                             // Spec S5.39
             p.setDrumPattern(lmw::dsp::parseDrumPattern(text));
+        } else if (key == "steps") {                             // Spec S5.49
+            p.setStepsPattern(lmw::dsp::stepsParsePattern(text, {}).value_or(lmw::dsp::StepsPattern{}));
         } else if (key == "player") {                            // Spec S5.37
             juce::String error;
             if (text.empty() || !p.loadPlayerFile(juce::File(juce::String::fromUTF8(text.c_str())), error)) p.unloadPlayer();

@@ -27,6 +27,10 @@ void LMWSynthProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     layerRouter.clear();
     sequencer.prepare(sampleRate);                 // Spec S5.35
     sequencer2.prepare(sampleRate);                // Spec S5.36
+    for (int t = 0; t < lmw::dsp::stepsTracks; ++t) {   // Spec S5.49
+        stepsPlayers[static_cast<std::size_t>(t)].setTrack(t);
+        stepsShown[static_cast<std::size_t>(t)].store(-1, std::memory_order_relaxed);
+    }
     player.prepare(sampleRate);                    // Spec S5.37
     takeClock.prepare(sampleRate);                 // Spec S5.45
     click.prepare(sampleRate);
@@ -381,7 +385,7 @@ void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSe
 void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSeq, int target) noexcept {
     using K = lmw::dsp::NoteEvent::Kind;
     if (!fromSeq && e.kind == K::On && drumKeyAt < 0) drumKeyAt = midiOffset;   // S5.41: a played note (Key start)
-    if (!fromSeq && seqRunning() && seqMode() == lmw::dsp::SeqMode::Key && e.kind != K::AllOff) {
+    if (!fromSeq && keysTranspose() && e.kind != K::AllOff) {   // S5.35 / S5.49: Key mode
         const auto n = static_cast<std::size_t>(std::clamp(static_cast<int>(e.note), 0, 127));
         if (e.kind == K::On && !seqKeys[n]) { seqKeys[n] = true; ++seqKeyCount; seqLastKey = e.note; }
         else if (e.kind == K::Off && seqKeys[n]) { seqKeys[n] = false; --seqKeyCount; }
@@ -488,6 +492,84 @@ void LMWSynthProcessor::runSequencer(int n) noexcept {
     if (chained && shown1 >= length1) { shown2 = shown1 - length1; shown1 = -1; }
     seqShownStep.store(shown1, std::memory_order_relaxed);
     seqShownStep2.store(shown2, std::memory_order_relaxed);
+}
+
+// Spec S5.49: Key mode of SEQ (while it runs) or of STEPS (while its Run, or SEQ's with On, is on).
+bool LMWSynthProcessor::keysTranspose() const noexcept {
+    if (seqRunning() && seqMode() == lmw::dsp::SeqMode::Key) return true;
+    const bool stepsWanted = stepsRunning() || (raw.stepsOn->load() >= 0.5f && seqRunning());
+    return stepsWanted && raw.stepsMode->load() >= 0.5f;
+}
+
+// Spec S5.49: STEPS' events for this block (after runSequencer: the host clock), merged into seqEvents. Runs while its
+// Run is on, or SEQ's with steps.on; in a DAW while the host plays, at its position; Key: while a key is held, from the
+// start at the first key, transposed by the last key against C4. Started with SEQ running (no host), it joins SEQ's
+// beat. A muted track is stopped (its notes released) and joins again on its own clock.
+void LMWSynthProcessor::runSteps(int n) noexcept {
+    stepsEventCount = 0;
+    const auto emit = [this](const lmw::dsp::SeqEvent& ev) {
+        if (stepsEventCount < static_cast<int>(stepsEvents.size())) stepsEvents[static_cast<std::size_t>(stepsEventCount++)] = ev;
+    };
+    const bool key = raw.stepsMode->load() >= 0.5f;
+    bool want = (stepsRunning() || (raw.stepsOn->load() >= 0.5f && seqRunning())) && !sessHold.load(std::memory_order_relaxed);
+    if (key) want = want && seqKeyCount > 0;
+    else if (hostClockNow) want = want && hostPlayingNow;
+    if (!want) {
+        if (stepsWasRunning)
+            for (auto& p : stepsPlayers) p.stop(0, emit);
+        stepsWasRunning = false;
+        for (auto& s : stepsShown) s.store(-1, std::memory_order_relaxed);
+        stepsNow.store(false, std::memory_order_relaxed);
+        mergeSeqEvents(stepsEvents.data(), stepsEventCount);
+        return;
+    }
+    const double bpm = std::clamp(hostClockNow ? hostBpmNow : static_cast<double>(raw.seqTempo->load()), 20.0, 400.0);
+    const double perSample = bpm / 60.0 / std::max(1.0, getSampleRate());
+    if (!stepsWasRunning) {
+        stepsBeat = !key && hostClockNow ? hostBeatNow : (!key && sequencer.running() ? seqBlockBeat : 0.0);
+        stepsWasRunning = true;
+    } else if (!key && hostClockNow) {
+        stepsBeat = hostBeatNow;                         // follow the host's position
+    }
+    const auto& pattern = stepsBuffers[static_cast<std::size_t>(stepsActive.load(std::memory_order_acquire))];
+    const int keyTranspose = key ? seqLastKey - lmw::dsp::seqKeyCentre : 0;
+    for (std::size_t t = 0; t < stepsPlayers.size(); ++t) {
+        auto& p = stepsPlayers[t];
+        if (raw.stepsMute[t]->load() >= 0.5f) {
+            if (p.running()) p.stop(0, emit);
+            stepsShown[t].store(-1, std::memory_order_relaxed);
+            continue;
+        }
+        if (!p.running()) p.start();
+        lmw::dsp::StepsTrackSettings s;
+        s.transpose = static_cast<int>(std::lround(raw.stepsTranspose[t]->load())) + keyTranspose;
+        s.gateScale = raw.stepsGateScale->load();
+        s.swing = raw.stepsSwing->load();
+        p.process(n, stepsBeat, perSample, pattern.tracks[t], s, emit);
+        stepsShown[t].store(p.step(), std::memory_order_relaxed);
+    }
+    // each track's events are in time order; the four together by offset (insertion sort: stable, no allocation)
+    for (int i = 1; i < stepsEventCount; ++i) {
+        const auto e = stepsEvents[static_cast<std::size_t>(i)];
+        int j = i;
+        for (; j > 0 && stepsEvents[static_cast<std::size_t>(j - 1)].offset > e.offset; --j)
+            stepsEvents[static_cast<std::size_t>(j)] = stepsEvents[static_cast<std::size_t>(j - 1)];
+        stepsEvents[static_cast<std::size_t>(j)] = e;
+    }
+    stepsBeat += n * perSample;
+    stepsNow.store(true, std::memory_order_relaxed);
+    mergeSeqEvents(stepsEvents.data(), stepsEventCount);
+}
+
+// Spec S5.49: a new STEPS pattern (message thread): to the audio thread (double buffer), the state, the GUIs.
+void LMWSynthProcessor::setStepsPattern(const lmw::dsp::StepsPattern& p) {
+    stepsPat = p;
+    const int next = 1 - stepsActive.load(std::memory_order_relaxed);
+    stepsBuffers[static_cast<std::size_t>(next)] = p;
+    stepsActive.store(next, std::memory_order_release);
+    if (p.empty()) apvts.state.removeProperty(stepsProp, nullptr);
+    else apvts.state.setProperty(stepsProp, juce::String::fromUTF8(lmw::dsp::stepsPatternText(p).c_str()), nullptr);
+    noteChange();
 }
 
 // Merges `count` events (in time order) into seqEvents (in time order); at the same sample, seqEvents' first.
@@ -681,8 +763,9 @@ void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept {
         handleMidi(d, std::clamp(ev.channel, 1, 3));
         return;
     }
-    if (ev.part < 2 && (ev.kind == lmw::dsp::SeqEvent::Kind::On || ev.kind == lmw::dsp::SeqEvent::Kind::Off
-                        || ev.kind == lmw::dsp::SeqEvent::Kind::Cv)) {   // Spec S7.19: SEQ / SEQ 2 steps recorded
+    const bool stepsPart = ev.part >= lmw::dsp::stepsPartFirst;   // Spec S5.49: a STEPS track (parts 4 .. 7)
+    if ((ev.part < 2 || stepsPart) && (ev.kind == lmw::dsp::SeqEvent::Kind::On || ev.kind == lmw::dsp::SeqEvent::Kind::Off
+                        || ev.kind == lmw::dsp::SeqEvent::Kind::Cv)) {   // Spec S7.19: SEQ / SEQ 2 / STEPS steps recorded
         SessNote sn;
         sn.kind = SessNote::Seq;
         sn.part = ev.part;
@@ -694,6 +777,10 @@ void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept {
     if (ev.part < 2) {                                   // S5.37: the PLAYER (part 2) has no outputs
         engine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);   // S5.36: seq2.* for SEQ 2's steps
         layerEngine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);
+    } else if (stepsPart) {                              // S5.49: stepsN.pitch, gate, velocity (accent), cv
+        const int t = ev.part - lmw::dsp::stepsPartFirst;
+        engine.setStepsSignals(t, ev.pitch, ev.gate, ev.accent, ev.cv);
+        layerEngine.setStepsSignals(t, ev.pitch, ev.gate, ev.accent, ev.cv);
     }
     if (ev.kind == lmw::dsp::SeqEvent::Kind::Cv) return;
     if (ev.kind == lmw::dsp::SeqEvent::Kind::Control) {   // S5.45: the PLAYER's pedal and mod wheel, as MIDI in
@@ -706,19 +793,22 @@ void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept {
         applyBend();
         return;
     }
-    if (ev.part < 2)                                      // S5.45: SEQ's notes are recorded (channel 1; not the PLAYER's own)
+    if (ev.part < 2 || stepsPart)                         // S5.45: SEQ's and STEPS' notes are recorded (channel 1; not the PLAYER's own)
         recordEvent(ev.offset, {0.0, ev.kind == lmw::dsp::SeqEvent::Kind::On, static_cast<std::uint8_t>(ev.note), 1, ev.velocity});
     if (ev.part == 2 && ev.channel == 10) {              // Spec S5.39: a MIDI file's drum part plays DRUMS
         if (ev.kind == lmw::dsp::SeqEvent::Kind::On) drumHit(ev.offset, ev.note, ev.velocity);
         return;
     }
     lmw::dsp::NoteEvent e;
-    // S5.36: SEQ 1 / SEQ 2 kept apart in the LAYER router (channels 15, 16); S5.37: the PLAYER's notes on their file channel
-    e.channel = static_cast<unsigned char>(ev.part == 2 ? std::clamp(ev.channel, 1, 16) : 15 + ev.part);
+    // S5.36: SEQ 1 / SEQ 2 kept apart in the LAYER router (channels 15, 16); S5.37: the PLAYER's notes on their file
+    // channel; S5.49: STEPS tracks on 11 .. 14
+    e.channel = static_cast<unsigned char>(ev.part == 2 ? std::clamp(ev.channel, 1, 16) : stepsPart ? 11 + (ev.part - lmw::dsp::stepsPartFirst)
+                                                                                        : 15 + ev.part);
     e.note = static_cast<unsigned char>(ev.note);
     e.kind = ev.kind == lmw::dsp::SeqEvent::Kind::On ? lmw::dsp::NoteEvent::Kind::On : lmw::dsp::NoteEvent::Kind::Off;
     e.velocity = ev.velocity;
-    const auto* targetParam = ev.part == 2 ? raw.playerTarget : ev.part == 1 ? raw.seq2Target : raw.seqTarget;
+    const auto* targetParam = stepsPart ? raw.stepsTarget[static_cast<std::size_t>(std::clamp(ev.part - lmw::dsp::stepsPartFirst, 0, 3))]
+                            : ev.part == 2 ? raw.playerTarget : ev.part == 1 ? raw.seq2Target : raw.seqTarget;
     const int target = std::clamp(static_cast<int>(targetParam->load() + 0.5f), 0, 2);
     applyNoteEvent(e, true, target);                      // S5.36: Main / Layer / Both
     audioToGui.push(e);                                  // the keyboard shows the sequencer's notes too
@@ -885,6 +975,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
 
     drumTriggerCount = 0;                                // Spec S5.39: hits of this block (pattern, channel 10, PLAYER)
     runSequencer(n);                                     // Spec S5.35: this block's steps
+    runSteps(n);                                         // Spec S5.49: STEPS (after SEQ: the host clock)
     runPlayer(n);                                        // Spec S5.37: the music box
     recorderSync();                                      // Spec S5.45: Overdub follows the player
     sessionReplay(n);                                    // Spec S7.19: replayed notes, steps and hits due now

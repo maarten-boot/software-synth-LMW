@@ -327,6 +327,44 @@ void NinePService::build() {
                 return {};
             }).value_or("busy");
         });
+    // Spec S5.49: /steps — STEPS: reads "running" (with the step each track plays: "running 3 1 - 7") or "stopped",
+    // then the pattern "tN = C4/8@100 E4+G4/16 -/16 …" per track; takes run, stop, toggle, clear, or such lines
+    // (they replace those tracks; one undo step).
+    tree.file("steps",
+        [this] {
+            return onMessageThread([](LMWSynthProcessor& p) {
+                std::string s = "stopped\n";
+                if (p.stepsPlaying()) {
+                    s = "running";
+                    for (int t = 0; t < lmw::dsp::stepsTracks; ++t) s += p.stepsStep(t) < 0 ? std::string(" -") : " " + std::to_string(p.stepsStep(t) + 1);
+                    s += "\n";
+                }
+                return s + lmw::dsp::stepsPatternText(p.stepsPattern());
+            }).value_or("");
+        },
+        [this](std::string_view text) -> std::string {
+            std::string t(text);
+            while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
+            while (!t.empty() && std::isspace(static_cast<unsigned char>(t.front()))) t.erase(t.begin());
+            return onMessageThread([t](LMWSynthProcessor& p) -> std::string {
+                if (t == "run" || t == "stop" || t == "toggle") {
+                    p.setStepsRunning(t == "run" || (t == "toggle" && !p.stepsRunning()));
+                    return {};
+                }
+                if (t == "clear") {
+                    const LMWSynthProcessor::ScopedStep step(p, "Steps cleared");
+                    p.setStepsPattern({});
+                    return {};
+                }
+                if (t.find('=') == std::string::npos) return "steps: run, stop, toggle, clear, or lines t1 = C4/8@100 E4+G4/16 -/16 … (t1 to t4)";
+                std::string why;
+                const auto pattern = lmw::dsp::stepsParsePattern(t, p.stepsPattern(), &why);
+                if (!pattern) return why;
+                const LMWSynthProcessor::ScopedStep step(p, "Steps pattern");
+                p.setStepsPattern(*pattern);
+                return {};
+            }).value_or("busy");
+        });
     // Spec S5.37: /player — the music box: reads "no file", "stopped <name>" or "playing m:ss / m:ss <name>"; takes
     // load <path>, play, stop, loop on|off (load: one undo step). Spec S5.45: also "armed", "count-in", "recording m:ss";
     // an unsaved take is named "take (not saved)"; takes record, overdub on|off, click on|off, quantise 1/8|1/16|1/32,

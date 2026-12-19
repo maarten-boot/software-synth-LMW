@@ -102,6 +102,11 @@ inline const std::vector<Block>& blocks() {
         {"SCOPE",  Shape::Box,      {136, 48, 12, 7}, {In::ScopeIn}, {}},   // Spec S6.32: the oscilloscope, one input
         {"SEQ",    Shape::Box,      {14, 56, 10, 10}, {}, {Out::SeqPitch, Out::SeqGate, Out::SeqAccent}},   // Spec S5.35
         {"SEQ 2",  Shape::Box,      {14, 42, 10, 10}, {}, {Out::Seq2Pitch, Out::Seq2Gate, Out::Seq2Accent}},   // Spec S5.36
+        // Spec S5.49: STEPS, a block per track (pitch, gate, velocity, cv), in the free corner bottom right.
+        {"STEPS 1", Shape::Box,     {156, 38, 11, 10}, {}, {Out::Steps1Pitch, Out::Steps1Gate, Out::Steps1Vel, Out::Steps1Cv}},
+        {"STEPS 2", Shape::Box,     {172, 38, 11, 10}, {}, {Out::Steps2Pitch, Out::Steps2Gate, Out::Steps2Vel, Out::Steps2Cv}},
+        {"STEPS 3", Shape::Box,     {156, 52, 11, 10}, {}, {Out::Steps3Pitch, Out::Steps3Gate, Out::Steps3Vel, Out::Steps3Cv}},
+        {"STEPS 4", Shape::Box,     {172, 52, 11, 10}, {}, {Out::Steps4Pitch, Out::Steps4Gate, Out::Steps4Vel, Out::Steps4Cv}},
         {"RESONATOR", Shape::Triangle, {68, 46, 12, 10}, {In::ResIn}, {Out::Res}},   // Spec S5.38: into MIX 2 in 2
         {"ADDITIVE", Shape::Triangle, {86, 37, 12, 12}, {In::AdditivePitch, In::AdditiveFm, In::AdditiveGate, In::AdditiveBright, In::AdditiveMix}, {Out::Additive}},   // Spec S5.44: into MIX 2 in 3 (I: Bright, Mix)
         // Spec S7.6: the effects rack; MAIN (what is heard) has the line-out symbol OUT had before. Since S6.31 on

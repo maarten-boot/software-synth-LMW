@@ -881,9 +881,9 @@ See also: [Polymeter](#polymeter), [Ghost note](#ghost-note), [Sequencer](#seque
 Patterns of different lengths played together, so they shift against each other and meet again only after a
 while — e.g. a 12-step track against 16-step ones.
 
-Where: the Drums tab, each track's Length.
+Where: the Drums tab, each track's Length; STEPS, each track's total length (3 steps against 4 meet every 12).
 
-See also: [Drum machine](#drum-machine)
+See also: [Drum machine](#drum-machine), [STEPS](#steps)
 
 ### Ghost note
 A very soft hit between the main ones, felt more than heard — typical of funk and jazz drumming.
@@ -928,7 +928,29 @@ An unused sequencer (SEQ not running, SEQ 2 off, no cables) shrinks to one colum
 
 Where: SEQ (Synth tab, 4th row); 9P /seq; every setting: [module reference](Modules.md#seq-and-seq-2).
 
-See also: [Step](#step), [Tie](#tie), [Accent](#accent), [Swing](#swing)
+See also: [Step](#step), [Tie](#tie), [Accent](#accent), [Swing](#swing), [STEPS](#steps)
+
+### STEPS
+A second, larger sequencer: 4 tracks of up to 64 steps, where every step has its own duration (1/32 to a whole
+note, also dotted or triplet), up to 4 notes (a chord) or a rest, a gate (how long of the step it sounds, or Tie
+into the next step), a velocity (1-127) and a CV value. Each track loops on its own length (see Polymeter), plays
+the sound as keys (Target Main, Layer or Both) and has its own sockets (stepsN.pitch, gate, velocity, cv) to drive
+anything, e.g. one VCO alone. Its own Run; with On, SEQ's Run (and Space) starts it too. Mode Key: a held key
+transposes it. Mute and Transpose per track.
+
+Where: 9P /steps (the pattern as lines "t1 = C4/8@100 E4+G4/16 -/16"); the STEPS tab follows (Phase 102); its
+blocks STEPS 1-4 on the Schematic.
+
+See also: [Sequencer](#sequencer), [Duration](#duration), [Polymeter](#polymeter)
+
+### Duration
+How long a STEPS step lasts before the next one starts: 1/32, 1/16, 1/8, 1/4, 1/2 or a whole note; dotted is
+half as long again (1/8. = 3/16), a triplet two thirds (three 1/8t in the time of two 1/8). In the step text:
+/32, /16, /8, /4, /2, /1, with "." or "t".
+
+Where: STEPS.
+
+See also: [STEPS](#steps)
 
 ### Chain
 SEQ 2's Chain: SEQ 1's steps, then SEQ 2's, played as one long pattern (up to 32 steps) that loops, in SEQ 1's

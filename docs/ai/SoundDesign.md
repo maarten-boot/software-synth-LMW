@@ -162,6 +162,15 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   patched (e.g. seq.accent into vcf1.cutoff). SEQ 2 (S5.36): the same `seq2.*` parameters (no tempo or mode: one
   clock) plus `seq2.on` Off / On and `seq2.chain` Off / Chain (SEQ 1 then SEQ 2 as one pattern); `seq.target` /
   `seq2.target` Main / Layer / Both — e.g. a bass line on the main sound and an arpeggio on the LAYER sound.
+- **STEPS, a multitrack sequencer (Spec S5.49)**: 4 tracks, each up to 64 steps with its own duration, chord,
+  gate, velocity and CV. Written over 9P /steps as lines `t1 = C4/8@100 E4+G4/16 -/16 C#3/8.~ A2/4%90^0.5`:
+  notes (C0-C8, `+` joins up to 4, `-` a rest) `/` duration (32, 16, 8, 4, 2, 1; `.` dotted, `t` triplet), then
+  `@velocity` (1-127, default 100), `%gate` (1-100 % of the step, default 50) or `~` (tie into the next step),
+  `^cv` (0-1). A line replaces that track; `t2 =` empties it; `run`, `stop`, `clear`. Tracks of different total
+  length drift (polymeter). Parameters `steps.on` (SEQ's Run starts it too), `steps.mode` Free / Key,
+  `steps.swing` 0-0.75, `steps.gatescale` 0.1-1, per track `steps.target1`-4 Main / Layer / Both, `steps.mute1`-4,
+  `steps.transpose1`-4 (-24..24). Tempo: `seq.tempo`. Sockets `stepsN.pitch` (the lowest note), `.gate`,
+  `.velocity`, `.cv` — e.g. `vco2.pitch=steps2.pitch` plays a second line on VCO 2 alone, `vcf1.cutoff=steps1.cv@0.5`.
 - **RESONATOR (Spec S5.38)**: a struck object per voice, heard through MIX 2 In 2 (`mix2.level2` 1; `mix2.level1` 0
   to hear it alone): `res.model` Membrane / Bar / Bell / Tube / String, `res.tune` 20-2000 Hz (the pitch at C4),
   `res.key` 0-1 (0 every key the same: drums; 1 tracked: marimba), `res.decay` 0.05-8 s, `res.damping`, `res.spread`

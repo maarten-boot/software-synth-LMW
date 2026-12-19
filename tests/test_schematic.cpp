@@ -37,7 +37,7 @@ int main() {
                 if (ra.intersects(rb)) std::printf("overlap: %s / %s\n", blocks[a].name.data(), blocks[b].name.data());
                 CHECK(!ra.intersects(rb));
             }
-        CHECK(blocks.size() == 31);   // + ADDITIVE since S5.44; + RESONATOR since S5.38; + SEQ 2 since S5.36; + SEQ since S5.35; + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
+        CHECK(blocks.size() == 35);   // + STEPS 1-4 since S5.49; + ADDITIVE since S5.44; + RESONATOR since S5.38; + SEQ 2 since S5.36; + SEQ since S5.35; + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
     }
     {   // Ports: inputs on the left edge, outputs on the right edge (a triangle's output at its tip); distinct.
         for (const auto& b : blocks) {
@@ -56,7 +56,7 @@ int main() {
             const std::string_view n = b.name;
             const auto want = n.starts_with("ENV") ? sc::Shape::Adsr : n == "KEYS" ? sc::Shape::Keys
                             : n == "NOISE" ? sc::Shape::Noise : n == "MAIN" ? sc::Shape::Out
-                            : n == "EFFECTS" ? sc::Shape::Effects : (n == "SCOPE" || n == "SEQ" || n == "SEQ 2") ? sc::Shape::Box
+                            : n == "EFFECTS" ? sc::Shape::Effects : (n == "SCOPE" || n == "SEQ" || n == "SEQ 2" || n.starts_with("STEPS")) ? sc::Shape::Box
                             : sc::Shape::Triangle;   // S7.6: MAIN line-out; S6.31; S6.32: SCOPE a box
             CHECK(b.shape == want);
         }
@@ -419,7 +419,8 @@ int main() {
         int withPanel = 0;
         for (const auto& b : blocks) {
             const auto p = sc::panelOfBlock(b.name);
-            if (b.page == sc::Page::Effects || b.name == "EFFECTS") CHECK(p.empty());
+            // S5.49: STEPS 1-4 open no panel (STEPS is a tab, Phase 102)
+            if (b.page == sc::Page::Effects || b.name == "EFFECTS" || std::string_view(b.name).starts_with("STEPS")) CHECK(p.empty());
             else { CHECK(!p.empty()); ++withPanel; }
         }
         CHECK(withPanel == 24);   // + ADDITIVE (S5.44)                            // the 21 Synth tab panels with a block (SEQ since S5.35)

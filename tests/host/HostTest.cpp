@@ -409,7 +409,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t at = 0; (at = info.find("{\"id\": ", at)) != std::string::npos; ++at) ++objects;
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects == 456);   // 456 since S5.48 (vco1-3.ratio, fine, index, feedback), 444 since S5.47 (patch.modular), 443 since S5.45 (player.record, overdub, click, countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath, breathtone, breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since S5.44 H (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43 (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects == 472);   // 472 since S5.49 (steps.on, mode, swing, gatescale, target1-4, mute1-4, transpose1-4), 456 since S5.48 (vco1-3.ratio, fine, index, feedback), 444 since S5.47 (patch.modular), 443 since S5.45 (player.record, overdub, click, countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath, breathtone, breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since S5.44 H (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43 (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find("{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                         "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") != std::string::npos);
         CHECK(info.find("{\"id\": \"vco1.tune\", \"name\": \"VCO 1 Tune\", \"kind\": \"float\", \"min\": -7.0, \"max\": 7.0, "
@@ -661,6 +661,67 @@ int main(int argc, char* argv[]) {
             CHECK(write9P(sock, {"seq"}, "jump").find("run, stop") != std::string::npos);
             CHECK(write9P(sock, {"params", "seq", "note1"}, "D#2").empty() && read9P(sock, {"params", "seq", "note1"}) == "D#2\n");
             CHECK(write9P(sock, {"params", "seq", "gate2"}, "Tie").empty() && read9P(sock, {"params", "seq", "gate2"}) == "Tie\n");
+        }
+
+        // 4h-1c2. T-S5.49-host: STEPS over 9P — the pattern written, read back, in the patch file and undo; Run plays it
+        // without MIDI (no host transport: its own clock), /steps names each track's step; a cable from steps1.pitch;
+        // Stop leaves no note; errors.
+        {
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Steps\n\n[parameters]\n").empty());
+            const auto renderBlocks = [&](int blocks) {
+                std::vector<float> out;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                for (int blk = 0; blk < blocks; ++blk) {
+                    juce::MidiBuffer none;
+                    buffer.clear();
+                    a->processBlock(buffer, none);
+                    for (int i = 0; i < blockSize; ++i) out.push_back(buffer.getSample(0, i));
+                }
+                return out;
+            };
+            a->releaseResources(); a->prepareToPlay(sampleRate, blockSize);
+            CHECK(read9P(sock, {"steps"}) == "stopped\nt1 =\nt2 =\nt3 =\nt4 =\n");
+            CHECK(write9P(sock, {"steps"}, "t1 = C4/8@100 E4+G4/16 -/16 C#3/8.~\nt3 = A2/4%90^0.5").empty());
+            const auto pattern = read9P(sock, {"steps"});
+            std::printf("steps: %s", pattern.c_str());
+            CHECK(pattern == "stopped\nt1 = C4/8 E4+G4/16 -/16 C#3/8.~\nt2 =\nt3 = A2/4%90^0.5\nt4 =\n");
+            const auto patchNow = read9P(sock, {"patch"});
+            CHECK(patchNow.find("\n[steps]\nt1 = C4/8 E4+G4/16 -/16 C#3/8.~\n") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "t5 = C4/8").find("t1 to t4") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "t1 = C4/7").find("duration") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "jump").find("run, stop") != std::string::npos);
+            CHECK(rms(renderBlocks(20), 0, 20 * blockSize) < 1e-6);        // nothing without Run
+            CHECK(write9P(sock, {"steps"}, "run").empty());
+            const auto played = renderBlocks(94);                          // 1 s
+            const auto state = read9P(sock, {"steps"});
+            std::printf("steps run: rms %.4f, %s", rms(played, 0, played.size()), state.substr(0, state.find('\n') + 1).c_str());
+            CHECK(rms(played, 0, played.size()) > 0.01 && state.rfind("running ", 0) == 0 && state.find(" - ") != std::string::npos);
+            // steps3.cv / steps1.pitch as sources: a cable is accepted (global CV outputs)
+            CHECK(write9P(sock, {"cables"}, "vcf1.cutoff=steps3.cv@0.5\nvco2.pitch=steps1.pitch").empty());
+            CHECK(read9P(sock, {"cables"}).find("vco2.pitch=steps1.pitch") != std::string::npos);
+            renderBlocks(10);
+            CHECK(write9P(sock, {"cables"}, "clear").empty());
+            // Mute track 1 (track 3 plays on), then Stop: nothing left sounding.
+            CHECK(write9P(sock, {"params", "steps", "mute1"}, "On").empty());
+            renderBlocks(10);
+            CHECK(read9P(sock, {"steps"}).rfind("running - - ", 0) == 0);
+            CHECK(write9P(sock, {"params", "steps", "mute1"}, "Off").empty());
+            CHECK(write9P(sock, {"steps"}, "stop").empty());
+            renderBlocks(2);
+            CHECK(read9P(sock, {"steps"}).rfind("stopped\n", 0) == 0);
+            const auto after = renderBlocks(94);
+            CHECK(rms(after, after.size() / 2, after.size()) < 1e-4);      // no note left hanging
+            // steps.on: SEQ's Run starts STEPS too
+            CHECK(write9P(sock, {"params", "steps", "on"}, "On").empty() && write9P(sock, {"seq"}, "run").empty());
+            renderBlocks(4);
+            CHECK(read9P(sock, {"steps"}).rfind("running ", 0) == 0);
+            CHECK(write9P(sock, {"seq"}, "stop").empty() && write9P(sock, {"params", "steps", "on"}, "Off").empty());
+            renderBlocks(2);
+            // undo puts the pattern back as before the last write; clear empties it
+            CHECK(write9P(sock, {"steps"}, "t2 = D4/4").empty() && write9P(sock, {"undo"}, "").empty());
+            CHECK(read9P(sock, {"steps"}).find("\nt2 =\n") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "clear").empty() && read9P(sock, {"steps"}) == "stopped\nt1 =\nt2 =\nt3 =\nt4 =\n");
+            CHECK(read9P(sock, {"patch"}).find("[steps]") == std::string::npos);
         }
 
         // 4h-1d. T-S5.37-player: /player — a small MIDI file (built here, in HOME), loaded, played without MIDI input,
@@ -1836,7 +1897,9 @@ int main(int argc, char* argv[]) {
                     std::set<std::string> info;
                     const auto infoVar = juce::JSON::parse(juce::String(read9P(sockA, {"info"})));
                     if (const auto* list = infoVar.getArray())
-                        for (const auto& x : *list) info.insert(x["id"].toString().toStdString());
+                        for (const auto& x : *list)
+                            if (!x["id"].toString().startsWith("steps."))   // S5.49: STEPS has no controls until its tab (Phase 102)
+                                info.insert(x["id"].toString().toStdString());
                     std::printf("modules: %zu settings, %zu sockets\n", params.size(), sockets.size());
                     CHECK(params == info && tips);
                     const auto saved = juce::JSON::parse(juce::File(LMW_SOURCE_DIR "/docs/modules.json"));

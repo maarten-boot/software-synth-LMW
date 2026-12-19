@@ -51,3 +51,6 @@
 - User: "propose the spec for item 19 now" → proposal S5.49 A–L (STEPS tab).
 - CI run 50506132434 (Phase 20): all green.
 - User: "all recommended" (S5.49 STEPS A–L) → spec committed; Phase 101 next.
+- Phase 101 built: src/dsp/Steps.h, 16 sockets, 16 parameters (472), runSteps, [steps], 9P /steps; ctest 76/76 incl. T-S5.49-steps; host STEPS section passes; docs (Spec As built, Tests, Terms, AI guide, Changes).
+- Schematic: STEPS 1-4 moved to the free corner bottom right (first place crowded the VCO inputs); 7 pictures (schematic, matrix). Ubuntu 24 binary 18:34 (Phase 101), container ctest 76/76.
+- User: "commit" → Phase 101 committed; Plan row 19 stays in work (102, 103).

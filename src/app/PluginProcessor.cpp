@@ -90,6 +90,10 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
         r.opRatio[n] = get(P::vcoRatio[n]); r.opFine[n] = get(P::vcoFine[n]); r.opIndex[n] = get(P::vcoIndex[n]); r.opFeedback[n] = get(P::vcoFeedback[n]);   // S5.48
         r.tune[n] = get(P::vcoTune[n]); r.mixVco[n] = get(P::mixVco[n]);
     }
+    r.stepsOn = get(P::stepsOn); r.stepsMode = get(P::stepsMode); r.stepsSwing = get(P::stepsSwing); r.stepsGateScale = get(P::stepsGateScale);   // S5.49
+    for (std::size_t t = 0; t < 4; ++t) {
+        r.stepsTarget[t] = get(P::stepsTarget[t]); r.stepsMute[t] = get(P::stepsMute[t]); r.stepsTranspose[t] = get(P::stepsTranspose[t]);
+    }
     r.layerLevel = get(P::layerLevel); r.layerTranspose = get(P::layerTranspose); r.layerDetune = get(P::layerDetune);   // S5.33
     r.layerMode = get(P::layerMode); r.layerSplit = get(P::layerSplit);
     for (std::size_t k = 0; k < 9; ++k) r.sinesLevel[k] = get(P::sinesLevel[k]);   // S5.34
@@ -181,8 +185,9 @@ void LMWSynthProcessor::updateKeyboardFromMidiInput() {
 bool LMWSynthProcessor::layerShared(std::string_view id) {
     for (const std::string_view prefix : {"reverb.", "comb.", "delay.", "ensemble.", "effects.", "layer.", "scope."})
         if (id.substr(0, prefix.size()) == prefix) return true;
-    if (id.substr(0, 4) == "seq." || id.substr(0, 5) == "seq2." || id.substr(0, 7) == "player." || id.substr(0, 6) == "drums.")
-        return true;                                              // S5.35-S5.39
+    if (id.substr(0, 4) == "seq." || id.substr(0, 5) == "seq2." || id.substr(0, 7) == "player." || id.substr(0, 6) == "drums."
+        || id.substr(0, 6) == "steps.")
+        return true;                                              // S5.35-S5.39, S5.49
     return id == lmw::param::glide || id == lmw::param::glideMode || id == lmw::param::bendRange;
 }
 

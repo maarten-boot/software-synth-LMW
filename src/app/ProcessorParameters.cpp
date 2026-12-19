@@ -387,5 +387,18 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
               f(P::vcoIndex[n], (name + " Op Index").toRawUTF8(), skewed(0.0f, lmw::dsp::opFmMaxIndex, 2.0f), 2.0f, index),
               f(P::vcoFeedback[n], (name + " Op Feedback").toRawUTF8(), Range(0.0f, 1.0f), 0.0f, percent));
     }
+    // Spec S5.49 (Phase 101): STEPS (added last; nothing runs until its Run, or SEQ's with On).
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::stepsOn, 1}, "Steps On", juce::StringArray{"Off", "On"}, 0),
+          std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::stepsMode, 1}, "Steps Mode", juce::StringArray{"Free", "Key"}, 0),
+          f(P::stepsSwing, "Steps Swing", Range(0.0f, 0.75f), 0.0f, percent),
+          f(P::stepsGateScale, "Steps Gate Scale", Range(0.1f, 1.0f), 1.0f, percent));
+    for (std::size_t t = 0; t < 4; ++t) {
+        const juce::String name = "Steps " + juce::String(static_cast<int>(t) + 1);
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::stepsTarget[t], 1}, name + " Target",
+                                                           juce::StringArray{"Main", "Layer", "Both"}, 2),
+              std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::stepsMute[t], 1}, name + " Mute",
+                                                           juce::StringArray{"Off", "On"}, 0),
+              std::make_unique<juce::AudioParameterInt>(juce::ParameterID{P::stepsTranspose[t], 1}, name + " Transpose", -24, 24, 0));
+    }
     return l;
 }
