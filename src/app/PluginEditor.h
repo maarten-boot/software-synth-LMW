@@ -74,6 +74,7 @@ class LMWSynthEditor final : public juce::AudioProcessorEditor, private juce::Ti
 public:
     explicit LMWSynthEditor(LMWSynthProcessor&);
     static juce::File instrumentFolder();                 // Spec S7.7 (also the LAYER, S5.33)
+    static std::string presetsText(const std::vector<std::string>& modules);   // Spec S10.15: /presets
     ~LMWSynthEditor() override;
     void paint(juce::Graphics&) override;
     void resized() override;

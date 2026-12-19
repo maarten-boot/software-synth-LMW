@@ -76,3 +76,6 @@ Testing/
 
 # Local scratch folder (screenshots etc.)
 tmp/
+
+# Python (Spec S10.15)
+__pycache__/

@@ -385,6 +385,26 @@ bool sameText(std::string_view a, std::string_view b) {
 }
 } // namespace
 
+// Spec S10.15 (Phase 20): /presets lists every name /preset takes, one per line, tab separated:
+// "instrument<TAB><family><TAB><name>" (own files: family "Own"), "module<TAB><module><TAB><name>" for each
+// parameter prefix with presets (built-in, "Default", own files), "drums<TAB><TAB><name>". Any thread: no window needed.
+std::string LMWSynthEditor::presetsText(const std::vector<std::string>& modules) {
+    std::string s = "instrument\t\tDefault\n";
+    for (const auto& ins : lmw::instruments::builtIn()) s += "instrument\t" + ins.family + "\t" + ins.name + "\n";
+    for (const auto& f : instrumentFolder().findChildFiles(juce::File::findFiles, false, "*.lmwpatch"))
+        s += "instrument\tOwn\t" + f.getFileNameWithoutExtension().toStdString() + "\n";
+    for (const auto& m : modules) {
+        const auto kind = lmw::presets::kindOf(m);
+        if (!kind) continue;
+        s += "module\t" + m + "\tDefault\n";
+        for (const auto& p : lmw::presets::builtIn(*kind)) s += "module\t" + m + "\t" + p.name + "\n";
+        for (const auto& f : presetFolder(*kind).findChildFiles(juce::File::findFiles, false, "*.lmwpreset"))
+            s += "module\t" + m + "\t" + f.getFileNameWithoutExtension().toStdString() + "\n";
+    }
+    for (const auto& r : lmw::drumpresets::rhythms()) s += "drums\t\t" + r.name + "\n";
+    return s;
+}
+
 std::string LMWSynthEditor::runPreset(const std::string& text) {
     const auto t = trimmedText(text);
     if (t.empty()) return "no preset name";

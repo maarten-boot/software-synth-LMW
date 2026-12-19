@@ -972,6 +972,33 @@ int main(int argc, char* argv[]) {
         }
 #endif
 
+#if defined(LMW_PYTHON) && !defined(_WIN32)
+        // 4j. Spec S10.15 (T-S10.15-py9p): the Python GUI's 9P client on this instance, without a window — reads /info,
+        //     writes vcf1.cutoff 1234, reads it back, puts it back, reads /presets. Skipped below Python 3.11 (S10.15 F).
+        {
+            const std::string py = std::string("\"") + LMW_PYTHON + "\" -I -B ";
+            std::fflush(stdout);                                   // its lines after ours
+            if (std::system((py + "-c \"import sys; sys.exit(sys.version_info < (3, 11))\"").c_str()) != 0) {
+                std::printf("python gui check: skipped (Python 3.11 or newer needed)\n");
+            } else {
+                const std::string cmd = py + "\"" LMW_SOURCE_DIR "/tools/lmw-gui/lmw-gui.py\" --check \"unix!" + sock + "\"";
+                const auto cutoffBefore = read9P(sock, {"params", "vcf1", "cutoff"});
+                std::atomic<bool> pyDone{false};
+                int code = -1;
+                std::thread pyThread([&] { code = std::system(cmd.c_str()); pyDone = true; });
+                for (int i = 0; i < 4000 && !pyDone; ++i) juce::MessageManager::getInstance()->runDispatchLoopUntil(5);
+                pyThread.join();
+                CHECK(code == 0);
+                CHECK(read9P(sock, {"params", "vcf1", "cutoff"}) == cutoffBefore);   // put back as it was
+                const auto presets = read9P(sock, {"presets"});
+                CHECK(presets.rfind("instrument\t\tDefault\n", 0) == 0 && presets.find("\nmodule\tvcf1\tDefault\n") != std::string::npos
+                      && presets.find("\ndrums\t\t") != std::string::npos);
+                std::printf("python gui check: exit %d, /presets %zu lines\n", code,
+                            static_cast<std::size_t>(std::count(presets.begin(), presets.end(), '\n')));
+            }
+        }
+#endif
+
         // 4d-2. Spec S6.27 choice C: VCF 1 with no input (MIXER VCO 1 at 0) is silent at Res 50 % and rings on its own
         // at 100 %; its own output cabled into its input at 100 % takes the resonance below the threshold: silent again.
         {

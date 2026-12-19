@@ -42,3 +42,7 @@
 - User: "pushed, watch the CI run".
 - User: "show me the Python GUI spec" → Phase 20 proposal (S10.15 A–H).
 - User: "all recommended; perhaps directly python3.11 now that 10 is eol?" → yes (3.10 end of life Oct 2026): S10.15 F = 3.11; spec committed.
+- User: "status ?" → Phase 20 code written (client, model, app, /presets, tests); native build running.
+- Phase 20 built: tools/lmw-gui (ninep, model, app, --check), 9P /presets; ctest 75/75 (T-S10.15-py9p), host test 0 FAIL (python check ok); window tried on Xvfb; docs (Spec As built, Tests, Changes, Terms, Tutorial lesson 11 step 6, README).
+- Ubuntu 24 binary 16:30 (Phase 20), container ctest 75/75 (T-S10.15-py9p on Python 3.12).
+- User: "commit" → Phase 20 committed; Plan row 20 to Plan-done.

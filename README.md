@@ -32,6 +32,8 @@ New to LMW-Synth? [docs/tutorial/Tutorial.md](docs/tutorial/Tutorial.md): twelve
 
 `lmw-mcp` (in every download; on Windows tick "Command-line tools" in the installer) lets an AI assistant you are already logged in to set up sounds for you: "make a male ooo voice", "a breathy flute with a slow vibrato", "add a ping-pong echo". It is a Model Context Protocol server: the assistant starts it and it changes the running LMW-Synth over 9P. No API key, no network of its own; start LMW-Synth first.
 
+A second window in Python (from the source, Python 3.11 or newer, nothing else to install): `python3 tools/lmw-gui/lmw-gui.py` finds the running LMW-Synth and shows its parameters by module, the presets, the cables, SEQ / PLAYER / Session and a small keyboard, over 9P. Black on white; View › Contrast AA / AAA / Max / Custom (kept in ~/.config/lmw-synth/gui.json). On Windows Python has no Unix sockets: set ninep_tcp in the synth's config and give `tcp!127.0.0.1!<port>`.
+
 - Claude Code: `claude mcp add lmw-synth -- /path/to/lmw-mcp`
 - Claude Desktop (Settings → Developer → Edit config) or Gemini CLI (`~/.gemini/settings.json`):
   ```json

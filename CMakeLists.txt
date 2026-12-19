@@ -170,6 +170,10 @@ if(LMW_BUILD_PLUGIN)
         JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1
         LMW_MCP_PATH="$<TARGET_FILE:lmw-mcp>"               # Spec S11: lmw-mcp end to end
         LMW_SOURCE_DIR="${CMAKE_SOURCE_DIR}")               # Spec S7.18: docs/modules.json
+    find_package(Python3 COMPONENTS Interpreter)                # Spec S10.15: the Python GUI's check
+    if(Python3_Interpreter_FOUND)
+        target_compile_definitions(LMWHostTest PRIVATE LMW_PYTHON="${Python3_EXECUTABLE}")
+    endif()
     add_dependencies(LMWHostTest lmw-mcp)
     target_link_libraries(LMWHostTest PRIVATE $<$<PLATFORM_ID:Windows>:ws2_32>
         juce::juce_audio_processors juce::juce_audio_utils
@@ -238,6 +242,8 @@ if(LMW_BUILD_TESTS)
                  ${CMAKE_BINARY_DIR}/test-html)
         # Spec S7.18: docs/Modules.md — every panel, parameter and socket in its tables, the tables as generated.
         add_test(NAME T-S7.18-modules COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/scripts/modules-doc.py check)
+        # Spec S10.15: the Python GUI's 9P client and model, without a window.
+        add_test(NAME T-S10.15-py9p COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/tests/python/test_lmw_gui.py)
     endif()
     if(NOT WIN32)                                   # Spec S9.7: the cleanup monitor's selection (bash)
         add_test(NAME T-S9.7-cleanup COMMAND bash ${CMAKE_SOURCE_DIR}/tests/test_cleanup.sh)

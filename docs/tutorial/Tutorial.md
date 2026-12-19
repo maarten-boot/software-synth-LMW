@@ -480,6 +480,9 @@ use it to control the synth.
 4. Play: `write keys "on 60 100"` and `write keys "off 60"`.
 5. `cat info` lists every parameter with its range and unit (JSON); `cat serial` changes whenever
    anything changes — a client polls it to know when to read again.
+6. A whole window over 9P: from the source (git clone), `python3 tools/lmw-gui/lmw-gui.py` (Python 3.11
+   or newer). It finds the synth, lists the modules on the left; move VCF 1 Cutoff there and watch the
+   fader in LMW-Synth follow — and the other way round.
 
 **Listen for:** the synth reacts at once; the GUI and 9P are two views of the same instrument.
 **Try yourself:** a small shell loop that writes a new cutoff every 0.2 s — your own LFO.

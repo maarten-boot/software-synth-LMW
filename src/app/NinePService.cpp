@@ -277,6 +277,17 @@ void NinePService::build() {
         return withEditor([copy](LMWSynthEditor& e) { return e.runPreset(copy); }, "no window open: /preset needs the LMW-Synth window")
             .value_or("busy");
     });
+    // Spec S10.15: /presets (r) — the names /preset takes (instrument, module, drums), tab separated.
+    tree.file("presets", [p = &proc] {
+        std::vector<std::string> modules;
+        for (auto* param : p->getParameters())
+            if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(param)) {
+                const auto id = r->paramID.toStdString();
+                const auto m = id.substr(0, id.find('.'));
+                if (std::find(modules.begin(), modules.end(), m) == modules.end()) modules.push_back(m);
+            }
+        return LMWSynthEditor::presetsText(modules);
+    });
     tree.file("view",
         [withEditor] { return withEditor([](LMWSynthEditor& e) { return e.viewText(); }, "no window\n").value_or(""); },
         [withEditor](std::string_view text) -> std::string {

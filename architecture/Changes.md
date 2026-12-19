@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-19: A second window for the synth in Python (Python 3.11 or newer, nothing to install): `python3 tools/lmw-gui/lmw-gui.py` from the source. It finds the running LMW-Synth and shows the parameters module by module (sliders, choices, type a value), the instrument, module and drum presets, the cables (set, remove), SEQ and PLAYER run / stop, the Session menu (record, replay this session) and a small keyboard; what you change in LMW-Synth shows there within a fifth of a second. View › Contrast AA, AAA, Max or Custom.
 - 2026-12-19: Session menu: "Replay this session" plays back everything you recorded since you started the synth, in one click (before you record anything it reads "Replay last session" and plays the newest file). "Replay..." is now "Replay other..." for any other file.
 - 2026-12-19: The session recorder has its own button in the header, left of CPU: "○ Rec" — click to record, it turns red ("● Rec 2:15") while it records and shows "▶ Replay" while a session replays. Its ▾ (or a right-click) opens the Session menu (Replay..., Exit replay, the folder). Menu › Session stays.
 
