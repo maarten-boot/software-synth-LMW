@@ -23,3 +23,6 @@
 - User: "pushed, 1.15.0 deleted" → releases 1.17.0, 1.16.0; tag v1.15.0 kept; Handover updated; GitHub main still 26bc82f: the crosscheck commit 146ef7f not pushed.
 - User: "pushed" → GitHub main checked.
 - User: "commit the Handover and log" → committed.
+- User: "start L64, postpone L4 to on request" → L4 on request; spec S7.19 for L64 proposed.
+- User: "after that Python GI via 9p" → read as Phase 20 Python GUI over 9P after L64; asked to confirm, and for the L64 letters.
+- User: "yes, all recommended" → spec S7.19 AI–AO committed (Phase 99, Plan L64; T-S7.19-header planned); Phase 20 Python GUI next; L4 on request; implementing.
