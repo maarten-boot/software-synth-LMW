@@ -1,37 +1,36 @@
-# Handover (snapshot 2026-12-18, after the Phase 97 / 98 crosscheck)
+# Handover (snapshot 2026-12-19, after the release 1.17.0 crosscheck)
 
 ## State
-- main: Phase 97 (perceptual loudness, S7.20) and Phase 98 (Op FM per VCO, S5.48) committed and pushed; the
-  crosscheck commit (OPERATOR colour) after them when the user says "commit".
-- Releases 1.16.0, 1.15.0 (2 kept). CI artifacts older than 14 days: 24, but only 2 releases → no cleanup due.
-- Ubuntu 24 binary: build-u24/Standalone/LMW-Synth 19:39 (Phase 98, before the OPERATOR colour fix).
+- main: release 1.17.0 (a548ac3) and the CI fixes (26bc82f) pushed; tag v1.17.0 on 26bc82f; release published
+  (7 assets), CI and release runs all green. The crosscheck commit after them when the user says "commit".
+- Releases: 1.17.0, 1.16.0, 1.15.0 → deleting 1.15.0 proposed (`gh release delete v1.15.0 --yes`, the user runs
+  it: the token here is read-only; never the tag). CI artifacts older than 14 days: none.
+- Ubuntu 24 binary: build-u24/Standalone/LMW-Synth 1.17.0 (00:41, a548ac3; the CI fixes touch tests only).
+- All user tests since 1.16.0 OK (Tests rows "user-tested OK 2026-12-19").
 
 ## Where the work stopped
-- Crosscheck done; one fix (OPERATOR in the VCO colour), 18 pictures updated. Not yet committed.
+- Crosscheck done: docs only (S5.44 As built: the speed check skipped in CI; Plan crosscheck line; done CI rows to
+  Plan-done; row for the CI repair). Not yet committed.
 
 ## Next steps (user picks)
-- Ubuntu 24 binary with the colour fix, if wanted; release 1.17.0 (Phases 95–98).
-- Follow-ups: /view should say which VCO SINES / OPERATOR show; T-S5.44-additive speed check (+205 … +243 ms vs
-  200 ms even when quiet): the limit or the cost.
-- L4 (multi-operator FM engine), L6 / L17 on request.
+- L64: the session recorder controls in the header beside CPU — the user is thinking it over; ask before a spec.
+- L4 multi-operator FM engine; Phase 19 SEQ / 20 Python GUI / 22e providers ("to discuss" / "later");
+  L6 / L17 on request.
 
 ## How to run / test
-- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (73 tests; exclude T-S5.44-additive when busy).
-- Host test: `cmake --build build-host -j2` (slow: background), own Xvfb `:141`, HOME in the scratchpad; prints
-  "loudness <name> ±x dB … out.gain a -> b" per instrument: a new instrument preset needs its out.gain in the
-  volume table of InstrumentPresets.h (median ±2 dB, 75 presets now).
-- Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh`; many PNGs differ in bytes only: restore the
-  pixel-identical ones before committing.
-- New panel / parameter / port: CLAUDE.md "what moves"; modules.json via a running standalone and
-  `scripts/modules-doc.py fetch build/lmw9p "unix!<socket>"` then `write`; a missing picture fails T-S9.8-html and
-  T-S7.18-modules in the container build.
+- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (74 tests; T-S5.44-additive's speed check
+  is relative now: ADDITIVE ≤ 75 % of the plain 32 voices; LMW_SKIP_SPEED=1 skips it).
+- Host test: `cmake --build build-host -j2`, own Xvfb `:141`, HOME in the scratchpad (see CLAUDE.md); "0 FAIL" and
+  "T-S9.2-host: all passed".
+- Ubuntu 24 binary: `scripts/build-ubuntu24.sh` in the background (container ctest 74/74).
+- Crosscheck always just before a release (user 2026-12-19, CLAUDE.md step 7). CI: after every push check `gh run list` — it was red for four days (Phases 87–98) without anyone seeing it.
 
 ## Gotchas
-- unitOf goes by the first 3 letters: "out" → Mix, "sin" / "add" / "ope" → Vco.
-- Op FM parameters are vcoN.ratio / fine / index / feedback (the spec said opfmN.*); OPERATOR rebinds its controls
-  per VCO (showOperator), like SINES (showSinesBank).
-- ENV decay max is 5 s: the host test 4h rejects instrument values out of range.
+- Tests must build with MSVC: no setenv (use _putenv_s), no <unistd.h> / getpid; std::filesystem::temp_directory_path.
+- macOS paths: userApplicationDataDirectory is ~/Library; the app uses "Application Support/LMW-Synth/…"
+  (LMWSynthProcessor::recoveryFolder) — tests must use the same.
+- sineTable (Oscillator.h) is built at start-up: do not call tableSine from other static initialisers.
+- `git fetch` over ssh fails here (no key); read the remote with `gh api`.
 
 ## Files to read first
-- architecture/Plan.md (open items, crosscheck line), architecture/spec/S5.md S5.48, src/dsp/Oscillator.h opFm,
-  src/app/PluginEditor.cpp (OPERATOR block, showOperator, operatorInUse).
+- architecture/Plan.md (open items, crosscheck line), architecture/Changes.md (1.17.0), this file.

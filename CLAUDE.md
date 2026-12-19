@@ -12,7 +12,8 @@ Plan-done.md history; Changes.md, Conversation-YYYY-MM-DD.md. docs/ (Terms.md, t
 5. Docs per phase: Spec "As built" (3–5 lines), Plan / Tests status (a finished phase moves to Plan-done.md), Changes (user words), Terms, Tutorial
    step, AI guide when parameters change, one log line per user message.
 6. Commit only when the user asks. End messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-7. After a release: crosscheck Spec / Plan against the code; releases > 2 → propose deleting the oldest (never tags).
+7. Release: crosscheck Spec / Plan against the code (and `gh run list` green) always just BEFORE preparing the release
+   (user 2026-12-19); after it: releases > 2 → propose deleting the oldest (never tags).
 
 ## Commands (repo root)
 - Build + test: `cmake --build build -j8 && (cd build && ctest -j8)`

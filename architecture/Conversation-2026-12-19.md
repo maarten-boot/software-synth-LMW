@@ -13,3 +13,10 @@
 - User: "pushed, watch the CI run" → pushed was a548ac3 (release commit, without the CI fixes: those wait for the tests); no tag on GitHub; watching run 50413487814.
 - Session restarted; CI run 50413487814 (a548ac3): Ubuntu, Fedora green; Windows (setenv, unistd.h) and macOS (recovery path) failed as expected; local tests rerun.
 - ctest 74/74, host test all passed (0 FAIL); CI fixes committed.
+- User: "pushed, watch the CI run" → watching.
+- CI run 50473075682 (26bc82f): all green (Windows, macOS, Fedora, Ubuntu; .deb on Debian 13, Ubuntu 24.04 / 26.04).
+- User: "pushed and tagged, check the releases" → checking.
+- Release run 50477231390: all green; release 1.17.0 published (7 assets); 3 releases now → proposed deleting 1.15.0 (tag kept); CI artifacts older than 14 days: 0.
+- User: "yes, run the crosscheck" → crosscheck after release 1.17.0.
+- Crosscheck after release 1.17.0: matches; added S5.44 As built (speed check skipped in CI / container), Plan crosscheck line, done CI rows and the CI repair row to Plan-done; Handover.md written; ready for /clear after the commit.
+- User: "commit the crosscheck; note crosscheck always just before the release !" → CLAUDE.md step 7: crosscheck (and CI green) just before preparing a release; Handover; committed.
