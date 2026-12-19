@@ -833,7 +833,8 @@ every fader, cable, preset and Synth 2 change, every panel moved in the rack or 
 at, and each Undo / Redo, each with its time. You
 switch it on once — the Session button in the header ("○ Rec", left of CPU) or Menu › Session › Record sessions — and
 it stays on, also after a restart. The button turns red, "● Rec m:ss", while it records, and "▶ Replay" while a
-session replays; its ▾ (or a right-click) opens the Session menu: Record sessions, Replay..., Exit replay, Open
+session replays; its ▾ (or a right-click) opens the Session menu: Record sessions, Replay this session (from the
+start of this run; before you record, Replay last session), Replay other... (pick a file), Exit replay, Open
 sessions folder.
 
 - The files go to Documents/LMW-Synth Sessions, one per hour (session-<date>_<time>.lmwsession); each starts with
@@ -860,7 +861,7 @@ when the bar has the focus: Space Play / Pause, Left / Right 10 s (Shift: 1 min)
 file of the same session follows on its own. While it replays you cannot edit; *Exit* keeps the sound as replayed,
 and Undo "Replay" brings back yours.
 
-Where: Menu › Session › Replay..., Exit replay; 9P /session replay <file>, play, pause, stop, exit, start, back,
+Where: the Session button's ▾ or Menu › Session › Replay this session, Replay other..., Exit replay; 9P /session replay <file> | current | last, play, pause, stop, exit, start, back,
 forward, prev-change, next-change, prev-file, next-file, seek m:ss, at hh:mm, speed 2.
 
 See also: [Session recorder](#session-recorder)

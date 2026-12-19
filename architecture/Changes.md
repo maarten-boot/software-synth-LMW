@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-19: Session menu: "Replay this session" plays back everything you recorded since you started the synth, in one click (before you record anything it reads "Replay last session" and plays the newest file). "Replay..." is now "Replay other..." for any other file.
 - 2026-12-19: The session recorder has its own button in the header, left of CPU: "○ Rec" — click to record, it turns red ("● Rec 2:15") while it records and shows "▶ Replay" while a session replays. Its ▾ (or a right-click) opens the Session menu (Replay..., Exit replay, the folder). Menu › Session stays.
 
 ## 1.17.0 (2026-12-19)

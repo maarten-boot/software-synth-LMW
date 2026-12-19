@@ -35,3 +35,7 @@
 - Ubuntu 24 binary 13:05 (Phase 99), container ctest 74/74; Plan row 99 to Plan-done; Phase 99 committed.
 - User: "pushed, the Session button works; best add a replay + replay other. so repling the current session becomes easy" → Phase 99 user-tested OK; spec for Replay (current) + Replay other proposed.
 - User: "all recommended" → spec S7.19 AP–AT committed (Phase 100, T-S7.19-thisreplay planned); implementing.
+- Phase 100 implemented: SessionRecorder runFirst, thisSessionFile / lastSessionFile / replayCurrent; 9P replay current | last; menus Replay this session (or last) / Replay other...; host checks.
+- ctest 74/74, host test passed (replay current / last); Spec As built, Tests; Ubuntu 24 build started.
+- Ubuntu 24 binary 14:24 (Phase 100), container ctest 74/74.
+- User: "yep commit" → Phase 100 user-tested OK; Plan row 100 to Plan-done; committed.

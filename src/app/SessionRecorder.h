@@ -28,6 +28,11 @@ public:
     void setEnabled(bool enable, bool save = true);       // save: into config.ini as session_record
     bool recording() const noexcept { return out != nullptr; }
     juce::File currentFile() const { return file; }
+    // Spec S7.19 AP / AQ: the first file written in this run (or its .gz), none before recording; the newest file in
+    // the folder; replayCurrent() the first, else the newest (empty: nothing to replay).
+    juce::File thisSessionFile() const;
+    juce::File lastSessionFile() const;
+    juce::File replayCurrent() const { const auto f = thisSessionFile(); return f != juce::File() ? f : lastSessionFile(); }
     double fileMs() const;                                // time in the file being written
 
     // Replay (P a).
@@ -97,6 +102,7 @@ private:
     // Recording.
     std::unique_ptr<juce::FileOutputStream> out;
     juce::File file;
+    juce::File runFirst;                                  // S7.19 AP: the first file of this run
     double fileStart = 0.0, lastFlush = 0.0, lastPoll = 0.0, lastViewPoll = 0.0, nextClock = 0.0;
     std::uint64_t bytes = 0, seenChanges = ~0ull;
     std::uint32_t seenLoads = 0;

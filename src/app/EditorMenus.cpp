@@ -327,7 +327,9 @@ void LMWSynthEditor::addMenuItems(juce::PopupMenu& m) const {
     if (auto* s = processor.session()) {                   // Spec S7.19 (standalone)
         juce::PopupMenu session;
         session.addItem(menuFirstId + 91, "Record sessions", true, s->enabled());
-        session.addItem(menuFirstId + 92, "Replay...");
+        session.addItem(menuFirstId + 95, s->thisSessionFile() != juce::File() ? "Replay this session" : "Replay last session",
+                        s->replayCurrent() != juce::File());      // S7.19 AP–AR: the same items as the Session button
+        session.addItem(menuFirstId + 92, "Replay other...");
         session.addItem(menuFirstId + 93, "Exit replay", s->replaying());
         session.addItem(menuFirstId + 94, "Open sessions folder");
         m.addSubMenu("Session", session);
@@ -388,7 +390,7 @@ void LMWSynthEditor::handleMenuItem(int id) {
             break;
         case 81: case 82: case 83: case 84: layoutMenu(id - menuFirstId - 80); break;           // Spec S6.44
         case 40: settings.panelGradient = !settings.panelGradient; saveConfig(); repaint(); if (rackArea) rackArea->repaint(); break;   // S6.30
-        case 91: case 92: case 93: case 94: sessionMenu(id - menuFirstId - 90); break;   // Spec S7.19
+        case 91: case 92: case 93: case 94: case 95: sessionMenu(id - menuFirstId - 90); break;   // Spec S7.19
         case 51: undoStep(); break;
         case 52: redoStep(); break;
         case 41: showAssistantSettings(); break;

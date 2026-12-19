@@ -579,7 +579,7 @@ private:
         void paint(juce::Graphics&) override {}
     } replayCover;
     void updateSession();                                 // timer: lamp, bar, cover, PLAYER greyed
-    void sessionMenu(int item);                           // 1 Record sessions, 2 Replay..., 3 Exit replay, 4 Open folder
+    void sessionMenu(int item);                           // 1 Record sessions, 2 Replay other..., 3 Exit replay, 4 Open folder, 5 Replay this session
     bool sessionReplaying() const;
     std::uint32_t shownSession = ~0u;
     void updateStripText();                               // S6.41: name changes (timer) and Synth 1 / 2

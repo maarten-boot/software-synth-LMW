@@ -1632,7 +1632,19 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"undo"}, "").empty());                 // "Replay": your own layout
                     wait(150);
                     CHECK(noiseAt() == before);
+                    // T-S7.19-thisreplay: "replay current" = the first file of this run, "replay last" = the newest.
+                    for (const char* which : {"replay current", "replay last"}) {
+                        CHECK(write9P(sockA, {"session"}, which).empty());
+                        wait(300);
+                        const auto st = read9P(sockA, {"session"});
+                        std::printf("%s: %s", which, st.c_str());
+                        CHECK(st.rfind("replaying ", 0) == 0 && st.find(name.toStdString()) != std::string::npos);
+                        CHECK(write9P(sockA, {"session"}, "exit").empty() && write9P(sockA, {"undo"}, "").empty());
+                        wait(150);
+                    }
+                    CHECK(noiseAt() == before);
                     dir.deleteRecursively();
+                    CHECK(write9P(sockA, {"session"}, "replay current").find("no session file") != std::string::npos);   // none left
                 }
                 // (keyboard and compact are not changed here: they are also written to the user's config file)
                 CHECK(write9P(sockA, {"view"}, "tab schematic\nsize 1600 900\npointer away\nfocus none\n").empty());

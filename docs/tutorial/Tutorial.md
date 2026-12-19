@@ -442,9 +442,9 @@ Time 30 ms, Feedback 70 %: a short metallic repeat (a slap echo).
 5. The **Notes** tab: write what you did; it is saved with the patch.
 6. Click *○ Rec* in the header, left of CPU (standalone; or *Menu › Session › Record sessions*): from now on everything
    you play and change is written down with its time; the button turns red, *● Rec m:ss*. Experiment for a few
-   minutes, then the button's *▾* (or a right-click on it) › *Replay…* and choose
-   the newest file: you hear what you played and see the faders move, the cables change and the panels you moved
-   (rack or Schematic) go to their new places. Use the replay bar: *Pause*, *▶▶* to skip ahead, *Change ▶* to
+   minutes, then the button's *▾* (or a right-click on it) › *Replay this session*: you hear what you played and see
+   the faders move, the cables change and the panels you moved (rack or Schematic) go to their new places
+   (*Replay other…* picks an older file). Use the replay bar: *Pause*, *▶▶* to skip ahead, *Change ▶* to
    jump to the next thing you changed, *Events* for the presets you loaded, *Go to* 1:30; *Stop* goes back to the
    start. *Exit* keeps the replayed sound; *Undo* "Replay" brings back yours. Switch it off again in the same menu if
    you do not want to keep sessions.

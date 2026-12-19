@@ -253,7 +253,9 @@ void LMWSynthEditor::showSessionMenu() {
     if (s == nullptr) return;
     juce::PopupMenu m;
     m.addItem(1, "Record sessions", !s->replaying(), s->enabled());
-    m.addItem(2, "Replay...");
+    m.addItem(5, s->thisSessionFile() != juce::File() ? "Replay this session" : "Replay last session",   // S7.19 AP / AQ
+              s->replayCurrent() != juce::File());
+    m.addItem(2, "Replay other...");
     m.addItem(3, "Exit replay", s->replaying());
     m.addItem(4, "Open sessions folder");
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&sessionButton),
@@ -268,6 +270,13 @@ void LMWSynthEditor::sessionMenu(int item) {
     if (item == 1) { s->setEnabled(!s->enabled()); settings.sessionRecord = s->enabled(); updateSession(); return; }
     if (item == 3) { s->stopReplay(); updateSession(); return; }
     if (item == 4) { s->folder().createDirectory(); s->folder().revealToUser(); return; }
+    if (item == 5) {                                       // Spec S7.19 AP: this session (else the last), from the start
+        const auto error = s->replayCurrent() == juce::File() ? juce::String("There is no session file yet.")
+                                                               : s->startReplay(s->replayCurrent());
+        if (error.isNotEmpty()) showError("Cannot replay the session", error);
+        updateSession();
+        return;
+    }
     s->folder().createDirectory();
     chooser = std::make_unique<juce::FileChooser>("Replay a session", s->folder(), "*.lmwsession;*.lmwsession.gz");
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,

@@ -133,6 +133,7 @@ void SessionRecorder::openFile(const juce::String& after) {
     os->truncate();
     out = std::move(os);
     file = f;
+    if (runFirst == juce::File()) runFirst = f;           // S7.19 AP
     bytes = 0;
     fileStart = wallMs();
     lastFlush = fileStart;
@@ -637,10 +638,35 @@ std::string SessionRecorder::statusText() const {
     return on ? "on\n" : "off\n";
 }
 
+juce::File SessionRecorder::thisSessionFile() const {
+    if (runFirst == juce::File()) return {};
+    if (runFirst.existsAsFile()) return runFirst;
+    const auto gz = runFirst.getSiblingFile(runFirst.getFileName() + ".gz");   // compressed since
+    return gz.existsAsFile() ? gz : juce::File();
+}
+
+juce::File SessionRecorder::lastSessionFile() const {
+    juce::File best;                                      // the names sort by their date and time
+    for (const auto& f : dir.findChildFiles(juce::File::findFiles, false, "session-*")) {
+        const auto name = f.getFileName();
+        const auto plain = name.endsWithIgnoreCase(".gz") ? name.dropLastCharacters(3) : name;
+        if (!plain.endsWith(ss::extension)) continue;
+        if (best == juce::File() || plain > (best.getFileName().endsWithIgnoreCase(".gz") ? best.getFileName().dropLastCharacters(3)
+                                                                                          : best.getFileName()))
+            best = f;
+    }
+    return best;
+}
+
 std::string SessionRecorder::command(const std::string& t) {
     if (t == "on") { setEnabled(true); return {}; }
     if (t == "off") { setEnabled(false); return {}; }
     if (t == "flush") { flushNow(); return {}; }
+    if (t == "replay current" || t == "replay last") {   // S7.19 AT
+        const auto f = t == "replay current" ? replayCurrent() : lastSessionFile();
+        if (f == juce::File()) return "session: no session file to replay";
+        return startReplay(f).toStdString();
+    }
     if (t.rfind("replay ", 0) == 0) {
         auto f = juce::File::isAbsolutePath(juce::String::fromUTF8(t.substr(7).c_str()))
                      ? juce::File(juce::String::fromUTF8(t.substr(7).c_str())) : dir.getChildFile(juce::String::fromUTF8(t.substr(7).c_str()));
@@ -673,6 +699,6 @@ std::string SessionRecorder::command(const std::string& t) {
         setSpeed(s);
         return {};
     }
-    return "session: on, off, replay <file>, play, pause, stop, exit, start, back, forward, prev-change, next-change, "
+    return "session: on, off, replay <file>|current|last, play, pause, stop, exit, start, back, forward, prev-change, next-change, "
            "prev-file, next-file, seek m:ss, at hh:mm, speed 0.5|1|2, flush";
 }
