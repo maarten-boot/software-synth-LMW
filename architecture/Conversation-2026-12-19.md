@@ -46,3 +46,8 @@
 - Phase 20 built: tools/lmw-gui (ninep, model, app, --check), 9P /presets; ctest 75/75 (T-S10.15-py9p), host test 0 FAIL (python check ok); window tried on Xvfb; docs (Spec As built, Tests, Changes, Terms, Tutorial lesson 11 step 6, README).
 - Ubuntu 24 binary 16:30 (Phase 20), container ctest 75/75 (T-S10.15-py9p on Python 3.12).
 - User: "commit" → Phase 20 committed; Plan row 20 to Plan-done.
+- User: "pushed, watch the CI run".
+- User: "item 19: the original seq was a more complicated semi stand alone seq with each step having key, duration, velocity" → row 19 stays open (SEQ S5.35 has fixed step length, accent only); asked: spec now or later.
+- User: "propose the spec for item 19 now" → proposal S5.49 A–L (STEPS tab).
+- CI run 50506132434 (Phase 20): all green.
+- User: "all recommended" (S5.49 STEPS A–L) → spec committed; Phase 101 next.
