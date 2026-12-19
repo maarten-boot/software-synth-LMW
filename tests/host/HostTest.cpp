@@ -204,7 +204,11 @@ double cutoffOver9P(const std::string& socket) {
 
 int main(int argc, char* argv[]) {
     if (argc < 2) { std::printf("usage: LMWHostTest <LMW-Synth.vst3>\n"); return 2; }
-    ::setenv("LMW_SESSION_ANYWHERE", "1", 1);         // Spec S7.19: the session recorder in the plugin too (4d-4)
+#if defined(_WIN32)
+    ::_putenv_s("LMW_SESSION_ANYWHERE", "1");            // Spec S7.19: the session recorder in the plugin too (4d-4)
+#else
+    ::setenv("LMW_SESSION_ANYWHERE", "1", 1);
+#endif
     juce::ScopedJuceInitialiser_GUI juceInit;
     const juce::String path = juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]).getFullPathName();
 
@@ -731,7 +735,11 @@ int main(int argc, char* argv[]) {
             const auto taken = read9P(sock, {"player"});
             std::printf("record: %s -> %s", recording.c_str(), taken.c_str());
             CHECK(taken == "stopped take (not saved)\n");
+#if JUCE_MAC
+            const auto recoveryDir = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Application Support/LMW-Synth/recovery");
+#else
             const auto recoveryDir = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("LMW-Synth/recovery");
+#endif   // as LMWSynthProcessor::recoveryFolder
             CHECK(recoveryDir.getNumberOfChildFiles(juce::File::findFiles, "take-*.mid") == 1);
             CHECK(write9P(sock, {"player"}, "quantise 1/16").empty() && read9P(sock, {"player"}) == "stopped take (not saved)\n");
             const auto saved = juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("lmw-host-take.mid");

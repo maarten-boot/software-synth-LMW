@@ -6,3 +6,10 @@
 - User: "pushed, prepare release 1.17.0" → preparing.
 - Release 1.17.0 prepared: version 1.17.0, Changes 1.17.0 with the upgrade note (1.16.0 patches unchanged; in 1.16.0: Op FM → Saw, Modular lost, PLAYER record settings left out, vcoN.index cable refused), S6.10, Plan-done 85–98 and the speed row released in 1.17.0; ctest 74/74; Ubuntu 24 build started.
 - User: "commit the release" → release 1.17.0 committed (Ubuntu 24 build still running).
+- Ubuntu 24 binary 1.17.0 built, container ctest 74/74.
+- User: "pushed and tagged, check the releases" → checked.
+- User: "yes, make the CI fixes" → fixing Windows setenv / unistd, macOS recovery path, CI LMW_SKIP_SPEED.
+- User: "commit the CI fixes when the tests pass" → waiting for ctest + host.
+- User: "pushed, watch the CI run" → pushed was a548ac3 (release commit, without the CI fixes: those wait for the tests); no tag on GitHub; watching run 50413487814.
+- Session restarted; CI run 50413487814 (a548ac3): Ubuntu, Fedora green; Windows (setenv, unistd.h) and macOS (recovery path) failed as expected; local tests rerun.
+- ctest 74/74, host test all passed (0 FAIL); CI fixes committed.

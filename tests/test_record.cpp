@@ -10,7 +10,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <string>
-#include <unistd.h>
+#include <random>
 #include <vector>
 
 using namespace lmw::dsp;
@@ -163,8 +163,7 @@ int main() {
     // Recovery: a whole file, a cut-off .tmp beside it does not hurt; found when its program is gone; removed.
     {
         namespace fs = std::filesystem;
-        const char* tmpdir = std::getenv("TMPDIR");
-        const fs::path dir = fs::path(tmpdir != nullptr ? tmpdir : "/tmp") / ("lmw-test-recovery-" + std::to_string(::getpid()));
+        const fs::path dir = fs::temp_directory_path() / ("lmw-test-recovery-" + std::to_string(std::random_device{}()));   // MSVC: no getpid
         fs::remove_all(dir);
         const auto file = dir / lmw::recovery::fileName(424242, 1);
         CHECK(lmw::recovery::pidOf(file.filename().string()) == 424242);
