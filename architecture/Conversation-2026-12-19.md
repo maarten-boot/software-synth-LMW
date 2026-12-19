@@ -20,3 +20,6 @@
 - User: "yes, run the crosscheck" → crosscheck after release 1.17.0.
 - Crosscheck after release 1.17.0: matches; added S5.44 As built (speed check skipped in CI / container), Plan crosscheck line, done CI rows and the CI repair row to Plan-done; Handover.md written; ready for /clear after the commit.
 - User: "commit the crosscheck; note crosscheck always just before the release !" → CLAUDE.md step 7: crosscheck (and CI green) just before preparing a release; Handover; committed.
+- User: "pushed, 1.15.0 deleted" → releases 1.17.0, 1.16.0; tag v1.15.0 kept; Handover updated; GitHub main still 26bc82f: the crosscheck commit 146ef7f not pushed.
+- User: "pushed" → GitHub main checked.
+- User: "commit the Handover and log" → committed.

@@ -3,8 +3,8 @@
 ## State
 - main: release 1.17.0 (a548ac3) and the CI fixes (26bc82f) pushed; tag v1.17.0 on 26bc82f; release published
   (7 assets), CI and release runs all green. The crosscheck commit after them when the user says "commit".
-- Releases: 1.17.0, 1.16.0, 1.15.0 → deleting 1.15.0 proposed (`gh release delete v1.15.0 --yes`, the user runs
-  it: the token here is read-only; never the tag). CI artifacts older than 14 days: none.
+- Releases: 1.17.0, 1.16.0 (1.15.0 deleted by the user 2026-12-19, tag kept; the token here is read-only, the user
+  runs deletes). CI artifacts older than 14 days: none.
 - Ubuntu 24 binary: build-u24/Standalone/LMW-Synth 1.17.0 (00:41, a548ac3; the CI fixes touch tests only).
 - All user tests since 1.16.0 OK (Tests rows "user-tested OK 2026-12-19").
 
