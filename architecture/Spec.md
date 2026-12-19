@@ -149,7 +149,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S7.16 Preset review
 - S7.17 Terms window: select and copy, paragraphs and lists
 - S7.18 Module reference
-- S7.19 Session recorder (AI–AO: the Session button in the header, Phase 99)
+- S7.19 Session recorder (AI–AO: the Session button in the header, Phase 99; AP–AT: Replay this session, Phase 100)
 - S7.20 Perceptual loudness of the instrument presets (K-weighted, three notes in range)
 
 ## S8 Licence → spec/S8-S12.md

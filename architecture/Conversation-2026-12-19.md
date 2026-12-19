@@ -33,3 +33,5 @@
 - Pictures redone: 21 changed (47 pixel-identical restored); lesson10-lamp.png shows "▶ Replay ▾" left of CPU; Spec As built, Tests pass.
 - User: "commit when the Ubuntu 24 build passes" → queued.
 - Ubuntu 24 binary 13:05 (Phase 99), container ctest 74/74; Plan row 99 to Plan-done; Phase 99 committed.
+- User: "pushed, the Session button works; best add a replay + replay other. so repling the current session becomes easy" → Phase 99 user-tested OK; spec for Replay (current) + Replay other proposed.
+- User: "all recommended" → spec S7.19 AP–AT committed (Phase 100, T-S7.19-thisreplay planned); implementing.
