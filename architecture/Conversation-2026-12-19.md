@@ -39,3 +39,6 @@
 - ctest 74/74, host test passed (replay current / last); Spec As built, Tests; Ubuntu 24 build started.
 - Ubuntu 24 binary 14:24 (Phase 100), container ctest 74/74.
 - User: "yep commit" → Phase 100 user-tested OK; Plan row 100 to Plan-done; committed.
+- User: "pushed, watch the CI run".
+- User: "show me the Python GUI spec" → Phase 20 proposal (S10.15 A–H).
+- User: "all recommended; perhaps directly python3.11 now that 10 is eol?" → yes (3.10 end of life Oct 2026): S10.15 F = 3.11; spec committed.

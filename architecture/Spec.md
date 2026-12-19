@@ -184,6 +184,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S10.12 Changes from 9P are applied on the message thread
 - S10.13 Endpoints
 - S10.14 Tool
+- S10.15 Python GUI (A–H, Phase 20)
 
 ## S11 AI assistant (MCP server, Phase 18) → spec/S8-S12.md
 - S11.1 Purpose
