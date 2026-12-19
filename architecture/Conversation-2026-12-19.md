@@ -26,3 +26,10 @@
 - User: "start L64, postpone L4 to on request" → L4 on request; spec S7.19 for L64 proposed.
 - User: "after that Python GI via 9p" → read as Phase 20 Python GUI over 9P after L64; asked to confirm, and for the L64 letters.
 - User: "yes, all recommended" → spec S7.19 AI–AO committed (Phase 99, Plan L64; T-S7.19-header planned); Phase 20 Python GUI next; L4 on request; implementing.
+- Phase 99 implemented: SessionButton (○ Rec / ● Rec m:ss / ▶ Replay, ▾ / right-click menu) left of CPU in place of the lamp; /view "area … session", "session_button <text>", header item Session; host checks; pictures.sh crop by "session"; Tutorial lesson 10 step 6, Terms, Changes.
+- User: "build the Ubuntu 24 binary when the host test passes" → queued.
+- CI run 50480295482 (146ef7f): all green.
+- ctest 74/74; host test passed (header: … Patch Session CPU Undo …; ○ / ● / ▶ states); Ubuntu 24 build started.
+- Pictures redone: 21 changed (47 pixel-identical restored); lesson10-lamp.png shows "▶ Replay ▾" left of CPU; Spec As built, Tests pass.
+- User: "commit when the Ubuntu 24 build passes" → queued.
+- Ubuntu 24 binary 13:05 (Phase 99), container ctest 74/74; Plan row 99 to Plan-done; Phase 99 committed.

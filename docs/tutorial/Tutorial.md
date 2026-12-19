@@ -440,15 +440,16 @@ Time 30 ms, Feedback 70 %: a short metallic repeat (a slap echo).
    *Save…* writes a patch file (with your notes); *Load…* reads one. Both are plain text you can
    open in an editor.
 5. The **Notes** tab: write what you did; it is saved with the patch.
-6. *Menu › Session › Record sessions* (standalone): from now on everything you play and change is written down with
-   its time; a red *● Session* lamp shows it. Experiment for a few minutes, then *Menu › Session › Replay…* and choose
+6. Click *○ Rec* in the header, left of CPU (standalone; or *Menu › Session › Record sessions*): from now on everything
+   you play and change is written down with its time; the button turns red, *● Rec m:ss*. Experiment for a few
+   minutes, then the button's *▾* (or a right-click on it) › *Replay…* and choose
    the newest file: you hear what you played and see the faders move, the cables change and the panels you moved
    (rack or Schematic) go to their new places. Use the replay bar: *Pause*, *▶▶* to skip ahead, *Change ▶* to
    jump to the next thing you changed, *Events* for the presets you loaded, *Go to* 1:30; *Stop* goes back to the
    start. *Exit* keeps the replayed sound; *Undo* "Replay" brings back yours. Switch it off again in the same menu if
    you do not want to keep sessions.
 
-   ![The header while a session replays: the red ▶ Replay lamp left of the CPU meter](../images/lesson10-lamp.png)
+   ![The header while a session replays: the red ▶ Replay button left of the CPU meter](../images/lesson10-lamp.png)
 
    ![The replay bar, paused at 0:02 of 0:04: Start, skip, Play / Pause / Stop, previous / next change and file, Go to, Events, speed, Exit; the slider with a tick at the preset load](../images/lesson10-replay.png)
 

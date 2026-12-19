@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-19: The session recorder has its own button in the header, left of CPU: "○ Rec" — click to record, it turns red ("● Rec 2:15") while it records and shows "▶ Replay" while a session replays. Its ▾ (or a right-click) opens the Session menu (Replay..., Exit replay, the folder). Menu › Session stays.
 
 ## 1.17.0 (2026-12-19)
 - 2026-12-19: Patches and saved settings from 1.16.0 load unchanged: Modular mode is Off and no VCO plays Op FM, so they sound as before. A patch saved in 1.17.0 opens in 1.16.0 too, with these differences: a VCO on Op FM becomes Saw, Modular mode is lost (the normal connections come back), the PLAYER record settings are left out; a patch with a cable to a VCO Idx socket (vco1.index … vco3.index) is refused, as 1.16.0 does not know those sockets. Instrument loudness changed (see below): a saved patch keeps its own OUT Volume.

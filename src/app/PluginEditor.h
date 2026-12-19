@@ -529,9 +529,27 @@ private:
     private:
         LMWSynthEditor& editor;
     } editStrip{*this};
-    // Spec S7.19 (Phase 92): the session recorder — a lamp in the header while it records or replays, the replay bar
-    // under the header, and a cover over the rest so nothing is edited while a replay runs.
-    juce::Label sessionLamp;
+    // Spec S7.19 (Phase 92): the session recorder — the replay bar under the header, and a cover over the rest so
+    // nothing is edited while a replay runs. AI–AO (Phase 99): the Session button in the header, left of CPU (in place
+    // of the lamp): "○ Rec" / "● Rec m:ss" / "▶ Replay"; a click records, the ▾ part or a right-click opens the menu.
+    class SessionButton final : public juce::TextButton {
+    public:
+        std::function<void()> onRecord, onMenu;
+        int arrowW = 0;                                   // the ▾ part at the right (0 in compact view)
+        void mouseDown(const juce::MouseEvent& e) override {
+            menuHit = e.mods.isPopupMenu() || (arrowW > 0 && e.x >= getWidth() - arrowW);
+            juce::TextButton::mouseDown(e);
+        }
+        void clicked(const juce::ModifierKeys& m) override {
+            const bool menu = menuHit || m.isPopupMenu();
+            menuHit = false;
+            if (menu) { if (onMenu) onMenu(); }
+            else if (onRecord) onRecord();
+        }
+    private:
+        bool menuHit = false;
+    } sessionButton;
+    void showSessionMenu();
     class ReplayBar final : public juce::Component {
     public:
         explicit ReplayBar(LMWSynthEditor& e);

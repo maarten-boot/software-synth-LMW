@@ -96,7 +96,7 @@ void LMWSynthEditor::showPage(int tab) {
     updateStripText();
     if (strip != editStrip.isVisible()) { editStrip.setVisible(strip); resized(); }
     const juce::Component* alwaysShown[] = {&effectsTabButton, &routingTabButton, &instrumentButton, &tabBox, &editStrip, &patchLabel, &loadLabel, &loadButton,
-                                            &saveButton, &menuButton, &undoButton, &redoButton, &viewBox, &keyboard, &keyboardButton,
+                                            &saveButton, &menuButton, &undoButton, &redoButton, &viewBox, &keyboard, &keyboardButton, &sessionButton,   // S7.19 AI: hidden only without a recorder
                                             // Spec S6.24 (found 2026-11-26: they vanished on the other tabs): the playing controls follow
                                             // the keyboard (shown / hidden in resized()), not the tab
                                             &bendWheel, &modWheelCtl, &glideSlider, &glideModeBox, &bendRangeBox,
@@ -486,7 +486,7 @@ std::string LMWSynthEditor::viewText() const {
         std::vector<std::pair<int, std::string>> items;
         const std::pair<const juce::Component*, const char*> header[] = {
             {&menuButton, "Menu"}, {&tabBox, "Tab"}, {&effectsTabButton, "Effects"}, {&routingTabButton, "Routing"},
-            {&patchLabel, "Patch"}, {&sessionLamp, "Lamp"}, {&loadLabel, "CPU"}, {&undoButton, "Undo"}, {&redoButton, "Redo"},
+            {&patchLabel, "Patch"}, {&sessionButton, "Session"}, {&loadLabel, "CPU"}, {&undoButton, "Undo"}, {&redoButton, "Redo"},
             {&instrumentButton, "Presets"}, {&loadButton, "Load"}, {&saveButton, "Save"}, {&viewBox, "View"}};
         for (const auto& [c, name] : header)
             if (c->isVisible() && !c->getBounds().isEmpty()) items.emplace_back(c->getX(), name);
@@ -497,7 +497,10 @@ std::string LMWSynthEditor::viewText() const {
         s += "\n";
     }
     if (replayBar.isVisible()) s += "area " + rect(replayBar.getBounds()) + " replay\n";     // S7.19 AE (pictures)
-    if (sessionLamp.isVisible()) s += "area " + rect(sessionLamp.getBounds()) + " lamp\n";
+    if (sessionButton.isVisible()) {                       // S7.19 AO: for the pictures and the host test (read only)
+        s += "area " + rect(sessionButton.getBounds()) + " session\n";
+        s += "session_button " + sessionButton.getButtonText().toStdString() + "\n";
+    }
     return s;
 }
 

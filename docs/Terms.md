@@ -831,8 +831,10 @@ See also: [Take](#take), [Overdub](#overdub)
 Writes down everything you do while you play and experiment: every note (keys, MIDI in, SEQ steps, DRUMS hits),
 every fader, cable, preset and Synth 2 change, every panel moved in the rack or on the Schematic, the tab you look
 at, and each Undo / Redo, each with its time. You
-switch it on once (Menu › Session › Record sessions) and it stays on, also after a restart. A red "● Session m:ss"
-lamp in the header shows that it records.
+switch it on once — the Session button in the header ("○ Rec", left of CPU) or Menu › Session › Record sessions — and
+it stays on, also after a restart. The button turns red, "● Rec m:ss", while it records, and "▶ Replay" while a
+session replays; its ▾ (or a right-click) opens the Session menu: Record sessions, Replay..., Exit replay, Open
+sessions folder.
 
 - The files go to Documents/LMW-Synth Sessions, one per hour (session-<date>_<time>.lmwsession); each starts with
   the whole sound, so any file can be replayed on its own.
@@ -841,7 +843,7 @@ lamp in the header shows that it records.
 - PLAYER is off while the recorder is on.
 - Standalone only; in a DAW the DAW records.
 
-Where: Menu › Session; 9P /session on, off.
+Where: the Session button in the header (standalone), Menu › Session; 9P /session on, off.
 
 See also: [Replay](#replay), [Undo](#undo), [Take](#take)
 

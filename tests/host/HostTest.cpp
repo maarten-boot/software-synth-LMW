@@ -1558,6 +1558,7 @@ int main(int argc, char* argv[]) {
                     const auto h = headerOf();
                     std::printf("header: %s\n", h.c_str());
                     CHECK(h.rfind("Menu Tab Effects Routing Patch ", 0) == 0 && h.find("Presets Load Save View") != std::string::npos);
+                    CHECK(h.find("Patch Session CPU Undo") != std::string::npos);   // T-S7.19-header (LMW_SESSION_ANYWHERE)
                     CHECK(write9P(sockA, {"view"}, "tab matrix").empty());
                     CHECK(write9P(sockA, {"view"}, "press effects").empty());
                     CHECK(read9P(sockA, {"view"}).rfind("tab Effects\n", 0) == 0 && headerOf().find("Effects* ") != std::string::npos);
@@ -1589,8 +1590,10 @@ int main(int argc, char* argv[]) {
                         return std::atoi(v.c_str() + b);
                     };
                     const int before = noiseAt();
+                    CHECK(read9P(sockA, {"view"}).find("\nsession_button \xe2\x97\x8b") != std::string::npos);   // T-S7.19-header: ○ (off)
                     CHECK(write9P(sockA, {"session"}, "on").empty());
                     wait(150);
+                    CHECK(read9P(sockA, {"view"}).find("\nsession_button \xe2\x97\x8f") != std::string::npos);   // ● m:ss (recording)
                     const auto status = read9P(sockA, {"session"});
                     CHECK(write9P(sockA, {"view"}, "move NOISE right").empty());   // as the title bar's Right key
                     wait(150);
@@ -1619,7 +1622,8 @@ int main(int argc, char* argv[]) {
                     const int replayed = noiseAt();
                     // T-S7.19-picture: the replay bar and the lamp as /view areas while replaying, gone after Exit.
                     CHECK(read9P(sockA, {"view"}).find(" replay\n") != std::string::npos);
-                    CHECK(read9P(sockA, {"view"}).find(" lamp\n") != std::string::npos);
+                    CHECK(read9P(sockA, {"view"}).find(" session\n") != std::string::npos);
+                    CHECK(read9P(sockA, {"view"}).find("\nsession_button \xe2\x96\xb6") != std::string::npos);   // T-S7.19-header: ▶ (Replay)
                     CHECK(write9P(sockA, {"session"}, "exit").empty());
                     wait(150);
                     CHECK(read9P(sockA, {"view"}).find(" replay\n") == std::string::npos);

@@ -365,8 +365,8 @@ p9 write session "seek 0:02"; sleep 0.5
 shot lesson10-replay.png replay
 p9 write view "pointer away"; p9 write view "focus none"; sleep 0.5
 p9 cat snapshot > "$work/full.png"
-box=$(p9 cat view | awk '$1 == "size" { w = $2 } $1 == "area" && $6 == "lamp" { x = ($2 > 8 ? $2 - 8 : 0); printf "%dx%d+%d+0", w - x, $3 + $5 + 8, x }')
-[ -n "$box" ] || { echo "pictures.sh: no session lamp"; exit 1; }
+box=$(p9 cat view | awk '$1 == "size" { w = $2 } $1 == "area" && $6 == "session" { x = ($2 > 8 ? $2 - 8 : 0); printf "%dx%d+%d+0", w - x, $3 + $5 + 8, x }')
+[ -n "$box" ] || { echo "pictures.sh: no Session button"; exit 1; }
 convert "$work/full.png" -crop "$box" +repage "$out/lesson10-lamp.png"
 echo "  $out/lesson10-lamp.png"
 p9 write session exit

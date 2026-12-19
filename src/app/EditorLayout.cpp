@@ -1172,8 +1172,9 @@ void LMWSynthEditor::resized() {
     title.removeFromRight(m.gap / 2);
     loadLabel.setBounds(title.removeFromRight(wide ? 90 : 76).reduced(0, 3));   // Spec S6.28: left of Undo
     title.removeFromRight(m.gap / 2);
-    if (sessionLamp.isVisible()) {                        // Spec S7.19: left of the load meter
-        sessionLamp.setBounds(title.removeFromRight(wide ? 130 : 112).reduced(0, 3));
+    if (sessionButton.isVisible()) {                      // Spec S7.19 AK: left of the load meter
+        sessionButton.arrowW = wide ? 22 : 0;             // AN: compact without the ▾ (right-click still opens the menu)
+        sessionButton.setBounds(title.removeFromRight(wide ? 128 : 76).reduced(0, 2));
         title.removeFromRight(m.gap / 2);
     }
     patchLabel.setBounds(title);

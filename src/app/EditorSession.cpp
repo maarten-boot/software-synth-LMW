@@ -195,22 +195,33 @@ void LMWSynthEditor::updateSession() {
     auto* s = processor.session();
     if (s == nullptr) return;
     const bool rec = s->recording() && !s->replaying(), rep = s->replaying();
-    // Q a: "● Session m:ss" white on dark red (#B00020, 7.4:1) while recording; "▶ Replay" while replaying.
-    if (sessionLamp.isVisible() != (rec || rep)) { sessionLamp.setVisible(rec || rep); resized(); }
+    // Spec S7.19 AI–AN: the Session button, always shown (standalone). Off "○ Rec" as the other header buttons;
+    // recording "● Rec m:ss" white on dark red (#B00020, 7.4:1); replaying "▶ Replay" in the same red; compact
+    // view only the symbol (and the time); the ▾ marks the menu part (wide view).
+    if (!sessionButton.isVisible()) { sessionButton.setVisible(true); resized(); }
+    const bool compact = sessionButton.arrowW == 0;
+    const auto u = [](const char* t) { return juce::String::fromUTF8(t); };
+    auto text = rep ? u(compact ? "\xe2\x96\xb6" : "\xe2\x96\xb6 Replay")                        // ▶
+              : rec ? u(compact ? "\xe2\x97\x8f " : "\xe2\x97\x8f Rec ") + mss(s->fileMs())      // ●
+                    : u(compact ? "\xe2\x97\x8b" : "\xe2\x97\x8b Rec");                          // ○
+    if (!compact) text += u(" \xe2\x96\xbe");                                                      // ▾
+    if (sessionButton.getButtonText() != text) sessionButton.setButtonText(text);
     if (rec || rep) {
-        const auto text = rep ? juce::String::fromUTF8("\xe2\x96\xb6 Replay")
-                              : juce::String::fromUTF8("\xe2\x97\x8f Session ") + mss(s->fileMs());
-        if (sessionLamp.getText() != text) sessionLamp.setText(text, juce::dontSendNotification);
         const bool maxContrast = palette.minRatio >= 21.0;
         const juce::Colour red = maxContrast ? juce::Colour(kFg) : juce::Colour(0xffb00020);
         const juce::Colour onRed = maxContrast ? juce::Colour(kBg) : juce::Colour(0xffffffff);   // fixed on purpose (scan: allowed)
-        sessionLamp.setColour(juce::Label::backgroundColourId, red);
-        sessionLamp.setColour(juce::Label::textColourId, onRed);
-        sessionLamp.setColour(juce::Label::outlineColourId, red);
-        const auto tip = rep ? "Replaying " + s->replayName() : "Recording the session to " + s->currentFile().getFullPathName()
-                                                                    + " (Menu > Session)";
-        if (sessionLamp.getTooltip() != tip) sessionLamp.setTooltip(tip);
+        sessionButton.setColour(juce::TextButton::buttonColourId, red);
+        sessionButton.setColour(juce::TextButton::textColourOffId, onRed);
+    } else {
+        sessionButton.removeColour(juce::TextButton::buttonColourId);   // as the other header buttons
+        sessionButton.removeColour(juce::TextButton::textColourOffId);
     }
+    const juce::String tip = rep ? "Replaying " + s->replayName() + ". Click for the Session menu (Exit replay)."
+                           : rec ? "Recording the session to " + s->currentFile().getFullPathName()
+                                       + ". Click to stop recording; right-click or the arrow for the Session menu."
+                                 : juce::String("Session recorder: off. Click to record everything you play and change"
+                                                " (Menu > Session); right-click or the arrow for Replay and the folder.");
+    if (sessionButton.getTooltip() != tip && !sessionButton.isMouseOver()) sessionButton.setTooltip(tip);
     if (replayBar.isVisible() != rep) {
         replayBar.setVisible(rep);
         replayCover.setVisible(rep);
@@ -234,6 +245,21 @@ void LMWSynthEditor::updateSession() {
     const juce::String playTip = off ? "Off while the session is recorded (Menu > Session)"
                                      : "Play or stop the MIDI file (9P /player). In a DAW it plays while the host plays.";
     if (playerPlayButton.getTooltip() != playTip) playerPlayButton.setTooltip(playTip);
+}
+
+// Spec S7.19 AI: the Session button's menu (the same items as Menu › Session).
+void LMWSynthEditor::showSessionMenu() {
+    auto* s = processor.session();
+    if (s == nullptr) return;
+    juce::PopupMenu m;
+    m.addItem(1, "Record sessions", !s->replaying(), s->enabled());
+    m.addItem(2, "Replay...");
+    m.addItem(3, "Exit replay", s->replaying());
+    m.addItem(4, "Open sessions folder");
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&sessionButton),
+                    [safe = juce::Component::SafePointer<LMWSynthEditor>(this)](int item) {
+                        if (safe != nullptr && item > 0) safe->sessionMenu(item);
+                    });
 }
 
 void LMWSynthEditor::sessionMenu(int item) {

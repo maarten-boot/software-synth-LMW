@@ -966,9 +966,14 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     loadLabel.setJustificationType(juce::Justification::centred);   // Spec S6.28
     loadLabel.setTitle("Load");
     addAndMakeVisible(loadLabel);
-    sessionLamp.setJustificationType(juce::Justification::centred);   // Spec S7.19
-    sessionLamp.setTitle("Session");
-    addChildComponent(sessionLamp);
+    sessionButton.setTitle("Session");                    // Spec S7.19 AI: standalone only (AM)
+    sessionButton.setWantsKeyboardFocus(false);
+    sessionButton.onRecord = [this] {
+        if (sessionReplaying()) showSessionMenu();        // while replaying a click only opens the menu
+        else sessionMenu(1);
+    };
+    sessionButton.onMenu = [this] { showSessionMenu(); };
+    addChildComponent(sessionButton);
     addChildComponent(replayBar);
     replayCover.setTooltip("Replaying: Pause or Stop the replay (the bar above) to edit");
     addChildComponent(replayCover);
