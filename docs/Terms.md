@@ -941,9 +941,11 @@ transposes it. Mute and Transpose per track.
 Where: the Steps tab (tab box, after Drums): a lane per track, each step a box as wide as its duration (click to
 select, after the last step to add one), the step editor below (notes, duration, gate / tie, velocity, CV), the
 sockets beside each track; 9P /steps (the pattern as lines "t1 = C4/8@100 E4+G4/16 -/16"); its blocks STEPS 1-4 on
-the Schematic (right-click: the tab at that track). Every setting: [module reference](Modules.md#steps).
+the Schematic (right-click: the tab at that track); Rec per track (step record); Presets on the tab (Bass + arp,
+Polymeter 3:4, Berlin school, Chord stabs, Walking bass, Melody with velocity, your own). Every setting:
+[module reference](Modules.md#steps).
 
-See also: [Sequencer](#sequencer), [Duration](#duration), [Polymeter](#polymeter)
+See also: [Sequencer](#sequencer), [Duration](#duration), [Polymeter](#polymeter), [Step record](#step-record)
 
 ### Duration
 How long a STEPS step lasts before the next one starts: 1/32, 1/16, 1/8, 1/4, 1/2 or a whole note; dotted is
@@ -953,6 +955,16 @@ half as long again (1/8. = 3/16), a triplet two thirds (three 1/8t in the time o
 Where: STEPS.
 
 See also: [STEPS](#steps)
+
+### Step record
+Writing a pattern by playing it, one step at a time, without keeping time: each key you play (or each chord: the
+step is written when all its keys are up) becomes the next step, at a duration chosen beforehand and with the
+velocity you played. Rests and ties are added with buttons.
+
+Where: STEPS (the Steps tab: Rec beside a track, only while STEPS is stopped; Rest, Tie, Backspace while it
+records; the New step duration on top); 9P /steps "record 1" … "record off", "rest", "tie", "back".
+
+See also: [STEPS](#steps), [Duration](#duration), [Take](#take)
 
 ### Chain
 SEQ 2's Chain: SEQ 1's steps, then SEQ 2's, played as one long pattern (up to 32 steps) that loops, in SEQ 1's

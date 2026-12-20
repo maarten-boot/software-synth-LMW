@@ -328,12 +328,16 @@ void NinePService::build() {
             }).value_or("busy");
         });
     // Spec S5.49: /steps — STEPS: reads "running" (with the step each track plays: "running 3 1 - 7") or "stopped",
-    // then the pattern "tN = C4/8@100 E4+G4/16 -/16 …" per track; takes run, stop, toggle, clear, or such lines
+    // then (Phase 103) "record N after K" while a track is armed, then the pattern "tN = C4/8@100 E4+G4/16 -/16 …"
+    // per track; takes run, stop, toggle, clear, record 1 … 4 | off, rest, tie, back (step record), or such lines
     // (they replace those tracks; one undo step).
     tree.file("steps",
         [this] {
             return onMessageThread([](LMWSynthProcessor& p) {
+                p.drainStepsKeys();                                   // Phase 103: keys just played are recorded
                 std::string s = "stopped\n";
+                if (p.stepsArmed() >= 0)
+                    s = "stopped\nrecord " + std::to_string(p.stepsArmed() + 1) + " after " + std::to_string(p.stepsRecordAfter() + 1) + "\n";
                 if (p.stepsPlaying()) {
                     s = "running";
                     for (int t = 0; t < lmw::dsp::stepsTracks; ++t) s += p.stepsStep(t) < 0 ? std::string(" -") : " " + std::to_string(p.stepsStep(t) + 1);
@@ -351,12 +355,29 @@ void NinePService::build() {
                     p.setStepsRunning(t == "run" || (t == "toggle" && !p.stepsRunning()));
                     return {};
                 }
+                if (t.rfind("record", 0) == 0) {                     // Phase 103: record 1 … 4 | off
+                    const auto arg = t.size() > 6 ? std::string_view(t).substr(t.find_first_not_of(' ', 6)) : std::string_view{};
+                    if (arg == "off") { p.setStepsArmed(-1, -1); return {}; }
+                    if (arg.size() != 1 || arg[0] < '1' || arg[0] > '4') return "steps: record 1 … 4, or record off";
+                    if (p.stepsPlaying()) return "steps: record only while STEPS is stopped";
+                    const int tr = arg[0] - '1';
+                    p.drainStepsKeys();
+                    p.setStepsArmed(tr, p.stepsPattern().tracks[static_cast<std::size_t>(tr)].length - 1);
+                    return {};
+                }
+                if (t == "rest" || t == "tie" || t == "back") {      // Phase 103 (103-D): while a track is armed
+                    if (p.stepsArmed() < 0) return "steps: " + t + " needs an armed track (record 1 … 4)";
+                    p.drainStepsKeys();
+                    const bool done = t == "rest" ? p.stepsRecordRest() : t == "tie" ? p.stepsRecordTie() : p.stepsRecordBack();
+                    return done ? std::string() : "steps: nothing to " + t;
+                }
                 if (t == "clear") {
                     const LMWSynthProcessor::ScopedStep step(p, "Steps cleared");
                     p.setStepsPattern({});
                     return {};
                 }
-                if (t.find('=') == std::string::npos) return "steps: run, stop, toggle, clear, or lines t1 = C4/8@100 E4+G4/16 -/16 … (t1 to t4)";
+                if (t.find('=') == std::string::npos)
+                    return "steps: run, stop, toggle, clear, record 1 … 4 | off, rest, tie, back, or lines t1 = C4/8@100 E4+G4/16 -/16 … (t1 to t4)";
                 std::string why;
                 const auto pattern = lmw::dsp::stepsParsePattern(t, p.stepsPattern(), &why);
                 if (!pattern) return why;

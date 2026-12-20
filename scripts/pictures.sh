@@ -367,6 +367,17 @@ sleep 1.0
 shot lesson4-steps.png steps
 p9 write steps stop
 p9 write steps clear
+echo "STEPS step record (S5.49, Phase 103): Walking bass, track 2 armed, two notes and a chord played in"
+p9 write preset "steps Walking bass"
+p9 write steps "record 2"
+for k in "on 67" "off 67" "on 69" "off 69" "on 60
+on 64
+on 67" "off 60
+off 64
+off 67"; do p9 write keys "$k"; sleep 0.2; done
+shot lesson4-steprec.png steps
+p9 write steps "record off"
+p9 write steps clear
 p9 write view "tab Synth"
 echo "Session replay (S7.19 AE-AH), Lesson 10 step 6: a short session, replayed and paused halfway"
 p9 write preset "Default"

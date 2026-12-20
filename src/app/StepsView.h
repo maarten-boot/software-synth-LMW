@@ -6,12 +6,16 @@
 // editor of the selected step: 4 notes (type C#4, or play a key while a note field has focus), duration, Gate or Tie,
 // Velocity, CV; Add after, Delete, Duplicate, move, Rest. Keys on the lanes: Left / Right select, Up / Down the track,
 // Ctrl+Left / Right move, Delete removes, Insert adds. Every edit is one undo step.
+// Phase 103 (103-A … G): a Rec button per track arms step record (the played keys become steps after the selected
+// one; Rest, Tie and Backspace while armed); a Presets menu (built-ins and the user's own, as on the Drums tab).
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "app/BoxFrame.h"
 #include "app/PluginProcessor.h"
 #include "app/ThemeInk.h"
 #include "app/ParamTag.h"
+#include "app/StepsPresets.h"
+#include "app/TabPresetMenu.h"
 #include "dsp/Patch.h"
 #include "dsp/PortUse.h"
 #include "dsp/Steps.h"
@@ -67,6 +71,14 @@ public:
         newKind.setSelectedId(1, juce::dontSendNotification);
         newKind.setTooltip("New steps plain, dotted (x 1.5) or triplet (x 2/3)");
         addAndMakeVisible(newKind);
+        newBase.onChange = newKind.onChange = [this] {   // 103-B: recorded steps take this duration too
+            proc.setStepsNewDuration(std::max(0, newBase.getSelectedId() - 1), std::max(0, newKind.getSelectedId() - 1));
+        };
+        newBase.onChange();
+        presets.setTooltip("Presets: a pattern with its swing, gate scale and per track transpose (not the tempo); "
+                           "your own presets; Save as preset...");
+        presets.onClick = [this] { showPresets(); };
+        addAndMakeVisible(presets);
 
         for (std::size_t t = 0; t < rows.size(); ++t) {
             auto& r = rows[t];
@@ -83,6 +95,20 @@ public:
             };
             lmw::app::tagParam(r.mute, P::stepsMute[t]);
             addAndMakeVisible(r.mute);
+            r.rec.setClickingTogglesState(false);
+            r.rec.setTooltip("Step record (only while STEPS is stopped): each key or chord you play becomes a step after the "
+                             "selected one, at the New step duration; a chord is written when all keys are up. While armed: "
+                             "Rest adds a rest, Tie ties the last step, Backspace removes it. Click again (or Run) to stop");
+            r.rec.setTitle("Track " + n + " Rec");
+            r.rec.onClick = [this, t] {
+                const int tr = static_cast<int>(t);
+                if (proc.stepsArmed() == tr) { proc.setStepsArmed(-1, -1); refresh(); return; }
+                const int len = proc.stepsPattern().tracks[t].length;
+                proc.setStepsArmed(tr, selTrack == tr && selStep >= 0 ? selStep : len - 1);
+                refresh();
+                lanes.grabKeyboardFocus();                   // the QWERTY keys play (and record)
+            };
+            addAndMakeVisible(r.rec);
             slider(r.transpose, P::stepsTranspose[t], r.transposeA, "Transpose this track, in semitones (-24 to +24)", "Track " + n + " Transpose");
             r.transpose.setTextBoxStyle(juce::Slider::TextBoxRight, false, 40, 20);
             choices(r.target, P::stepsTarget[t]);
@@ -147,7 +173,10 @@ public:
         stepSlider(cv, 0, 1, 0.01, "CV: a value 0 … 1 for this step on the track's cv socket (cable it to any input)", "Step CV",
                    [](D::StepsStep& s, double v) { s.cv = static_cast<float>(v); });
         tie.setTooltip("Tie: the notes hold into the next step (the same note there is not struck again)");
-        tie.onClick = [this] { editStep("Step tie", [this](D::StepsStep& s) { s.tie = tie.getToggleState(); }); };
+        tie.onClick = [this] {
+            if (proc.stepsArmed() >= 0 && tie.getToggleState()) { proc.stepsRecordTie(); refresh(); return; }   // 103-D
+            editStep("Step tie", [this](D::StepsStep& s) { s.tie = tie.getToggleState(); });
+        };
         addAndMakeVisible(tie);
         const auto button = [this](juce::TextButton& b, const juce::String& tip, std::function<void()> f) {
             b.setTooltip(tip);
@@ -159,7 +188,11 @@ public:
         button(duplicateB, "Duplicate the selected step", [this] { duplicate(); });
         button(leftB, "Move the selected step one place left (Ctrl+Left)", [this] { move(-1); });
         button(rightB, "Move the selected step one place right (Ctrl+Right)", [this] { move(1); });
-        button(restB, "Make the selected step a rest (no notes; its duration stays)", [this] { editStep("Step rest", [](D::StepsStep& s) { s.notes = {-1, -1, -1, -1}; }); });
+        button(restB, "Make the selected step a rest (no notes; its duration stays). While a track records: add a rest step",
+               [this] {
+                   if (proc.stepsArmed() >= 0) { proc.stepsRecordRest(); refresh(); return; }
+                   editStep("Step rest", [](D::StepsStep& s) { s.notes = {-1, -1, -1, -1}; });
+               });
         for (auto* l : {&swingL, &gateScaleL, &tempoL, &newL, &notesL, &durL, &gateL, &velL, &cvL, &whereL, &laneHelpL, &headL, &onL, &modeL}) {
             l->setJustificationType(juce::Justification::centredLeft);
             l->setInterceptsMouseClicks(false, false);
@@ -182,6 +215,7 @@ public:
     void selectTrack(int t) {
         selTrack = std::clamp(t, 0, lmw::dsp::stepsTracks - 1);
         selStep = proc.stepsPattern().tracks[static_cast<std::size_t>(selTrack)].length > 0 ? 0 : -1;
+        selChanged();
         refreshEditor();
         lanes.repaint();
     }
@@ -190,6 +224,7 @@ public:
         const auto& tr = proc.stepsPattern().tracks[static_cast<std::size_t>(selTrack)];
         std::string s = "steps track " + std::to_string(selTrack + 1) + " step " + std::to_string(selStep + 1) + " of " + std::to_string(tr.length);
         if (selStep >= 0 && selStep < tr.length) s += " " + lmw::dsp::stepsStepText(tr.steps[static_cast<std::size_t>(selStep)]);
+        if (proc.stepsArmed() >= 0) s += " record " + std::to_string(proc.stepsArmed() + 1);
         return s;
     }
 
@@ -205,8 +240,8 @@ public:
             boxes.push_back({area, title});
             top = lmw::app::boxInner(area);
         };
-        box(topRow, 4 + 76 + 4 + 70 + 4 + 70 + 4 + 44 + 4 + 80 + 4 + 4, "Transport");
-        take(run, 76); take(onL, 70); take(on, 70); take(modeL, 44); take(mode, 80);
+        box(topRow, 4 + 76 + 4 + 70 + 4 + 70 + 4 + 44 + 4 + 80 + 4 + 96 + 4 + 4, "Transport");
+        take(run, 76); take(onL, 70); take(on, 70); take(modeL, 44); take(mode, 80); take(presets, 96);
         box(topRow, 4 + 48 + 4 + 150 + 4 + 76 + 4 + 150 + 4 + 52 + 4 + 170 + 4 + 72 + 4 + 72 + 4 + 84 + 4 + 4, "Timing");
         take(swingL, 48); take(swing, 150);
         take(gateScaleL, 76); take(gateScale, 150);
@@ -228,6 +263,7 @@ public:
             auto line1 = row.removeFromTop(std::min(26, row.getHeight() / 2));
             w.name.setBounds(line1.removeFromLeft(62));
             w.mute.setBounds(line1.removeFromLeft(50).reduced(0, 2)); line1.removeFromLeft(4);
+            w.rec.setBounds(line1.removeFromLeft(44).reduced(0, 2)); line1.removeFromLeft(4);
             w.target.setBounds(line1.removeFromLeft(76).reduced(0, 2)); line1.removeFromLeft(4);
             w.transpose.setBounds(line1.reduced(0, 2));
             auto line2 = row.removeFromTop(std::min(40, row.getHeight()));
@@ -368,6 +404,15 @@ private:
                     g.setFont(lmw::app::smallFont(std::min(12.0f, (inner.getHeight() - 8.0f) / 4.0f + 3.0f)));
                     g.drawFittedText(text, inner.withTrimmedBottom(static_cast<int>(vh) + 4).toNearestInt(), juce::Justification::topLeft, 4, 0.7f);
                 }
+                if (view.proc.stepsArmed() == t) {                   // 103-A: where the next recorded step goes
+                    double rx = 0.0;
+                    const int after = std::clamp(view.proc.stepsRecordAfter(), -1, tr.length - 1);
+                    for (int k = 0; k <= after; ++k) rx += tr.steps[static_cast<std::size_t>(k)].beats();
+                    const float x = static_cast<float>(rx * 4.0 * unitPx) - offset;
+                    g.setColour(kFg);
+                    g.fillRect(x - 2.0f, y + 2.0f, 4.0f, rh - 4.0f);
+                    g.fillRect(x - 6.0f, y + 2.0f, 12.0f, 3.0f);
+                }
                 if (tr.length < lmw::dsp::stepsMaxSteps) {           // where a click adds a step
                     const float x = static_cast<float>(at * 4.0 * unitPx) - offset;
                     const auto plus = juce::Rectangle<float>(x + 4.0f, y + rh * 0.5f - 6.0f, 12.0f, 12.0f);
@@ -386,7 +431,7 @@ private:
             view.selTrack = t;
             for (int k = 0; k < tr.length; ++k) {
                 at += tr.steps[static_cast<std::size_t>(k)].beats();
-                if (beat < at) { view.selStep = k; view.refreshEditor(); repaint(); return; }
+                if (beat < at) { view.selStep = k; view.selChanged(); view.refreshEditor(); repaint(); return; }
             }
             view.selStep = tr.length - 1;
             view.addAfter();                                 // after the last step: a new one
@@ -401,16 +446,17 @@ private:
             const int len = view.proc.stepsPattern().tracks[static_cast<std::size_t>(view.selTrack)].length;
             if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey) {
                 if (len > 0) view.selStep = std::clamp(view.selStep + (code == juce::KeyPress::leftKey ? -1 : 1), 0, len - 1);
-                view.refreshEditor(); view.showSelected(); repaint();
+                view.selChanged(); view.refreshEditor(); view.showSelected(); repaint();
                 return true;
             }
             if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey) {
                 view.selTrack = std::clamp(view.selTrack + (code == juce::KeyPress::upKey ? -1 : 1), 0, lmw::dsp::stepsTracks - 1);
                 const int l2 = view.proc.stepsPattern().tracks[static_cast<std::size_t>(view.selTrack)].length;
                 view.selStep = l2 == 0 ? -1 : std::clamp(view.selStep, 0, l2 - 1);
-                view.refreshEditor(); view.showSelected(); repaint();
+                view.selChanged(); view.refreshEditor(); view.showSelected(); repaint();
                 return true;
             }
+            if (code == juce::KeyPress::backspaceKey && view.proc.stepsArmed() >= 0) { view.proc.stepsRecordBack(); view.refresh(); return true; }   // 103-D
             if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) { view.deleteStep(); return true; }
             if (code == juce::KeyPress::insertKey) { view.addAfter(); return true; }
             return false;                                    // the QWERTY note keys, Space: the editor's
@@ -423,7 +469,7 @@ private:
 
     struct Row {
         juce::Label name, info;
-        juce::TextButton mute{"Mute"};
+        juce::TextButton mute{"Mute"}, rec{"Rec"};
         juce::Slider transpose;
         juce::ComboBox target;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> transposeA;
@@ -438,7 +484,14 @@ private:
         if (!f(p) || p == proc.stepsPattern()) return;
         if (dragging) proc.setStepsPattern(p);
         else { const LMWSynthProcessor::ScopedStep step(proc, name); proc.setStepsPattern(p); }
+        selChanged();
         refresh();
+    }
+    // 103-B: while this track records, the next step goes after the selected one.
+    void selChanged() {
+        if (proc.stepsArmed() != selTrack) return;
+        proc.setStepsRecordAfter(selStep);
+        shownAfter = proc.stepsRecordAfter();
     }
     void editStep(const juce::String& name, const std::function<void(lmw::dsp::StepsStep&)>& f) {
         if (filling) return;
@@ -553,7 +606,8 @@ private:
         const auto& tr = proc.stepsPattern().tracks[static_cast<std::size_t>(selTrack)];
         const bool has = selStep >= 0 && selStep < tr.length;
         whereL.setText("Track " + juce::String(selTrack + 1) + (has ? ", step " + juce::String(selStep + 1) + " of " + juce::String(tr.length)
-                                                                    : juce::String(": no step (click the lane)")), juce::dontSendNotification);
+                                                                    : juce::String(": no step (click the lane)"))
+                           + (proc.stepsArmed() == selTrack ? juce::String(", recording") : juce::String()), juce::dontSendNotification);
         const lmw::dsp::StepsStep st = has ? tr.steps[static_cast<std::size_t>(selStep)] : lmw::dsp::StepsStep{};
         for (std::size_t k = 0; k < notes.size(); ++k) {
             if (!notes[k].hasKeyboardFocus(false) || !has)
@@ -573,6 +627,81 @@ private:
                                    static_cast<juce::Component*>(&restB)})
             c->setEnabled(has);
     }
+    // 103-G: the built-ins, the user's own (Documents/LMW-Synth Presets/STEPS), Save as preset...
+    void showPresets() {
+        namespace tp = lmw::tabpresets;
+        juce::PopupMenu m;
+        const auto& list = lmw::stepspresets::builtIn();
+        for (std::size_t i = 0; i < list.size(); ++i) m.addItem(static_cast<int>(i) + 1, juce::String(list[i].name));
+        const auto dir = tp::folder("STEPS");
+        const auto own = tp::ownFiles(dir);
+        tp::addOwnItems(m, own, dir);
+        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&presets),
+            [safe = juce::Component::SafePointer<StepsView>(this),
+             back = juce::Component::SafePointer<juce::Component>(juce::Component::getCurrentlyFocusedComponent()), own, dir](int r) {
+                if (safe == nullptr) return;
+                if (r > 0 && r <= static_cast<int>(lmw::stepspresets::builtIn().size()))
+                    safe->applyPreset(lmw::stepspresets::builtIn()[static_cast<std::size_t>(r - 1)]);
+                else if (r >= tp::ownBase && r < tp::ownBase + own.size()) {
+                    if (const auto p = tp::load(*safe, "steps", own[r - tp::ownBase])) safe->applyOwn(*p);
+                } else if (r == tp::saveId) {
+                    tp::saveAs(*safe, "Steps", dir, "steps", [safe](const std::string& name) {
+                        return safe != nullptr ? safe->currentPreset(name) : tp::Preset{name, {}};
+                    });
+                    return;                                  // the dialog has the focus
+                } else if (r == tp::showId) dir.revealToUser();
+                if (safe->refocus) safe->refocus(back);
+            });
+    }
+    // The steps.* settings but On and Mode, and the pattern lines t1 … t4.
+    lmw::tabpresets::Preset currentPreset(const std::string& name) {
+        lmw::tabpresets::Preset p{name, lmw::tabpresets::currentValues(proc, "steps.", {lmw::param::stepsOn, lmw::param::stepsMode})};
+        const auto text = lmw::dsp::stepsPatternText(proc.stepsPattern());
+        std::size_t at = 0;
+        while (at < text.size()) {
+            const auto nl = text.find('\n', at);
+            const auto line = text.substr(at, nl == std::string::npos ? std::string::npos : nl - at);
+            at = nl == std::string::npos ? text.size() : nl + 1;
+            const auto eq = line.find(" = ");
+            if (eq != std::string::npos) p.values.emplace_back(line.substr(0, eq), line.substr(eq + 3));
+        }
+        return p;
+    }
+    void setParam(const char* id, const juce::String& text) {
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(proc.state().getParameter(id)))
+            if (const auto v = LMWSynthProcessor::parseValue(*p, text)) LMWSynthProcessor::setNormalised(*p, *v);
+    }
+public:
+    // 103-G: a built-in preset — the pattern, swing, gate scale, per track target (Both), mute (Off), transpose; one
+    // undo step. Also 9P /preset "steps <name>".
+    void applyPreset(const lmw::stepspresets::Preset& pr) {
+        namespace P = lmw::param;
+        const LMWSynthProcessor::ScopedStep step(proc, "Steps preset " + juce::String(pr.name));
+        setParam(P::stepsSwing, juce::String(pr.swing));
+        setParam(P::stepsGateScale, juce::String(pr.gateScale));
+        for (std::size_t t = 0; t < 4; ++t) {
+            setParam(P::stepsTarget[t], "Both");
+            setParam(P::stepsMute[t], "Off");
+            setParam(P::stepsTranspose[t], juce::String(pr.transpose[t]));
+        }
+        proc.setStepsPattern(lmw::dsp::stepsParsePattern(pr.pattern, {}).value_or(lmw::dsp::StepsPattern{}));
+        selChanged();
+        refresh();
+    }
+    // One of the user's files: its steps.* values (not On, Mode) and pattern; tracks it does not name are empty.
+    void applyOwn(const lmw::tabpresets::Preset& p) {
+        const LMWSynthProcessor::ScopedStep step(proc, "Steps preset " + juce::String::fromUTF8(p.name.c_str()));
+        std::string pattern;
+        for (const auto& [id, text] : p.values) {
+            if (id.size() == 2 && id[0] == 't') { pattern += id + " = " + text + "\n"; continue; }
+            if (id.rfind("steps.", 0) != 0 || id == lmw::param::stepsOn || id == lmw::param::stepsMode) continue;
+            setParam(id.c_str(), juce::String::fromUTF8(text.c_str()));
+        }
+        proc.setStepsPattern(lmw::dsp::stepsParsePattern(pattern, {}).value_or(lmw::dsp::StepsPattern{}));
+        selChanged();
+        refresh();
+    }
+private:
     void timerCallback() override {
         if (proc.stepsVersion() != shownVersion) refresh();
         const auto runText = proc.stepsRunning() || proc.stepsPlaying() ? juce::String("Stop") : juce::String("Run");
@@ -580,6 +709,19 @@ private:
         for (std::size_t t = 0; t < rows.size(); ++t) {
             const bool muted = proc.state().getRawParameterValue(lmw::param::stepsMute[t])->load() >= 0.5f;
             if (rows[t].mute.getToggleState() != muted) rows[t].mute.setToggleState(muted, juce::dontSendNotification);
+            const bool armed = proc.stepsArmed() == static_cast<int>(t);
+            if (rows[t].rec.getToggleState() != armed) rows[t].rec.setToggleState(armed, juce::dontSendNotification);
+        }
+        // 103-B: the selection follows the record point (a recorded step, Backspace, an arm over 9P).
+        if (const int arm = proc.stepsArmed(); arm >= 0 && (arm != shownArm || proc.stepsRecordAfter() != shownAfter)) {
+            shownArm = arm;
+            shownAfter = proc.stepsRecordAfter();
+            selTrack = arm;
+            selStep = shownAfter;
+            refreshEditor(); showSelected(); lanes.repaint();
+        } else if (arm < 0 && shownArm >= 0) {
+            shownArm = -1;
+            refreshEditor(); lanes.repaint();
         }
         std::array<int, lmw::dsp::stepsTracks> now{};
         for (int t = 0; t < lmw::dsp::stepsTracks; ++t) now[static_cast<std::size_t>(t)] = proc.stepsPlaying() ? proc.stepsStep(t) : -1;
@@ -588,7 +730,7 @@ private:
         const auto key = proc.lastPlayedKey();
         if (key != shownKey) {
             shownKey = key;
-            for (std::size_t k = 0; k < notes.size(); ++k)
+            for (std::size_t k = 0; k < notes.size() && proc.stepsArmed() < 0; ++k)
                 if (notes[k].hasKeyboardFocus(false)) {
                     const int n = static_cast<int>(key & 0x7F);
                     if (n >= lmw::dsp::stepsNoteLowest && n <= lmw::dsp::stepsNoteHighest) {
@@ -603,7 +745,7 @@ private:
     LMWSynthProcessor& proc;
     std::vector<lmw::app::Box> boxes;
     float fontPx = 13.0f;
-    juce::TextButton run{"Run"};
+    juce::TextButton run{"Run"}, presets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
     juce::ComboBox on, mode, newBase, newKind;
     juce::Slider swing, gateScale, tempo;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> onA, modeA;
@@ -619,10 +761,11 @@ private:
         rightB{juce::String::fromUTF8("\xe2\x96\xb6")}, restB{"Rest"};
     juce::Label swingL{{}, "Swing"}, gateScaleL{{}, "Gate scale"}, tempoL{{}, "Tempo"}, newL{{}, "New step"}, notesL{{}, "Notes"},
         durL{{}, "Duration"}, gateL{{}, "Gate"}, velL{{}, "Velocity"}, cvL{{}, "CV"}, whereL,
-        headL{{}, "Track, Mute, Target, Transpose (semitones); sockets"}, onL{{}, "With SEQ"}, modeL{{}, "Mode"},
+        headL{{}, "Track, Mute, Rec, Target, Transpose; sockets"}, onL{{}, "With SEQ"}, modeL{{}, "Mode"},
         laneHelpL{{}, "Steps (a box as wide as its duration; a click selects, after the last step adds; bars: gate above, velocity below)"};
     int selTrack = 0, selStep = -1;
     bool filling = false, dragging = false;
     std::uint32_t shownVersion = 0, shownKey = 0;
+    int shownArm = -1, shownAfter = -2;
     std::array<int, lmw::dsp::stepsTracks> shownSteps{-2, -2, -2, -2};
 };

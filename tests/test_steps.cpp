@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // T-S5.49-steps: STEPS (src/dsp/Steps.h) — pattern text round trip, uneven / dotted / triplet timing, gate, tie,
 // velocity, chords, CV, polymeter loops, swing, transpose, a note-off for every note-on (also at Stop).
+// T-S5.49-rec (Phase 103): the step recorder (chords, at most 4 notes, velocity), insert / erase, the built-in presets.
 #include "dsp/Steps.h"
+#include "app/StepsPresets.h"
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -181,6 +183,58 @@ int main() {
         p.start();
         p.process(256, 0.0, perSample, StepsTrack{}, {}, [&](const SeqEvent& e) { ev.push_back(e); });
         CHECK(ev.empty());
+    }
+    // T-S5.49-rec: a key alone; a chord written only when all keys are up (played order, the loudest velocity);
+    // at most 4 notes; a key pressed twice counts once; keys outside C0 .. C8 and unknown offs ignored.
+    {
+        StepsRecorder r;
+        r.on(60, 90);
+        CHECK(r.busy());
+        auto st = r.off(60);
+        CHECK(st && st->notes[0] == 60 && st->notes[1] == -1 && st->velocity == 90 && !r.busy());
+        r.on(67, 80); r.on(64, 120);
+        CHECK(!r.off(67));
+        r.on(67, 30);                                    // pressed again while E4 is held: one note
+        CHECK(!r.off(64));
+        st = r.off(67);
+        CHECK(st && st->notes[0] == 67 && st->notes[1] == 64 && st->notes[2] == -1 && st->velocity == 120);
+        for (int n : {48, 52, 55, 59, 62}) r.on(n, 100);
+        for (int n : {48, 52, 55, 59}) CHECK(!r.off(n));
+        st = r.off(62);
+        CHECK(st && st->notes[0] == 48 && st->notes[3] == 59);
+        r.on(5, 100);                                    // below C0
+        CHECK(!r.busy() && !r.off(5) && !r.off(70));
+        r.on(60, 100);
+        r.reset();
+        CHECK(!r.busy() && !r.off(60));
+    }
+    {
+        auto tr = track("C4/8 D4/8");
+        StepsStep e;
+        e.notes = {64, -1, -1, -1};
+        CHECK(stepsInsert(tr, 1, e) && stepsTrackText(tr) == " C4/8 E4/16 D4/8");
+        CHECK(stepsInsert(tr, 0, e) && stepsInsert(tr, tr.length, e) && tr.length == 5);
+        CHECK(!stepsInsert(tr, 7, e) && !stepsInsert(tr, -1, e));
+        CHECK(stepsErase(tr, 0) && stepsErase(tr, 3) && stepsTrackText(tr) == " C4/8 E4/16 D4/8");
+        CHECK(!stepsErase(tr, 3) && !stepsErase(tr, -1));
+        StepsTrack full;
+        while (stepsInsert(full, full.length, e)) {}
+        CHECK(full.length == stepsMaxSteps && !stepsInsert(full, 0, e));
+    }
+    // T-S5.49-rec: every built-in preset parses, names at least one track, and plays with a note-off for every note-on.
+    {
+        const auto& list = lmw::stepspresets::builtIn();
+        CHECK(list.size() == 6);
+        for (const auto& pr : list) {
+            std::string why;
+            const auto p = stepsParsePattern(pr.pattern, StepsPattern{}, &why);
+            if (!p) std::printf("preset %s: %s\n", pr.name.c_str(), why.c_str());
+            CHECK(p && !p->empty());
+            if (p) for (const auto& tr : p->tracks) if (tr.length > 0) CHECK(balanced(run(tr, 8.0)));
+            CHECK(pr.swing >= 0.0 && pr.swing <= 0.75 && pr.gateScale >= 0.1 && pr.gateScale <= 1.0);
+        }
+        const auto poly = stepsParsePattern(list[1].pattern, StepsPattern{});
+        CHECK(poly && poly->tracks[0].totalBeats() == 1.5 && poly->tracks[1].totalBeats() == 2.0);   // 3 : 4
     }
     std::printf("%s (%d failures)\n", failures == 0 ? "T-S5.49-steps: all passed" : "T-S5.49-steps: FAILED", failures);
     return failures == 0 ? 0 : 1;

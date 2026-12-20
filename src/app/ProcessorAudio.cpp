@@ -385,9 +385,9 @@ void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSe
 void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSeq, int target) noexcept {
     using K = lmw::dsp::NoteEvent::Kind;
     if (!fromSeq && e.kind == K::On && drumKeyAt < 0) drumKeyAt = midiOffset;   // S5.41: a played note (Key start)
-    if (!fromSeq && e.kind == K::On)                                             // S5.49 102-D: the Steps tab's note fields
-        playedKey.store(((playedKey.load(std::memory_order_relaxed) >> 8) + 1) << 8 | (static_cast<std::uint32_t>(e.note) & 0x7F),
-                        std::memory_order_relaxed);
+    if (!fromSeq && e.kind != K::AllOff)                 // S5.49 102-D / 103-F: the Steps tab's note fields, step record
+        stepsKeys.push({e.kind == K::On, static_cast<unsigned char>(e.note & 0x7F),
+                        static_cast<unsigned char>(std::clamp(juce::roundToInt(e.velocity * 127.0f), 1, 127))});
     if (!fromSeq && keysTranspose() && e.kind != K::AllOff) {   // S5.35 / S5.49: Key mode
         const auto n = static_cast<std::size_t>(std::clamp(static_cast<int>(e.note), 0, 127));
         if (e.kind == K::On && !seqKeys[n]) { seqKeys[n] = true; ++seqKeyCount; seqLastKey = e.note; }
@@ -574,6 +574,68 @@ void LMWSynthProcessor::setStepsPattern(const lmw::dsp::StepsPattern& p) {
     if (p.empty()) apvts.state.removeProperty(stepsProp, nullptr);
     else apvts.state.setProperty(stepsProp, juce::String::fromUTF8(lmw::dsp::stepsPatternText(p).c_str()), nullptr);
     noteChange();
+}
+
+// Phase 103 (S5.49 103-A … F): step record, message thread.
+void LMWSynthProcessor::setStepsArmed(int track, int after) {
+    stepsRec.reset();
+    stepsArm = track >= 0 && track < lmw::dsp::stepsTracks && !stepsPlaying() ? track : -1;
+    stepsAfter = -1;
+    if (stepsArm >= 0) setStepsRecordAfter(after);
+    ++stepsSerial;
+}
+void LMWSynthProcessor::setStepsRecordAfter(int after) {
+    if (stepsArm < 0) return;
+    const int len = stepsPat.tracks[static_cast<std::size_t>(stepsArm)].length;
+    stepsAfter = std::clamp(after, -1, len - 1);
+}
+bool LMWSynthProcessor::stepsRecordStep(const lmw::dsp::StepsStep& recorded, const juce::String& what) {
+    if (stepsArm < 0) return false;
+    auto st = recorded;
+    st.base = static_cast<std::uint8_t>(std::clamp(stepsNewBase, 0, static_cast<int>(lmw::dsp::stepsBaseBeats.size()) - 1));
+    st.kind = static_cast<lmw::dsp::StepsDurKind>(std::clamp(stepsNewKind, 0, 2));
+    auto p = stepsPat;
+    auto& tr = p.tracks[static_cast<std::size_t>(stepsArm)];
+    setStepsRecordAfter(stepsAfter);                  // an undo may have shortened the track
+    if (!lmw::dsp::stepsInsert(tr, stepsAfter + 1, st)) return false;
+    const ScopedStep step(*this, what);
+    setStepsPattern(p);
+    ++stepsAfter;
+    return true;
+}
+bool LMWSynthProcessor::stepsRecordRest() { return stepsRecordStep({}, "Step recorded (rest)"); }
+bool LMWSynthProcessor::stepsRecordTie() {
+    if (stepsArm < 0) return false;
+    setStepsRecordAfter(stepsAfter);
+    auto p = stepsPat;
+    auto& tr = p.tracks[static_cast<std::size_t>(stepsArm)];
+    if (stepsAfter < 0) return false;
+    auto& st = tr.steps[static_cast<std::size_t>(stepsAfter)];
+    if (st.tie || st.rest()) return false;
+    st.tie = true;
+    const ScopedStep step(*this, "Step tied");
+    setStepsPattern(p);
+    return true;
+}
+bool LMWSynthProcessor::stepsRecordBack() {
+    if (stepsArm < 0) return false;
+    setStepsRecordAfter(stepsAfter);
+    auto p = stepsPat;
+    if (!lmw::dsp::stepsErase(p.tracks[static_cast<std::size_t>(stepsArm)], stepsAfter)) return false;
+    const ScopedStep step(*this, "Step removed");
+    setStepsPattern(p);
+    --stepsAfter;
+    return true;
+}
+void LMWSynthProcessor::drainStepsKeys() {
+    if (stepsArm >= 0 && stepsPlaying()) setStepsArmed(-1, -1);   // 103-E: only while stopped
+    StepsKey k;
+    while (stepsKeys.pop(k)) {
+        if (k.on) playedKey = ((playedKey >> 8) + 1) << 8 | k.note;
+        if (stepsArm < 0) continue;
+        if (k.on) stepsRec.on(k.note, k.velocity);
+        else if (const auto st = stepsRec.off(k.note)) stepsRecordStep(*st, "Step recorded");
+    }
 }
 
 // Merges `count` events (in time order) into seqEvents (in time order); at the same sample, seqEvents' first.

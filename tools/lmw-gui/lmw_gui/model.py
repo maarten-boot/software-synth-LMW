@@ -150,6 +150,7 @@ class Presets:
     instruments: dict[str, list[str]] = field(default_factory=dict)   # family -> names ("" first: Default)
     modules: dict[str, list[str]] = field(default_factory=dict)       # module -> names
     drums: list[str] = field(default_factory=list)
+    steps: list[str] = field(default_factory=list)                    # S5.49 103-G
 
 
 def parse_presets(text: str) -> Presets:
@@ -166,6 +167,8 @@ def parse_presets(text: str) -> Presets:
             out.modules.setdefault(group, []).append(name)
         elif kind == "drums":
             out.drums.append(name)
+        elif kind == "steps":
+            out.steps.append(name)
     return out
 
 

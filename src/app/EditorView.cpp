@@ -388,7 +388,8 @@ bool sameText(std::string_view a, std::string_view b) {
 
 // Spec S10.15 (Phase 20): /presets lists every name /preset takes, one per line, tab separated:
 // "instrument<TAB><family><TAB><name>" (own files: family "Own"), "module<TAB><module><TAB><name>" for each
-// parameter prefix with presets (built-in, "Default", own files), "drums<TAB><TAB><name>". Any thread: no window needed.
+// parameter prefix with presets (built-in, "Default", own files), "drums<TAB><TAB><name>", "steps<TAB><TAB><name>"
+// (own files: group "Own"). Any thread: no window needed.
 std::string LMWSynthEditor::presetsText(const std::vector<std::string>& modules) {
     std::string s = "instrument\t\tDefault\n";
     for (const auto& ins : lmw::instruments::builtIn()) s += "instrument\t" + ins.family + "\t" + ins.name + "\n";
@@ -403,6 +404,9 @@ std::string LMWSynthEditor::presetsText(const std::vector<std::string>& modules)
             s += "module\t" + m + "\t" + f.getFileNameWithoutExtension().toStdString() + "\n";
     }
     for (const auto& r : lmw::drumpresets::rhythms()) s += "drums\t\t" + r.name + "\n";
+    for (const auto& r : lmw::stepspresets::builtIn()) s += "steps\t\t" + r.name + "\n";   // S5.49 103-G
+    for (const auto& f : lmw::tabpresets::ownFiles(lmw::tabpresets::folder("STEPS")))
+        s += "steps\tOwn\t" + f.getFileNameWithoutExtension().toStdString() + "\n";
     return s;
 }
 
@@ -417,6 +421,20 @@ std::string LMWSynthEditor::runPreset(const std::string& text) {
         for (const auto& r : lmw::drumpresets::rhythms())
             if (sameText(r.name, rest)) { drumsView->applyRhythm(r); return {}; }
         return "no drum rhythm named " + rest;
+    }
+    if (sameText(first, "steps") && stepsView) {           // Spec S5.49 (103-G): a STEPS preset (built-in or own)
+        for (const auto& pr : lmw::stepspresets::builtIn())
+            if (sameText(pr.name, rest)) { stepsView->applyPreset(pr); return {}; }
+        for (const auto& f : lmw::tabpresets::ownFiles(lmw::tabpresets::folder("STEPS")))
+            if (sameText(f.getFileNameWithoutExtension().toStdString(), rest)) {
+                std::string why;
+                auto pr = lmw::tabpresets::parse("steps", f.loadFileAsString().toStdString(), &why);
+                if (!pr) return f.getFileName().toStdString() + ": " + why;
+                if (pr->name.empty()) pr->name = rest;
+                stepsView->applyOwn(*pr);
+                return {};
+            }
+        return "no steps preset named " + rest;
     }
     if ((sameText(first, "tutorial") || sameText(first, "lesson")) && !rest.empty()) {          // Spec S7.9
         const int n = std::atoi(rest.c_str());

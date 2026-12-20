@@ -212,6 +212,13 @@ the key is let go.
    each looping on its own length. Click a socket beside a track (e.g. *pitch*) and connect it to *vco3.pitch*:
    that track now drives VCO 3 alone.
 
+   **Play the steps in** ([step record](../Terms.md#step-record)): choose *New step* 1/8, press *Rec* beside
+   track 2 and play a few keys, one after the other: each becomes a step. Hold three keys and let go: a chord. Press
+   *Rest* for a pause, *Tie* to hold the last step into the next, Backspace to take a step back. *Rec* again (or
+   *Run*) ends it. Or begin from *Presets › Walking bass* and change it.
+
+   ![Step record on track 2: Rec lit, the black bar where the next step goes](../images/lesson4-steprec.png)
+
    ![The Steps tab running: a bass line, chords, a melody with triplets and a CV ramp](../images/lesson4-steps.png)
 
 **Listen for:** a pluck has a fast attack and no sustain; a pad a slow attack and long release.

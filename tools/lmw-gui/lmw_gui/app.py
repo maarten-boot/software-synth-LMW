@@ -378,6 +378,12 @@ class App:
                 sub.add_command(label=n, command=lambda n=n: self.send("/preset", "drums " + n))
             m.add_cascade(label="Drum rhythms", menu=sub)
             self.menus.append(sub)
+        if self.presets.steps:
+            sub = tk.Menu(m, tearoff=False)
+            for n in self.presets.steps:
+                sub.add_command(label=n, command=lambda n=n: self.send("/preset", "steps " + n))
+            m.add_cascade(label="Steps patterns", menu=sub)
+            self.menus.append(sub)
         self.apply_colours()
 
     # --- parameters ------------------------------------------------------------------------------

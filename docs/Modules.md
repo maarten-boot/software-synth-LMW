@@ -611,7 +611,8 @@ with its own Run, or with SEQ's when With SEQ is On, at SEQ's tempo. 9P: /steps.
 <!-- modules:STEPS end -->
 
 **Typical use**: a bass line on track 1 played by the keys, a melody on track 2 whose stepsN.pitch drives VCO 3
-alone (a cable), the CV of track 4 on VCF 1 Cutoff.
+alone (a cable), the CV of track 4 on VCF 1 Cutoff. Start from Presets › Berlin school and change it, or press Rec
+beside a track and play the notes in (step record: a chord is written when all its keys are up).
 
 ## Additive tab
 

@@ -722,6 +722,43 @@ int main(int argc, char* argv[]) {
             CHECK(read9P(sock, {"steps"}).find("\nt2 =\n") != std::string::npos);
             CHECK(write9P(sock, {"steps"}, "clear").empty() && read9P(sock, {"steps"}) == "stopped\nt1 =\nt2 =\nt3 =\nt4 =\n");
             CHECK(read9P(sock, {"patch"}).find("[steps]") == std::string::npos);
+
+            // T-S5.49-rec (Phase 103): step record — record 1, keys over 9P (a chord: written when all keys are up),
+            // tie, rest, back; Run disarms; Mode Key runs only while a key is held (/preset steps: T-S5.49-tab, with the editor).
+            CHECK(write9P(sock, {"steps"}, "record 5").find("record 1") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "rest").find("armed") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "record 1").empty());
+            const auto keys = [&](const char* t) { CHECK(write9P(sock, {"keys"}, t).empty()); renderBlocks(2); };
+            keys("on 60 90"); keys("off 60");
+            keys("on 64 80\non 67 120"); keys("off 64");
+            CHECK(read9P(sock, {"steps"}).find("t1 = C4/16@90\n") != std::string::npos);   // G4 still held: not yet
+            keys("off 67");
+            CHECK(write9P(sock, {"steps"}, "tie").empty() && write9P(sock, {"steps"}, "rest").empty());
+            keys("on 72 100"); keys("off 72");
+            CHECK(write9P(sock, {"steps"}, "back").empty());
+            const auto recorded = read9P(sock, {"steps"});
+            std::printf("steps record: %s", recorded.c_str());
+            CHECK(recorded == "stopped\nrecord 1 after 3\nt1 = C4/16@90 E4+G4/16@120~ -/16\nt2 =\nt3 =\nt4 =\n");
+            CHECK(write9P(sock, {"undo"}, "").empty() && read9P(sock, {"steps"}).find("-/16 C5/16\n") != std::string::npos);   // back undone
+            CHECK(write9P(sock, {"steps"}, "run").empty());
+            renderBlocks(4);
+            CHECK(read9P(sock, {"steps"}).find("record") == std::string::npos);            // Run disarmed it
+            CHECK(write9P(sock, {"steps"}, "stop").empty());
+            renderBlocks(2);
+            CHECK(write9P(sock, {"steps"}, "record 2").empty() && write9P(sock, {"steps"}, "record off").empty());
+            CHECK(read9P(sock, {"steps"}).find("record") == std::string::npos);
+            // Mode Key (S5.49 G): with Run, STEPS plays only while a key is held
+            CHECK(write9P(sock, {"params", "steps", "mode"}, "Key").empty() && write9P(sock, {"steps"}, "run").empty());
+            renderBlocks(4);
+            CHECK(read9P(sock, {"steps"}).rfind("stopped\n", 0) == 0);
+            CHECK(write9P(sock, {"keys"}, "on 62").empty());
+            renderBlocks(4);
+            CHECK(read9P(sock, {"steps"}).rfind("running ", 0) == 0);
+            CHECK(write9P(sock, {"keys"}, "off 62").empty());
+            renderBlocks(4);
+            CHECK(read9P(sock, {"steps"}).rfind("stopped\n", 0) == 0);
+            CHECK(write9P(sock, {"steps"}, "stop").empty() && write9P(sock, {"params", "steps", "mode"}, "Free").empty());
+            CHECK(write9P(sock, {"steps"}, "clear").empty());
         }
 
         // 4h-1d. T-S5.37-player: /player — a small MIDI file (built here, in HOME), loaded, played without MIDI input,
@@ -1672,6 +1709,22 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"steps"}, "clear").empty());
                     juce::MessageManager::getInstance()->runDispatchLoopUntil(200);   // the tab's timer
                     CHECK(read9P(sockA, {"view"}).find("\nsteps track 1 step 0 of 0\n") != std::string::npos);
+                    // T-S5.49-rec (103-G): a preset sets the pattern and the gate scale; /presets lists them
+                    CHECK(write9P(sockA, {"preset"}, "steps Berlin school").empty());
+                    const auto berlin = read9P(sockA, {"steps"});
+                    CHECK(berlin.find("t1 = C2/16@110 C3/16@70") != std::string::npos && berlin.find("\nt3 =\n") != std::string::npos);
+                    CHECK(read9P(sockA, {"params", "steps", "gatescale"}) == "0.7\n");
+                    CHECK(write9P(sockA, {"preset"}, "steps No such").find("no steps preset") != std::string::npos);
+                    CHECK(read9P(sockA, {"presets"}).find("steps\t\tWalking bass\n") != std::string::npos);
+                    // the tab follows step record (an arm over 9P): the selection is the record point
+                    CHECK(write9P(sockA, {"steps"}, "record 2").empty());
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(200);
+                    const auto rv = read9P(sockA, {"view"});
+                    std::printf("steps tab record: %s\n", rv.substr(rv.find("\nsteps track ") + 1, rv.find('\n', rv.find("\nsteps track ") + 1) - rv.find("\nsteps track ") - 1).c_str());
+                    CHECK(rv.find("\nsteps track 2 step 4 of 4 D4/1%95 record 2\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"steps"}, "record off").empty() && write9P(sockA, {"steps"}, "clear").empty());
+                    CHECK(write9P(sockA, {"undo"}, "").empty() && write9P(sockA, {"undo"}, "").empty());   // clear, preset
+                    CHECK(read9P(sockA, {"params", "steps", "gatescale"}) == "1\n");
                     CHECK(write9P(sockA, {"view"}, "tab synth").empty());
                 }
                 // T-S6.32-scope: the SCOPE panel; off by default, on and off over /view (also the config file).

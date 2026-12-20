@@ -230,6 +230,55 @@ inline std::optional<StepsPattern> stepsParsePattern(std::string_view text, cons
     return p;
 }
 
+// --- editing, step record (Phase 103) ------------------------------------------------------------------------------
+
+// A step put in at index `at` (0 .. length); false when the track is full.
+inline bool stepsInsert(StepsTrack& tr, int at, const StepsStep& st) noexcept {
+    if (tr.length >= stepsMaxSteps || at < 0 || at > tr.length) return false;
+    for (int k = tr.length; k > at; --k) tr.steps[static_cast<std::size_t>(k)] = tr.steps[static_cast<std::size_t>(k - 1)];
+    tr.steps[static_cast<std::size_t>(at)] = st;
+    ++tr.length;
+    return true;
+}
+inline bool stepsErase(StepsTrack& tr, int at) noexcept {
+    if (at < 0 || at >= tr.length) return false;
+    for (int k = at; k + 1 < tr.length; ++k) tr.steps[static_cast<std::size_t>(k)] = tr.steps[static_cast<std::size_t>(k + 1)];
+    tr.steps[static_cast<std::size_t>(tr.length - 1)] = {};
+    --tr.length;
+    return true;
+}
+
+// 103-C: the keys played while a track is armed. A step is every key pressed while at least one is held (the first
+// 4, in played order), its velocity the loudest; it is done when all keys are up. Keys outside C0 .. C8 are ignored.
+class StepsRecorder {
+public:
+    void on(int note, int velocity) noexcept {
+        if (note < stepsNoteLowest || note > stepsNoteHighest) return;
+        auto& h = held[static_cast<std::size_t>(note)];
+        if (!h) { h = true; ++heldCount; }
+        if (std::find(notes.begin(), notes.end(), note) == notes.end() && count < stepsMaxNotes)
+            notes[static_cast<std::size_t>(count++)] = static_cast<std::int8_t>(note);
+        loudest = std::max(loudest, std::clamp(velocity, 1, 127));
+    }
+    // The finished step when this was the last key held.
+    std::optional<StepsStep> off(int note) noexcept {
+        if (note < stepsNoteLowest || note > stepsNoteHighest || !held[static_cast<std::size_t>(note)]) return std::nullopt;
+        held[static_cast<std::size_t>(note)] = false;
+        if (--heldCount > 0 || count == 0) return std::nullopt;
+        StepsStep st;
+        st.notes = notes;
+        st.velocity = static_cast<std::uint8_t>(loudest);
+        reset();
+        return st;
+    }
+    void reset() noexcept { held = {}; heldCount = 0; notes = {-1, -1, -1, -1}; count = 0; loudest = 0; }
+    bool busy() const noexcept { return heldCount > 0; }
+private:
+    std::array<bool, 128> held{};
+    int heldCount = 0, count = 0, loudest = 0;
+    std::array<std::int8_t, stepsMaxNotes> notes{-1, -1, -1, -1};
+};
+
 // --- player --------------------------------------------------------------------------------------------------------
 
 struct StepsTrackSettings {

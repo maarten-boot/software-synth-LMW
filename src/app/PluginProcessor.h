@@ -552,7 +552,10 @@ public:
     int seqStep(int which = 0) const noexcept { return (which == 1 ? seqShownStep2 : seqShownStep).load(std::memory_order_relaxed); }
     // Spec S5.49 (Phase 101): STEPS. Its own Run (not stored; also SEQ's Run when steps.on); the pattern (message
     // thread; kept in the state, the patch file's [steps], undo); the step each track plays (-1 none).
-    void setStepsRunning(bool on) noexcept { stepsRun.store(on, std::memory_order_relaxed); }
+    void setStepsRunning(bool on) {                   // message thread; Run disarms step record (103-E)
+        if (on && stepsArm >= 0) setStepsArmed(-1, -1);
+        stepsRun.store(on, std::memory_order_relaxed);
+    }
     bool stepsRunning() const noexcept { return stepsRun.load(std::memory_order_relaxed); }
     bool stepsPlaying() const noexcept { return stepsNow.load(std::memory_order_relaxed); }
     int stepsStep(int track) const noexcept { return stepsShown[static_cast<std::size_t>(std::clamp(track, 0, 3))].load(std::memory_order_relaxed); }
@@ -560,8 +563,20 @@ public:
     void setStepsPattern(const lmw::dsp::StepsPattern& p);
     std::uint32_t stepsVersion() const noexcept { return stepsSerial; }   // Phase 102: the tab redraws on a change
     // Phase 102 (S5.49 102-D): the last key played (keyboard on screen, QWERTY, MIDI; not SEQ / STEPS / PLAYER):
-    // (count << 8) | note, so the Steps tab's note fields take it.
-    std::uint32_t lastPlayedKey() const noexcept { return playedKey.load(std::memory_order_relaxed); }
+    // (count << 8) | note, so the Steps tab's note fields take it (message thread, from stepsKeys).
+    std::uint32_t lastPlayedKey() const noexcept { return playedKey; }
+    // Phase 103 (S5.49 103-A … F): step record (message thread). An armed track (-1 none) takes the played keys: a
+    // step (a chord: every key until all are up) inserted after step `recordAfter` (-1: at the start) at the new-step
+    // duration; Rest, Tie and Back while armed; Run (or a note while STEPS plays) disarms. Each one undo step.
+    int stepsArmed() const noexcept { return stepsArm; }
+    void setStepsArmed(int track, int after);
+    int stepsRecordAfter() const noexcept { return stepsAfter; }
+    void setStepsRecordAfter(int after);
+    void setStepsNewDuration(int base, int kind) noexcept { stepsNewBase = base; stepsNewKind = kind; }
+    bool stepsRecordRest();
+    bool stepsRecordTie();
+    bool stepsRecordBack();
+    void drainStepsKeys();                            // the played keys (timer; 9P before a read)
     // Key mode of SEQ or of STEPS: the played keys transpose (and start) the sequencer instead of sounding.
     bool keysTranspose() const noexcept;
     // Spec S5.37 (Phase 63): PLAYER — a MIDI file played on the synth (message thread, but the atomics).
@@ -845,7 +860,7 @@ private:
     void removeRecovery();
     struct RecTimer final : juce::Timer {
         explicit RecTimer(LMWSynthProcessor& p) : proc(p) {}
-        void timerCallback() override { proc.drainRecording(); }
+        void timerCallback() override { proc.drainRecording(); proc.drainStepsKeys(); }
         LMWSynthProcessor& proc;
     } recTimer{*this};
     inline static const juce::Identifier takeProp{"playerTake"};
@@ -876,7 +891,12 @@ private:
     double stepsBeat = 0.0;
     bool stepsWasRunning = false;
     std::uint32_t stepsSerial = 0;                    // message thread
-    std::atomic<std::uint32_t> playedKey{0};
+    std::uint32_t playedKey = 0;                      // message thread
+    struct StepsKey { bool on = false; unsigned char note = 0, velocity = 0; };
+    lmw::dsp::SpscQueue<StepsKey, 512> stepsKeys;     // audio → message thread: the played keys (Phase 103)
+    lmw::dsp::StepsRecorder stepsRec;
+    int stepsArm = -1, stepsAfter = -1, stepsNewBase = 1, stepsNewKind = 0;
+    bool stepsRecordStep(const lmw::dsp::StepsStep& st, const juce::String& what);
     inline static const juce::Identifier stepsProp{"stepsPattern"};
     // Spec S7.19: the session recorder's side of the audio thread.
     std::unique_ptr<class SessionRecorder> sessionRec;
