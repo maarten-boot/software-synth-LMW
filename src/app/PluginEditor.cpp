@@ -918,7 +918,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     tabBox.setTitle("Tab");
     tabBox.setTooltip(juce::String::fromUTF8("The page shown: Synth (module panels and cables), Matrix (the patch as a pin matrix), "
                       "Schematic (the synthesizer as a drawing), Effects (COMB, ENSEMBLE, DELAY, REVERB, their matrix and "
-                      "schematic), Drums (the drum machine), Notes (free text saved with the patch), Assistant (ask an AI). "
+                      "schematic), Drums (the drum machine), Steps (the step sequencer STEPS), Notes (free text saved with the patch), Assistant (ask an AI). "
                       "Synth 2, Matrix 2, Schematic 2: the LAYER sound in the same pages, to edit it (what you hear stays the "
                       "same; host automation then moves Synth 2) \xe2\x80\x94 greyed until Synth 2 has a sound (Sound routing \xe2\x80\xba "
                       "Synth 2 \xe2\x80\xba Sound). Sound routing: Synth 1 and Synth 2 side by side, which keys play which. Ctrl+1 \xe2\x80\xa6 Ctrl+9, Ctrl+0 pick one; Ctrl+PageDown / Ctrl+PageUp the next / previous."));
@@ -928,6 +928,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     additiveView = std::make_unique<AdditiveView>(processor);   // Spec S5.44
     additiveView->refocus = [this](juce::Component::SafePointer<juce::Component> c) { restoreFocus(c); };   // S3.2
     drumsView->refocus = [this](juce::Component::SafePointer<juce::Component> c) { restoreFocus(c); };
+    stepsView = std::make_unique<StepsView>(processor);        // Spec S5.49 (Phase 102)
+    stepsView->refocus = [this](juce::Component::SafePointer<juce::Component> c) { restoreFocus(c); };
+    stepsView->portMenu = [this](int port, juce::Rectangle<int> area) { showPortMenu(true, port, area); };   // 102-F
+    addChildComponent(*stepsView);
     addChildComponent(*additiveView);
     if (processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone) {   // Spec S12.1: standalone only
         assistant = std::make_unique<AssistantView>(processor);
@@ -1094,6 +1098,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     schematic->onBlockPanel = [this](const juce::String& block) {   // Spec S6.35
         const auto title = lmw::ui::schematic::panelOfBlock(block.toStdString());
         if (!title.empty()) openPanelPopup(juce::String::fromUTF8(title.c_str()));
+        else if (block.startsWith("STEPS ") && stepsView) {   // S5.49 102-F: STEPS n opens the Steps tab at track n
+            showTab(stepsTab);
+            stepsView->selectTrack(block.getTrailingIntValue() - 1);
+        }
     };
     schematic->onOpenEffects = [this] {
         showTab(1);

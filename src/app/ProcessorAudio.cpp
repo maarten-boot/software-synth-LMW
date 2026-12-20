@@ -385,6 +385,9 @@ void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSe
 void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSeq, int target) noexcept {
     using K = lmw::dsp::NoteEvent::Kind;
     if (!fromSeq && e.kind == K::On && drumKeyAt < 0) drumKeyAt = midiOffset;   // S5.41: a played note (Key start)
+    if (!fromSeq && e.kind == K::On)                                             // S5.49 102-D: the Steps tab's note fields
+        playedKey.store(((playedKey.load(std::memory_order_relaxed) >> 8) + 1) << 8 | (static_cast<std::uint32_t>(e.note) & 0x7F),
+                        std::memory_order_relaxed);
     if (!fromSeq && keysTranspose() && e.kind != K::AllOff) {   // S5.35 / S5.49: Key mode
         const auto n = static_cast<std::size_t>(std::clamp(static_cast<int>(e.note), 0, 127));
         if (e.kind == K::On && !seqKeys[n]) { seqKeys[n] = true; ++seqKeyCount; seqLastKey = e.note; }
@@ -567,6 +570,7 @@ void LMWSynthProcessor::setStepsPattern(const lmw::dsp::StepsPattern& p) {
     const int next = 1 - stepsActive.load(std::memory_order_relaxed);
     stepsBuffers[static_cast<std::size_t>(next)] = p;
     stepsActive.store(next, std::memory_order_release);
+    ++stepsSerial;
     if (p.empty()) apvts.state.removeProperty(stepsProp, nullptr);
     else apvts.state.setProperty(stepsProp, juce::String::fromUTF8(lmw::dsp::stepsPatternText(p).c_str()), nullptr);
     noteChange();

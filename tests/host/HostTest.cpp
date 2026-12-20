@@ -1659,6 +1659,21 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"view"}, "press nothing").find("bad press") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "tab synth").empty());
                 }
+                {   // T-S5.49-tab (Phase 102): the Steps tab shows the pattern; /view names the selected step.
+                    CHECK(write9P(sockA, {"steps"}, "t1 = C4/8 E4+G4/16t").empty());
+                    CHECK(write9P(sockA, {"view"}, "tab steps").empty());
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(200);   // the tab's timer
+                    const auto v = read9P(sockA, {"view"});
+                    const auto at = v.find("\nsteps track ");
+                    const auto line = at == std::string::npos ? std::string() : v.substr(at + 1, v.find('\n', at + 1) - at - 1);
+                    std::printf("steps tab: %s\n", line.c_str());
+                    CHECK(v.rfind("tab Steps\n", 0) == 0 && v.find(" steps\n") != std::string::npos);
+                    CHECK(line == "steps track 1 step 1 of 2 C4/8");
+                    CHECK(write9P(sockA, {"steps"}, "clear").empty());
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(200);   // the tab's timer
+                    CHECK(read9P(sockA, {"view"}).find("\nsteps track 1 step 0 of 0\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "tab synth").empty());
+                }
                 // T-S6.32-scope: the SCOPE panel; off by default, on and off over /view (also the config file).
                 CHECK(view.find(" SCOPE\n") != std::string::npos && view.find("\nscope off\n") != std::string::npos);
                 CHECK(write9P(sockA, {"view"}, "scope on").empty() && read9P(sockA, {"view"}).find("\nscope on\n") != std::string::npos);
@@ -1897,9 +1912,7 @@ int main(int argc, char* argv[]) {
                     std::set<std::string> info;
                     const auto infoVar = juce::JSON::parse(juce::String(read9P(sockA, {"info"})));
                     if (const auto* list = infoVar.getArray())
-                        for (const auto& x : *list)
-                            if (!x["id"].toString().startsWith("steps."))   // S5.49: STEPS has no controls until its tab (Phase 102)
-                                info.insert(x["id"].toString().toStdString());
+                        for (const auto& x : *list) info.insert(x["id"].toString().toStdString());
                     std::printf("modules: %zu settings, %zu sockets\n", params.size(), sockets.size());
                     CHECK(params == info && tips);
                     const auto saved = juce::JSON::parse(juce::File(LMW_SOURCE_DIR "/docs/modules.json"));

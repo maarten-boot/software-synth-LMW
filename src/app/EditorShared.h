@@ -21,6 +21,6 @@ constexpr int kMaxRows = 10;                      // Spec S6.44 (was 6, S6.21; 4
 constexpr int kSmallestW = 1280, kSmallestH = 720;   // Spec S6.21: the smallest window
 
 inline juce::String pct(float v) { return juce::String(juce::roundToInt(v * 100.0f)) + " %"; }
-constexpr std::array<const char*, 12> tabNames{"Synth", "Effects", "Matrix", "Notes", "Schematic", "Assistant", "Drums",
-                                               "Synth 2", "Matrix 2", "Schematic 2", "Sound routing", "Additive"};   // S5.44: Additive (11)   // showTab order   // also the tab box (S6.37)
+constexpr std::array<const char*, 13> tabNames{"Synth", "Effects", "Matrix", "Notes", "Schematic", "Assistant", "Drums",
+                                               "Synth 2", "Matrix 2", "Schematic 2", "Sound routing", "Additive", "Steps"};   // S5.49: Steps (12)   // S5.44: Additive (11)   // showTab order   // also the tab box (S6.37)
 }

@@ -21,7 +21,7 @@ and sockets: the [module reference](../Modules.md).
   something since.
 
 **Tabs**: the window has several pages — Synth, Matrix, Schematic, (Synth 2, Matrix 2, Schematic 2 and Sound
-routing: the second sound, Lesson 9), Effects, Drums, Notes, Assistant. Choose one in the tab box at the left of the
+routing: the second sound, Lesson 9), Effects, Drums, Steps, Notes, Assistant. Choose one in the tab box at the left of the
 header, right of *Menu* (or Ctrl+1 … Ctrl+9, Ctrl+0); the two most used have their own buttons beside it,
 *Effects* and *Sound routing* (click again to go back). "The Matrix tab" below means that page.
 
@@ -204,6 +204,15 @@ the key is let go.
    Until then it is kept in the saved state and, should LMW-Synth crash, offered back at the next start.
 
    ![The PLAYER recording: Stop rec, the bar says Recording](../images/lesson4-record.png)
+
+   **A longer pattern** ([STEPS](../Terms.md#steps)): the *Steps* tab (in the tab box, after Drums) has four
+   tracks; each step is a box as wide as it lasts. Click track 1's "+" (after its last step) to add a step, then type its
+   note in the editor below (*Notes* C3, or click the field and play a key), choose *Duration* 1/8 and *Dotted*,
+   and *Add after* for the next. Set *Velocity* low on some steps and *Tie* on others; *Run* plays the tracks,
+   each looping on its own length. Click a socket beside a track (e.g. *pitch*) and connect it to *vco3.pitch*:
+   that track now drives VCO 3 alone.
+
+   ![The Steps tab running: a bass line, chords, a melody with triplets and a CV ramp](../images/lesson4-steps.png)
 
 **Listen for:** a pluck has a fast attack and no sustain; a pad a slow attack and long release.
 **Try yourself:** ENV 1 attack 5 ms, decay 1 s, sustain 0; ENV 2 the same: a plucked string.
@@ -483,6 +492,9 @@ use it to control the synth.
 6. A whole window over 9P: from the source (git clone), `python3 tools/lmw-gui/lmw-gui.py` (Python 3.11
    or newer). It finds the synth, lists the modules on the left; move VCF 1 Cutoff there and watch the
    fader in LMW-Synth follow — and the other way round.
+
+7. A pattern for STEPS as text: `write steps "t1 = C3/8 E3/16 G3/16 C4/4."`, then `write steps run`; the
+   Steps tab shows the boxes, `cat steps` the step each track is on.
 
 **Listen for:** the synth reacts at once; the GUI and 9P are two views of the same instrument.
 **Try yourself:** a small shell loop that writes a new cutoff every 0.2 s — your own LFO.

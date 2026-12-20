@@ -103,7 +103,7 @@ void LMWSynthEditor::showPage(int tab) {
                                             &bendLabel, &modLabel, &glideLabel, &bendRangeLabel};
     for (auto* child : getChildren()) {
         if (child == &notesEditor || child == matrix.get() || child == schematic.get() || child == assistant.get() || child == drumsView.get()
-            || child == additiveView.get()
+            || child == additiveView.get() || child == stepsView.get()
             || child == routingView.get()
             || child == &rackView || child == &schematicView || std::find(std::begin(alwaysShown), std::end(alwaysShown), child) != std::end(alwaysShown))
             continue;
@@ -122,6 +122,7 @@ void LMWSynthEditor::showPage(int tab) {
     notesEditor.setVisible(tab == 3);
     if (drumsView) drumsView->setVisible(tab == 6);          // Spec S5.39
     if (additiveView) additiveView->setVisible(tab == additiveTab);   // Spec S5.44
+    if (stepsView) stepsView->setVisible(tab == stepsTab);   // Spec S5.49 (Phase 102)
     if (routingView) { routingView->setVisible(tab == 10); if (tab == 10) routingView->refresh(); }   // Spec S6.39
     if (assistant) assistant->setVisible(tab == 5);
     effectsTabButton.setToggleState(shownTab == 1, juce::dontSendNotification);   // Spec S6.46: pressed while shown
@@ -465,7 +466,7 @@ std::string LMWSynthEditor::viewText() const {
     const auto rect = [](juce::Rectangle<int> r) {
         return std::to_string(r.getX()) + " " + std::to_string(r.getY()) + " " + std::to_string(r.getWidth()) + " " + std::to_string(r.getHeight());
     };
-    std::string s = "tab " + std::string(tabNames[static_cast<std::size_t>(std::clamp(shownTab, 0, 11))]) + "\n";
+    std::string s = "tab " + std::string(tabNames[static_cast<std::size_t>(std::clamp(shownTab, 0, static_cast<int>(tabNames.size()) - 1))]) + "\n";
     s += "size " + std::to_string(getWidth()) + " " + std::to_string(getHeight()) + "\n";
     s += std::string("compact ") + lmw::ui::viewSizeViewName(viewSize) + "\n";     // Spec S6.34: off|h|v|on|large
     s += "gap " + std::to_string(panelGap) + "\n";
@@ -496,6 +497,8 @@ std::string LMWSynthEditor::viewText() const {
     if (currentTab == 2 && matrix != nullptr) s += "area " + rect(matrix->getBounds()) + " matrix\n";
     if (currentTab == 6 && drumsView != nullptr) s += "area " + rect(drumsView->getBounds()) + " drums\n";   // S5.39
     if (currentTab == 10 && routingView != nullptr) s += "area " + rect(routingView->getBounds()) + " routing\n";   // S6.39
+    if (currentTab == stepsTab && stepsView != nullptr)       // S5.49 102-G: the tab and the selected step
+        s += "area " + rect(stepsView->getBounds()) + " steps\n" + stepsView->viewText() + "\n";
     if (currentTab == additiveTab && additiveView != nullptr) s += "area " + rect(additiveView->getBounds()) + " additive row " + std::to_string(additiveView->shownRow()) + "\n";   // S5.44
     if (currentTab == 1 && fxSchematic != nullptr)          // Spec S6.31: the effects Schematic, editor pixels
         s += "area " + rect(getLocalArea(rackArea.get(), fxSchematic->getBounds())) + " fxschematic\n";
@@ -617,13 +620,19 @@ std::string LMWSynthEditor::modulesJson() {
     panels(effectGroups, effectGroupJacks, "Effects");
     out += "],\n\"views\": [";
     // The views: every tagged control not in a panel, by the nearest parent that names its module.
-    std::map<juce::String, std::string> views;
+    std::map<juce::String, std::string> views, viewSockets;
     std::vector<juce::String> order;
     std::function<void(juce::Component*, const juce::String&)> walk = [&](juce::Component* c, const juce::String& module) {
         const auto mod = c->getProperties().contains(lmw::app::kModuleTag) ? c->getProperties()[lmw::app::kModuleTag].toString() : module;
         if (c->getProperties().contains(lmw::app::kParamTag)) {
             if (views.find(mod) == views.end()) order.push_back(mod);
             setting(c, c->getTitle(), views[mod]);
+        }
+        if (c->getProperties().contains(lmw::app::kOutSocketTag)) {   // S5.49: the Steps tab's sockets
+            const auto o = static_cast<lmw::dsp::Out>(static_cast<int>(c->getProperties()[lmw::app::kOutSocketTag]));
+            auto& list = viewSockets[mod];
+            list += std::string(list.empty() ? "" : ",") + "\n    {\"name\": " + esc(juce::String(std::string(lmw::dsp::outputNames[static_cast<std::size_t>(o)])))
+                  + ", \"dir\": \"out\", \"use\": " + esc(juce::String(std::string(lmw::dsp::useOf(o)))) + "}";
         }
         for (auto* child : c->getChildren()) walk(child, mod);
     };
@@ -636,7 +645,8 @@ std::string LMWSynthEditor::modulesJson() {
     bool firstView = true;
     for (const auto& v : order) {
         if (views[v].empty()) continue;
-        out += std::string(firstView ? "" : ",") + "\n {\"title\": " + esc(v) + ", \"settings\": [" + views[v] + "]}";
+        out += std::string(firstView ? "" : ",") + "\n {\"title\": " + esc(v) + ", \"settings\": [" + views[v] + "]"
+             + (viewSockets[v].empty() ? std::string() : ", \"sockets\": [" + viewSockets[v] + "]") + "}";
         firstView = false;
     }
     return out + "]}\n";
@@ -653,7 +663,7 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
         const auto key = line.substr(0, space), value = space == std::string::npos ? std::string() : trimmedText(line.substr(space + 1));
         if (key == "tab") {
             const auto it = std::find_if(tabNames.begin(), tabNames.end(), [&](const char* n) { return sameText(n, value); });
-            if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums, Synth 2, Matrix 2, Schematic 2, Sound routing, Additive)";
+            if (it == tabNames.end()) return "unknown tab: " + value + " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums, Synth 2, Matrix 2, Schematic 2, Sound routing, Additive, Steps)";
             if (it - tabNames.begin() >= 7 && it - tabNames.begin() <= 9 && !processor.layerSound() && !processor.editingLayer())
                 return "choose a Synth 2 sound first (Sound routing > Synth 2 > Sound)";   // S6.38, S6.39
             if (it - tabNames.begin() == 5 && assistant == nullptr) return "no Assistant tab here";

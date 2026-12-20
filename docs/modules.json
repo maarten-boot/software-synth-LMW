@@ -2526,6 +2526,173 @@
    ]
   },
   {
+   "title": "STEPS",
+   "settings": [
+    {
+     "id": "steps.on",
+     "label": "With SEQ",
+     "tip": "With SEQ: On lets SEQ's Run (the button, Space) start and stop STEPS too, in time with SEQ"
+    },
+    {
+     "id": "steps.mode",
+     "label": "Mode",
+     "tip": "Mode: Free plays the notes as written; Key plays while you hold a key, moved by it (C4 = as written)"
+    },
+    {
+     "id": "steps.swing",
+     "label": "Swing",
+     "tip": "Swing: steps that start on the second 1/16 of an 1/8 come later (0 = straight)"
+    },
+    {
+     "id": "steps.gatescale",
+     "label": "Gate scale",
+     "tip": "Gate scale: every step's gate times this (100 % = as written; lower = shorter, more staccato)"
+    },
+    {
+     "id": "steps.mute1",
+     "label": "Track 1 Mute",
+     "tip": "Mute this track: its steps stay, it plays nothing"
+    },
+    {
+     "id": "steps.transpose1",
+     "label": "Track 1 Transpose",
+     "tip": "Transpose this track, in semitones (-24 to +24)"
+    },
+    {
+     "id": "steps.target1",
+     "label": "Track 1 Target",
+     "tip": "Which sound this track plays: Main (Synth 1), Layer (Synth 2) or Both (as the keys do)"
+    },
+    {
+     "id": "steps.mute2",
+     "label": "Track 2 Mute",
+     "tip": "Mute this track: its steps stay, it plays nothing"
+    },
+    {
+     "id": "steps.transpose2",
+     "label": "Track 2 Transpose",
+     "tip": "Transpose this track, in semitones (-24 to +24)"
+    },
+    {
+     "id": "steps.target2",
+     "label": "Track 2 Target",
+     "tip": "Which sound this track plays: Main (Synth 1), Layer (Synth 2) or Both (as the keys do)"
+    },
+    {
+     "id": "steps.mute3",
+     "label": "Track 3 Mute",
+     "tip": "Mute this track: its steps stay, it plays nothing"
+    },
+    {
+     "id": "steps.transpose3",
+     "label": "Track 3 Transpose",
+     "tip": "Transpose this track, in semitones (-24 to +24)"
+    },
+    {
+     "id": "steps.target3",
+     "label": "Track 3 Target",
+     "tip": "Which sound this track plays: Main (Synth 1), Layer (Synth 2) or Both (as the keys do)"
+    },
+    {
+     "id": "steps.mute4",
+     "label": "Track 4 Mute",
+     "tip": "Mute this track: its steps stay, it plays nothing"
+    },
+    {
+     "id": "steps.transpose4",
+     "label": "Track 4 Transpose",
+     "tip": "Transpose this track, in semitones (-24 to +24)"
+    },
+    {
+     "id": "steps.target4",
+     "label": "Track 4 Target",
+     "tip": "Which sound this track plays: Main (Synth 1), Layer (Synth 2) or Both (as the keys do)"
+    }
+   ],
+   "sockets": [
+    {
+     "name": "steps1.pitch",
+     "dir": "out",
+     "use": "STEPS track 1: the step's lowest note as pitch (1.0 = one octave)"
+    },
+    {
+     "name": "steps1.gate",
+     "dir": "out",
+     "use": "STEPS track 1: on while a step sounds (its gate), held over ties"
+    },
+    {
+     "name": "steps1.velocity",
+     "dir": "out",
+     "use": "STEPS track 1: the step's velocity, 0 to 1 (kept until the next note)"
+    },
+    {
+     "name": "steps1.cv",
+     "dir": "out",
+     "use": "STEPS track 1: the step's CV value, 0 to 1 (kept until the next step)"
+    },
+    {
+     "name": "steps2.pitch",
+     "dir": "out",
+     "use": "STEPS track 2: the step's lowest note as pitch (1.0 = one octave)"
+    },
+    {
+     "name": "steps2.gate",
+     "dir": "out",
+     "use": "STEPS track 2: on while a step sounds (its gate), held over ties"
+    },
+    {
+     "name": "steps2.velocity",
+     "dir": "out",
+     "use": "STEPS track 2: the step's velocity, 0 to 1 (kept until the next note)"
+    },
+    {
+     "name": "steps2.cv",
+     "dir": "out",
+     "use": "STEPS track 2: the step's CV value, 0 to 1 (kept until the next step)"
+    },
+    {
+     "name": "steps3.pitch",
+     "dir": "out",
+     "use": "STEPS track 3: the step's lowest note as pitch (1.0 = one octave)"
+    },
+    {
+     "name": "steps3.gate",
+     "dir": "out",
+     "use": "STEPS track 3: on while a step sounds (its gate), held over ties"
+    },
+    {
+     "name": "steps3.velocity",
+     "dir": "out",
+     "use": "STEPS track 3: the step's velocity, 0 to 1 (kept until the next note)"
+    },
+    {
+     "name": "steps3.cv",
+     "dir": "out",
+     "use": "STEPS track 3: the step's CV value, 0 to 1 (kept until the next step)"
+    },
+    {
+     "name": "steps4.pitch",
+     "dir": "out",
+     "use": "STEPS track 4: the step's lowest note as pitch (1.0 = one octave)"
+    },
+    {
+     "name": "steps4.gate",
+     "dir": "out",
+     "use": "STEPS track 4: on while a step sounds (its gate), held over ties"
+    },
+    {
+     "name": "steps4.velocity",
+     "dir": "out",
+     "use": "STEPS track 4: the step's velocity, 0 to 1 (kept until the next note)"
+    },
+    {
+     "name": "steps4.cv",
+     "dir": "out",
+     "use": "STEPS track 4: the step's CV value, 0 to 1 (kept until the next step)"
+    }
+   ]
+  },
+  {
    "title": "Additive tab",
    "settings": [
     {
@@ -10428,6 +10595,162 @@
    "default": 0.0,
    "unit": "%",
    "scale": "lin"
+  },
+  {
+   "id": "steps.on",
+   "name": "Steps On",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "steps.mode",
+   "name": "Steps Mode",
+   "kind": "choice",
+   "choices": [
+    "Free",
+    "Key"
+   ],
+   "default": "Free"
+  },
+  {
+   "id": "steps.swing",
+   "name": "Steps Swing",
+   "kind": "float",
+   "min": 0.0,
+   "max": 0.75,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "steps.gatescale",
+   "name": "Steps Gate Scale",
+   "kind": "float",
+   "min": 0.1,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "steps.target1",
+   "name": "Steps 1 Target",
+   "kind": "choice",
+   "choices": [
+    "Main",
+    "Layer",
+    "Both"
+   ],
+   "default": "Both"
+  },
+  {
+   "id": "steps.mute1",
+   "name": "Steps 1 Mute",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "steps.transpose1",
+   "name": "Steps 1 Transpose",
+   "kind": "int",
+   "min": -24,
+   "max": 24,
+   "default": 0
+  },
+  {
+   "id": "steps.target2",
+   "name": "Steps 2 Target",
+   "kind": "choice",
+   "choices": [
+    "Main",
+    "Layer",
+    "Both"
+   ],
+   "default": "Both"
+  },
+  {
+   "id": "steps.mute2",
+   "name": "Steps 2 Mute",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "steps.transpose2",
+   "name": "Steps 2 Transpose",
+   "kind": "int",
+   "min": -24,
+   "max": 24,
+   "default": 0
+  },
+  {
+   "id": "steps.target3",
+   "name": "Steps 3 Target",
+   "kind": "choice",
+   "choices": [
+    "Main",
+    "Layer",
+    "Both"
+   ],
+   "default": "Both"
+  },
+  {
+   "id": "steps.mute3",
+   "name": "Steps 3 Mute",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "steps.transpose3",
+   "name": "Steps 3 Transpose",
+   "kind": "int",
+   "min": -24,
+   "max": 24,
+   "default": 0
+  },
+  {
+   "id": "steps.target4",
+   "name": "Steps 4 Target",
+   "kind": "choice",
+   "choices": [
+    "Main",
+    "Layer",
+    "Both"
+   ],
+   "default": "Both"
+  },
+  {
+   "id": "steps.mute4",
+   "name": "Steps 4 Mute",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "steps.transpose4",
+   "name": "Steps 4 Transpose",
+   "kind": "int",
+   "min": -24,
+   "max": 24,
+   "default": 0
   }
  ],
  "ports": {
@@ -10850,6 +11173,70 @@
    "type": "gate"
   },
   "seq2.accent": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps1.pitch": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps1.gate": {
+   "dir": "out",
+   "type": "gate"
+  },
+  "steps1.velocity": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps1.cv": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps2.pitch": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps2.gate": {
+   "dir": "out",
+   "type": "gate"
+  },
+  "steps2.velocity": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps2.cv": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps3.pitch": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps3.gate": {
+   "dir": "out",
+   "type": "gate"
+  },
+  "steps3.velocity": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps3.cv": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps4.pitch": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps4.gate": {
+   "dir": "out",
+   "type": "gate"
+  },
+  "steps4.velocity": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "steps4.cv": {
    "dir": "out",
    "type": "cv"
   },

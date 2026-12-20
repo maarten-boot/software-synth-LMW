@@ -938,8 +938,10 @@ the sound as keys (Target Main, Layer or Both) and has its own sockets (stepsN.p
 anything, e.g. one VCO alone. Its own Run; with On, SEQ's Run (and Space) starts it too. Mode Key: a held key
 transposes it. Mute and Transpose per track.
 
-Where: 9P /steps (the pattern as lines "t1 = C4/8@100 E4+G4/16 -/16"); the STEPS tab follows (Phase 102); its
-blocks STEPS 1-4 on the Schematic.
+Where: the Steps tab (tab box, after Drums): a lane per track, each step a box as wide as its duration (click to
+select, after the last step to add one), the step editor below (notes, duration, gate / tie, velocity, CV), the
+sockets beside each track; 9P /steps (the pattern as lines "t1 = C4/8@100 E4+G4/16 -/16"); its blocks STEPS 1-4 on
+the Schematic (right-click: the tab at that track). Every setting: [module reference](Modules.md#steps).
 
 See also: [Sequencer](#sequencer), [Duration](#duration), [Polymeter](#polymeter)
 

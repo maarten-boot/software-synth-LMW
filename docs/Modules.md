@@ -25,7 +25,7 @@ pictures show the *Default* sound.
   [FORMANT](#formant) · [MIX 2](#mix-2) · [MVCA](#mvca-1-mvca-2-mvca-3) · [SCOPE](#scope) · [KEYS](#keys) ·
   [ENV](#env-1-env-2) · [LFO](#lfo-1-lfo-2) · [VCA](#vca) · [OUT](#out) · [SINES](#sines) ·
   [OPERATOR](#operator) · [RESONATOR](#resonator) · [ADDITIVE](#additive)
-- Playing: [SEQ and SEQ 2](#seq-and-seq-2) · [PLAYER](#player) · [DRUMS](#drums)
+- Playing: [SEQ and SEQ 2](#seq-and-seq-2) · [PLAYER](#player) · [DRUMS](#drums) · [STEPS](#steps)
 - [Additive tab](#additive-tab)
 - Effects tab: [the chain](#effects-tab) · [COMB](#comb) · [ENSEMBLE](#ensemble) · [DELAY](#delay) ·
   [REVERB](#reverb) · [Effect order](#effect-order)
@@ -580,6 +580,38 @@ the synth.
 <!-- modules:DRUMS end -->
 
 **Typical use**: Presets › Rock, then Run; Key start on so the first note you play starts the drums in time.
+
+### STEPS
+
+![The Steps tab](images/modules/steps.png)
+
+A [step sequencer](Terms.md#steps) on its own tab: four tracks of up to 64 steps, each step up to four notes (a
+chord) or a rest, with its own [duration](Terms.md#duration) (1/32 … 1, dotted or triplet), gate or tie, velocity and
+a CV value. Each track loops on its own length ([polymeter](Terms.md#polymeter)) and plays the synth as keys
+(Target), and has four sockets — stepsN.pitch, gate, velocity, cv — to drive one module alone with a cable. It runs
+with its own Run, or with SEQ's when With SEQ is On, at SEQ's tempo. 9P: /steps.
+
+<!-- modules:STEPS begin -->
+| Setting | Parameter | Range | Default | What it does |
+|---|---|---|---|---|
+| With SEQ | `steps.on` | Off / On | Off | With SEQ: On lets SEQ's Run (the button, Space) start and stop STEPS too, in time with SEQ |
+| Mode | `steps.mode` | Free / Key | Free | Mode: Free plays the notes as written; Key plays while you hold a key, moved by it (C4 = as written) |
+| Swing | `steps.swing` | 0 to 75 % | 0 % | Swing: steps that start on the second 1/16 of an 1/8 come later (0 = straight) |
+| Gate scale | `steps.gatescale` | 10 to 100 % | 100 % | Gate scale: every step's gate times this (100 % = as written; lower = shorter, more staccato) |
+| Track n Mute | `steps.mute1` … `steps.mute4` | Off / On | Off | Mute this track: its steps stay, it plays nothing |
+| Track n Transpose | `steps.transpose1` … `steps.transpose4` | -24 to 24 | 0 | Transpose this track, in semitones (-24 to +24) |
+| Track n Target | `steps.target1` … `steps.target4` | Main / Layer / Both | Both | Which sound this track plays: Main (Synth 1), Layer (Synth 2) or Both (as the keys do) |
+
+| Socket | In / out | Type | Normally | What it is for |
+|---|---|---|---|---|
+| `steps1.pitch`<br>`steps2.pitch`<br>`steps3.pitch`<br>`steps4.pitch` | out | CV | — | STEPS track 1: the step's lowest note as pitch (1.0 = one octave) |
+| `steps1.gate`<br>`steps2.gate`<br>`steps3.gate`<br>`steps4.gate` | out | gate | — | STEPS track 1: on while a step sounds (its gate), held over ties |
+| `steps1.velocity`<br>`steps2.velocity`<br>`steps3.velocity`<br>`steps4.velocity` | out | CV | — | STEPS track 1: the step's velocity, 0 to 1 (kept until the next note) |
+| `steps1.cv`<br>`steps2.cv`<br>`steps3.cv`<br>`steps4.cv` | out | CV | — | STEPS track 1: the step's CV value, 0 to 1 (kept until the next step) |
+<!-- modules:STEPS end -->
+
+**Typical use**: a bass line on track 1 played by the keys, a melody on track 2 whose stepsN.pitch drives VCO 3
+alone (a cable), the CV of track 4 on VCF 1 Cutoff.
 
 ## Additive tab
 

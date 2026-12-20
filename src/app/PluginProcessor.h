@@ -558,6 +558,10 @@ public:
     int stepsStep(int track) const noexcept { return stepsShown[static_cast<std::size_t>(std::clamp(track, 0, 3))].load(std::memory_order_relaxed); }
     const lmw::dsp::StepsPattern& stepsPattern() const noexcept { return stepsPat; }
     void setStepsPattern(const lmw::dsp::StepsPattern& p);
+    std::uint32_t stepsVersion() const noexcept { return stepsSerial; }   // Phase 102: the tab redraws on a change
+    // Phase 102 (S5.49 102-D): the last key played (keyboard on screen, QWERTY, MIDI; not SEQ / STEPS / PLAYER):
+    // (count << 8) | note, so the Steps tab's note fields take it.
+    std::uint32_t lastPlayedKey() const noexcept { return playedKey.load(std::memory_order_relaxed); }
     // Key mode of SEQ or of STEPS: the played keys transpose (and start) the sequencer instead of sounding.
     bool keysTranspose() const noexcept;
     // Spec S5.37 (Phase 63): PLAYER — a MIDI file played on the synth (message thread, but the atomics).
@@ -871,6 +875,8 @@ private:
     int stepsEventCount = 0;
     double stepsBeat = 0.0;
     bool stepsWasRunning = false;
+    std::uint32_t stepsSerial = 0;                    // message thread
+    std::atomic<std::uint32_t> playedKey{0};
     inline static const juce::Identifier stepsProp{"stepsPattern"};
     // Spec S7.19: the session recorder's side of the audio thread.
     std::unique_ptr<class SessionRecorder> sessionRec;

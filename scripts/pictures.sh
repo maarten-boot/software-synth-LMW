@@ -162,6 +162,14 @@ p9 write view "tab Effects"
 for e in COMB ENSEMBLE DELAY REVERB; do out=$mod shot "$(echo "$e" | tr 'A-Z' 'a-z').png" "$e"; done
 out=$mod shot effects.png COMB ENSEMBLE DELAY REVERB MAIN SYNTH fxmatrix fxschematic
 p9 write view "tab Drums";         out=$mod shot drums.png drums
+# Spec S5.49 (Phase 102): a pattern on the Steps tab — bass, chords, a melody with triplets and ties, a CV ramp.
+steps_demo='t1 = C2/8 C2/16 G1/16 C2/8. A#1/16 C2/8@120 D#2/8 F2/8 G2/8
+t2 = C4+D#4+G4/4@80%30 -/4 A#3+D4+F4/4@80%30 -/4
+t3 = G4/16t C5/16t D#5/16t G5/8 -/8 F5/16@70 D#5/16@60 C5/8~ C5/8
+t4 = -/4 -/4^0.3 -/4^0.6 -/4^1'
+p9 write steps "$steps_demo"
+p9 write view "tab Steps";         out=$mod shot steps.png steps
+p9 write steps clear
 p9 write view "tab Additive";      out=$mod shot additive-tab.png
 p9 write view "tab Sound routing"; out=$mod shot routing.png routing
 p9 write view "tab Matrix";        out=$mod shot matrix.png
@@ -349,6 +357,16 @@ p9 write drums run
 sleep 1.0
 shot drums.png drums
 p9 write drums stop
+p9 write view "tab Synth"
+echo "STEPS (S5.49, Phase 102): the Steps tab running, Lesson 4"
+p9 write preset "Default"
+p9 write steps "$steps_demo"
+p9 write view "tab Steps"
+p9 write steps run
+sleep 1.0
+shot lesson4-steps.png steps
+p9 write steps stop
+p9 write steps clear
 p9 write view "tab Synth"
 echo "Session replay (S7.19 AE-AH), Lesson 10 step 6: a short session, replayed and paused halfway"
 p9 write preset "Default"

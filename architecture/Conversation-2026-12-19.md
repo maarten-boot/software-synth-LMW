@@ -55,3 +55,6 @@
 - Schematic: STEPS 1-4 moved to the free corner bottom right (first place crowded the VCO inputs); 7 pictures (schematic, matrix). Ubuntu 24 binary 18:34 (Phase 101), container ctest 76/76.
 - User: "commit" → Phase 101 committed; Plan row 19 stays in work (102, 103).
 - User: "all recommended" (Phase 102 STEPS tab, 102-A … G) → spec committed, implementing.
+- Phase 102 built: src/app/StepsView.h (tab 12 Steps after Drums: lanes, step editor, keys, sockets with the cable menu), Schematic right-click STEPS n → the tab, /view steps line, /modules view sockets; host exemption removed; modules.json; pictures modules/steps.png, lesson4-steps.png; docs.
+- Ubuntu 24 binary 22:33 (Phase 102), container ctest 76/76; host test 0 FAIL.
+- User: "commit" (Phase 102) → committed.
