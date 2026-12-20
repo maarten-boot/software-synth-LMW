@@ -1,0 +1,3 @@
+- User: "pushed, watch the CI run" → run 50609043929 (Phase 102) green.
+- User: "propose the spec for Phase 103" → 103-A … I proposed (step record: Rec per track, insert after selected, chord on all keys up, Rest / Tie / Backspace while armed, stopped only, keys / MIDI only; presets menu with 6 built-ins + own).
+- User: "all recommended" → spec committed, implementing.

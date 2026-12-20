@@ -71,7 +71,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S5.46 Shape on Sines — phase distortion per sine
 - S5.47 Modular mode — default paths become cables
 - S5.48 Op FM per VCO — a carrier and modulator pair, OPERATOR panel (Ratio, Fine, Index, Feedback)
-- S5.49 STEPS — multitrack step sequencer, duration / velocity / gate per step (A–L, Phases 101–103)
+- S5.49 STEPS — multitrack step sequencer, duration / velocity / gate per step (A–L, Phases 101–103; Phase 103: 103-A … I)
 
 ## S5a Parameters → spec/S5a.md
 - S5a.1 Parameter IDs are dotted paths that map 1:1 to 9P files
