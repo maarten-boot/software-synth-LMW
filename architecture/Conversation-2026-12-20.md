@@ -14,3 +14,7 @@
 - Release run 50654010955 and build run 50653884970 green; release 1.18.0 published (7 assets); 3 releases → proposed deleting 1.16.0 (tag kept) and 24 CI artifacts from 2026-11-29.
 - User: "1.16.0 deleted, artifacts deleted" → checked: releases 1.18.0, 1.17.0; tag v1.16.0 kept; 0 artifacts older than 14 days; Handover updated.
 - User: "commit the Handover and log" → committed.
+- User: "pushed, watch the CI run" → bd0b222 on GitHub; no run (docs only: build.yml ignores architecture/**); last runs green.
+- User: "show me the open Plan items" → listed.
+- User: "add the two STEPS follow-ups to the Plan" → Plan L65 (STEPS live step record), L66 (Python GUI drag = one undo step).
+- User: "commit the Plan and log" → committed.
