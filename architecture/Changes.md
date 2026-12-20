@@ -3,6 +3,9 @@
 Changes between releases.
 
 ## Unreleased
+
+## 1.18.0 (2026-12-20)
+- 2026-12-20: Patches and saved settings from 1.17.0 load unchanged: STEPS is off, so they sound as before. A patch saved in 1.18.0 opens in 1.17.0 too, without its STEPS pattern and settings; a patch with a cable from a STEPS socket (steps1.pitch … steps4.cv) is refused, as 1.17.0 does not know those sockets.
 - 2026-12-20: Steps tab: record steps by playing. Press Rec on a track (while STEPS is stopped) and play: each key, or each chord (written when you let go of all its keys), becomes the next step, at the New step duration and the velocity you played. While recording, Rest adds a rest, Tie ties the last step to the next and Backspace takes it back. Run (or Rec again) stops recording. New Presets menu on the tab: Bass + arp, Polymeter 3:4, Berlin school, Chord stabs, Walking bass, Melody with velocity, and your own (Save as preset...); they set the pattern, swing, gate scale and the tracks' transpose, not the tempo.
 - 2026-12-19: the Steps tab (after Drums): STEPS' four tracks as lanes, each step a box as wide as it lasts, the playing one filled; click a step to edit its notes (type them, or play a key into a note field), duration, gate or tie, velocity and CV; Add after, Delete, Duplicate, move, Rest (also with the arrow keys, Insert and Delete); per track Mute, Target, Transpose and its four sockets (click: cable menu). Right-click a STEPS block on the Schematic opens the tab there.
 - 2026-12-19: STEPS, a new sequencer with 4 tracks (first part, without its own tab yet): every step has its own length (1/32 to a whole note, also dotted or triplet), up to four notes, a gate or tie, a velocity and a CV value; tracks of different lengths drift against each other. For now set through 9P /steps (e.g. `t1 = C4/8@100 E4+G4/16 -/16`) and its sockets steps1-4 (pitch, gate, velocity, cv) on the Schematic; saved with the patch. The STEPS tab follows.

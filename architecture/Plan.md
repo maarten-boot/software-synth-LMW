@@ -2,7 +2,7 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
-Last crosscheck 2026-12-19 (after release 1.17.0: S7 /view sines / operator, S5.44 CPU check (sineTable, tableSineUnit, 75 % limit), S6.10 version, Changes 1.17.0, CI against the code and workflows): matches; added: S5.44 As built notes the speed check is skipped in CI and the container build; the done CI rows moved to Plan-done. Found in the release check: CI had been red since Phase 87 (2026-12-15: Windows setenv / unistd.h in tests, macOS recovery path in the host test, Fedora the speed check) — fixed in 26bc82f, run 50473075682 all green. Releases: 3 (1.17.0, 1.16.0, 1.15.0) → delete 1.15.0 proposed (tag kept); CI artifacts older than 14 days: none.
+Last crosscheck 2026-12-20 (before release 1.18.0: S7.19 AI–AT Session button and Replay this session, S10.15 Python GUI, S5.49 STEPS A–L and Phases 102 / 103 against the code — ports steps1-4.*, 472 parameters, Steps.h recorder / insert / erase, StepsView, 9P /steps, Python 3.11 check; Tests rows, Spec index, CI run 50623692453 green): matches. Found: Plan-done.md had been overwritten by the Phase 99 commit (8824bfc: 219 lines → 2; the history and the L64 row lost) — restored from 146ef7f with rows 99, 100, 20, 19 and L64 inside the table. 1.17.0 reads 1.18.0 patches ([steps] skipped as an unknown section, patch format unchanged). Releases: 2 (1.17.0, 1.16.0); CI artifacts older than 14 days: 24 (kept by the cleanup workflow while releases ≤ 2).
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|

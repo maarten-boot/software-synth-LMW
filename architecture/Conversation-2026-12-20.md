@@ -5,3 +5,7 @@
 - User: "not foe the mixer …", "note for the mixer", "sorry wrong session" → ignored (meant for another session).
 - Ubuntu 24 binary 12:56 (Phase 103), container ctest 76/76; native ctest 76/76; host test all passed.
 - User: "commit" (Phase 103) → committed.
+- User: "pushed, watch the CI run" → run 50623692453 (Phase 103) green.
+- User: "do the crosscheck and prepare the release" → crosscheck before release 1.18.0: Spec / Tests / Plan against the code for Phases 99, 100, 20, 101–103, CI green — matches; found Plan-done.md overwritten since Phase 99 (8824bfc), restored from 146ef7f plus rows 99, 100, 20, 19, L64. Release 1.18.0 prepared: version 1.18.0, Changes 1.18.0 with the upgrade note (1.17.0 patches unchanged; in 1.17.0 a 1.18.0 patch loses STEPS, cables from steps sockets refused), S6.10, Plan-done released in 1.18.0; Handover written.
+- Ubuntu 24 binary 1.18.0 built, container ctest 76/76.
+- User: "commit the release" → crosscheck and release 1.18.0 committed.
