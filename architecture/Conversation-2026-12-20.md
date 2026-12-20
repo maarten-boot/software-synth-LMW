@@ -9,3 +9,8 @@
 - User: "do the crosscheck and prepare the release" → crosscheck before release 1.18.0: Spec / Tests / Plan against the code for Phases 99, 100, 20, 101–103, CI green — matches; found Plan-done.md overwritten since Phase 99 (8824bfc), restored from 146ef7f plus rows 99, 100, 20, 19, L64. Release 1.18.0 prepared: version 1.18.0, Changes 1.18.0 with the upgrade note (1.17.0 patches unchanged; in 1.17.0 a 1.18.0 patch loses STEPS, cables from steps sockets refused), S6.10, Plan-done released in 1.18.0; Handover written.
 - Ubuntu 24 binary 1.18.0 built, container ctest 76/76.
 - User: "commit the release" → crosscheck and release 1.18.0 committed.
+- User: "give me the command, please." → push / tag commands given (v1.18.0 on 27e34b9).
+- User: "pushed and tagged, check the releases" → release run 50654010955 and build run 50653884970 started; watching.
+- Release run 50654010955 and build run 50653884970 green; release 1.18.0 published (7 assets); 3 releases → proposed deleting 1.16.0 (tag kept) and 24 CI artifacts from 2026-11-29.
+- User: "1.16.0 deleted, artifacts deleted" → checked: releases 1.18.0, 1.17.0; tag v1.16.0 kept; 0 artifacts older than 14 days; Handover updated.
+- User: "commit the Handover and log" → committed.

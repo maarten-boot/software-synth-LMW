@@ -1,16 +1,13 @@
-# Handover (snapshot 2026-12-20, crosscheck and release 1.18.0 prepared)
+# Handover (snapshot 2026-12-20, release 1.18.0 published)
 
 ## State
 - main: Phases 99, 100, 20, 101, 102, 103 pushed (last 4b2c10c), CI run 50623692453 green.
-- Release 1.18.0 prepared, not committed: version 1.18.0 (CMakeLists.txt), Changes "## 1.18.0 (2026-12-20)" with the
-  upgrade note, S6.10, Plan-done rows 99 / 100 / 20 / 19 / L64 "released in 1.18.0", Plan crosscheck line.
+- Release 1.18.0 (27e34b9, tag v1.18.0) published, 7 assets; release run 50654010955 and build run 50653884970 green.
 - Plan-done.md repaired: the Phase 99 commit (8824bfc) had overwritten it (219 lines → 2); restored from 146ef7f, the
   new rows inside the table, the lost L64 row added (done, Phase 99).
-- Releases: 1.17.0, 1.16.0. CI artifacts older than 14 days: 24 (kept by cleanup.yml while releases ≤ 2).
+- Releases: 1.18.0, 1.17.0 (1.16.0 deleted by the user 2026-12-20, tag kept). CI artifacts older than 14 days: none.
 
 ## Next steps
-- User: "commit" the release → push → tag v1.18.0 → watch the release run (7 assets).
-- After the release: 3 releases → propose deleting 1.16.0 (tag kept) and the artifacts older than 14 days.
 - Open items (Plan.md): L4 multi-operator FM (on request), L6 audio input, L17 Synth 2 bus links, 22e providers.
   Follow-ups: live step record while STEPS runs; Python GUI slider drag = one undo step per write.
 
