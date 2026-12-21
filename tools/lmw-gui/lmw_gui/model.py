@@ -85,6 +85,27 @@ class Param:
             return None
 
 
+class Gesture:
+    """Spec S10.16: a slider drag as one undo step on the synth. press() sends /gesture begin (once), release() first
+    flushes the value still waiting (the caller's flush), then sends /gesture end."""
+
+    def __init__(self, send):
+        self.send = send                              # send(path, text), in order (the worker's queue)
+        self.open = False
+
+    def press(self):
+        if not self.open:
+            self.open = True
+            self.send("/gesture", "begin")
+
+    def release(self, flush=None):
+        if flush:
+            flush()
+        if self.open:
+            self.open = False
+            self.send("/gesture", "end")
+
+
 def parse_info(text: str) -> list[Param]:
     """/info (a JSON array) → parameters, in the synth's order."""
     out = []

@@ -1642,6 +1642,34 @@ int main(int argc, char* argv[]) {
             CHECK(write9P(sock, {"redo"}, "").find("nothing to redo") != std::string::npos);
             CHECK(write9P(sock, {"undo"}, "").empty());
             CHECK(write9P(sock, {"redo"}, "").empty());
+            // T-S10.16-gesture (Phase 107): /gesture begin, 5 writes, end = one step; only the written parameter; a write
+            // without begin one step; a gesture left open ends 2 s after its last write.
+            {
+                const auto cut0 = read9P(sock, {"params", "vcf1", "cutoff"});
+                CHECK(read9P(sock, {"gesture"}) == "none\n");
+                CHECK(write9P(sock, {"gesture"}, "begin").empty() && read9P(sock, {"gesture"}) == "open\n");
+                for (const char* v : {"1000", "1200", "1400", "1600", "1800"}) CHECK(write9P(sock, {"params", "vcf1", "cutoff"}, v).empty());
+                CHECK(read9P(sock, {"gesture"}) == "open vcf1.cutoff\n");
+                if (tune != nullptr) tune->setValueNotifyingHost(0.25f);     // outside 9P meanwhile: not in the step
+                const auto tune2 = read9P(sock, {"params", "vco1", "tune"});
+                CHECK(write9P(sock, {"gesture"}, "end").empty() && read9P(sock, {"gesture"}) == "none\n");
+                const auto h = read9P(sock, {"history"});
+                CHECK(endsWith(h, "  VCF 1 Resonance\n> VCF 1 Cutoff\n"));    // the 5 writes: one step
+                CHECK(read9P(sock, {"params", "vcf1", "cutoff"}) == "1800\n");
+                CHECK(write9P(sock, {"undo"}, "").empty());                    // one undo: the whole drag
+                CHECK(read9P(sock, {"params", "vcf1", "cutoff"}) == cut0);
+                CHECK(read9P(sock, {"params", "vco1", "tune"}) == tune2);      // the outside change stays
+                CHECK(write9P(sock, {"redo"}, "").empty() && read9P(sock, {"params", "vcf1", "cutoff"}) == "1800\n");
+                CHECK(write9P(sock, {"params", "vcf1", "cutoff"}, "700").empty() && write9P(sock, {"undo"}, "").empty());
+                CHECK(read9P(sock, {"params", "vcf1", "cutoff"}) == "1800\n");   // without begin: its own step
+                CHECK(write9P(sock, {"gesture"}, "begin").empty() && write9P(sock, {"params", "vcf1", "cutoff"}, "650").empty());
+                juce::MessageManager::getInstance()->runDispatchLoopUntil(2600);   // no end: the timeout closes it
+                CHECK(read9P(sock, {"gesture"}) == "none\n");
+                CHECK(write9P(sock, {"undo"}, "").empty() && read9P(sock, {"params", "vcf1", "cutoff"}) == "1800\n");
+                CHECK(write9P(sock, {"gesture"}, "wave").find("begin or end") != std::string::npos);
+                CHECK(write9P(sock, {"gesture"}, "end").empty());              // none open: fine
+                CHECK(write9P(sock, {"params", "vcf1", "cutoff"}, "800").empty());   // as the steps below expect
+            }
             // a whole patch is one step
             CHECK(write9P(sock, {"patch"}, "format = 1\n[parameters]\nvcf1.cutoff = 300\n[cables]\nvcf1.res = lfo1.out\n").empty());
             CHECK(read9P(sock, {"history"}).find("> patch\n") != std::string::npos);

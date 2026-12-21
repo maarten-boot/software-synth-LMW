@@ -17,3 +17,7 @@
 - User: "pushed, watch the CI run" → watching.
 - User: "show me the L66 points again." → L66 A–G shown again.
 - User: "all recommended" (L66) → spec S10.16 committed (T-S10.16-gesture planned, Plan 107), implementing.
+- CI run 50874084145 (Phase 106) green: Windows, macOS, Fedora 45, Ubuntu 24.04, deb installs.
+- User: "wait for the u24 build" → host test first (it failed: setNormalised's JUCE change gesture made a step per write; suppressed while a 9P gesture is open), then the Ubuntu 24 build started.
+- Phase 107 built: processor gesture (begin / end / write / 2 s tick), 9P /gesture, Python model.Gesture + slider press / release; host and Python tests pass; docs (S10.10, Terms 9P, Changes); Plan 107 / L66 to Plan-done.
+- User: "commit" (before the Ubuntu 24 build finished) → Phase 107 committed.

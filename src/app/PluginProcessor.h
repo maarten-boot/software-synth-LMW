@@ -403,6 +403,14 @@ public:
     };
     bool undo();
     bool redo();
+    // Spec S10.16 (Phase 107): a 9P gesture — the /params writes between begin and end are one undo step (named after
+    // the first parameter), only those parameters; it ends by itself 2 s after its last write (message thread).
+    void gestureBegin();
+    bool gestureEnd();                                // false: none was open
+    void gestureWrite(const juce::RangedAudioParameter& r);   // before the value changes: its old value, the name
+    void gestureTick();                               // the 2 s timeout (the record timer)
+    bool gestureOpen() const noexcept { return gesture.open; }
+    std::string gestureText() const { return !gesture.open ? "none" : gesture.firstId.empty() ? "open" : "open " + gesture.firstId; }
     const lmw::ui::History& steps() const noexcept { return history; }
     // Free-text notes and the patch name, kept in the saved state and in patch files.
     juce::String notes() const { return apvts.state.getProperty(notesProp).toString(); }
@@ -867,7 +875,7 @@ private:
     void removeRecovery();
     struct RecTimer final : juce::Timer {
         explicit RecTimer(LMWSynthProcessor& p) : proc(p) {}
-        void timerCallback() override { proc.drainRecording(); proc.drainStepsKeys(); }
+        void timerCallback() override { proc.drainRecording(); proc.drainStepsKeys(); proc.gestureTick(); }
         LMWSynthProcessor& proc;
     } recTimer{*this};
     inline static const juce::Identifier takeProp{"playerTake"};
@@ -905,6 +913,21 @@ private:
     lmw::dsp::SpscQueue<StepsKey, 512> stepsKeys;
     lmw::dsp::StepsRecorder stepsRec;
     lmw::dsp::StepsLiveRecorder stepsLive;            // message thread (Phase 104)
+    struct Gesture {                                  // Spec S10.16, message thread
+        bool open = false;
+        std::string name, firstId;
+        std::map<std::string, std::string> before;    // "p:<id>" -> the value before the gesture's first write
+        double last = 0.0;                            // ms (the begin or the last write)
+        bool writing = false;                         // a write in it: no step of its own (parameterGestureChanged)
+    } gesture;
+public:
+    // Spec S10.16: a /params write while a 9P gesture is open (no step of its own; the gesture's at its end).
+    void gestureSet(juce::RangedAudioParameter& r, float normalised) {
+        gestureWrite(r);
+        const juce::ScopedValueSetter<bool> w(gesture.writing, true);
+        setNormalised(r, normalised);
+    }
+private:
     std::atomic<int> stepsArmAudio{-1};               // the armed track, for the audio thread's stamps
     std::atomic<bool> stepsEraseAudio{false};
     bool stepsBlockDone = false;                      // audio thread: runSteps ran in this block (its start beat known)

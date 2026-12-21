@@ -151,6 +151,20 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(list(model.group_by_module(params)), ["vcf1", "seq", "out"])
 
 
+class GestureTest(unittest.TestCase):              # T-S10.16-gesture: begin / end around a drag's writes, in order
+    def test_order(self):
+        sent = []
+        g = model.Gesture(lambda path, text: sent.append((path, text)))
+        g.press()
+        g.press()                                     # a second press while open: no second begin
+        sent.append(("/params/vcf1/cutoff", "500"))
+        pending = ["900"]
+        g.release(lambda: sent.append(("/params/vcf1/cutoff", pending.pop())))
+        g.release()                                   # nothing open: nothing sent
+        self.assertEqual(sent, [("/gesture", "begin"), ("/params/vcf1/cutoff", "500"),
+                                ("/params/vcf1/cutoff", "900"), ("/gesture", "end")])
+
+
 class EncodingTest(unittest.TestCase):
     def test_message(self):
         m = ninep.message(ninep.Tversion, ninep.NOTAG, struct.pack("<I", 8192) + ninep.pack_str("9P2000"))

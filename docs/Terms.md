@@ -1191,7 +1191,8 @@ See also: [Patch](#patch)
 A simple file protocol: every parameter, the cables, the notes and the keys are files that other
 programs can read and write.
 
-Where: Menu › About LMW-Synth... for the address; the lmw9p tool; 9P /presets lists every preset name.
+Where: Menu › About LMW-Synth... for the address; the lmw9p tool; 9P /presets lists every preset name; /gesture
+"begin" … "end" makes the parameter writes in between one undo step (a slider drag in the Python GUI).
 
 See also: [lmw-mcp](#lmw-mcp), [Python GUI](#python-gui)
 
@@ -1206,7 +1207,8 @@ See also: [9P](#9p), [Assistant](#assistant), [Python GUI](#python-gui)
 ### Python GUI
 A second window for LMW-Synth, written in Python (3.11 or newer, nothing else to install): it finds the
 running synth and shows its parameters module by module, the presets, the cables, SEQ / PLAYER / Session
-and a small keyboard, all through 9P. Black on white; View › Contrast AA, AAA, Max or Custom.
+and a small keyboard, all through 9P. Black on white; View › Contrast AA, AAA, Max or Custom. A slider drag is one
+undo step in the synth.
 
 Where: `python3 tools/lmw-gui/lmw-gui.py` in the source (git clone); README.
 

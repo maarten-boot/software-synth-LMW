@@ -164,6 +164,11 @@ void NinePService::build() {
                 return onMessageThread([r, v, written = std::string(text)](LMWSynthProcessor& p) {
                     if (r->paramID == lmw::param::patchModular)             // Spec S5.47: the cables change with it
                         return p.setModular(r->convertFrom0to1(v) >= 0.5f) ? std::string() : std::string("busy");
+                    if (p.gestureOpen()) {                                  // Spec S10.16: one step at the gesture's end
+                        p.rememberText(*r, written);
+                        p.gestureSet(*r, v);
+                        return std::string();
+                    }
                     p.beginStep(r->name.toStdString());                    // Spec S6.14: one step per write
                     p.rememberText(*r, written);                            // reads back as written (S10.10)
                     LMWSynthProcessor::setNormalised(*r, v);
@@ -172,6 +177,21 @@ void NinePService::build() {
                 }).value_or("busy");
             });
     }
+
+    // Spec S10.16 (Phase 107): /gesture — "begin" / "end": the /params writes between are one undo step (a GUI's slider
+    // drag); ends by itself 2 s after the last write. Reads "none" or "open <first parameter id>".
+    tree.file("gesture",
+        [this] { return onMessageThread([](LMWSynthProcessor& p) { return p.gestureText() + "\n"; }).value_or("busy\n"); },
+        [this](std::string_view text) -> std::string {
+            std::string t(text);
+            while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
+            if (t != "begin" && t != "end") return "gesture: begin or end";
+            return onMessageThread([t](LMWSynthProcessor& p) {
+                if (t == "begin") p.gestureBegin();
+                else p.gestureEnd();
+                return std::string();
+            }).value_or("busy");
+        });
 
     // /cables: "input=pins" lines, e.g. "vcf1.cutoff=env2.out@0.5+lfo1.out" (Spec S10.10, S5.14).
     tree.file("cables",

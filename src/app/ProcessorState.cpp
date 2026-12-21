@@ -525,10 +525,46 @@ bool LMWSynthProcessor::redo() {
 }
 
 void LMWSynthProcessor::parameterGestureChanged(int index, bool starting) {
-    if (applyingHistory) return;
+    if (applyingHistory || gesture.writing) return;      // S10.16: a 9P gesture's write joins its step at the end
     auto* mm = juce::MessageManager::getInstanceWithoutCreating();
     if (mm == nullptr || !mm->isThisTheMessageThread()) return;     // the message thread only (S6.14)
     if (!starting) { endStep(); return; }
     const auto& params = getParameters();
     beginStep(index >= 0 && index < params.size() ? params[index]->getName(100).toStdString() : std::string("change"));
+}
+
+// Spec S10.16 (Phase 107): the 9P gesture. Its step holds only the parameters written during it: the start state is
+// now with those keys put back to their values before the gesture (C a).
+void LMWSynthProcessor::gestureBegin() {
+    gestureEnd();
+    gesture = {};
+    gesture.open = true;
+    gesture.last = juce::Time::getMillisecondCounterHiRes();
+}
+bool LMWSynthProcessor::gestureEnd() {
+    if (!gesture.open) return false;
+    auto g = std::move(gesture);
+    gesture = {};
+    if (g.before.empty()) return true;
+    const auto now = soundState();
+    auto start = now;
+    for (const auto& [key, value] : g.before) start[key] = value;
+    const bool mark = editingLayer();                    // S6.38: a step on Synth 2 says so
+    history.begin(mark ? "Synth 2: " + g.name : g.name, start);
+    history.end(now);
+    return true;
+}
+void LMWSynthProcessor::gestureWrite(const juce::RangedAudioParameter& r) {
+    if (!gesture.open) return;
+    const auto key = "p:" + r.paramID.toStdString();
+    if (gesture.before.count(key) == 0) {
+        char buf[24];
+        std::snprintf(buf, sizeof buf, "%.9g", static_cast<double>(r.getValue()));   // as soundState()
+        gesture.before[key] = buf;
+        if (gesture.firstId.empty()) { gesture.firstId = r.paramID.toStdString(); gesture.name = r.name.toStdString(); }
+    }
+    gesture.last = juce::Time::getMillisecondCounterHiRes();
+}
+void LMWSynthProcessor::gestureTick() {
+    if (gesture.open && juce::Time::getMillisecondCounterHiRes() - gesture.last > 2000.0) gestureEnd();   // B a
 }

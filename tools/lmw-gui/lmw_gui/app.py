@@ -96,6 +96,7 @@ class App:
         self.rows: dict[str, dict] = {}            # id -> widgets of the shown module
         self.touched: dict[str, float] = {}        # id -> time of the user's last change
         self.pending: dict[str, str] = {}          # id -> text waiting to be written (debounce)
+        self.gesture = model.Gesture(lambda path, text: self.send(path, text))   # S10.16: a drag = one undo step
         self.inputs: list[str] = []
         self.outputs: list[str] = []
         self.held: set[int] = set()
@@ -415,6 +416,9 @@ class App:
                 scale = ttk.Scale(self.param_frame, from_=0.0, to=1.0, variable=var, length=280,
                                   command=lambda v, p=p: self.slid(p, float(v)))
                 scale.grid(row=i, column=1, sticky="w")
+                # S10.16: press / release around a drag (the widget binding runs before the Scale's own)
+                scale.bind("<ButtonPress-1>", lambda e: self.gesture.press())
+                scale.bind("<ButtonRelease-1>", lambda e, p=p: self.gesture.release(lambda: self.flush(p)))
                 text = tk.StringVar()
                 entry = ttk.Entry(self.param_frame, textvariable=text, width=12)
                 entry.grid(row=i, column=2, sticky="w", padx=4)
