@@ -26,3 +26,7 @@
 - User: "crosscheck, Handover and commit" → crosscheck Phases 106, 107: matches (deviations noted in As built); Plan crosscheck line; Handover.md; committed.
 - User: "prepare release 1.19.0" → crosscheck 9fdbfc4 stands (no code since), runs green; version 1.19.0, Changes 1.19.0 with the upgrade note, S6.10, Plan-done rows released in 1.19.0, Plan line, Handover.
 - User: "commit" → release 1.19.0 committed.
+- User: "pushed and tagged, watch the release run" → watching.
+- Release run 50890276577 green, v1.19.0 published with 7 assets; build 50890087361 green; 3 releases → proposed deleting 1.17.0 (tag kept); no CI artifacts older than 14 days.
+- User: "deleted 1.17.0" → releases 1.19.0, 1.18.0; tag v1.17.0 kept.
+- User: "commit the log" → committed.
