@@ -21,3 +21,6 @@
 - User: "wait for the u24 build" → host test first (it failed: setNormalised's JUCE change gesture made a step per write; suppressed while a 9P gesture is open), then the Ubuntu 24 build started.
 - Phase 107 built: processor gesture (begin / end / write / 2 s tick), 9P /gesture, Python model.Gesture + slider press / release; host and Python tests pass; docs (S10.10, Terms 9P, Changes); Plan 107 / L66 to Plan-done.
 - User: "commit" (before the Ubuntu 24 build finished) → Phase 107 committed.
+- User: "pushed, watch the CI run" → watching.
+- CI run 50883493718 (Phase 107) watched; Ubuntu 24 binary 20:52 (77/77).
+- User: "crosscheck, Handover and commit" → crosscheck Phases 106, 107: matches (deviations noted in As built); Plan crosscheck line; Handover.md; committed.

@@ -1,32 +1,38 @@
-# Handover (snapshot 2026-12-21, Phase 104 pushed)
+# Handover (snapshot 2026-12-21 evening, Phases 104, 106, 107 pushed)
 
 ## State
-- main: Phase 104 (3965b86) pushed, CI run 50820749543 green (Windows, macOS, Fedora 45, Ubuntu 24.04, deb installs).
-  Not released: Changes "Unreleased" has the two Phase 104 lines. Releases: 1.18.0, 1.17.0.
-- Phase 104 = STEPS live step record (S5.49 104-A … L) + Effects tab SYNTH links (S6.47 M, N); user-tested on the
-  u24 binary ("yep works" for the effects Schematic SYNTH double-click). Crosscheck 2026-12-21: matches.
+- main: Phase 104 (STEPS live record, Effects SYNTH links; 3965b86), 106 (Matrix tab collapsed groups and scrolling;
+  0ebc558), 107 (9P /gesture: a Python GUI slider drag is one undo step; 15c9fcc) pushed; CI runs 50820749543,
+  50874084145, 50883493718 green. Crosscheck 2026-12-21 evening: matches (deviations in As built, Plan.md line).
+- Not released: Changes "Unreleased" has the lines for 104, 106, 107. Releases: 1.18.0, 1.17.0.
+- User-tested: 104 (u24, "yep works" for the SYNTH double-click). 106 committed after the u24 binary was handed over;
+  107 committed before the u24 binary (20:52) was ready — not yet tried by the user.
+- Ubuntu 24 binary of 107: build-u24/Standalone/LMW-Synth (20:52, 77/77 tests in the container).
+- Phase 105 does not exist: L66 became Phase 107 (the matrix phase, 106, went first).
 
 ## Next steps
-- Open (Plan.md): L66 Python GUI slider drag = one undo step (tools/lmw-gui writes /params per move; group a drag:
-  a 9P begin / end of a gesture, or a time window per parameter). Parked: L4, L6, L17 (on request), 22e (later).
-- Next release: crosscheck + `gh run list` green just BEFORE preparing it; after it, releases > 2 → propose deleting the oldest.
+- Release 1.19.0 when the user asks: crosscheck + `gh run list` green just BEFORE preparing it (version, Changes
+  heading with the upgrade note: no patch format change in 104 / 106 / 107; config.ini gets matrix_collapsed);
+  after it, releases > 2 → propose deleting the oldest (never tags).
+- Open Plan items: none active; L4, L6, L17 on request, 22e later.
 
 ## How to run / test
-- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (76 tests).
+- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (77 tests; new: T-S6.48-matrix).
 - Host test: `cmake --build build-host -j2`, own Xvfb `:141`, HOME in the scratchpad (CLAUDE.md); "T-S9.2-host: all passed".
-- Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh` (about all pictures change by noise: restore all but the
-  ones the change touches with git checkout).
+  A header change rebuilds a lot: give builds more than 10 minutes (run them in the background).
+- Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh` (most pictures change by noise: restore all but the ones
+  the change touches with git checkout).
 - Ubuntu 24 binary: `scripts/build-ubuntu24.sh` in the background → build-u24/Standalone/LMW-Synth.
 
 ## Gotchas
-- Live record: a key in the first block after Run (before STEPS played a block) is not stamped and not recorded;
-  scripts wait ~0.5 s after `steps run` (pictures.sh does).
-- The live take is one history step written at Stop / disarm ("Steps live record": the pattern before the take
-  against now), not a ScopedStep held open.
+- Matrix: lanes are display positions (ports or bands); hover / pinned are lane indices; rebuild() runs on every
+  refresh and opens a collapsed group that got a cable. The effects matrix never collapses (groupsCollapse false).
+- 9P gesture: setNormalised starts a JUCE change gesture, which parameterGestureChanged turns into an undo step —
+  inside a 9P gesture gesture.writing stops that (gestureSet).
+- Live record: a key in the first block after Run is not stamped; scripts wait ~0.5 s after `steps run`.
 - Moving a Plan row to Plan-done: insert into the table (above the "—" rows), never write the file anew; check
-  `wc -l architecture/Plan-done.md` (225 lines now).
-- 9P /params reads plain numbers; the host test creates the editor late (~line 1654): /preset and /view checks after it.
+  `wc -l architecture/Plan-done.md` (227 lines now).
 - Tests must build with MSVC (no setenv, no unistd.h). `git fetch` over ssh fails here: read the remote with `gh api`.
 
 ## Files to read first
-- architecture/Plan.md, this file; spec/S5.md S5.49 (STEPS, Phase 104 at the end), spec/S6.md S6.47.
+- architecture/Plan.md, this file; spec/S6.md S6.47 / S6.48, spec/S5.md S5.49 (Phase 104), spec/S8-S12.md S10.16.
