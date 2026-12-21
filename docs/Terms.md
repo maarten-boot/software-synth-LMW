@@ -660,7 +660,14 @@ filled cell is a cable with its level, a ring a normal connection. The synth's i
 on the Matrix tab; the effects' (COMB, ENSEMBLE, DELAY, REVERB, MAIN) in a small matrix of their own on
 the Effects tab, in the effects' order.
 
-Where: the Matrix tab; the Effects tab (the effects); every setting: [module reference](Modules.md#matrix).
+A collapsed group: a module that does nothing yet (no cable, no normal connection, no effect on the sound — e.g.
+STEPS, SEQ, the mini VCAs) folded into one narrow grey band with ▸; a click opens it, and a cable opens it by itself.
+Right-click a label: Collapse (only without a cable), Expand all, Collapse unused. A grid larger than the window
+scrolls (wheel, Shift + wheel sideways, the scroll bars) while the names stay at the edges.
+
+Where: the Matrix tab (and Matrix 2); the Effects tab (the effects, never collapsed); 9P /view "matrix collapsed …",
+"matrix expand <group> | all", "matrix collapse <group> | unused"; config.ini matrix_collapsed; every setting:
+[module reference](Modules.md#matrix).
 
 See also: [Cable](#cable), [Normalled](#normalled), [Level](#level)
 

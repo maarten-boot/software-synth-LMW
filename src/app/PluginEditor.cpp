@@ -1023,12 +1023,19 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         if (started) processor.beginStep("cable level");
         else processor.endStep();
     };
+    // Spec S6.48: collapsed groups — "Collapse unused" by the units' use (S6.33), the set kept in config.ini.
+    matrix->unitUse = [this](std::string_view unit) { return shownUse.unit(unit); };
+    matrix->onCollapsedChange = [this](const std::set<std::string>& s) {
+        settings.matrixCollapsed = lmw::ui::matrix::text(s);
+        saveConfig();
+    };
     addChildComponent(*matrix);
     // Spec S6.25: the effects' inputs and outputs in their own small matrix on the Effects tab (in the effects order).
     fxMatrix = std::make_unique<MatrixView>([this]() -> const lmw::dsp::Patch& { return processor.currentPatch(); },
                                             [this](int in, int out, float level) { return connect(in, out, level); });
     fxMatrix->setPorts(MatrixView::effectInputs(shownEffectOrder), MatrixView::effectOutputs(shownEffectOrder));
     fxMatrix->setTitle("Effects matrix");
+    fxMatrix->groupsCollapse = false;                       // S6.48 E: the small effects matrix stays whole
     fxMatrix->setPalette(palette);
     fxMatrix->onLevelDrag = matrix->onLevelDrag;
     rackArea->addChildComponent(*fxMatrix);
@@ -1127,6 +1134,12 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     rackArea->addChildComponent(*fxSchematic);
     effectComponents.push_back(fxSchematic.get());
     updateUse(true);                                       // Spec S6.26: before the first paint
+    if (settings.matrixCollapsed) matrix->setCollapsed(lmw::ui::matrix::parse(*settings.matrixCollapsed));   // S6.48
+    else {                                                 // never chosen: the unused groups, not saved yet
+        const auto save = std::exchange(matrix->onCollapsedChange, nullptr);
+        matrix->collapseUnused();
+        matrix->onCollapsedChange = save;
+    }
     addChildComponent(schematicView);
     for (auto* c : effectComponents) c->setVisible(false);  // Effects tab not shown at start
 

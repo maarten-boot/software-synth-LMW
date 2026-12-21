@@ -232,6 +232,12 @@ echo "Lesson 6: cables (LFO 2 -> VCF 1 Cut at 30 %)"
 p9 write preset "Tutorial 6"
 p9 write cables "vcf1.cutoff=lfo2.out@0.3"
 p9 write view "tab Matrix";    shot lesson6-matrix.png
+# S6.48: the collapsed groups (SEQ, SEQ 2, STEPS 1-4 as narrow bands with ▸), the upper right of the matrix
+p9 write view "pointer away"; p9 write view "focus none"; sleep 0.8
+p9 cat snapshot > "$work/full.png"
+box=$(p9 cat view | awk '$1 == "area" && $6 == "matrix" { w = int($4 * 0.42); printf "%dx%d+%d+%d", w, 300, $2 + $4 - w, $3 }')
+convert "$work/full.png" -crop "$box" +repage "$out/lesson6-matrix-bands.png"
+echo "  $out/lesson6-matrix-bands.png"
 
 echo "Lesson 7: FORMANT"
 p9 write preset "Tutorial 7"

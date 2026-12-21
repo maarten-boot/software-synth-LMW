@@ -512,6 +512,10 @@ std::string LMWSynthEditor::viewText() const {
     s += std::string("gradient ") + (settings.panelGradient ? "on" : "off") + "\n";   // Spec S6.30
     s += std::string("scope ") + (settings.scope ? "on" : "off") + "\n";              // Spec S6.32
     s += std::string("unused ") + (hideUnused ? "hide" : "show") + "\n";              // Spec S6.33
+    if (matrix) {                                                                     // Spec S6.48
+        const auto c = lmw::ui::matrix::text(matrix->collapsedGroups());
+        s += "matrix collapsed " + (c.empty() ? std::string("none") : c) + "\n";
+    }
     s += std::string("layout_default ") + (rack->hasOwnDefault() ? "own" : "factory") + "\n";   // Spec S6.44 (read only)
     s += "edit " + (panelPopup ? groups[static_cast<std::size_t>(panelPopup->group)].title.toStdString() : std::string("none")) + "\n";   // S6.35
     s += "sines " + std::to_string(sinesShown + 1) + "\n";             // Spec S5.42 / S7.18: the VCO SINES shows
@@ -740,6 +744,14 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
                 if (currentTab != 4) return "edit: the Schematic tab only (tab schematic first)";
                 openPanelPopup(it->title);
             }
+        } else if (key == "matrix") {                             // Spec S6.48: expand <group> | all, collapse <group> | unused
+            const auto sp = value.find(' ');
+            const auto verb = value.substr(0, sp), what = sp == std::string::npos ? std::string() : value.substr(sp + 1);
+            if (verb == "expand" && what == "all") matrix->expandAll();
+            else if (verb == "collapse" && what == "unused") matrix->collapseUnused();
+            else if (verb == "expand" && !what.empty()) { if (!matrix->expand(what)) return "matrix: " + what + " is not collapsed"; }
+            else if (verb == "collapse" && !what.empty()) { if (!matrix->collapse(what)) return "matrix: cannot collapse " + what + " (a cable, or not a group)"; }
+            else return "bad matrix: " + value + " (expand <group> | all, collapse <group> | unused)";
         } else if (key == "unused") {                             // Spec S6.33 (not saved)
             if (value != "hide" && value != "show") return "bad unused: " + value + " (hide or show)";
             setHideUnused(value == "hide");
@@ -787,7 +799,7 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
             else if (value == "routing") routingTabButton.triggerClick();
             else return "bad press: " + value + " (effects, routing)";
         } else {
-            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, edit, move, env, sines, operator, scroll, press, pointer away, focus none)";
+            return "bad view line: " + line + " (tab, size, compact, gap, keyboard, scales, rings, gradient, scope, unused, matrix, edit, move, env, sines, operator, scroll, press, pointer away, focus none)";
         }
     }
     return {};

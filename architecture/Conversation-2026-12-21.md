@@ -12,3 +12,5 @@
 - User: "yes start with L66" → L66 spec proposed (A–G: 9P /gesture begin / end, 2 s timeout, only the 9P-written parameters, Python GUI on press / release).
 - User: "the matrix is getting large, perhaps we should collapse steps that are not used yet or make the whole matrix scrollable in some way" → Phase 106 A–H proposed (collapse unused groups, spreadsheet scrolling, shorter labels, 9P); asked L66 or matrix first.
 - User: "matrix first, all recommended" → spec S6.48 committed (T-S6.48-matrix planned, Plan 106; L66 waits), implementing.
+- Phase 106 built: src/ui/MatrixLayout.h (lanes, bands, positions, short labels; unit test), MatrixView with collapsed bands, fixed labels, scroll bars, wheel, label right-click menu; Collapse unused keeps groups with a normal connection (first try folded VCO 2 / 3, LFO 1, ENV 2: too much); config.ini matrix_collapsed; 9P /view matrix; host + ctest 77/77 pass; docs; Plan 106 to Plan-done; pictures and Ubuntu 24 build started.
+- User: "commit" → Phase 106 committed.

@@ -289,6 +289,14 @@ Schematic), and a cable replaces a normal connection where you want something el
 
    ![The Matrix tab: inputs as rows, outputs as columns; rings are the normal connections; the cable lfo2.out → vcf1.cutoff at 30 %](../images/lesson6-matrix.png)
 
+   Modules that do nothing yet (no cable, no normal connection: the sequencers, STEPS, the mini VCAs) are
+   folded into a narrow grey band with ▸ ([collapsed group](../Terms.md#matrix)). Click a band to open it;
+   right-click a label for *Collapse*, *Expand all* and *Collapse unused*. A group that gets a cable opens by
+   itself. When the grid is taller or wider than the window it scrolls: the wheel up and down, Shift + wheel
+   sideways (or the scroll bars); the names stay at the edges.
+
+   ![The upper right of the matrix: SEQ, SEQ 2 and STEPS 1 to 4 folded into bands](../images/lesson6-matrix-bands.png)
+
 3. Cables add up: in the Matrix also set *env2.out × vcf1.cutoff* to 100 %: envelope **and** wobble.
 4. Back on **Synth**: drag the cable's plug from *VCF 1 › Cut* into empty space to remove it.
    Right-click (or Tab to a socket and press Enter) for a menu of connections. At its bottom every

@@ -1715,6 +1715,25 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"view"}, "press effects").empty());    // and from there back to the Matrix
                     CHECK(read9P(sockA, {"view"}).rfind("tab Matrix\n", 0) == 0);
                     CHECK(write9P(sockA, {"view"}, "press nothing").find("bad press") != std::string::npos);
+                    // T-S6.48-matrix: collapsed groups over /view; a cable opens its group; one with a cable stays open
+                    const auto collapsedNow = [&] {
+                        const auto v = read9P(sockA, {"view"});
+                        const auto at = v.find("\nmatrix collapsed ");
+                        return at == std::string::npos ? std::string("?") : v.substr(at + 18, v.find('\n', at + 1) - at - 18);
+                    };
+                    std::printf("matrix collapsed: %s\n", collapsedNow().c_str());
+                    CHECK(write9P(sockA, {"view"}, "matrix expand all").empty() && collapsedNow() == "none");
+                    CHECK(write9P(sockA, {"view"}, "matrix collapse unused").empty());
+                    CHECK(collapsedNow().find("steps1") != std::string::npos && collapsedNow().find("vcf1") == std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "matrix expand steps1").empty() && collapsedNow().find("steps1") == std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "matrix expand steps1").find("not collapsed") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "matrix collapse steps1").empty() && collapsedNow().find("steps1") != std::string::npos);
+                    CHECK(write9P(sockA, {"cables"}, "vcf1.cutoff=steps1.cv@0.5").empty());   // the cable opens steps1
+                    for (int k = 0; k < 10 && collapsedNow().find("steps1") != std::string::npos; ++k) juce::MessageManager::getInstance()->runDispatchLoopUntil(100);
+                    CHECK(collapsedNow().find("steps1") == std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "matrix collapse steps1").find("cannot collapse") != std::string::npos);
+                    CHECK(write9P(sockA, {"cables"}, "clear").empty());
+                    CHECK(write9P(sockA, {"view"}, "matrix shrink").find("bad matrix") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "tab synth").empty());
                 }
                 {   // T-S5.49-tab (Phase 102): the Steps tab shows the pattern; /view names the selected step.

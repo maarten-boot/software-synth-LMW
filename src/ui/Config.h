@@ -56,6 +56,7 @@ struct Settings {
     bool scope = false;                        // Spec S6.32: the oscilloscope on (off by default)
     std::string ninepTcp;                      // Spec S10.4: "" = no TCP
     std::string layout;                        // Spec S6.44: own default rack layout ("" = factory)
+    std::optional<std::string> matrixCollapsed;   // Spec S6.48: the Matrix tab's collapsed groups (unset: Collapse unused at start)
     theme::ThemePreset theme = theme::ThemePreset::Default;   // Spec S6.13
     std::array<std::optional<Rgb>, theme::themeItems.size()> custom{};   // Custom: the user's colours
     std::optional<float> customOpacity;        // Custom: cables at rest, 0.2 .. 1
@@ -191,6 +192,8 @@ inline Settings parseConfig(std::string_view text) {
             if (auto sz = parseWindowSize(value)) s.textWindow[static_cast<std::size_t>(k - textWindowKeys.begin())] = *sz;
         } else if (key == "ninep_tcp") {
             s.ninepTcp = std::string(value);
+        } else if (key == "matrix_collapsed") {                  // Spec S6.48: group names ("steps1 seq2")
+            s.matrixCollapsed = std::string(value);
         } else if (key == "layout") {                            // Spec S6.44: checked when the rack reads it
             s.layout = value.find_first_not_of("0123456789,;") == std::string_view::npos ? std::string(value) : std::string();
         } else if (key == "compact") {
@@ -295,6 +298,9 @@ inline std::string writeConfig(const Settings& s) {
     out += std::string("socket_rings = ") + (s.socketRings ? "yes" : "no") + "\n";
     out += "# panel_gradient: panels fade from their unit colour to the page (Menu > Theme > Panel gradient), yes or no\n";
     out += std::string("panel_gradient = ") + (s.panelGradient ? "yes" : "no") + "\n";
+    if (s.matrixCollapsed)
+        out += "# matrix_collapsed: the Matrix tab's collapsed groups (unit names; empty: none collapsed)\nmatrix_collapsed = "
+             + *s.matrixCollapsed + "\n";
     out += "# scope: the oscilloscope (Menu > Scope), yes or no; for learning, switch it off while playing\n";
     out += std::string("scope = ") + (s.scope ? "yes" : "no") + "\n";
     out += "# theme: Default, Soft, Vivid, Monochrome, Dark, DarkHC (dark, high contrast), System (Default or Dark as\n"

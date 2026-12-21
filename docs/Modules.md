@@ -814,7 +814,10 @@ keyboard (Split low / high) or on MIDI channel 2. Choose its sound with Synth 2 
 
 All connections in one grid, like the pin matrix of the EMS VCS3: a row per input, a column per output. A
 filled cell is a [cable](Terms.md#cable) with its level, a ring the normalled connection. It shows the same patch as
-the sockets on the panels (the effects have a small matrix of their own on the Effects tab). See [Matrix](Terms.md#matrix). Tutorial: Lesson 6.
+the sockets on the panels (the effects have a small matrix of their own on the Effects tab). Modules without a cable or
+normal connection that do nothing yet are folded into a narrow band (click to open; right-click a label: Collapse,
+Expand all, Collapse unused); a grid larger than the window scrolls (wheel, Shift + wheel), the names stay at the
+edges. See [Matrix](Terms.md#matrix). Tutorial: Lesson 6.
 
 ## Schematic
 

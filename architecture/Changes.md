@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-21: Matrix tab: modules that do nothing yet (no cable and no normal connection, such as STEPS, SEQ and the mini VCAs) are now folded into a narrow grey band with ▸, so the grid stays readable. Click a band to open it; right-click a row or column name for Collapse, Expand all and Collapse unused. A module that gets a cable opens by itself. When the grid is still larger than the window it scrolls (mouse wheel, Shift + wheel sideways, or the scroll bars) and the names stay at the edges, so the last rows (ADDITIVE) can be reached again. Shorter column names (st1 … st4 for STEPS, mv1 … mv3 for the mini VCAs). Your choice is kept in config.ini (matrix_collapsed); over 9P: /view "matrix expand all", "matrix collapse unused".
 - 2026-12-21: Steps tab: record while it plays. Press Rec on a track while STEPS runs (Rec blinks) and play along: each key lands on the nearest step and replaces its notes; keys played into the same step make a chord. The steps keep their lengths, so the pattern stays in time, and the next round plays what you played. Hold the new Erase button (or Backspace) and the steps passing become rests. Stop ends the take; one Undo takes the whole take back. Run no longer switches Rec off (except in Mode Key, where the keys transpose). Over 9P: "record 1" while running, "erase on" / "erase off".
 - 2026-12-21: Effects tab: a click on the SYNTH panel (left) takes you to the Synth tab; on the effects Schematic a double-click on the SYNTH symbol opens the synth Schematic.
 
