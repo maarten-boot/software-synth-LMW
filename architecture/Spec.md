@@ -71,7 +71,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S5.46 Shape on Sines — phase distortion per sine
 - S5.47 Modular mode — default paths become cables
 - S5.48 Op FM per VCO — a carrier and modulator pair, OPERATOR panel (Ratio, Fine, Index, Feedback)
-- S5.49 STEPS — multitrack step sequencer, duration / velocity / gate per step (A–L, Phases 101–103; Phase 103: 103-A … I)
+- S5.49 STEPS — multitrack step sequencer, duration / velocity / gate per step (A–L, Phases 101–104; Phase 103: 103-A … I; Phase 104 live record: 104-A … L)
 
 ## S5a Parameters → spec/S5a.md
 - S5a.1 Parameter IDs are dotted paths that map 1:1 to 9P files
@@ -130,6 +130,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S6.44 Own default layout (Menu › Layout, a new-row band, 10 rows)
 - S6.45 Title-bar buttons in the Schematic pop-up (Modular, Page; pointer to the panel)
 - S6.46 Header and colours (OUT as MIXER, SINES as VCO; Menu left, Effects / Sound routing buttons; title, Hide unused, Reset layout to the Menu)
+- S6.47 Effects tab: the SYNTH panel opens the Synth tab; SYNTH block double-click opens the synth Schematic
 
 ## S7 Persistence → spec/S7.md
 - S7.1 Save/load patches
