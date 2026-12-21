@@ -2,6 +2,8 @@
 
 Open items, the last crosscheck and new phases (S2.5). Done phases and closed L-items: Plan-done.md.
 
+Last crosscheck 2026-12-21 (after Phase 104: S5.49 104-A … L and S6.47 M, N against the code — Steps.h stepsNearestStep / StepsLiveRecorder / player skip and erase, the stamp in applyNoteEvent, the take as one history step, stepsKeyModeLocked, 9P record N live / erase, StepsView Rec blink / bar / Erase, RackArea onSynthPanel, SchematicView onOpenSynth; Spec index, Tests rows, Plan-done row 104, Terms, Tutorial, picture; CI run 50820749543 green): matches. Found: S6.47 M names a title-bar drag, but SYNTH has no title bar to drag (only the effects move, S7.14), so a click anywhere on SYNTH but its socket opens the Synth tab — the Spec text noted in As built. Open: L66 only (L4, L6, L17, 22e on request / later).
+
 Last crosscheck 2026-12-20 (before release 1.18.0: S7.19 AI–AT Session button and Replay this session, S10.15 Python GUI, S5.49 STEPS A–L and Phases 102 / 103 against the code — ports steps1-4.*, 472 parameters, Steps.h recorder / insert / erase, StepsView, 9P /steps, Python 3.11 check; Tests rows, Spec index, CI run 50623692453 green): matches. Found: Plan-done.md had been overwritten by the Phase 99 commit (8824bfc: 219 lines → 2; the history and the L64 row lost) — restored from 146ef7f with rows 99, 100, 20, 19 and L64 inside the table. 1.17.0 reads 1.18.0 patches ([steps] skipped as an unknown section, patch format unchanged). Releases: 2 (1.17.0, 1.16.0); CI artifacts older than 14 days: 24 (kept by the cleanup workflow while releases ≤ 2).
 
 | Phase | Content | Spec | Status |

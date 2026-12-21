@@ -5,3 +5,7 @@
 - User: "all recommended" → spec committed (S5.49 Phase 104, S6.47; T-S5.49-live, T-S6.47-synthpanel planned; Plan 104), implementing.
 - Phase 104 built: live record (Steps.h stepsNearestStep, StepsLiveRecorder, player skip / erase; keys stamped in the audio thread; one undo per take; 9P record N live, erase on / off; tab Rec blinks, bar at the play point, Erase button), Effects tab SYNTH click → Synth tab, effects Schematic SYNTH double-click → synth Schematic; unit + host pass, Xvfb by hand; docs (Terms Live record, Tutorial Lessons 4 and 9, Modules.md, AI guide, Changes); Plan 104 to Plan-done; pictures and Ubuntu 24 build started.
 - User: "commit; the double click on the effects synth is not working (single click reacts instantanous)" → committed Phase 104; the double-click looked at next.
+- User: "pushed, watch the CI run" → run 50820749543 (Phase 104) watched.
+- User: "yep works" → the effects Schematic SYNTH double-click confirmed (S6.47 N).
+- (after a restart) "continue" → run 50820749543 green (Windows, macOS, Fedora 45, Ubuntu 24.04, deb installs Ubuntu 26.04 / 24.04 / Debian 13).
+- User: "yes crosscheck, Handover and commit" → crosscheck Phase 104: matches (S6.47 M: SYNTH has no title bar to drag, noted); Plan crosscheck line; Handover.md; committed.

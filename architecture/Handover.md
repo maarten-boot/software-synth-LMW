@@ -1,28 +1,32 @@
-# Handover (snapshot 2026-12-20, release 1.18.0 published)
+# Handover (snapshot 2026-12-21, Phase 104 pushed)
 
 ## State
-- main: Phases 99, 100, 20, 101, 102, 103 pushed (last 4b2c10c), CI run 50623692453 green.
-- Release 1.18.0 (27e34b9, tag v1.18.0) published, 7 assets; release run 50654010955 and build run 50653884970 green.
-- Plan-done.md repaired: the Phase 99 commit (8824bfc) had overwritten it (219 lines → 2); restored from 146ef7f, the
-  new rows inside the table, the lost L64 row added (done, Phase 99).
-- Releases: 1.18.0, 1.17.0 (1.16.0 deleted by the user 2026-12-20, tag kept). CI artifacts older than 14 days: none.
+- main: Phase 104 (3965b86) pushed, CI run 50820749543 green (Windows, macOS, Fedora 45, Ubuntu 24.04, deb installs).
+  Not released: Changes "Unreleased" has the two Phase 104 lines. Releases: 1.18.0, 1.17.0.
+- Phase 104 = STEPS live step record (S5.49 104-A … L) + Effects tab SYNTH links (S6.47 M, N); user-tested on the
+  u24 binary ("yep works" for the effects Schematic SYNTH double-click). Crosscheck 2026-12-21: matches.
 
 ## Next steps
-- Open items (Plan.md): L4 multi-operator FM (on request), L6 audio input, L17 Synth 2 bus links, 22e providers.
-  Follow-ups: live step record while STEPS runs; Python GUI slider drag = one undo step per write.
+- Open (Plan.md): L66 Python GUI slider drag = one undo step (tools/lmw-gui writes /params per move; group a drag:
+  a 9P begin / end of a gesture, or a time window per parameter). Parked: L4, L6, L17 (on request), 22e (later).
+- Next release: crosscheck + `gh run list` green just BEFORE preparing it; after it, releases > 2 → propose deleting the oldest.
 
 ## How to run / test
 - Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (76 tests).
 - Host test: `cmake --build build-host -j2`, own Xvfb `:141`, HOME in the scratchpad (CLAUDE.md); "T-S9.2-host: all passed".
-- Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh`; restore pictures that changed only by noise (git checkout).
+- Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh` (about all pictures change by noise: restore all but the
+  ones the change touches with git checkout).
 - Ubuntu 24 binary: `scripts/build-ubuntu24.sh` in the background → build-u24/Standalone/LMW-Synth.
 
 ## Gotchas
+- Live record: a key in the first block after Run (before STEPS played a block) is not stamped and not recorded;
+  scripts wait ~0.5 s after `steps run` (pictures.sh does).
+- The live take is one history step written at Stop / disarm ("Steps live record": the pattern before the take
+  against now), not a ScopedStep held open.
 - Moving a Plan row to Plan-done: insert into the table (above the "—" rows), never write the file anew; check
-  `wc -l architecture/Plan-done.md` (about 225 lines).
-- 9P /params reads plain numbers ("0.7"), not value texts.
-- The host test creates the editor only late (~line 1654): /preset and /view checks go after it.
+  `wc -l architecture/Plan-done.md` (225 lines now).
+- 9P /params reads plain numbers; the host test creates the editor late (~line 1654): /preset and /view checks after it.
 - Tests must build with MSVC (no setenv, no unistd.h). `git fetch` over ssh fails here: read the remote with `gh api`.
 
 ## Files to read first
-- architecture/Plan.md, architecture/Changes.md (1.18.0), this file; spec/S5.md S5.49 for STEPS.
+- architecture/Plan.md, this file; spec/S5.md S5.49 (STEPS, Phase 104 at the end), spec/S6.md S6.47.
