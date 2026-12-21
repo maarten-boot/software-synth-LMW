@@ -131,6 +131,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S6.45 Title-bar buttons in the Schematic pop-up (Modular, Page; pointer to the panel)
 - S6.46 Header and colours (OUT as MIXER, SINES as VCO; Menu left, Effects / Sound routing buttons; title, Hide unused, Reset layout to the Menu)
 - S6.47 Effects tab: the SYNTH panel opens the Synth tab; SYNTH block double-click opens the synth Schematic
+- S6.48 Matrix tab: collapsed unused groups and scrolling (A–H, Phase 106)
 
 ## S7 Persistence → spec/S7.md
 - S7.1 Save/load patches
