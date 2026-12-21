@@ -24,3 +24,5 @@
 - User: "pushed, watch the CI run" → watching.
 - CI run 50883493718 (Phase 107) watched; Ubuntu 24 binary 20:52 (77/77).
 - User: "crosscheck, Handover and commit" → crosscheck Phases 106, 107: matches (deviations noted in As built); Plan crosscheck line; Handover.md; committed.
+- User: "prepare release 1.19.0" → crosscheck 9fdbfc4 stands (no code since), runs green; version 1.19.0, Changes 1.19.0 with the upgrade note, S6.10, Plan-done rows released in 1.19.0, Plan line, Handover.
+- User: "commit" → release 1.19.0 committed.

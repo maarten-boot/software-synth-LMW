@@ -1,19 +1,20 @@
-# Handover (snapshot 2026-12-21 evening, Phases 104, 106, 107 pushed)
+# Handover (snapshot 2026-12-21, release 1.19.0 prepared)
 
 ## State
 - main: Phase 104 (STEPS live record, Effects SYNTH links; 3965b86), 106 (Matrix tab collapsed groups and scrolling;
   0ebc558), 107 (9P /gesture: a Python GUI slider drag is one undo step; 15c9fcc) pushed; CI runs 50820749543,
   50874084145, 50883493718 green. Crosscheck 2026-12-21 evening: matches (deviations in As built, Plan.md line).
-- Not released: Changes "Unreleased" has the lines for 104, 106, 107. Releases: 1.18.0, 1.17.0.
+- Release 1.19.0 prepared (version in CMakeLists.txt, Changes 1.19.0 with the upgrade note, S6.10, Plan-done rows
+  "released in 1.19.0"): the user commits, pushes and tags v1.19.0. Releases then: 1.19.0, 1.18.0, 1.17.0 → propose
+  deleting 1.17.0 (never the tag).
 - User-tested: 104 (u24, "yep works" for the SYNTH double-click). 106 committed after the u24 binary was handed over;
   107 committed before the u24 binary (20:52) was ready — not yet tried by the user.
 - Ubuntu 24 binary of 107: build-u24/Standalone/LMW-Synth (20:52, 77/77 tests in the container).
 - Phase 105 does not exist: L66 became Phase 107 (the matrix phase, 106, went first).
 
 ## Next steps
-- Release 1.19.0 when the user asks: crosscheck + `gh run list` green just BEFORE preparing it (version, Changes
-  heading with the upgrade note: no patch format change in 104 / 106 / 107; config.ini gets matrix_collapsed);
-  after it, releases > 2 → propose deleting the oldest (never tags).
+- After the tag: watch the release run (7 assets), then propose deleting release 1.17.0 (keep the tag); check CI
+  artifacts older than 14 days.
 - Open Plan items: none active; L4, L6, L17 on request, 22e later.
 
 ## How to run / test
