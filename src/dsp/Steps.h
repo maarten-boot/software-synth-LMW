@@ -279,6 +279,71 @@ private:
     std::array<std::int8_t, stepsMaxNotes> notes{-1, -1, -1, -1};
 };
 
+// --- live record (Phase 104) ----------------------------------------------------------------------------------------
+
+// 104-B / F: where a key played while STEPS runs goes — the nearest step start of the track (first half of a step:
+// that step; second half: the next, past the last: step 1 of the next loop). `id` = loop * stepsMaxSteps + step, as
+// the player's (a pass of the loop); step -1 when the track is empty or the beat is before the start.
+struct StepsStamp {
+    int step = -1;
+    long long id = -1;
+};
+inline StepsStamp stepsNearestStep(const StepsTrack& tr, double beat) noexcept {
+    const int len = std::clamp(tr.length, 0, stepsMaxSteps);
+    const double total = tr.totalBeats();
+    if (len == 0 || total <= 0.0 || beat < 0.0) return {};
+    const double loop = std::floor(beat / total);
+    double pos = beat - loop * total, start = 0.0;
+    int idx = 0;
+    for (; idx < len; ++idx) {
+        const double b = tr.steps[static_cast<std::size_t>(idx)].beats();
+        if (pos < start + b) break;
+        start += b;
+    }
+    idx = std::min(idx, len - 1);
+    long long l = static_cast<long long>(loop);
+    if (pos >= start + 0.5 * tr.steps[static_cast<std::size_t>(idx)].beats() && ++idx == len) { idx = 0; ++l; }
+    return {idx, l * stepsMaxSteps + idx};
+}
+
+// 104-C / D: the live recorder (message thread). The first key in a step on a pass replaces its notes (a rest becomes
+// a note step), more keys in the same step on the same pass join as a chord (at most 4), the velocity the loudest;
+// duration, gate and tie stay. erase() makes a step a rest. Each returns true when the track changed.
+class StepsLiveRecorder {
+public:
+    void reset() noexcept { written.fill(-1); }
+    bool on(StepsTrack& tr, const StepsStamp& at, int note, int velocity) noexcept {
+        if (note < stepsNoteLowest || note > stepsNoteHighest || at.step < 0 || at.step >= tr.length) return false;
+        auto& st = tr.steps[static_cast<std::size_t>(at.step)];
+        auto& w = written[static_cast<std::size_t>(at.step)];
+        const auto vel = static_cast<std::uint8_t>(std::clamp(velocity, 1, 127));
+        if (w != at.id) {                                            // the first key here on this pass: replace
+            w = at.id;
+            const StepsStep before = st;
+            st.notes = {static_cast<std::int8_t>(note), -1, -1, -1};
+            st.velocity = vel;
+            return !(st == before);
+        }
+        const StepsStep before = st;
+        if (std::find(st.notes.begin(), st.notes.end(), note) == st.notes.end())
+            for (auto& n : st.notes)
+                if (n < 0) { n = static_cast<std::int8_t>(note); break; }
+        st.velocity = std::max(st.velocity, vel);
+        return !(st == before);
+    }
+    bool erase(StepsTrack& tr, int step) noexcept {
+        if (step < 0 || step >= tr.length) return false;
+        written[static_cast<std::size_t>(step)] = -1;
+        auto& st = tr.steps[static_cast<std::size_t>(step)];
+        if (st.rest() && !st.tie) return false;
+        st.notes = {-1, -1, -1, -1};
+        st.tie = false;
+        return true;
+    }
+private:
+    std::array<long long, stepsMaxSteps> written = [] { std::array<long long, stepsMaxSteps> a{}; a.fill(-1); return a; }();
+};
+
 // --- player --------------------------------------------------------------------------------------------------------
 
 struct StepsTrackSettings {
@@ -298,7 +363,14 @@ public:
     float pitchOut() const noexcept { return pitch; }
     float gateOut() const noexcept { return count > 0 ? 1.0f : 0.0f; }
 
-    void start() noexcept { run = true; lastId = -1; pendingAt = -1.0; shownStep = -1; }
+    void start() noexcept { run = true; lastId = -1; pendingAt = -1.0; shownStep = -1; skipId = -1; erasedCount = 0; }
+    // Phase 104 (104-D / E): the pass `id` of a step is played as a rest (a key just recorded into it sounds already);
+    // while erasing every step entered is played as a rest and listed (erased(), then clearErased()).
+    void skip(long long id) noexcept { skipId = id; }
+    long long currentId() const noexcept { return lastId; }
+    void setErasing(bool on) noexcept { erasing = on; }
+    int erasedCount = 0;
+    std::array<int, 16> erased{};
     template <typename Emit> void stop(int offset, Emit&& emit) noexcept {
         releaseAll(offset, emit);
         run = false; lastId = -1; pendingAt = -1.0; shownStep = -1;
@@ -329,6 +401,11 @@ public:
                 if (s.swing > 0.0 && std::fabs(inPair - 0.25) < 1e-6)
                     delay = std::min(std::clamp(s.swing, 0.0, 0.75) / 6.0, 0.5 * st.beats());
                 pending = st;
+                if (id == skipId || erasing) {                       // 104-D / E: silent on this pass
+                    pending.notes = {-1, -1, -1, -1};
+                    pending.tie = false;
+                    if (erasing && erasedCount < static_cast<int>(erased.size())) erased[static_cast<std::size_t>(erasedCount++)] = idx;
+                }
                 pendingAt = start + delay;
                 const double gate = std::clamp(s.gateScale, 0.1, 1.0) * st.gate / 100.0;
                 offAt = pendingAt + gate * (st.beats() - delay);
@@ -408,7 +485,8 @@ private:
 
     StepsStep pending{};
     double pendingAt = -1.0, offAt = 0.0;
-    long long lastId = -1;
+    long long lastId = -1, skipId = -1;
+    bool erasing = false;
     std::array<int, stepsMaxNotes> sounding{};
     int count = 0, shownStep = -1, part = stepsPartFirst;
     bool run = false, tied = false;

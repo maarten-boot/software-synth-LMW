@@ -552,9 +552,9 @@ public:
     int seqStep(int which = 0) const noexcept { return (which == 1 ? seqShownStep2 : seqShownStep).load(std::memory_order_relaxed); }
     // Spec S5.49 (Phase 101): STEPS. Its own Run (not stored; also SEQ's Run when steps.on); the pattern (message
     // thread; kept in the state, the patch file's [steps], undo); the step each track plays (-1 none).
-    void setStepsRunning(bool on) {                   // message thread; Run disarms step record (103-E)
-        if (on && stepsArm >= 0) setStepsArmed(-1, -1);
+    void setStepsRunning(bool on) {                   // message thread; Run disarms only in Mode Key (104-A / H)
         stepsRun.store(on, std::memory_order_relaxed);
+        if (on && stepsArm >= 0 && stepsKeyModeLocked()) setStepsArmed(-1, -1);
     }
     bool stepsRunning() const noexcept { return stepsRun.load(std::memory_order_relaxed); }
     bool stepsPlaying() const noexcept { return stepsNow.load(std::memory_order_relaxed); }
@@ -577,6 +577,13 @@ public:
     bool stepsRecordTie();
     bool stepsRecordBack();
     void drainStepsKeys();                            // the played keys (timer; 9P before a read)
+    // Phase 104 (S5.49 104-A … J): live record — armed while STEPS plays, each played key goes to the nearest step of
+    // the armed track (stamped in the audio thread); erase while held makes each step passed a rest; one undo step per
+    // take (until Stop or disarm). Not in Mode Key (the keys transpose: arming is refused, Run disarms).
+    bool stepsLiveRecording() const noexcept { return stepsArm >= 0 && stepsPlaying(); }
+    void setStepsErase(bool on) noexcept { stepsEraseAudio.store(on && stepsArm >= 0, std::memory_order_relaxed); }
+    bool stepsErasing() const noexcept { return stepsEraseAudio.load(std::memory_order_relaxed); }
+    bool stepsKeyModeLocked() const noexcept;
     // Key mode of SEQ or of STEPS: the played keys transpose (and start) the sequencer instead of sounding.
     bool keysTranspose() const noexcept;
     // Spec S5.37 (Phase 63): PLAYER — a MIDI file played on the synth (message thread, but the atomics).
@@ -892,9 +899,19 @@ private:
     bool stepsWasRunning = false;
     std::uint32_t stepsSerial = 0;                    // message thread
     std::uint32_t playedKey = 0;                      // message thread
-    struct StepsKey { bool on = false; unsigned char note = 0, velocity = 0; };
-    lmw::dsp::SpscQueue<StepsKey, 512> stepsKeys;     // audio → message thread: the played keys (Phase 103)
+    // audio → message thread: the played keys (Phase 103); Phase 104: with the armed track's nearest step while STEPS
+    // plays (step -1: not stamped), and the steps passed while erasing (erase).
+    struct StepsKey { bool on = false, erase = false; unsigned char note = 0, velocity = 0; lmw::dsp::StepsStamp at{}; };
+    lmw::dsp::SpscQueue<StepsKey, 512> stepsKeys;
     lmw::dsp::StepsRecorder stepsRec;
+    lmw::dsp::StepsLiveRecorder stepsLive;            // message thread (Phase 104)
+    std::atomic<int> stepsArmAudio{-1};               // the armed track, for the audio thread's stamps
+    std::atomic<bool> stepsEraseAudio{false};
+    bool stepsBlockDone = false;                      // audio thread: runSteps ran in this block (its start beat known)
+    double stepsBlockStart = 0.0, stepsPerSample = 0.0;
+    bool stepsWasLive = false, stepsTakeOpen = false; // message thread: a live take (104-G)
+    std::string stepsTakeBefore;
+    void endStepsTake();
     int stepsArm = -1, stepsAfter = -1, stepsNewBase = 1, stepsNewKind = 0;
     bool stepsRecordStep(const lmw::dsp::StepsStep& st, const juce::String& what);
     inline static const juce::Identifier stepsProp{"stepsPattern"};

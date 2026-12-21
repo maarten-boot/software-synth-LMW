@@ -724,7 +724,7 @@ int main(int argc, char* argv[]) {
             CHECK(read9P(sock, {"patch"}).find("[steps]") == std::string::npos);
 
             // T-S5.49-rec (Phase 103): step record — record 1, keys over 9P (a chord: written when all keys are up),
-            // tie, rest, back; Run disarms; Mode Key runs only while a key is held (/preset steps: T-S5.49-tab, with the editor).
+            // tie, rest, back; Mode Key runs only while a key is held (/preset steps: T-S5.49-tab, with the editor).
             CHECK(write9P(sock, {"steps"}, "record 5").find("record 1") != std::string::npos);
             CHECK(write9P(sock, {"steps"}, "rest").find("armed") != std::string::npos);
             CHECK(write9P(sock, {"steps"}, "record 1").empty());
@@ -740,11 +740,31 @@ int main(int argc, char* argv[]) {
             std::printf("steps record: %s", recorded.c_str());
             CHECK(recorded == "stopped\nrecord 1 after 3\nt1 = C4/16@90 E4+G4/16@120~ -/16\nt2 =\nt3 =\nt4 =\n");
             CHECK(write9P(sock, {"undo"}, "").empty() && read9P(sock, {"steps"}).find("-/16 C5/16\n") != std::string::npos);   // back undone
+            // T-S5.49-live (Phase 104): Run keeps the track armed (live); a key goes to the nearest step and replaces
+            // it, a second key in the same step joins as a chord; erase makes the steps passed rests; rest / tie /
+            // back refused while running; the take is one undo step; Mode Key refuses record.
+            CHECK(write9P(sock, {"steps"}, "t1 = C4/4 C4/4 C4/4 C4/4").empty());   // 1 beat a step (120 BPM: 0.5 s)
             CHECK(write9P(sock, {"steps"}, "run").empty());
-            renderBlocks(4);
-            CHECK(read9P(sock, {"steps"}).find("record") == std::string::npos);            // Run disarmed it
+            renderBlocks(2);
+            CHECK(read9P(sock, {"steps"}).find("\nrecord 1 live\n") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "rest").find("only while stopped") != std::string::npos);
+            keys("on 67 100"); keys("on 71 110"); keys("off 67\noff 71");
+            const auto live = read9P(sock, {"steps"});
+            std::printf("steps live: %s", live.c_str());
+            CHECK(live.find("t1 = G4+B4/4@110 C4/4 C4/4 C4/4\n") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "erase on").empty());
+            renderBlocks(100);                                             // about 2 beats: steps 2 and 3 passed
+            CHECK(read9P(sock, {"steps"}).find("record 1 live erase") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "erase off").empty());
+            const auto erased = read9P(sock, {"steps"});
+            std::printf("steps erased: %s", erased.c_str());
+            CHECK(erased.find("t1 = G4+B4/4@110 -/4 ") != std::string::npos);
             CHECK(write9P(sock, {"steps"}, "stop").empty());
             renderBlocks(2);
+            CHECK(read9P(sock, {"steps"}).find("record 1 after") != std::string::npos);   // still armed, step record again
+            CHECK(write9P(sock, {"undo"}, "").empty());                    // the whole take
+            CHECK(read9P(sock, {"steps"}).find("t1 = C4/4 C4/4 C4/4 C4/4\n") != std::string::npos);
+            CHECK(write9P(sock, {"steps"}, "erase on").find("live") != std::string::npos);
             CHECK(write9P(sock, {"steps"}, "record 2").empty() && write9P(sock, {"steps"}, "record off").empty());
             CHECK(read9P(sock, {"steps"}).find("record") == std::string::npos);
             // Mode Key (S5.49 G): with Run, STEPS plays only while a key is held
@@ -754,6 +774,7 @@ int main(int argc, char* argv[]) {
             CHECK(write9P(sock, {"keys"}, "on 62").empty());
             renderBlocks(4);
             CHECK(read9P(sock, {"steps"}).rfind("running ", 0) == 0);
+            CHECK(write9P(sock, {"steps"}, "record 1").find("Mode Key") != std::string::npos);   // 104-H
             CHECK(write9P(sock, {"keys"}, "off 62").empty());
             renderBlocks(4);
             CHECK(read9P(sock, {"steps"}).rfind("stopped\n", 0) == 0);

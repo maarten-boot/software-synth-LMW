@@ -1107,6 +1107,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         showTab(1);
         scrollIntoView(*fxSchematic);                      // S6.31: below the effect panels
     };
+    fxSchematic->onOpenSynth = [this] { showTab(4); };   // S6.47: the synth Schematic
     for (auto* view : {schematic.get(), fxSchematic.get()}) {
         view->setPalette(palette);
         view->setRings(settings.socketRings);              // Spec S6.20

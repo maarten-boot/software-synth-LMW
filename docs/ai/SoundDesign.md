@@ -174,7 +174,9 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   Presets (Phase 103): 9P /preset `steps Bass + arp`, `steps Polymeter 3:4`, `steps Berlin school`, `steps Chord
   stabs`, `steps Walking bass`, `steps Melody with velocity` (pattern, swing, gate scale, targets Both, mute Off,
   transpose; not the tempo) — a quick start to edit from. Step record over 9P: `record 1` … `record 4` (while
-  stopped), then /keys on / off (a chord = keys until all are up), `rest`, `tie`, `back`, `record off`.
+  stopped), then /keys on / off (a chord = keys until all are up), `rest`, `tie`, `back`, `record off`. Live record:
+  `record N` while running, each /keys on replaces the nearest step (same step, same round: a chord); `erase on` /
+  `erase off` makes the steps passing rests; not in Mode Key.
 - **RESONATOR (Spec S5.38)**: a struck object per voice, heard through MIX 2 In 2 (`mix2.level2` 1; `mix2.level1` 0
   to hear it alone): `res.model` Membrane / Bar / Bell / Tube / String, `res.tune` 20-2000 Hz (the pitch at C4),
   `res.key` 0-1 (0 every key the same: drums; 1 tracked: marimba), `res.decay` 0.05-8 s, `res.damping`, `res.spread`

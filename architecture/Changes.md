@@ -3,6 +3,8 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-21: Steps tab: record while it plays. Press Rec on a track while STEPS runs (Rec blinks) and play along: each key lands on the nearest step and replaces its notes; keys played into the same step make a chord. The steps keep their lengths, so the pattern stays in time, and the next round plays what you played. Hold the new Erase button (or Backspace) and the steps passing become rests. Stop ends the take; one Undo takes the whole take back. Run no longer switches Rec off (except in Mode Key, where the keys transpose). Over 9P: "record 1" while running, "erase on" / "erase off".
+- 2026-12-21: Effects tab: a click on the SYNTH panel (left) takes you to the Synth tab; on the effects Schematic a double-click on the SYNTH symbol opens the synth Schematic.
 
 ## 1.18.0 (2026-12-20)
 - 2026-12-20: Patches and saved settings from 1.17.0 load unchanged: STEPS is off, so they sound as before. A patch saved in 1.18.0 opens in 1.17.0 too, without its STEPS pattern and settings; a patch with a cable from a STEPS socket (steps1.pitch … steps4.cv) is refused, as 1.17.0 does not know those sockets.

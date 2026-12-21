@@ -296,13 +296,16 @@ private:
     // Spec S6.21 (Phase 38): the rack of the Synth and Effects tabs — panels, sockets, cables — on a surface that
     // can be larger than the window, shown in rackView (a Viewport). Its paint draws the rack (paintRack);
     // dragging on its empty space pans the view like a hand.
-    class RackArea final : public juce::Component {
+    class RackArea final : public juce::Component, public juce::TooltipClient {
     public:
         explicit RackArea(LMWSynthEditor& e) : editor(e) { setTitle("Rack"); }
         void paint(juce::Graphics& g) override { editor.paintRack(g); }
         void mouseDown(const juce::MouseEvent&) override;
         void mouseDrag(const juce::MouseEvent&) override;
         void mouseUp(const juce::MouseEvent&) override;
+        void mouseMove(const juce::MouseEvent&) override;
+        juce::String getTooltip() override;
+        bool onSynthPanel(juce::Point<int> p) const;      // S6.47: the Effects tab's SYNTH panel (a click: the Synth tab)
     private:
         LMWSynthEditor& editor;
         juce::Point<int> viewAtStart;

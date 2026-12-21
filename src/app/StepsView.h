@@ -96,9 +96,11 @@ public:
             lmw::app::tagParam(r.mute, P::stepsMute[t]);
             addAndMakeVisible(r.mute);
             r.rec.setClickingTogglesState(false);
-            r.rec.setTooltip("Step record (only while STEPS is stopped): each key or chord you play becomes a step after the "
-                             "selected one, at the New step duration; a chord is written when all keys are up. While armed: "
-                             "Rest adds a rest, Tie ties the last step, Backspace removes it. Click again (or Run) to stop");
+            r.rec.setTooltip("Record. Stopped: each key or chord you play becomes a step after the selected one, at the New "
+                             "step duration (a chord is written when all keys are up); Rest adds a rest, Tie ties the last "
+                             "step, Backspace removes it. Running (live, blinks): each key goes to the nearest step and "
+                             "replaces its notes (keys in the same step: a chord); hold Backspace or Erase to make the "
+                             "steps passed rests. Click again to stop. Not in Mode Key");
             r.rec.setTitle("Track " + n + " Rec");
             r.rec.onClick = [this, t] {
                 const int tr = static_cast<int>(t);
@@ -174,7 +176,7 @@ public:
                    [](D::StepsStep& s, double v) { s.cv = static_cast<float>(v); });
         tie.setTooltip("Tie: the notes hold into the next step (the same note there is not struck again)");
         tie.onClick = [this] {
-            if (proc.stepsArmed() >= 0 && tie.getToggleState()) { proc.stepsRecordTie(); refresh(); return; }   // 103-D
+            if (proc.stepsArmed() >= 0 && !proc.stepsPlaying() && tie.getToggleState()) { proc.stepsRecordTie(); refresh(); return; }   // 103-D
             editStep("Step tie", [this](D::StepsStep& s) { s.tie = tie.getToggleState(); });
         };
         addAndMakeVisible(tie);
@@ -190,9 +192,13 @@ public:
         button(rightB, "Move the selected step one place right (Ctrl+Right)", [this] { move(1); });
         button(restB, "Make the selected step a rest (no notes; its duration stays). While a track records: add a rest step",
                [this] {
-                   if (proc.stepsArmed() >= 0) { proc.stepsRecordRest(); refresh(); return; }
+                   if (proc.stepsArmed() >= 0 && !proc.stepsPlaying()) { proc.stepsRecordRest(); refresh(); return; }
                    editStep("Step rest", [](D::StepsStep& s) { s.notes = {-1, -1, -1, -1}; });
                });
+        // 104-D: held while recording live, each step passed becomes a rest (as Backspace held on the lanes).
+        eraseB.setTooltip("Erase: while a track records live (Rec while running), hold it: each step passed becomes a rest");
+        eraseB.onStateChange = [this] { if (eraseB.isDown() && proc.stepsLiveRecording()) proc.setStepsErase(true); };
+        addAndMakeVisible(eraseB);
         for (auto* l : {&swingL, &gateScaleL, &tempoL, &newL, &notesL, &durL, &gateL, &velL, &cvL, &whereL, &laneHelpL, &headL, &onL, &modeL}) {
             l->setJustificationType(juce::Justification::centredLeft);
             l->setInterceptsMouseClicks(false, false);
@@ -285,7 +291,7 @@ public:
         take(gateL, 40); take(gate, 160);
         take(velL, 56); take(velocity, 170);
         take(cvL, 28); take(cv, 150);
-        take(addB, 84); take(deleteB, 64); take(duplicateB, 84); take(leftB, 34); take(rightB, 34); take(restB, 52);
+        take(addB, 84); take(deleteB, 64); take(duplicateB, 84); take(leftB, 34); take(rightB, 34); take(restB, 52); take(eraseB, 60);
         updateScroll();
     }
     void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); lmw::app::drawBoxes(g, boxes, fontPx); }
@@ -405,8 +411,9 @@ private:
                     g.drawFittedText(text, inner.withTrimmedBottom(static_cast<int>(vh) + 4).toNearestInt(), juce::Justification::topLeft, 4, 0.7f);
                 }
                 if (view.proc.stepsArmed() == t) {                   // 103-A: where the next recorded step goes
-                    double rx = 0.0;
-                    const int after = std::clamp(view.proc.stepsRecordAfter(), -1, tr.length - 1);
+                    double rx = 0.0;                                 // 104-J: live, the play point (the playing step)
+                    const int after = view.proc.stepsPlaying() ? std::clamp(view.proc.stepsStep(t), 0, tr.length) - 1
+                                                               : std::clamp(view.proc.stepsRecordAfter(), -1, tr.length - 1);
                     for (int k = 0; k <= after; ++k) rx += tr.steps[static_cast<std::size_t>(k)].beats();
                     const float x = static_cast<float>(rx * 4.0 * unitPx) - offset;
                     g.setColour(kFg);
@@ -456,6 +463,7 @@ private:
                 view.selChanged(); view.refreshEditor(); view.showSelected(); repaint();
                 return true;
             }
+            if (code == juce::KeyPress::backspaceKey && view.proc.stepsLiveRecording()) { view.proc.setStepsErase(true); return true; }   // 104-D: held
             if (code == juce::KeyPress::backspaceKey && view.proc.stepsArmed() >= 0) { view.proc.stepsRecordBack(); view.refresh(); return true; }   // 103-D
             if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) { view.deleteStep(); return true; }
             if (code == juce::KeyPress::insertKey) { view.addAfter(); return true; }
@@ -709,11 +717,19 @@ private:
         for (std::size_t t = 0; t < rows.size(); ++t) {
             const bool muted = proc.state().getRawParameterValue(lmw::param::stepsMute[t])->load() >= 0.5f;
             if (rows[t].mute.getToggleState() != muted) rows[t].mute.setToggleState(muted, juce::dontSendNotification);
-            const bool armed = proc.stepsArmed() == static_cast<int>(t);
+            // 104-J: lit while armed; blinking while recording live
+            const bool armed = proc.stepsArmed() == static_cast<int>(t)
+                               && (!proc.stepsPlaying() || (juce::Time::getMillisecondCounter() / 400) % 2 == 0);
             if (rows[t].rec.getToggleState() != armed) rows[t].rec.setToggleState(armed, juce::dontSendNotification);
         }
-        // 103-B: the selection follows the record point (a recorded step, Backspace, an arm over 9P).
-        if (const int arm = proc.stepsArmed(); arm >= 0 && (arm != shownArm || proc.stepsRecordAfter() != shownAfter)) {
+        // 104-D: Erase ends when Backspace and the Erase button are both up (or live record ends)
+        if (proc.stepsErasing() && (!proc.stepsLiveRecording()
+                                    || (!eraseB.isDown() && !juce::KeyPress::isKeyCurrentlyDown(juce::KeyPress::backspaceKey))))
+            proc.setStepsErase(false);
+        // 103-B: the selection follows the record point (a recorded step, Backspace, an arm over 9P); not while live.
+        if (const int arm = proc.stepsArmed(); arm >= 0 && proc.stepsPlaying()) {
+            if (arm != shownArm) { shownArm = arm; refreshEditor(); lanes.repaint(); }
+        } else if (arm >= 0 && (arm != shownArm || proc.stepsRecordAfter() != shownAfter)) {
             shownArm = arm;
             shownAfter = proc.stepsRecordAfter();
             selTrack = arm;
@@ -758,7 +774,7 @@ private:
     juce::Slider gate, velocity, cv;
     juce::ToggleButton tie{"Tie"};
     juce::TextButton addB{"Add after"}, deleteB{"Delete"}, duplicateB{"Duplicate"}, leftB{juce::String::fromUTF8("\xe2\x97\x80")},
-        rightB{juce::String::fromUTF8("\xe2\x96\xb6")}, restB{"Rest"};
+        rightB{juce::String::fromUTF8("\xe2\x96\xb6")}, restB{"Rest"}, eraseB{"Erase"};
     juce::Label swingL{{}, "Swing"}, gateScaleL{{}, "Gate scale"}, tempoL{{}, "Tempo"}, newL{{}, "New step"}, notesL{{}, "Notes"},
         durL{{}, "Duration"}, gateL{{}, "Gate"}, velL{{}, "Velocity"}, cvL{{}, "CV"}, whereL,
         headL{{}, "Track, Mute, Rec, Target, Transpose; sockets"}, onL{{}, "With SEQ"}, modeL{{}, "Mode"},

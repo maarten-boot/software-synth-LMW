@@ -377,6 +377,16 @@ off 64
 off 67"; do p9 write keys "$k"; sleep 0.2; done
 shot lesson4-steprec.png steps
 p9 write steps "record off"
+echo "STEPS live record (S5.49, Phase 104): Berlin school running, track 1 recording live, two notes played in"
+p9 write preset "steps Berlin school"
+p9 write steps run
+sleep 0.5                                               # running before the keys (a key before the first block is not stamped)
+p9 write steps "record 1"
+for k in "on 67" "off 67" "on 70" "off 70"; do p9 write keys "$k"; sleep 0.3; done
+sleep 0.5
+shot lesson4-steplive.png steps
+p9 write steps stop
+p9 write steps "record off"
 p9 write steps clear
 p9 write view "tab Synth"
 echo "Session replay (S7.19 AE-AH), Lesson 10 step 6: a short session, replayed and paused halfway"

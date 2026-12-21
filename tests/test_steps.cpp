@@ -2,6 +2,7 @@
 // T-S5.49-steps: STEPS (src/dsp/Steps.h) — pattern text round trip, uneven / dotted / triplet timing, gate, tie,
 // velocity, chords, CV, polymeter loops, swing, transpose, a note-off for every note-on (also at Stop).
 // T-S5.49-rec (Phase 103): the step recorder (chords, at most 4 notes, velocity), insert / erase, the built-in presets.
+// T-S5.49-live (Phase 104): nearest step, replace then chord per pass, rest → note, erase, polymeter, skip / erase in the player.
 #include "dsp/Steps.h"
 #include "app/StepsPresets.h"
 #include <cmath>
@@ -235,6 +236,69 @@ int main() {
         }
         const auto poly = stepsParsePattern(list[1].pattern, StepsPattern{});
         CHECK(poly && poly->tracks[0].totalBeats() == 1.5 && poly->tracks[1].totalBeats() == 2.0);   // 3 : 4
+    }
+    // T-S5.49-live (Phase 104): the nearest step start; ids per pass (polymeter: each track its own length).
+    {
+        const auto tr = track("C4/8 D4/4 E4/8");                         // starts 0, 0.5, 1.5; total 2 beats
+        auto at = [&](double b) { return stepsNearestStep(tr, b); };
+        CHECK(at(0.0).step == 0 && at(0.0).id == 0);
+        CHECK(at(0.24).step == 0 && at(0.26).step == 1);                 // half of a 1/8 = 0.25
+        CHECK(at(0.99).step == 1 && at(1.01).step == 2);                 // half of a 1/4 = 0.5
+        CHECK(at(1.76).step == 0 && at(1.76).id == stepsMaxSteps);       // past the last half: step 1 of the next pass
+        CHECK(at(2.1).step == 0 && at(2.1).id == stepsMaxSteps && at(2.6).id == stepsMaxSteps + 1);
+        CHECK(at(-0.1).step == -1 && stepsNearestStep(StepsTrack{}, 1.0).step == -1);
+        const auto three = track("C4/8 C4/8 C4/8");                       // 1.5 beats against 2: own loops
+        CHECK(stepsNearestStep(three, 1.6).step == 0 && stepsNearestStep(three, 1.6).id == stepsMaxSteps);
+        CHECK(stepsNearestStep(tr, 1.6).step == 2 && stepsNearestStep(tr, 1.6).id == 2);
+    }
+    // the live recorder: replace on a new pass, a chord in the same pass, a rest becomes a note step, erase.
+    {
+        auto tr = track("C4/8@90 -/8~ E4+G4/8");
+        StepsLiveRecorder r;
+        CHECK(r.on(tr, {0, 0}, 62, 80) && stepsTrackText(tr) == " D4/8@80 -/8~ E4+G4/8");
+        CHECK(r.on(tr, {0, 0}, 65, 100) && stepsTrackText(tr) == " D4+F4/8 -/8~ E4+G4/8");   // same pass: chord, loudest
+        CHECK(!r.on(tr, {0, 0}, 65, 50));                                // already there, softer: no change
+        CHECK(r.on(tr, {0, stepsMaxSteps}, 67, 70) && stepsTrackText(tr) == " G4/8@70 -/8~ E4+G4/8");   // next pass: replace
+        CHECK(r.on(tr, {1, 1}, 48, 100) && stepsTrackText(tr) == " G4/8@70 C3/8~ E4+G4/8");   // rest → note, gate / tie kept
+        for (int n : {50, 52, 53, 55}) r.on(tr, {1, 1}, n, 100);          // at most 4 notes
+        CHECK(stepsTrackText(tr) == " G4/8@70 C3+D3+E3+F3/8~ E4+G4/8");
+        CHECK(!r.on(tr, {3, 3}, 60, 100) && !r.on(tr, {0, 2 * stepsMaxSteps}, 5, 100));   // past the end, below C0
+        CHECK(r.erase(tr, 1) && !tr.steps[1].tie && tr.steps[1].rest());
+        CHECK(!r.erase(tr, 1) && !r.erase(tr, 3));
+        CHECK(r.on(tr, {1, 1}, 60, 100) && tr.steps[1].notes[0] == 60 && tr.steps[1].notes[1] == -1);   // after erase: replace again
+        CHECK(tr.length == 3 && std::fabs(tr.totalBeats() - 1.5) < 1e-12);   // the grid is unchanged
+    }
+    // the player: a skipped pass plays the step as a rest, the next pass plays it; erasing lists the steps passed.
+    {
+        const auto tr = track("C4/4 D4/4");                              // 1 beat each, total 2
+        StepsTrackPlayer p;
+        p.setTrack(0);
+        p.start();
+        std::vector<Hit> out;
+        long long at = 0;
+        const auto blocks = [&](double beats) {
+            const long long end = at + std::llround(beats / perSample);
+            while (at < end) {
+                const int n = static_cast<int>(std::min<long long>(64, end - at));
+                p.process(n, static_cast<double>(at) * perSample, perSample, tr, {}, [&](const SeqEvent& e) { out.push_back({at + e.offset, e}); });
+                at += n;
+            }
+        };
+        blocks(0.6);
+        CHECK(p.currentId() == 0);
+        p.skip(1);                                                       // step 2 on this pass: silent
+        blocks(2.0);                                                     // to beat 2.6: step 1 again (id 64)
+        auto ons = only(out, SeqEvent::Kind::On);
+        CHECK(ons.size() == 2 && ons[0].e.note == 60 && ons[1].e.note == 60 && ons[1].at == 48000);
+        blocks(1.0);                                                     // step 2 of the next pass plays
+        ons = only(out, SeqEvent::Kind::On);
+        CHECK(ons.size() == 3 && ons[2].e.note == 62);
+        p.setErasing(true);
+        blocks(2.0);                                                     // steps 1 and 2 passed: silent, listed
+        p.setErasing(false);
+        CHECK(only(out, SeqEvent::Kind::On).size() == 3 && p.erasedCount == 2 && p.erased[0] == 0 && p.erased[1] == 1);
+        p.stop(0, [&](const SeqEvent& e) { out.push_back({at, e}); });
+        CHECK(balanced(out));
     }
     std::printf("%s (%d failures)\n", failures == 0 ? "T-S5.49-steps: all passed" : "T-S5.49-steps: FAILED", failures);
     return failures == 0 ? 0 : 1;

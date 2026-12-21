@@ -961,10 +961,24 @@ Writing a pattern by playing it, one step at a time, without keeping time: each 
 step is written when all its keys are up) becomes the next step, at a duration chosen beforehand and with the
 velocity you played. Rests and ties are added with buttons.
 
-Where: STEPS (the Steps tab: Rec beside a track, only while STEPS is stopped; Rest, Tie, Backspace while it
-records; the New step duration on top); 9P /steps "record 1" … "record off", "rest", "tie", "back".
+Where: STEPS (the Steps tab: Rec beside a track while STEPS is stopped; Rest, Tie, Backspace while it records;
+the New step duration on top); 9P /steps "record 1" … "record off", "rest", "tie", "back". While STEPS runs, Rec
+records live instead: see Live record.
 
-See also: [STEPS](#steps), [Duration](#duration), [Take](#take)
+See also: [STEPS](#steps), [Duration](#duration), [Take](#take), [Live record](#live-record)
+
+### Live record
+Recording into a running pattern: while STEPS plays, each key you play goes to the nearest step of the armed track
+(in the first half of a step: that step; in the second half: the next one) and replaces its notes; keys played into
+the same step on the same round become a chord. The steps keep their lengths, so the pattern stays in time. Holding
+Erase (or Backspace) turns every step that passes into a rest. A note played just before its step does not sound twice:
+that step stays quiet on this round and plays from the next. A whole take (until Stop or Rec off) is one undo step.
+
+Where: STEPS (the Steps tab: Rec beside a track while STEPS runs, it blinks; Erase in the Step box); 9P /steps
+"record 1" … "record 4" while running ("record 1 live"), "erase on" / "erase off". Not in Mode Key (there the keys
+transpose).
+
+See also: [Step record](#step-record), [STEPS](#steps)
 
 ### Chain
 SEQ 2's Chain: SEQ 1's steps, then SEQ 2's, played as one long pattern (up to 32 steps) that loops, in SEQ 1's

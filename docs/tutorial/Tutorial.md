@@ -219,6 +219,13 @@ the key is let go.
 
    ![Step record on track 2: Rec lit, the black bar where the next step goes](../images/lesson4-steprec.png)
 
+   **Play along** ([live record](../Terms.md#live-record)): choose *Presets › Berlin school*, press *Run*, then
+   *Rec* beside track 1 (it blinks). Play a key in time: it lands on the nearest step and replaces its note; two
+   keys in the same step make a chord. The next round plays what you played. Hold *Erase* (or Backspace) for a
+   moment: the steps passing become rests. *Stop* ends the take; one *Undo* takes the whole take back.
+
+   ![Live record on track 1 while Berlin school runs: the bar at the play point, the new notes in the first steps](../images/lesson4-steplive.png)
+
    ![The Steps tab running: a bass line, chords, a melody with triplets and a CV ramp](../images/lesson4-steps.png)
 
 **Listen for:** a pluck has a fast attack and no sustain; a pad a slow attack and long release.
@@ -386,7 +393,9 @@ The **Effects** tab: SYNTH (the instrument) → COMB → ENSEMBLE → DELAY → 
 hear), connected by default; [Mix](../Terms.md#mix) 0 means an [effect](../Terms.md#effect) is off. In a narrow window REVERB and MAIN wrap to
 a second row. Drag an effect's title left or right to change the order: the connections follow (e.g. REVERB
 first, then COMB, rings the comb on the reverb's tail). Below the panels and the matrix the effects' own
-Schematic draws them in that order; you can patch and move the blocks there as on the Schematic tab.
+Schematic draws them in that order; you can patch and move the blocks there as on the Schematic tab. A click on the SYNTH
+panel goes back to the Synth tab; a double-click on the SYNTH symbol of the effects Schematic opens the synth
+Schematic.
 Next to MAIN (or below the panels) is the effects' own
 [matrix](../Terms.md#matrix): the same connections as a grid, in the effects' order — a click in a cell
 makes a cable.

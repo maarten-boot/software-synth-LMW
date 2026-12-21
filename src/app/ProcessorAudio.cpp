@@ -385,9 +385,23 @@ void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSe
 void LMWSynthProcessor::applyNoteEvent(const lmw::dsp::NoteEvent& e, bool fromSeq, int target) noexcept {
     using K = lmw::dsp::NoteEvent::Kind;
     if (!fromSeq && e.kind == K::On && drumKeyAt < 0) drumKeyAt = midiOffset;   // S5.41: a played note (Key start)
-    if (!fromSeq && e.kind != K::AllOff)                 // S5.49 102-D / 103-F: the Steps tab's note fields, step record
-        stepsKeys.push({e.kind == K::On, static_cast<unsigned char>(e.note & 0x7F),
-                        static_cast<unsigned char>(std::clamp(juce::roundToInt(e.velocity * 127.0f), 1, 127))});
+    if (!fromSeq && e.kind != K::AllOff) {               // S5.49 102-D / 103-F: the Steps tab's note fields, step record
+        StepsKey k;
+        k.on = e.kind == K::On;
+        k.note = static_cast<unsigned char>(e.note & 0x7F);
+        k.velocity = static_cast<unsigned char>(std::clamp(juce::roundToInt(e.velocity * 127.0f), 1, 127));
+        // Phase 104 (104-B / E / F): while STEPS plays, the armed track's nearest step at this key's beat (before
+        // runSteps the block's start, after it the MIDI event's sample); a step ahead is silent on this pass.
+        if (const int arm = stepsArmAudio.load(std::memory_order_relaxed);
+            k.on && arm >= 0 && stepsWasRunning && !keysTranspose()) {
+            const double beat = stepsBlockDone ? stepsBlockStart + midiOffset * stepsPerSample : stepsBeat;
+            const auto& tr = stepsBuffers[static_cast<std::size_t>(stepsActive.load(std::memory_order_acquire))].tracks[static_cast<std::size_t>(arm)];
+            k.at = lmw::dsp::stepsNearestStep(tr, beat + 1e-9);
+            auto& pl = stepsPlayers[static_cast<std::size_t>(arm)];
+            if (k.at.step >= 0 && k.at.id > pl.currentId()) pl.skip(k.at.id);
+        }
+        stepsKeys.push(k);
+    }
     if (!fromSeq && keysTranspose() && e.kind != K::AllOff) {   // S5.35 / S5.49: Key mode
         const auto n = static_cast<std::size_t>(std::clamp(static_cast<int>(e.note), 0, 127));
         if (e.kind == K::On && !seqKeys[n]) { seqKeys[n] = true; ++seqKeyCount; seqLastKey = e.note; }
@@ -534,8 +548,13 @@ void LMWSynthProcessor::runSteps(int n) noexcept {
     } else if (!key && hostClockNow) {
         stepsBeat = hostBeatNow;                         // follow the host's position
     }
+    stepsBlockStart = stepsBeat;                         // Phase 104: the MIDI keys after this are stamped from it
+    stepsPerSample = perSample;
+    stepsBlockDone = true;
     const auto& pattern = stepsBuffers[static_cast<std::size_t>(stepsActive.load(std::memory_order_acquire))];
     const int keyTranspose = key ? seqLastKey - lmw::dsp::seqKeyCentre : 0;
+    const int arm = stepsArmAudio.load(std::memory_order_relaxed);
+    const bool erasing = stepsEraseAudio.load(std::memory_order_relaxed) && !key;
     for (std::size_t t = 0; t < stepsPlayers.size(); ++t) {
         auto& p = stepsPlayers[t];
         if (raw.stepsMute[t]->load() >= 0.5f) {
@@ -548,7 +567,15 @@ void LMWSynthProcessor::runSteps(int n) noexcept {
         s.transpose = static_cast<int>(std::lround(raw.stepsTranspose[t]->load())) + keyTranspose;
         s.gateScale = raw.stepsGateScale->load();
         s.swing = raw.stepsSwing->load();
+        p.setErasing(erasing && arm == static_cast<int>(t));   // 104-D: each step entered becomes a rest
+        p.erasedCount = 0;
         p.process(n, stepsBeat, perSample, pattern.tracks[t], s, emit);
+        for (int k = 0; k < p.erasedCount; ++k) {
+            StepsKey ek;
+            ek.erase = true;
+            ek.at.step = p.erased[static_cast<std::size_t>(k)];
+            stepsKeys.push(ek);
+        }
         stepsShown[t].store(p.step(), std::memory_order_relaxed);
     }
     // each track's events are in time order; the four together by offset (insertion sort: stable, no allocation)
@@ -576,10 +603,30 @@ void LMWSynthProcessor::setStepsPattern(const lmw::dsp::StepsPattern& p) {
     noteChange();
 }
 
-// Phase 103 (S5.49 103-A … F): step record, message thread.
+// Phase 104 (104-H): Mode Key with STEPS wanted: the keys transpose, no recording.
+bool LMWSynthProcessor::stepsKeyModeLocked() const noexcept {
+    const bool wanted = stepsRunning() || (raw.stepsOn->load() >= 0.5f && seqRunning());
+    return wanted && raw.stepsMode->load() >= 0.5f;
+}
+
+// Phase 104 (104-G): a live take is one undo step: the pattern before the take's first change against now.
+void LMWSynthProcessor::endStepsTake() {
+    if (!stepsTakeOpen) return;
+    stepsTakeOpen = false;
+    auto before = soundState();
+    before["steps"] = stepsTakeBefore;
+    history.begin("Steps live record", before);
+    history.end(soundState());
+}
+
+// Phase 103 (S5.49 103-A … F): step record, message thread. Phase 104: also while STEPS plays (live).
 void LMWSynthProcessor::setStepsArmed(int track, int after) {
+    endStepsTake();
     stepsRec.reset();
-    stepsArm = track >= 0 && track < lmw::dsp::stepsTracks && !stepsPlaying() ? track : -1;
+    stepsLive.reset();
+    stepsEraseAudio.store(false, std::memory_order_relaxed);
+    stepsArm = track >= 0 && track < lmw::dsp::stepsTracks && !stepsKeyModeLocked() ? track : -1;
+    stepsArmAudio.store(stepsArm, std::memory_order_relaxed);
     stepsAfter = -1;
     if (stepsArm >= 0) setStepsRecordAfter(after);
     ++stepsSerial;
@@ -590,7 +637,7 @@ void LMWSynthProcessor::setStepsRecordAfter(int after) {
     stepsAfter = std::clamp(after, -1, len - 1);
 }
 bool LMWSynthProcessor::stepsRecordStep(const lmw::dsp::StepsStep& recorded, const juce::String& what) {
-    if (stepsArm < 0) return false;
+    if (stepsArm < 0 || stepsPlaying()) return false;   // 104-A: while running only live record
     auto st = recorded;
     st.base = static_cast<std::uint8_t>(std::clamp(stepsNewBase, 0, static_cast<int>(lmw::dsp::stepsBaseBeats.size()) - 1));
     st.kind = static_cast<lmw::dsp::StepsDurKind>(std::clamp(stepsNewKind, 0, 2));
@@ -605,7 +652,7 @@ bool LMWSynthProcessor::stepsRecordStep(const lmw::dsp::StepsStep& recorded, con
 }
 bool LMWSynthProcessor::stepsRecordRest() { return stepsRecordStep({}, "Step recorded (rest)"); }
 bool LMWSynthProcessor::stepsRecordTie() {
-    if (stepsArm < 0) return false;
+    if (stepsArm < 0 || stepsPlaying()) return false;
     setStepsRecordAfter(stepsAfter);
     auto p = stepsPat;
     auto& tr = p.tracks[static_cast<std::size_t>(stepsArm)];
@@ -618,7 +665,7 @@ bool LMWSynthProcessor::stepsRecordTie() {
     return true;
 }
 bool LMWSynthProcessor::stepsRecordBack() {
-    if (stepsArm < 0) return false;
+    if (stepsArm < 0 || stepsPlaying()) return false;
     setStepsRecordAfter(stepsAfter);
     auto p = stepsPat;
     if (!lmw::dsp::stepsErase(p.tracks[static_cast<std::size_t>(stepsArm)], stepsAfter)) return false;
@@ -628,13 +675,30 @@ bool LMWSynthProcessor::stepsRecordBack() {
     return true;
 }
 void LMWSynthProcessor::drainStepsKeys() {
-    if (stepsArm >= 0 && stepsPlaying()) setStepsArmed(-1, -1);   // 103-E: only while stopped
+    if (stepsArm >= 0 && stepsKeyModeLocked()) setStepsArmed(-1, -1);   // 104-H: not in Mode Key
+    const bool playing = stepsPlaying();
+    if (playing != stepsWasLive) {                    // started or stopped: a held step-record chord and a take end
+        stepsWasLive = playing;
+        stepsRec.reset();
+        stepsLive.reset();
+        if (!playing) { endStepsTake(); stepsEraseAudio.store(false, std::memory_order_relaxed); }
+    }
+    auto p = stepsPat;
+    bool changed = false;
     StepsKey k;
     while (stepsKeys.pop(k)) {
         if (k.on) playedKey = ((playedKey >> 8) + 1) << 8 | k.note;
         if (stepsArm < 0) continue;
-        if (k.on) stepsRec.on(k.note, k.velocity);
-        else if (const auto st = stepsRec.off(k.note)) stepsRecordStep(*st, "Step recorded");
+        auto& tr = p.tracks[static_cast<std::size_t>(stepsArm)];
+        if (k.erase) changed |= stepsLive.erase(tr, k.at.step);                 // 104-D
+        else if (k.at.step >= 0) { if (k.on) changed |= stepsLive.on(tr, k.at, k.note, k.velocity); }   // 104-B / C
+        else if (playing) continue;                   // played as STEPS started: not stamped, not recorded
+        else if (k.on) stepsRec.on(k.note, k.velocity);
+        else if (const auto st = stepsRec.off(k.note)) { stepsRecordStep(*st, "Step recorded"); p = stepsPat; }
+    }
+    if (changed) {
+        if (!stepsTakeOpen) { stepsTakeOpen = true; stepsTakeBefore = lmw::dsp::stepsPatternText(stepsPat); }
+        setStepsPattern(p);
     }
 }
 
@@ -1002,6 +1066,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     }
     layerWasOn = layerNow;
 
+    stepsBlockDone = false;                              // Phase 104: runSteps not yet run in this block
     drumKeyAt = -1;                                      // S5.41: Key start's note, this block
     midiOffset = 0;                                      // on-screen notes at the block start
     recorderBegin(n);                                    // Spec S5.45: Rec / Stop, the count-in

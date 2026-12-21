@@ -616,6 +616,7 @@ juce::String SchematicView::getTooltip() {
             for (auto out : b.outputs) t += "\n" + juce::String::fromUTF8(sc::describeOutput(p, out).c_str());
             if (const auto bn = sc::blockNote(b.name, shownKeys[0], shownKeys[1], delays()); !bn.empty())
                 t += "\n" + juce::String::fromUTF8(bn.c_str());
+            if (b.name == std::string_view("SYNTH")) t += "\nDouble-click: the synth Schematic.";   // S6.47
             return t + "\nDrag the symbol to move it (keyboard: Shift+arrows on one of its ports).";
     }
     return (selected.empty() ? juce::String() : juce::String(static_cast<int>(selected.size())) + (selected.size() == 1 ? " block" : " blocks")
@@ -859,12 +860,19 @@ void SchematicView::setPage(sc::Page p) {
     repaint();
 }
 
-// Spec S6.31: a double-click on the EFFECTS block opens the effects Schematic.
+// Spec S6.31: a double-click on the EFFECTS block opens the effects Schematic; S6.47: on the SYNTH block (the effects
+// page) the synth Schematic.
 void SchematicView::mouseDoubleClick(const juce::MouseEvent& e) {
-    if (const auto bi = sc::blockAt(toCanvas(e.position), layout); bi && sc::blocks()[*bi].shape == sc::Shape::Effects) {
+    const auto bi = sc::blockAt(toCanvas(e.position), layout);
+    if (!bi) return;
+    if (sc::blocks()[*bi].shape == sc::Shape::Effects) {
         moving.reset();
         moved = false;
         if (onOpenEffects) onOpenEffects();
+    } else if (sc::blocks()[*bi].name == std::string_view("SYNTH")) {
+        moving.reset();
+        moved = false;
+        if (onOpenSynth) onOpenSynth();
     }
 }
 

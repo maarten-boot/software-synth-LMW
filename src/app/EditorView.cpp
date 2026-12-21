@@ -221,6 +221,11 @@ void LMWSynthEditor::RackArea::mouseDown(const juce::MouseEvent& e) {
                 editor.openSeqPanel(static_cast<int>(i));
                 return;
             }
+    // Spec S6.47: a click on the Effects tab's SYNTH panel opens the Synth tab (its socket is a component of its own).
+    if (e.eventComponent == this && !e.mods.isPopupMenu() && onSynthPanel(e.getPosition())) {
+        editor.showTab(0);
+        return;
+    }
     // Only on the empty surface (the grey between and beside the panels): a hand that moves the view.
     panning = e.eventComponent == this && !e.mods.isPopupMenu();
     viewAtStart = editor.rackView.getViewPosition();
@@ -237,6 +242,19 @@ void LMWSynthEditor::RackArea::mouseDrag(const juce::MouseEvent& e) {
 void LMWSynthEditor::RackArea::mouseUp(const juce::MouseEvent&) {
     panning = false;
     setMouseCursor(juce::MouseCursor::NormalCursor);
+}
+
+bool LMWSynthEditor::RackArea::onSynthPanel(juce::Point<int> p) const {
+    return editor.currentTab == 1 && !editor.effectGroups.empty() && editor.effectGroups.front().title == "SYNTH"
+           && editor.effectGroups.front().bounds.contains(p);
+}
+
+void LMWSynthEditor::RackArea::mouseMove(const juce::MouseEvent& e) {   // S6.47: a hand over SYNTH
+    if (!panning) setMouseCursor(onSynthPanel(e.getPosition()) ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+}
+
+juce::String LMWSynthEditor::RackArea::getTooltip() {
+    return onSynthPanel(getMouseXYRelative()) ? juce::String("SYNTH: the synth's sound before the effects. Click: the Synth tab") : juce::String();
 }
 
 void LMWSynthEditor::scrollIntoView(const juce::Component& c) {
