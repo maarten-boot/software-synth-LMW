@@ -55,6 +55,7 @@ public:
     std::function<std::vector<juce::String>()> effectNames;
     std::function<juce::String()> effectsNote;
     std::function<void()> onOpenEffects;
+    std::function<void(int track)> onOpenSteps;           // S5.49 (108): STEPS opened at a track (-1: the selected one)
     std::function<void()> onOpenSynth;                    // S6.47: the effects page's SYNTH block double-clicked
     // Spec S6.35: a right-click on a block's body (or Enter with one block selected) asks for its panel.
     std::function<void(const juce::String& block)> onBlockPanel;

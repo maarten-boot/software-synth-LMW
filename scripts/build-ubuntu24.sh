@@ -45,7 +45,7 @@ trap 'rm -rf "$stage"' EXIT
         cmake -S /src -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null
         echo "== building"
         rm -rf /build/LMWSynth_artefacts      # no stale outputs (e.g. after a product rename); relink only
-        cmake --build /build
+        cmake --build /build -j2                # leaves room for other builds on this host
         echo "== testing"
         LMW_SKIP_SPEED=1 ctest --test-dir /build --output-on-failure   # speed checks fail on a busy host
         cp -r /build/LMWSynth_artefacts/Release/Standalone /build/LMWSynth_artefacts/Release/VST3 /out/

@@ -84,7 +84,7 @@ juce::Rectangle<float> SchematicView::toScreen(const sc::Rect& r) const noexcept
 lmw::dsp::Use SchematicView::useOf(std::size_t index) const noexcept {
     const auto& b = sc::blocks()[index];
     if (!use || b.outputs.empty()) return lmw::dsp::Use::Used;          // MAIN
-    return use->unit(lmw::dsp::portUnit(b.outputs.front()));
+    return use->unit(lmw::dsp::moduleUnit(b.outputs.front()));
 }
 
 void SchematicView::drawBlock(juce::Graphics& g, std::size_t index) const {
@@ -188,6 +188,21 @@ void SchematicView::drawBlock(juce::Graphics& g, std::size_t index) const {
         g.setColour(kFg);
         outlineRect(r, stroke);
         drawName(r.reduced(1.2f * s, 0.2f * s), juce::Justification::centred);
+        break;
+    }
+    case sc::Shape::Steps: {                           // Spec S5.49 (108): a frame with a box per track
+        g.setColour(kBg);
+        g.fillRect(r);
+        g.setColour(kFg);
+        outlineRect(r, stroke);
+        drawName(juce::Rectangle<float>(r.getX() + 0.8f * s, r.getY() + 0.4f * s, r.getWidth() - 1.6f * s, 2.2f * s), juce::Justification::centred);
+        for (int t = 0; t < 4; ++t) {
+            const auto box = toScreen(sc::stepsTrackBox(layout.box(index), t));
+            g.drawRect(box, std::max(1.0f, stroke * 0.7f));
+            g.setFont(juce::FontOptions(1.7f * s, juce::Font::bold));
+            g.drawText(juce::String(t + 1), box.withWidth(2.4f * s), juce::Justification::centred, false);
+        }
+        innerLabels(r.getX());
         break;
     }
     case sc::Shape::Keys: {
@@ -611,11 +626,12 @@ juce::String SchematicView::getTooltip() {
                 return t + (effectsNote ? "\n" + effectsNote() : juce::String())
                      + "\nDouble-click: the effects Schematic on the Effects tab. Drag the symbol to move it.";
             if (useNote && !b.outputs.empty())                    // S6.26: why it has no effect
-                if (const auto n = useNote(lmw::dsp::portUnit(b.outputs.front())); n.isNotEmpty()) t += "\n" + n;
+                if (const auto n = useNote(lmw::dsp::moduleUnit(b.outputs.front())); n.isNotEmpty()) t += "\n" + n;
             for (auto in : b.inputs) t += "\n" + juce::String::fromUTF8(sc::describeInput(p, in).c_str());
             for (auto out : b.outputs) t += "\n" + juce::String::fromUTF8(sc::describeOutput(p, out).c_str());
             if (const auto bn = sc::blockNote(b.name, shownKeys[0], shownKeys[1], delays()); !bn.empty())
                 t += "\n" + juce::String::fromUTF8(bn.c_str());
+            if (b.shape == sc::Shape::Steps) t += "\nDouble-click a track: the Steps tab.";   // S5.49 (108)
             if (b.name == std::string_view("SYNTH")) t += "\nDouble-click: the synth Schematic.";   // S6.47
             return t + "\nDrag the symbol to move it (keyboard: Shift+arrows on one of its ports).";
     }
@@ -658,7 +674,10 @@ void SchematicView::mouseDown(const juce::MouseEvent& e) {
     band.reset();
     if (!pressed) {                                        // Phase 12c: on a symbol's body: move it (S6.23: its group)
         if (e.mods.isPopupMenu()) {                        // Spec S6.35: the block's panel (also while locked)
-            if (const auto bi = sc::blockAt(toCanvas(e.position), layout); bi && onBlockPanel)
+            const auto bi = sc::blockAt(toCanvas(e.position), layout);
+            if (bi && sc::blocks()[*bi].shape == sc::Shape::Steps) {   // S5.49 (108)
+                if (onOpenSteps) onOpenSteps(sc::stepsTrackAt(toCanvas(e.position), layout.box(*bi)));
+            } else if (bi && onBlockPanel)
                 onBlockPanel(juce::String(std::string(sc::blocks()[*bi].name)));
             return;
         }
@@ -802,6 +821,10 @@ bool SchematicView::keyPressed(const juce::KeyPress& key) {
         repaint();
         return true;
     }
+    if (code == juce::KeyPress::returnKey && selected.size() == 1 && sc::blocks()[selected.front()].shape == sc::Shape::Steps) {
+        if (onOpenSteps) onOpenSteps(-1);                   // S5.49 (108)
+        return true;
+    }
     if (code == juce::KeyPress::returnKey && selected.size() == 1 && onBlockPanel) {   // Spec S6.35
         onBlockPanel(juce::String(std::string(sc::blocks()[selected.front()].name)));
         return true;
@@ -869,6 +892,10 @@ void SchematicView::mouseDoubleClick(const juce::MouseEvent& e) {
         moving.reset();
         moved = false;
         if (onOpenEffects) onOpenEffects();
+    } else if (sc::blocks()[*bi].shape == sc::Shape::Steps && !portUnder(e.position)) {   // S5.49 (108)
+        moving.reset();
+        moved = false;
+        if (onOpenSteps) onOpenSteps(sc::stepsTrackAt(toCanvas(e.position), layout.box(*bi)));
     } else if (sc::blocks()[*bi].name == std::string_view("SYNTH")) {
         moving.reset();
         moved = false;

@@ -17,7 +17,4 @@ inline void tagParam(juce::Component& c, const juce::String& id) {
     else if (!juce::StringArray::fromTokens(old, ",", "").contains(id)) props.set(kParamTag, old + "," + id);
 }
 inline void tagModule(juce::Component& c, const juce::String& name) { c.getProperties().set(kModuleTag, name); }
-// S5.49 (Phase 102): an output socket outside the panels (the Steps tab's), by its lmw::dsp::Out index.
-inline const juce::Identifier kOutSocketTag{"lmw.outsocket"};
-inline void tagOutSocket(juce::Component& c, int port) { c.getProperties().set(kOutSocketTag, port); }
 }  // namespace lmw::app

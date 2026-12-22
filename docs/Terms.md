@@ -946,9 +946,9 @@ anything, e.g. one VCO alone. Its own Run; with On, SEQ's Run (and Space) starts
 transposes it. Mute and Transpose per track.
 
 Where: the Steps tab (tab box, after Drums): a lane per track, each step a box as wide as its duration (click to
-select, after the last step to add one), the step editor below (notes, duration, gate / tie, velocity, CV), the
-sockets beside each track; 9P /steps (the pattern as lines "t1 = C4/8@100 E4+G4/16 -/16"); its blocks STEPS 1-4 on
-the Schematic (right-click: the tab at that track); Rec per track (step record); Presets on the tab (Bass + arp,
+select, after the last step to add one), the step editor below (notes, duration, gate / tie, velocity, CV); the
+STEPS panel on the Synth tab and the block STEPS on the Schematic with the sockets of the four tracks (double-click a
+track: the tab at that track); 9P /steps (the pattern as lines "t1 = C4/8@100 E4+G4/16 -/16"); Rec per track (step record); Presets on the tab (Bass + arp,
 Polymeter 3:4, Berlin school, Chord stabs, Walking bass, Melody with velocity, your own). Every setting:
 [module reference](Modules.md#steps).
 

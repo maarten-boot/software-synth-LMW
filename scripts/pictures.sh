@@ -168,6 +168,7 @@ t2 = C4+D#4+G4/4@80%30 -/4 A#3+D4+F4/4@80%30 -/4
 t3 = G4/16t C5/16t D#5/16t G5/8 -/8 F5/16@70 D#5/16@60 C5/8~ C5/8
 t4 = -/4 -/4^0.3 -/4^0.6 -/4^1'
 p9 write steps "$steps_demo"
+p9 write view "tab Synth"; p9 write steps run; sleep 0.6; modshot steps-panel.png 4 STEPS; p9 write steps stop   # Phase 108
 p9 write view "tab Steps";         out=$mod shot steps.png steps
 p9 write steps clear
 p9 write view "tab Additive";      out=$mod shot additive-tab.png

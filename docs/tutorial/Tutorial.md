@@ -209,8 +209,10 @@ the key is let go.
    tracks; each step is a box as wide as it lasts. Click track 1's "+" (after its last step) to add a step, then type its
    note in the editor below (*Notes* C3, or click the field and play a key), choose *Duration* 1/8 and *Dotted*,
    and *Add after* for the next. Set *Velocity* low on some steps and *Tie* on others; *Run* plays the tracks,
-   each looping on its own length. Click a socket beside a track (e.g. *pitch*) and connect it to *vco3.pitch*:
-   that track now drives VCO 3 alone.
+   each looping on its own length. To let a track drive one module alone, go to the *Synth* tab: the *STEPS* panel
+   (last row) has the sockets of the four tracks. Drag a cable from track 1's *Pitch* to *VCO 3 › Pitch*: that
+   track now drives VCO 3 alone. A double-click on the panel brings you back to the Steps tab, where the track shows
+   "pitch → vco3.pitch".
 
    **Play the steps in** ([step record](../Terms.md#step-record)): choose *New step* 1/8, press *Rec* beside
    track 2 and play a few keys, one after the other: each becomes a step. Hold three keys and let go: a chord. Press

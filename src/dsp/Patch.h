@@ -496,6 +496,9 @@ inline std::string_view portUnit(std::string_view port) noexcept { return port.s
 inline std::string_view portUnit(Out o) noexcept { return portUnit(outputNames[static_cast<std::size_t>(o)]); }
 inline std::string_view portUnit(In i) noexcept { return portUnit(inputNames[static_cast<std::size_t>(i)]); }
 
+// Spec S5.49 (Phase 108): the module of an output — its unit; the four STEPS tracks are one module, "steps".
+inline std::string_view moduleUnit(Out o) noexcept { return isStepsOut(o) ? std::string_view("steps") : portUnit(o); }
+
 struct UseResult {
     std::array<bool, numOutputs> output{};               // reaches main.in with a level
     std::array<bool, numInputs> input{};                 // reached and its gain not 0
@@ -505,13 +508,15 @@ struct UseResult {
     // outputs) and KEYS are always Used.
     // Spec S5.35, S5.36 (user 2026-12-10: the SEQ blocks stayed dashed while they drove the sound): a sequencer that
     // plays notes has an effect without cables — set by the editor.
-    bool seqPlays = false, seq2Plays = false;
+    bool seqPlays = false, seq2Plays = false, stepsPlays = false;   // S5.49: STEPS too
     Use unit(std::string_view u) const noexcept {
         if (u == "keys" || u == "main") return Use::Used;
         if ((u == "seq" && seqPlays) || (u == "seq2" && seq2Plays)) return Use::Used;
+        if (u == "steps" && stepsPlays) return Use::Used;
+        const bool steps = u == "steps";                     // Phase 108: any of the four tracks
         bool any = false, pass = false, has = false;
         for (int o = 0; o < numOutputs; ++o)
-            if (portUnit(static_cast<Out>(o)) == u) {
+            if ((steps ? moduleUnit(static_cast<Out>(o)) : portUnit(static_cast<Out>(o))) == u) {
                 has = true;
                 if (output[static_cast<std::size_t>(o)] && sounding[static_cast<std::size_t>(o)]) {   // S6.27: silent = no effect
                     any = true; pass = pass || passing[static_cast<std::size_t>(o)];

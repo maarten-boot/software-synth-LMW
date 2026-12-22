@@ -583,15 +583,19 @@ the synth.
 
 ### STEPS
 
+![The STEPS panel on the Synth tab](images/modules/steps-panel.png)
+
 ![The Steps tab](images/modules/steps.png)
 
-A [step sequencer](Terms.md#steps) on its own tab: four tracks of up to 64 steps, each step up to four notes (a
+A [step sequencer](Terms.md#steps) with a panel on the Synth tab (its 16 sockets, Run, and Edit... or a double-click to
+open the tab; a track's number is filled while it plays) and an editor on its own tab: four tracks of up to 64 steps, each step up to four notes (a
 chord) or a rest, with its own [duration](Terms.md#duration) (1/32 … 1, dotted or triplet), gate or tie, velocity and
 a CV value. Each track loops on its own length ([polymeter](Terms.md#polymeter)) and plays the synth as keys
-(Target), and has four sockets — stepsN.pitch, gate, velocity, cv — to drive one module alone with a cable. It runs
+(Target), and has four sockets — stepsN.pitch, gate, velocity, cv — to drive one module alone with a cable
+(drag it on the Synth tab or the Schematic; the Steps tab shows what each track feeds). It runs
 with its own Run, or with SEQ's when With SEQ is On, at SEQ's tempo. 9P: /steps.
 
-<!-- modules:STEPS begin -->
+<!-- modules:STEPS,Steps tab begin -->
 | Setting | Parameter | Range | Default | What it does |
 |---|---|---|---|---|
 | With SEQ | `steps.on` | Off / On | Off | With SEQ: On lets SEQ's Run (the button, Space) start and stop STEPS too, in time with SEQ |
@@ -608,7 +612,7 @@ with its own Run, or with SEQ's when With SEQ is On, at SEQ's tempo. 9P: /steps.
 | `steps1.gate`<br>`steps2.gate`<br>`steps3.gate`<br>`steps4.gate` | out | gate | — | STEPS track 1: on while a step sounds (its gate), held over ties |
 | `steps1.velocity`<br>`steps2.velocity`<br>`steps3.velocity`<br>`steps4.velocity` | out | CV | — | STEPS track 1: the step's velocity, 0 to 1 (kept until the next note) |
 | `steps1.cv`<br>`steps2.cv`<br>`steps3.cv`<br>`steps4.cv` | out | CV | — | STEPS track 1: the step's CV value, 0 to 1 (kept until the next step) |
-<!-- modules:STEPS end -->
+<!-- modules:STEPS,Steps tab end -->
 
 **Typical use**: a bass line on track 1 played by the keys, a melody on track 2 whose stepsN.pitch drives VCO 3
 alone (a cable), the CV of track 4 on VCF 1 Cutoff. Start from Presets › Berlin school and change it, or press Rec

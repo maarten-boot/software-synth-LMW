@@ -215,6 +215,7 @@ private:
     public:
         PanelHeader(LMWSynthEditor& e, int panelIndex);
         void paint(juce::Graphics&) override;
+        void mouseDoubleClick(const juce::MouseEvent&) override;   // S5.49 (108): STEPS opens its tab
         void mouseDown(const juce::MouseEvent&) override;
         void mouseDrag(const juce::MouseEvent&) override;
         void mouseUp(const juce::MouseEvent&) override;
@@ -759,6 +760,27 @@ private:
         void resized() override { button.setBounds(getLocalBounds().withSizeKeepingCentre(getWidth() - 4, std::min(getHeight(), 30))); }
         juce::TextButton button{"Edit..."};
     } additiveEdit;                                       // S5.44: opens the Additive tab
+    // Spec S5.49 (Phase 108): the STEPS panel — a box per track (its number filled while it plays a step; the 16
+    // sockets lie on top), Run and Edit... at the right; a double-click opens the Steps tab at that track.
+    int stepsGroup = -1;
+    class StepsPanel final : public juce::Component, public juce::TooltipClient {
+    public:
+        StepsPanel();
+        void paint(juce::Graphics&) override;
+        void resized() override;
+        void mouseDoubleClick(const juce::MouseEvent& e) override { if (open) open(trackAt(e.getPosition().y)); }
+        juce::String getTooltip() override { return "STEPS: four tracks of steps with their own lengths. Double-click a track: the Steps tab"; }
+        juce::Rectangle<int> trackBox(int t) const;       // local coordinates
+        juce::Rectangle<int> socketArea(int t, int k) const;
+        void show(bool running, const std::array<bool, 4>& on);
+        std::function<void(int track)> open;
+        juce::TextButton run{"Run"}, edit{"Edit..."};
+    private:
+        int trackAt(int y) const { return std::clamp(y * 4 / std::max(1, getHeight()), 0, 3); }
+        int gridW() const { return getWidth() * 3 / 4; }
+        std::array<bool, 4> lit{};
+    } stepsPanel;
+    void openStepsTab(int track);                         // -1: the track selected there
     std::unique_ptr<DrumsView> drumsView;                 // Spec S5.39: the Drums tab (tab 6)
     std::unique_ptr<StepsView> stepsView;                 // Spec S5.49 (Phase 102): the Steps tab (tab 12)
     std::unique_ptr<AdditiveView> additiveView;           // Spec S5.44: the Additive tab (tab 11)

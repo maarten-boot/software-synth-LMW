@@ -37,7 +37,7 @@ int main() {
                 if (ra.intersects(rb)) std::printf("overlap: %s / %s\n", blocks[a].name.data(), blocks[b].name.data());
                 CHECK(!ra.intersects(rb));
             }
-        CHECK(blocks.size() == 35);   // + STEPS 1-4 since S5.49; + ADDITIVE since S5.44; + RESONATOR since S5.38; + SEQ 2 since S5.36; + SEQ since S5.35; + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
+        CHECK(blocks.size() == 32);   // STEPS one block since Phase 108 (four since S5.49); + ADDITIVE since S5.44; + RESONATOR since S5.38; + SEQ 2 since S5.36; + SEQ since S5.35; + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
     }
     {   // Ports: inputs on the left edge, outputs on the right edge (a triangle's output at its tip); distinct.
         for (const auto& b : blocks) {
@@ -47,6 +47,13 @@ int main() {
             }
             for (auto o : b.outputs) {
                 const auto p = sc::outputPoint(o, layoutOf(b));
+                if (b.shape == sc::Shape::Steps) {               // S5.49 (108): on the right edge of its track's box
+                    const auto t = sc::stepsTrackBox(b.box, lmw::dsp::stepsOutIndex(o) / 4);
+                    CHECK(p.x == t.right() && p.y > t.y && p.y < t.bottom() && t.right() < b.box.right() && t.bottom() < b.box.bottom());
+                    CHECK(sc::stepsTrackAt({t.x + 1, t.y + 1}, b.box) == lmw::dsp::stepsOutIndex(o) / 4
+                          && sc::stepsTrackAt({t.right() - 1, t.bottom() - 1}, b.box) == lmw::dsp::stepsOutIndex(o) / 4);
+                    continue;
+                }
                 CHECK(p.x == b.box.right() && p.y > b.box.y && p.y < b.box.bottom());
                 if (b.shape == sc::Shape::Triangle) CHECK(p.y == b.box.y + b.box.h / 2);
             }
@@ -56,7 +63,8 @@ int main() {
             const std::string_view n = b.name;
             const auto want = n.starts_with("ENV") ? sc::Shape::Adsr : n == "KEYS" ? sc::Shape::Keys
                             : n == "NOISE" ? sc::Shape::Noise : n == "MAIN" ? sc::Shape::Out
-                            : n == "EFFECTS" ? sc::Shape::Effects : (n == "SCOPE" || n == "SEQ" || n == "SEQ 2" || n.starts_with("STEPS")) ? sc::Shape::Box
+                            : n == "EFFECTS" ? sc::Shape::Effects : (n == "SCOPE" || n == "SEQ" || n == "SEQ 2") ? sc::Shape::Box
+                            : n == "STEPS" ? sc::Shape::Steps
                             : sc::Shape::Triangle;   // S7.6: MAIN line-out; S6.31; S6.32: SCOPE a box
             CHECK(b.shape == want);
         }
@@ -323,6 +331,15 @@ int main() {
             }
             CHECK(!sc::Layout::parse("vcf2:88,20;vca:108,20;formant:104,20"));   // named blocks may not overlap
         }
+        {   // S5.49 (Phase 108): a layout saved with STEPS 1-4 loads: their places dropped, the others kept; STEPS at its
+            // default, or at a free place when a block is there; on a full canvas below the blocks.
+            const auto st = *sc::findBlock("STEPS"), scope = *sc::findBlock("SCOPE");
+            const auto ok = sc::Layout::parse("scope:136,56;steps1:150,38;steps2:172,38;steps3:156,52;steps4:172,52");
+            CHECK(ok && ok->position(scope).y == 56 && ok->position(st).x == 155 && ok->position(st).y == 36);
+            const auto taken = sc::Layout::parse("scope:168,49;steps1:156,38;steps2:172,38;steps3:156,52;steps4:140,52");
+            CHECK(taken && taken->position(scope).x == 168 && taken->fits(st, taken->position(st)));
+            CHECK(!sc::Layout::parse("steps5:1,1"));
+        }
         CHECK(sc::blockId("ENV 2") == "env2");
         // Keyboard: the block that holds a port.
         CHECK(sc::blockOf({true, static_cast<int>(In::Vcf2Cutoff)}) == vcf2);
@@ -419,7 +436,7 @@ int main() {
         int withPanel = 0;
         for (const auto& b : blocks) {
             const auto p = sc::panelOfBlock(b.name);
-            // S5.49: STEPS 1-4 open no panel (STEPS is a tab, Phase 102)
+            // S5.49: STEPS opens the Steps tab, no pop-up
             if (b.page == sc::Page::Effects || b.name == "EFFECTS" || std::string_view(b.name).starts_with("STEPS")) CHECK(p.empty());
             else { CHECK(!p.empty()); ++withPanel; }
         }

@@ -1794,6 +1794,13 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"undo"}, "").empty() && write9P(sockA, {"undo"}, "").empty());   // clear, preset
                     CHECK(read9P(sockA, {"params", "steps", "gatescale"}) == "1\n");
                     CHECK(write9P(sockA, {"view"}, "tab synth").empty());
+                    // T-S5.49-panel (Phase 108): one STEPS panel on Synth, one block on the Schematic, no pop-up.
+                    CHECK(read9P(sockA, {"view"}).find(" STEPS\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "tab schematic").empty());
+                    const auto sv = read9P(sockA, {"view"});
+                    CHECK(sv.find(" STEPS\n") != std::string::npos && sv.find(" STEPS 1\n") == std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "edit STEPS").find("its own tab") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "tab synth").empty());
                 }
                 // T-S6.32-scope: the SCOPE panel; off by default, on and off over /view (also the config file).
                 CHECK(view.find(" SCOPE\n") != std::string::npos && view.find("\nscope off\n") != std::string::npos);
@@ -1926,6 +1933,16 @@ int main(int argc, char* argv[]) {
                     CHECK(write9P(sockA, {"params", "mix", "vco2"}, "0.5").empty());   // live: VCO 2 has an effect now
                     juce::MessageManager::getInstance()->runDispatchLoopUntil(300);   // the editor timer: use, then hidden set
                     CHECK(read9P(sockA, {"view"}).find(" VCO 2\n") != std::string::npos);
+                    // T-S5.49-panel (Phase 108): STEPS hidden while it has no effect; a cable or Run shows it.
+                    CHECK(hv.find(" STEPS\n") == std::string::npos);
+                    const auto stepsShown = [&] {
+                        juce::MessageManager::getInstance()->runDispatchLoopUntil(300);
+                        return read9P(sockA, {"view"}).find(" STEPS\n") != std::string::npos;
+                    };
+                    CHECK(write9P(sockA, {"cables"}, "vco1.pitch=steps4.cv").empty() && stepsShown());   // the last track counts
+                    CHECK(write9P(sockA, {"cables"}, "clear").empty() && !stepsShown());
+                    CHECK(write9P(sockA, {"steps"}, "run").empty() && stepsShown());
+                    CHECK(write9P(sockA, {"steps"}, "stop").empty() && !stepsShown());
                     CHECK(write9P(sockA, {"view"}, "unused maybe").find("bad unused") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "unused show").empty() && read9P(sockA, {"view"}).find(" LFO 2\n") != std::string::npos);
                 }

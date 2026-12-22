@@ -3,6 +3,9 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-22: STEPS has a panel on the Synth tab (last row): the pitch, gate, velocity and CV sockets of its four tracks, so you can drag cables from them, with Run and Edit... A track's number is filled while it plays. Double-click a track there, or on the Schematic, to open the Steps tab at that track. On the Schematic STEPS is now one symbol with the four tracks inside, instead of four symbols (if you had moved those, STEPS is back at its standard place; the other symbols stay where you put them).
+- 2026-12-22: Steps tab: every track has its own box around its controls and its steps, the selected one with a thicker frame. The sockets moved to the new panel; each track shows what it feeds ("pitch → vco3.pitch").
+- 2026-12-22: SINES: the empty box under Set is gone while VCO 1 is shown (Own / As VCO 1 only exists for VCO 2 and VCO 3).
 
 ## 1.19.0 (2026-12-21)
 - 2026-12-21: Patches and saved settings from 1.18.0 load unchanged and sound the same: nothing in the patch format changed. A patch saved in 1.19.0 opens in 1.18.0 too. config.ini gets one new line, matrix_collapsed (the Matrix tab's folded modules); 1.18.0 ignores it.

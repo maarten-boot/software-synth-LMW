@@ -44,7 +44,7 @@ public:
             lmw::app::tagParam(s, id);
             addAndMakeVisible(s);
         };
-        lmw::app::tagModule(*this, "STEPS");
+        lmw::app::tagModule(*this, "Steps tab");           // the panel is "STEPS" (Phase 108)
         run.setTooltip("Start or stop STEPS (9P /steps run | stop). With SEQ On, SEQ's Run (Space) starts it too");
         run.onClick = [this] { proc.setStepsRunning(!proc.stepsRunning()); };
         addAndMakeVisible(run);
@@ -83,9 +83,6 @@ public:
         for (std::size_t t = 0; t < rows.size(); ++t) {
             auto& r = rows[t];
             const auto n = juce::String(static_cast<int>(t) + 1);
-            r.name.setText("Track " + n, juce::dontSendNotification);
-            r.name.setInterceptsMouseClicks(false, false);
-            addAndMakeVisible(r.name);
             r.mute.setClickingTogglesState(false);
             r.mute.setTooltip("Mute this track: its steps stay, it plays nothing");
             r.mute.setTitle("Track " + n + " Mute");
@@ -120,12 +117,12 @@ public:
             lmw::app::tagParam(r.target, P::stepsTarget[t]);
             addAndMakeVisible(r.target);
             r.info.setInterceptsMouseClicks(false, false);
+            r.info.setJustificationType(juce::Justification::topLeft);
             addAndMakeVisible(r.info);
-            for (int k = 0; k < D::stepsOutputs; ++k) {
-                auto& s = r.sockets[static_cast<std::size_t>(k)];
-                s = std::make_unique<Socket>(*this, static_cast<int>(D::stepsOut(static_cast<int>(t), k)));
-                addAndMakeVisible(*s);
-            }
+            r.feeds.setJustificationType(juce::Justification::topLeft);
+            r.feeds.setMinimumHorizontalScale(1.0f);
+            r.feeds.setTooltip("What this track's sockets feed: cable them on the STEPS panel (Synth tab) or the Schematic");
+            addAndMakeVisible(r.feeds);
         }
         addAndMakeVisible(lanes);
         scroll.setAutoHide(true);
@@ -207,17 +204,16 @@ public:
         shownKey = proc.lastPlayedKey();
         startTimerHz(20);
         refresh();
+        refreshFeeds();
     }
     ~StepsView() override { stopTimer(); }
 
     // S3.2: a closed popup menu leaves the focus nowhere; the editor gives it back.
     std::function<void(juce::Component::SafePointer<juce::Component>)> refocus;
-    // 102-F: a socket's cable menu (the editor's showPortMenu, as for an output).
-    std::function<void(int port, juce::Rectangle<int> screenArea)> portMenu;
 
     int selectedTrack() const noexcept { return selTrack; }
     int selectedStep() const noexcept { return selStep; }
-    // A Schematic block STEPS n: this track, its first step.
+    // STEPS double-clicked on the Synth tab or the Schematic (Phase 108): this track, its first step.
     void selectTrack(int t) {
         selTrack = std::clamp(t, 0, lmw::dsp::stepsTracks - 1);
         selStep = proc.stepsPattern().tracks[static_cast<std::size_t>(selTrack)].length > 0 ? 0 : -1;
@@ -260,21 +256,23 @@ public:
         headL.setBounds(head.removeFromLeft(leftW));
         laneHelpL.setBounds(head);
         const int editH = lmw::app::boxTitleH + 2 * 30 + lmw::app::boxPad;
-        const int rowH = std::clamp((r.getHeight() - editH - 12 - 12) / lmw::dsp::stepsTracks, 40, 130);
+        // 108-F: a box per track around its controls and its lane, trackGap between them.
+        const int rowH = std::clamp((r.getHeight() - editH - 12 - 12) / lmw::dsp::stepsTracks, 40 + trackExtra, 130 + trackExtra);
         auto lanesArea = r.removeFromTop(rowH * lmw::dsp::stepsTracks);
-        lanes.setBounds(lanesArea.withTrimmedLeft(leftW));
+        lanes.pitch = rowH;
+        lanes.setBounds(lanesArea.withTrimmedLeft(leftW).withTrimmedRight(lmw::app::boxPad).withTrimmedTop(lmw::app::boxTitleH));
         for (std::size_t t = 0; t < rows.size(); ++t) {
-            auto row = lanesArea.removeFromTop(rowH).withWidth(leftW - 8);
+            trackBoxes[t] = lanesArea.removeFromTop(rowH).withTrimmedBottom(trackGap);
+            boxes.push_back({trackBoxes[t], "Track " + juce::String(static_cast<int>(t) + 1)});
+            auto row = lmw::app::boxInner(trackBoxes[t]).withTrimmedLeft(4).withWidth(leftW - 16);
             auto& w = rows[t];
             auto line1 = row.removeFromTop(std::min(26, row.getHeight() / 2));
-            w.name.setBounds(line1.removeFromLeft(62));
             w.mute.setBounds(line1.removeFromLeft(50).reduced(0, 2)); line1.removeFromLeft(4);
             w.rec.setBounds(line1.removeFromLeft(44).reduced(0, 2)); line1.removeFromLeft(4);
             w.target.setBounds(line1.removeFromLeft(76).reduced(0, 2)); line1.removeFromLeft(4);
             w.transpose.setBounds(line1.reduced(0, 2));
-            auto line2 = row.removeFromTop(std::min(40, row.getHeight()));
-            w.info.setBounds(line2.removeFromLeft(112));
-            for (auto& s : w.sockets) s->setBounds(line2.removeFromLeft(40));
+            w.info.setBounds(row.removeFromLeft(130).withHeight(std::min(22, row.getHeight())));
+            w.feeds.setBounds(row);
         }
         scroll.setBounds(r.removeFromTop(12).withTrimmedLeft(leftW));
         r.removeFromTop(6);
@@ -294,62 +292,25 @@ public:
         take(addB, 84); take(deleteB, 64); take(duplicateB, 84); take(leftB, 34); take(rightB, 34); take(restB, 52); take(eraseB, 60);
         updateScroll();
     }
-    void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); lmw::app::drawBoxes(g, boxes, fontPx); }
+    void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); lmw::app::drawBoxes(g, boxes, fontPx);
+        g.setColour(lmw::app::kFg);                      // 108-F: the selected track's frame 2 px (inside its 1 px frame)
+        const auto sel = trackBoxes[static_cast<std::size_t>(selTrack)].withTrimmedTop(lmw::app::boxTitleH / 2);
+        g.fillRect(sel.getX(), sel.getY(), 2, sel.getHeight());
+        g.fillRect(sel.getRight() - 2, sel.getY(), 2, sel.getHeight());
+        g.fillRect(sel.getX(), sel.getBottom() - 2, sel.getWidth(), 2);
+    }
     void setFontSize(float px) {
         for (auto* l : {&swingL, &gateScaleL, &tempoL, &newL, &notesL, &durL, &gateL, &velL, &cvL, &whereL, &laneHelpL, &headL, &onL, &modeL})
             l->setFont(juce::FontOptions(px));
-        for (auto& r : rows) { r.name.setFont(juce::FontOptions(px, juce::Font::bold)); r.info.setFont(juce::FontOptions(px)); }
+        for (auto& r : rows) { r.info.setFont(juce::FontOptions(px)); r.feeds.setFont(juce::FontOptions(px)); }
         fontPx = px;
         repaint();
     }
 
 private:
-    static constexpr int leftW = 380;                    // the rows' controls and sockets left of the lanes
+    static constexpr int leftW = 380;                    // the rows' controls left of the lanes
+    static constexpr int trackGap = 10, trackExtra = trackGap + lmw::app::boxTitleH + lmw::app::boxPad;   // 108-F: per track besides its lane
     static constexpr float unitPx = 26.0f;               // one 1/16 in the lanes
-
-    // 102-F: a track's output socket (black, white ring, as the panels'); a click or Enter opens its cable menu.
-    class Socket final : public juce::Component, public juce::TooltipClient {
-    public:
-        Socket(StepsView& v, int p) : view(v), port(p) {
-            setWantsKeyboardFocus(true);
-            setMouseCursor(juce::MouseCursor::PointingHandCursor);
-            const auto n = lmw::dsp::outputNames[static_cast<std::size_t>(port)];
-            const std::string full(n.data(), n.size());
-            setTitle("Output " + juce::String(full));
-            lmw::app::tagOutSocket(*this, port);
-            label = juce::String(full.substr(full.find('.') + 1));
-            if (label == "velocity") label = "vel";
-        }
-        void paint(juce::Graphics& g) override {
-            const float d = 14.0f;
-            const auto c = juce::Rectangle<float>(d, d).withCentre({getWidth() * 0.5f, 3.0f + d * 0.5f});
-            if (hasKeyboardFocus(false) || isMouseOver()) { g.setColour(lmw::app::kFg); g.drawRect(getLocalBounds().toFloat(), 2.0f); }
-            g.setColour(lmw::app::kFg);
-            g.fillEllipse(c);
-            g.setColour(lmw::app::kBg);
-            g.drawEllipse(c.reduced(3.5f), 1.5f);
-            g.setColour(lmw::app::kFg);
-            g.setFont(lmw::app::smallFont(11.0f));
-            g.drawText(label, getLocalBounds().withTrimmedTop(static_cast<int>(c.getBottom()) + 2), juce::Justification::centredTop, false);
-        }
-        juce::String getTooltip() override {
-            return juce::String(std::string(lmw::dsp::useOf(static_cast<lmw::dsp::Out>(port)))) + "\nClick (or Enter): cable menu, to connect it to an input.";
-        }
-        void mouseDown(const juce::MouseEvent&) override { grabKeyboardFocus(); open(); }
-        void mouseEnter(const juce::MouseEvent&) override { repaint(); }
-        void mouseExit(const juce::MouseEvent&) override { repaint(); }
-        void focusGained(FocusChangeType) override { repaint(); }
-        void focusLost(FocusChangeType) override { repaint(); }
-        bool keyPressed(const juce::KeyPress& k) override {
-            if (k.getKeyCode() == juce::KeyPress::returnKey) { open(); return true; }
-            return false;
-        }
-    private:
-        void open() { if (view.portMenu) view.portMenu(port, getScreenBounds()); }
-        StepsView& view;
-        const int port;
-        juce::String label;
-    };
 
     // The four lanes: each step a box as wide as its duration; beats as ticks; the selected step framed (3 px), the
     // playing one filled. A click selects a step (after the last one: adds one).
@@ -363,17 +324,17 @@ private:
         }
         void scrollBarMoved(juce::ScrollBar*, double start) override { offset = static_cast<float>(start); repaint(); }
         float offset = 0.0f;                              // pixels scrolled
-        float rowH() const { return getHeight() / static_cast<float>(lmw::dsp::stepsTracks); }
+        int pitch = 158;                                  // from one track box to the next (108-F)
+        float laneH() const { return static_cast<float>(pitch - trackExtra); }
         void paint(juce::Graphics& g) override {
             using lmw::app::kFg;
             using lmw::app::kBg;
             const auto& p = view.proc.stepsPattern();
-            const float rh = rowH();
+            const float rh = laneH();
             for (int t = 0; t < lmw::dsp::stepsTracks; ++t) {
                 const auto& tr = p.tracks[static_cast<std::size_t>(t)];
-                const float y = t * rh;
+                const float y = static_cast<float>(t * pitch);
                 g.setColour(kFg);
-                g.drawHorizontalLine(static_cast<int>(y + rh) - 1, 0.0f, static_cast<float>(getWidth()));
                 const double total = tr.totalBeats();
                 for (int b = 0; b <= static_cast<int>(std::ceil(std::max(total, 4.0))) + 8; ++b) {   // beats: short ticks, bars long
                     const float x = b * 4.0f * unitPx - offset;
@@ -431,7 +392,8 @@ private:
         }
         void mouseDown(const juce::MouseEvent& e) override {
             grabKeyboardFocus();
-            const int t = std::clamp(static_cast<int>(e.position.y / rowH()), 0, lmw::dsp::stepsTracks - 1);
+            const int t = std::clamp(static_cast<int>(e.position.y) / std::max(1, pitch), 0, lmw::dsp::stepsTracks - 1);
+            if (e.position.y - static_cast<float>(t * pitch) > laneH()) return;   // between two boxes
             const auto& tr = view.proc.stepsPattern().tracks[static_cast<std::size_t>(t)];
             const double beat = (e.position.x + offset) / (4.0 * unitPx);
             double at = 0.0;
@@ -476,13 +438,12 @@ private:
     };
 
     struct Row {
-        juce::Label name, info;
+        juce::Label info, feeds;
         juce::TextButton mute{"Mute"}, rec{"Rec"};
         juce::Slider transpose;
         juce::ComboBox target;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> transposeA;
         std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> targetA;
-        std::array<std::unique_ptr<Socket>, lmw::dsp::stepsOutputs> sockets;
     };
 
     lmw::dsp::StepsTrack& trackOf(lmw::dsp::StepsPattern& p) { return p.tracks[static_cast<std::size_t>(selTrack)]; }
@@ -609,6 +570,25 @@ private:
         updateScroll();
         lanes.repaint();
     }
+    // 108-E: per track what its sockets feed ("pitch → vco3.pitch").
+    void refreshFeeds() {
+        shownPatch = static_cast<std::uint32_t>(proc.patchVersion());
+        const auto& patch = proc.currentPatch();
+        for (std::size_t t = 0; t < rows.size(); ++t) {
+            juce::String s;
+            for (int k = 0; k < lmw::dsp::stepsOutputs; ++k) {
+                const auto o = lmw::dsp::stepsOut(static_cast<int>(t), k);
+                juce::String to;
+                for (int i = 0; i < lmw::dsp::numInputs; ++i)
+                    if (patch.hasPin(static_cast<lmw::dsp::In>(i), o))
+                        to += (to.isEmpty() ? "" : ", ") + juce::String(std::string(lmw::dsp::inputNames[static_cast<std::size_t>(i)]));
+                if (to.isEmpty()) continue;
+                const auto name = lmw::dsp::outputNames[static_cast<std::size_t>(o)];
+                s += (s.isEmpty() ? "" : "\n") + juce::String(std::string(name.substr(name.find('.') + 1))) + juce::String::fromUTF8(" \xe2\x86\x92 ") + to;
+            }
+            rows[t].feeds.setText(s, juce::dontSendNotification);
+        }
+    }
     void refreshEditor() {
         const struct Fill { bool& b; Fill(bool& x) : b(x) { b = true; } ~Fill() { b = false; } } fill{filling};
         const auto& tr = proc.stepsPattern().tracks[static_cast<std::size_t>(selTrack)];
@@ -712,6 +692,8 @@ public:
 private:
     void timerCallback() override {
         if (proc.stepsVersion() != shownVersion) refresh();
+        if (static_cast<std::uint32_t>(proc.patchVersion()) != shownPatch) refreshFeeds();
+        if (selTrack != shownTrack) { shownTrack = selTrack; repaint(); }   // 108-F: the selected track's frame
         const auto runText = proc.stepsRunning() || proc.stepsPlaying() ? juce::String("Stop") : juce::String("Run");
         if (run.getButtonText() != runText) run.setButtonText(runText);
         for (std::size_t t = 0; t < rows.size(); ++t) {
@@ -767,6 +749,9 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> onA, modeA;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> swingA, gateScaleA, tempoA;
     std::array<Row, lmw::dsp::stepsTracks> rows;
+    std::array<juce::Rectangle<int>, lmw::dsp::stepsTracks> trackBoxes;
+    std::uint32_t shownPatch = 0;
+    int shownTrack = -1;
     Lanes lanes;
     juce::ScrollBar scroll{false};
     std::array<juce::TextEditor, lmw::dsp::stepsMaxNotes> notes;
@@ -777,7 +762,7 @@ private:
         rightB{juce::String::fromUTF8("\xe2\x96\xb6")}, restB{"Rest"}, eraseB{"Erase"};
     juce::Label swingL{{}, "Swing"}, gateScaleL{{}, "Gate scale"}, tempoL{{}, "Tempo"}, newL{{}, "New step"}, notesL{{}, "Notes"},
         durL{{}, "Duration"}, gateL{{}, "Gate"}, velL{{}, "Velocity"}, cvL{{}, "CV"}, whereL,
-        headL{{}, "Track, Mute, Rec, Target, Transpose; sockets"}, onL{{}, "With SEQ"}, modeL{{}, "Mode"},
+        headL{{}, "Mute, Rec, Target, Transpose"}, onL{{}, "With SEQ"}, modeL{{}, "Mode"},
         laneHelpL{{}, "Steps (a box as wide as its duration; a click selects, after the last step adds; bars: gate above, velocity below)"};
     int selTrack = 0, selStep = -1;
     bool filling = false, dragging = false;

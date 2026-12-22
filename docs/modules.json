@@ -2032,6 +2032,94 @@
    "sockets": []
   },
   {
+   "title": "STEPS",
+   "tab": "Synth",
+   "row": 4,
+   "settings": [],
+   "sockets": [
+    {
+     "name": "steps1.pitch",
+     "dir": "out",
+     "use": "STEPS track 1: the step's lowest note as pitch (1.0 = one octave)"
+    },
+    {
+     "name": "steps1.gate",
+     "dir": "out",
+     "use": "STEPS track 1: on while a step sounds (its gate), held over ties"
+    },
+    {
+     "name": "steps1.velocity",
+     "dir": "out",
+     "use": "STEPS track 1: the step's velocity, 0 to 1 (kept until the next note)"
+    },
+    {
+     "name": "steps1.cv",
+     "dir": "out",
+     "use": "STEPS track 1: the step's CV value, 0 to 1 (kept until the next step)"
+    },
+    {
+     "name": "steps2.pitch",
+     "dir": "out",
+     "use": "STEPS track 2: the step's lowest note as pitch (1.0 = one octave)"
+    },
+    {
+     "name": "steps2.gate",
+     "dir": "out",
+     "use": "STEPS track 2: on while a step sounds (its gate), held over ties"
+    },
+    {
+     "name": "steps2.velocity",
+     "dir": "out",
+     "use": "STEPS track 2: the step's velocity, 0 to 1 (kept until the next note)"
+    },
+    {
+     "name": "steps2.cv",
+     "dir": "out",
+     "use": "STEPS track 2: the step's CV value, 0 to 1 (kept until the next step)"
+    },
+    {
+     "name": "steps3.pitch",
+     "dir": "out",
+     "use": "STEPS track 3: the step's lowest note as pitch (1.0 = one octave)"
+    },
+    {
+     "name": "steps3.gate",
+     "dir": "out",
+     "use": "STEPS track 3: on while a step sounds (its gate), held over ties"
+    },
+    {
+     "name": "steps3.velocity",
+     "dir": "out",
+     "use": "STEPS track 3: the step's velocity, 0 to 1 (kept until the next note)"
+    },
+    {
+     "name": "steps3.cv",
+     "dir": "out",
+     "use": "STEPS track 3: the step's CV value, 0 to 1 (kept until the next step)"
+    },
+    {
+     "name": "steps4.pitch",
+     "dir": "out",
+     "use": "STEPS track 4: the step's lowest note as pitch (1.0 = one octave)"
+    },
+    {
+     "name": "steps4.gate",
+     "dir": "out",
+     "use": "STEPS track 4: on while a step sounds (its gate), held over ties"
+    },
+    {
+     "name": "steps4.velocity",
+     "dir": "out",
+     "use": "STEPS track 4: the step's velocity, 0 to 1 (kept until the next note)"
+    },
+    {
+     "name": "steps4.cv",
+     "dir": "out",
+     "use": "STEPS track 4: the step's CV value, 0 to 1 (kept until the next step)"
+    }
+   ]
+  },
+  {
    "title": "SYNTH",
    "tab": "Effects",
    "row": 0,
@@ -2526,7 +2614,7 @@
    ]
   },
   {
-   "title": "STEPS",
+   "title": "Steps tab",
    "settings": [
     {
      "id": "steps.on",
@@ -2607,88 +2695,6 @@
      "id": "steps.target4",
      "label": "Track 4 Target",
      "tip": "Which sound this track plays: Main (Synth 1), Layer (Synth 2) or Both (as the keys do)"
-    }
-   ],
-   "sockets": [
-    {
-     "name": "steps1.pitch",
-     "dir": "out",
-     "use": "STEPS track 1: the step's lowest note as pitch (1.0 = one octave)"
-    },
-    {
-     "name": "steps1.gate",
-     "dir": "out",
-     "use": "STEPS track 1: on while a step sounds (its gate), held over ties"
-    },
-    {
-     "name": "steps1.velocity",
-     "dir": "out",
-     "use": "STEPS track 1: the step's velocity, 0 to 1 (kept until the next note)"
-    },
-    {
-     "name": "steps1.cv",
-     "dir": "out",
-     "use": "STEPS track 1: the step's CV value, 0 to 1 (kept until the next step)"
-    },
-    {
-     "name": "steps2.pitch",
-     "dir": "out",
-     "use": "STEPS track 2: the step's lowest note as pitch (1.0 = one octave)"
-    },
-    {
-     "name": "steps2.gate",
-     "dir": "out",
-     "use": "STEPS track 2: on while a step sounds (its gate), held over ties"
-    },
-    {
-     "name": "steps2.velocity",
-     "dir": "out",
-     "use": "STEPS track 2: the step's velocity, 0 to 1 (kept until the next note)"
-    },
-    {
-     "name": "steps2.cv",
-     "dir": "out",
-     "use": "STEPS track 2: the step's CV value, 0 to 1 (kept until the next step)"
-    },
-    {
-     "name": "steps3.pitch",
-     "dir": "out",
-     "use": "STEPS track 3: the step's lowest note as pitch (1.0 = one octave)"
-    },
-    {
-     "name": "steps3.gate",
-     "dir": "out",
-     "use": "STEPS track 3: on while a step sounds (its gate), held over ties"
-    },
-    {
-     "name": "steps3.velocity",
-     "dir": "out",
-     "use": "STEPS track 3: the step's velocity, 0 to 1 (kept until the next note)"
-    },
-    {
-     "name": "steps3.cv",
-     "dir": "out",
-     "use": "STEPS track 3: the step's CV value, 0 to 1 (kept until the next step)"
-    },
-    {
-     "name": "steps4.pitch",
-     "dir": "out",
-     "use": "STEPS track 4: the step's lowest note as pitch (1.0 = one octave)"
-    },
-    {
-     "name": "steps4.gate",
-     "dir": "out",
-     "use": "STEPS track 4: on while a step sounds (its gate), held over ties"
-    },
-    {
-     "name": "steps4.velocity",
-     "dir": "out",
-     "use": "STEPS track 4: the step's velocity, 0 to 1 (kept until the next note)"
-    },
-    {
-     "name": "steps4.cv",
-     "dir": "out",
-     "use": "STEPS track 4: the step's CV value, 0 to 1 (kept until the next step)"
     }
    ]
   },

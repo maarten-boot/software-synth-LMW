@@ -768,6 +768,16 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 if (c != nullptr) { effectComponents.push_back(&c->box); effectComponents.push_back(&c->label); }
     jassert(usedFaders == faders.size() && usedChoices == choices.size());
 
+    {   // Spec S5.49 (Phase 108): STEPS — its 16 sockets, Run and Edit...; the last panel (saved layouts number them).
+        stepsPanel.open = [this](int track) { openStepsTab(track); };
+        stepsPanel.edit.onClick = [this] { openStepsTab(-1); };
+        stepsPanel.run.onClick = [this] { processor.setStepsRunning(!processor.stepsRunning()); };
+        rackArea->addAndMakeVisible(stepsPanel);
+        Item panel; panel.custom = &stepsPanel;
+        stepsGroup = static_cast<int>(groups.size());
+        groups.push_back({"STEPS", 4, {panel}, {}, 4});
+    }
+
     // Spec S6.5, S6.16: rack. A row holds as many columns as fit on the widest screen (at least the widest
     // default row); panels can be moved into up to kMaxRows rows (10, S6.44). The layout is remembered.
     {
@@ -789,7 +799,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "ENV 1", "VCA", "OUT"},                                        // S5.40: LFO 2 to row 4 (MIX 2 wider)
                 {"SINES", "OPERATOR", "RESONATOR", "ADDITIVE", "LFO 2"},                          // S5.34, S5.48, S5.38, S5.44: a 4th row
-                {"SEQ", "SEQ 2", "PLAYER"}};                                                      // S5.35-S5.37: the sequencers, a 5th row
+                {"SEQ", "SEQ 2", "PLAYER", "STEPS"}};                                                      // S5.35-S5.37: the sequencers, a 5th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
             for (std::size_t r = 0; r < order.size(); ++r)
@@ -883,6 +893,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             static constexpr const char* idx[3]{"Idx 1", "Idx 2", "Idx 3"};
             ports.push_back({static_cast<std::size_t>(operatorGroup), n + 1, false, in(lmw::dsp::vcoIndexIn(n)), idx[n]});   // Spec S5.48
         }
+        static constexpr const char* stepsNames[4]{"Pitch", "Gate", "Vel", "CV"};   // Spec S5.49 (108)
+        for (int t = 0; t < lmw::dsp::stepsTracks; ++t)
+            for (int k = 0; k < lmw::dsp::stepsOutputs; ++k)
+                ports.push_back({static_cast<std::size_t>(stepsGroup), k, true, out(lmw::dsp::stepsOut(t, k)), stepsNames[k]});
         groupJacks.resize(groups.size());
         for (const auto& d : ports) {
             jacks.push_back(std::make_unique<Jack>(*this, d.output, d.port, d.name));
@@ -930,7 +944,6 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     drumsView->refocus = [this](juce::Component::SafePointer<juce::Component> c) { restoreFocus(c); };
     stepsView = std::make_unique<StepsView>(processor);        // Spec S5.49 (Phase 102)
     stepsView->refocus = [this](juce::Component::SafePointer<juce::Component> c) { restoreFocus(c); };
-    stepsView->portMenu = [this](int port, juce::Rectangle<int> area) { showPortMenu(true, port, area); };   // 102-F
     addChildComponent(*stepsView);
     addChildComponent(*additiveView);
     if (processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone) {   // Spec S12.1: standalone only
@@ -1105,11 +1118,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     schematic->onBlockPanel = [this](const juce::String& block) {   // Spec S6.35
         const auto title = lmw::ui::schematic::panelOfBlock(block.toStdString());
         if (!title.empty()) openPanelPopup(juce::String::fromUTF8(title.c_str()));
-        else if (block.startsWith("STEPS ") && stepsView) {   // S5.49 102-F: STEPS n opens the Steps tab at track n
-            showTab(stepsTab);
-            stepsView->selectTrack(block.getTrailingIntValue() - 1);
-        }
     };
+    schematic->onOpenSteps = [this](int track) { openStepsTab(track); };   // S5.49 (108)
     schematic->onOpenEffects = [this] {
         showTab(1);
         scrollIntoView(*fxSchematic);                      // S6.31: below the effect panels
@@ -1260,7 +1270,7 @@ void LMWSynthEditor::updateHidden(bool force) {
     for (std::size_t i = 0; i < b.size(); ++i) {
         const auto& blk = sc::blocks()[i];
         if (blk.page != sc::Page::Synth) continue;
-        const std::string_view unit = !blk.outputs.empty() ? lmw::dsp::portUnit(blk.outputs.front())
+        const std::string_view unit = !blk.outputs.empty() ? lmw::dsp::moduleUnit(blk.outputs.front())
                                     : !blk.inputs.empty() ? lmw::dsp::portUnit(blk.inputs.front()) : std::string_view("keys");
         b[i] = hidden(unit);
     }
@@ -1316,6 +1326,7 @@ void LMWSynthEditor::showGroups() {
                                                                            : &groups[i].items.back().choice->box;
         for (auto* c : groupComponents(i)) c->setVisible(show && (!groups[i].collapsed || c == keep || c == headers[i].get()));
     }
+    if (sinesLinkChoice != nullptr && sinesShown == 0) sinesLinkChoice->box.setVisible(false);   // S5.42 (108-G): VCO 1 has no Own / As VCO 1
     if (cables) cables->repaint();
 }
 
@@ -1384,6 +1395,12 @@ void LMWSynthEditor::timerCallback() {
     if (routingView != nullptr && routingView->isVisible()) routingView->refresh();   // Spec S6.39
     if (editStrip.isVisible()) updateStripText();          // Spec S6.41: a new patch name
     updateSeqCollapse();                                   // Spec S5.36
+    if (stepsPanel.isShowing()) {                          // Spec S5.49 (108): Run / Stop, the tracks playing
+        std::array<bool, 4> on{};
+        for (int t = 0; t < 4; ++t) on[static_cast<std::size_t>(t)] = processor.stepsPlaying() && processor.stepsStep(t) >= 0
+            && processor.state().getRawParameterValue(lmw::param::stepsMute[static_cast<std::size_t>(t)])->load() < 0.5f;
+        stepsPanel.show(processor.stepsRunning() || processor.stepsPlaying(), on);
+    }
     for (auto& d : envDrawings) if (d && d->isShowing()) d->update();   // Spec S5.43
     {                                                      // Spec S5.35: the buttons follow the parameters; the step lit
         for (int q = 0; q < 2; ++q) {
@@ -1658,6 +1675,7 @@ void LMWSynthEditor::showSinesBank(int vco) {
         else link.box.setSelectedId(0, juce::dontSendNotification);
     }
     link.box.setEnabled(sinesShown != 0);
+    link.box.setVisible(sinesShown != 0 && sinesSetChoice->box.isVisible());   // 108-G: an empty box looked broken
     if (sinesVcoChoice->box.getSelectedId() != sinesShown + 1) sinesVcoChoice->box.setSelectedId(sinesShown + 1, juce::dontSendNotification);
     if (sinesGroup >= 0)                                   // module presets go to the shown VCO (S5.42 E a)
         headers[static_cast<std::size_t>(sinesGroup)]->setPresetModule(sinesShown == 0 ? "sines" : "sines" + juce::String(sinesShown + 1));
@@ -1698,6 +1716,51 @@ void LMWSynthEditor::showOperator(int vco) {
     if (operatorVcoChoice->box.getSelectedId() != operatorShown + 1)
         operatorVcoChoice->box.setSelectedId(operatorShown + 1, juce::dontSendNotification);
     if (operatorGroup >= 0) headers[static_cast<std::size_t>(operatorGroup)]->repaint();
+}
+
+// Spec S5.49 (Phase 108): the STEPS panel.
+LMWSynthEditor::StepsPanel::StepsPanel() {
+    run.setTooltip("Start or stop STEPS (as Run on the Steps tab; 9P /steps run | stop)");
+    edit.setTooltip("Open the Steps tab: the steps, per track Mute, Target and Transpose, recording, presets");
+    addAndMakeVisible(run);
+    addAndMakeVisible(edit);
+}
+juce::Rectangle<int> LMWSynthEditor::StepsPanel::trackBox(int t) const {
+    const int y0 = getHeight() * t / 4, y1 = getHeight() * (t + 1) / 4;
+    return {2, y0, gridW() - 2, y1 - y0 - 2};
+}
+juce::Rectangle<int> LMWSynthEditor::StepsPanel::socketArea(int t, int k) const {
+    const auto b = trackBox(t).withTrimmedLeft(18).reduced(1);
+    const int x0 = b.getWidth() * k / 4, x1 = b.getWidth() * (k + 1) / 4;
+    return {b.getX() + x0, b.getY(), x1 - x0, b.getHeight()};
+}
+void LMWSynthEditor::StepsPanel::resized() {
+    auto r = getLocalBounds().withTrimmedLeft(gridW()).reduced(4, 0);
+    const int h = std::min(28, getHeight() / 4);
+    run.setBounds(r.removeFromTop(h));
+    r.removeFromTop(6);
+    edit.setBounds(r.removeFromTop(h));
+}
+void LMWSynthEditor::StepsPanel::paint(juce::Graphics& g) {
+    g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
+    for (int t = 0; t < 4; ++t) {
+        const auto b = trackBox(t);
+        const auto number = b.withWidth(17);
+        g.setColour(kFg);
+        g.drawRect(b, 1);
+        if (lit[static_cast<std::size_t>(t)]) g.fillRect(number);
+        g.setColour(lit[static_cast<std::size_t>(t)] ? juce::Colour(kBg) : juce::Colour(kFg));
+        g.drawText(juce::String(t + 1), number, juce::Justification::centred, false);
+    }
+}
+void LMWSynthEditor::StepsPanel::show(bool running, const std::array<bool, 4>& on) {
+    const juce::String text = running ? "Stop" : "Run";
+    if (run.getButtonText() != text) run.setButtonText(text);
+    if (on != lit) { lit = on; repaint(); }
+}
+void LMWSynthEditor::openStepsTab(int track) {
+    showTab(stepsTab);
+    if (stepsView && track >= 0) stepsView->selectTrack(track);
 }
 
 void LMWSynthEditor::openSeqPanel(int group) {

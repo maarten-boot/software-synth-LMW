@@ -660,19 +660,13 @@ std::string LMWSynthEditor::modulesJson() {
     panels(effectGroups, effectGroupJacks, "Effects");
     out += "],\n\"views\": [";
     // The views: every tagged control not in a panel, by the nearest parent that names its module.
-    std::map<juce::String, std::string> views, viewSockets;
+    std::map<juce::String, std::string> views;
     std::vector<juce::String> order;
     std::function<void(juce::Component*, const juce::String&)> walk = [&](juce::Component* c, const juce::String& module) {
         const auto mod = c->getProperties().contains(lmw::app::kModuleTag) ? c->getProperties()[lmw::app::kModuleTag].toString() : module;
         if (c->getProperties().contains(lmw::app::kParamTag)) {
             if (views.find(mod) == views.end()) order.push_back(mod);
             setting(c, c->getTitle(), views[mod]);
-        }
-        if (c->getProperties().contains(lmw::app::kOutSocketTag)) {   // S5.49: the Steps tab's sockets
-            const auto o = static_cast<lmw::dsp::Out>(static_cast<int>(c->getProperties()[lmw::app::kOutSocketTag]));
-            auto& list = viewSockets[mod];
-            list += std::string(list.empty() ? "" : ",") + "\n    {\"name\": " + esc(juce::String(std::string(lmw::dsp::outputNames[static_cast<std::size_t>(o)])))
-                  + ", \"dir\": \"out\", \"use\": " + esc(juce::String(std::string(lmw::dsp::useOf(o)))) + "}";
         }
         for (auto* child : c->getChildren()) walk(child, mod);
     };
@@ -685,8 +679,7 @@ std::string LMWSynthEditor::modulesJson() {
     bool firstView = true;
     for (const auto& v : order) {
         if (views[v].empty()) continue;
-        out += std::string(firstView ? "" : ",") + "\n {\"title\": " + esc(v) + ", \"settings\": [" + views[v] + "]"
-             + (viewSockets[v].empty() ? std::string() : ", \"sockets\": [" + viewSockets[v] + "]") + "}";
+        out += std::string(firstView ? "" : ",") + "\n {\"title\": " + esc(v) + ", \"settings\": [" + views[v] + "]}";
         firstView = false;
     }
     return out + "]}\n";
@@ -741,6 +734,7 @@ std::string LMWSynthEditor::applyView(const std::string& text) {
                 const auto title = juce::String::fromUTF8(value.c_str());
                 const auto it = std::find_if(groups.begin(), groups.end(), [&](const Group& g) { return g.title.equalsIgnoreCase(title); });
                 if (it == groups.end()) return "unknown panel: " + value;
+                if (it->title == "STEPS") return "edit: STEPS has its own tab (tab Steps)";   // S5.49 (108)
                 if (currentTab != 4) return "edit: the Schematic tab only (tab schematic first)";
                 openPanelPopup(it->title);
             }
@@ -836,13 +830,16 @@ std::string gainName(lmw::dsp::In i) {                     // the fader that sca
 
 std::string LMWSynthEditor::panelUnit(const std::vector<Jack*>& jacks) {
     for (const auto* j : jacks)
-        if (j->output) return std::string(lmw::dsp::portUnit(static_cast<lmw::dsp::Out>(j->port)));
+        if (j->output) return std::string(lmw::dsp::moduleUnit(static_cast<lmw::dsp::Out>(j->port)));
     for (const auto* j : jacks) return std::string(lmw::dsp::portUnit(static_cast<lmw::dsp::In>(j->port)));
     return {};
 }
 
 juce::String LMWSynthEditor::useNote(std::string_view unit) const {
     if (unit == "seq" || unit == "seq2") return {};       // Spec S5.35: it plays notes without cables
+    if (unit == "steps")                                   // S5.49 (108): it plays notes too, without cables
+        return shownUse.unit(unit) == lmw::dsp::Use::Unused ? juce::String("No effect on the sound: it does not run and no cable from it reaches MAIN.")
+                                                            : juce::String();
     switch (shownUse.unit(unit)) {
         case lmw::dsp::Use::Unused: {
             const auto why = lmw::dsp::unusedReason(processor.currentPatch(), shownUseParams, shownUse, unit, gainName);
@@ -861,6 +858,7 @@ void LMWSynthEditor::updateUse(bool force) {
     auto r = lmw::dsp::unitUse(processor.currentPatch(), up);
     r.seqPlays = processor.seqRunning();                    // S5.35, S5.36: playing notes is an effect
     r.seq2Plays = r.seqPlays && processor.state().getRawParameterValue(lmw::param::seq2On)->load() >= 0.5f;
+    r.stepsPlays = processor.stepsRunning() || processor.stepsPlaying();   // S5.49 (108)
     bool same = r == shownUse && processor.patchVersion() == shownPatchVersion;
     for (std::size_t i = 0; same && i < up.gain.size(); ++i) same = (up.gain[i] == 0.0f) == (shownUseParams.gain[i] == 0.0f);
     if (same && !force) return;

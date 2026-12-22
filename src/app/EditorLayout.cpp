@@ -669,6 +669,10 @@ void LMWSynthEditor::PanelHeader::mouseDown(const juce::MouseEvent& e) {
     if (e.mods.isPopupMenu()) editor.showPanelMenu(panel);
 }
 
+void LMWSynthEditor::PanelHeader::mouseDoubleClick(const juce::MouseEvent& e) {   // Spec S5.49 (108)
+    if (panel == editor.stepsGroup && !e.mods.isPopupMenu()) editor.openStepsTab(-1);
+}
+
 void LMWSynthEditor::PanelHeader::mouseDrag(const juce::MouseEvent& e) {
     if (e.mods.isPopupMenu() || (!dragging && e.getDistanceFromDragStart() < 4)) return;
     dragging = true;
@@ -1077,7 +1081,7 @@ void LMWSynthEditor::paintRack(juce::Graphics& g) {
             g.drawText("click to open", body.withSizeKeepingCentre(body.getHeight(), body.getWidth()), juce::Justification::centred);
             continue;
         }
-        if (!groupJacks[i].empty())                          // line above the patch points
+        if (!groupJacks[i].empty() && static_cast<int>(i) != stepsGroup)   // line above the patch points (STEPS: in its boxes)
             g.drawHorizontalLine(b.getBottom() - 3 - m.jackH, static_cast<float>(b.getX()), static_cast<float>(b.getRight()));
     }
     if (drop && drop->band) {                               // Spec S6.44: the "new row" band, text colours of the theme
@@ -1342,6 +1346,13 @@ void LMWSynthEditor::resized() {
                 playerInfo.setFont(juce::FontOptions(m.labelFont - 1.0f));
                 playerInfo.setBounds(left);
                 for (const auto& item : grp.shown()) layoutItem(item, inner.removeFromLeft(m.colW));
+                continue;
+            }
+            if (index == stepsGroup) {                        // Spec S5.49 (108): no socket row, the sockets in the track boxes
+                stepsPanel.setBounds(grp.bounds.reduced(byW(4, 2), 3).withTrimmedTop(m.header));
+                const auto& js = groupJacks[static_cast<std::size_t>(index)];
+                for (std::size_t j = 0; j < js.size(); ++j)
+                    js[j]->setBounds(stepsPanel.socketArea(static_cast<int>(j / 4), static_cast<int>(j % 4)) + stepsPanel.getPosition());
                 continue;
             }
             if (index == sinesGroup && grp.collapsed) continue;   // S5.42: one column, only the title and the hint

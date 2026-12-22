@@ -28,7 +28,7 @@ using lmw::dsp::Out;
 // VCO, VCF, VCA, LFO, MIX: triangles pointing right; ENV: ADSR curve in a rectangle; KEYS: a small
 // keyboard; NOISE: a noise trace in a rectangle; OUT: a circle with an arrow leaving it to the right.
 // Effects (S6.31): the EFFECTS block on the synth page, a rectangle naming the effects order with the line-out arrow.
-enum class Shape : std::uint8_t { Triangle, Adsr, Keys, Noise, Out, Effects, Box };   // Box: SCOPE (S6.32)
+enum class Shape : std::uint8_t { Triangle, Adsr, Keys, Noise, Out, Effects, Box, Steps };   // Box: SCOPE (S6.32); Steps: S5.49
 // Spec S6.31 (Phase 54): the synth blocks are drawn on the Schematic tab, the effects (SYNTH … MAIN) on the
 // Effects tab's Schematic. One layout holds both pages; a block only meets blocks of its own page.
 enum class Page : std::uint8_t { Synth, Effects };
@@ -102,11 +102,10 @@ inline const std::vector<Block>& blocks() {
         {"SCOPE",  Shape::Box,      {136, 48, 12, 7}, {In::ScopeIn}, {}},   // Spec S6.32: the oscilloscope, one input
         {"SEQ",    Shape::Box,      {14, 56, 10, 10}, {}, {Out::SeqPitch, Out::SeqGate, Out::SeqAccent}},   // Spec S5.35
         {"SEQ 2",  Shape::Box,      {14, 42, 10, 10}, {}, {Out::Seq2Pitch, Out::Seq2Gate, Out::Seq2Accent}},   // Spec S5.36
-        // Spec S5.49: STEPS, a block per track (pitch, gate, velocity, cv), in the free corner bottom right.
-        {"STEPS 1", Shape::Box,     {156, 38, 11, 10}, {}, {Out::Steps1Pitch, Out::Steps1Gate, Out::Steps1Vel, Out::Steps1Cv}},
-        {"STEPS 2", Shape::Box,     {172, 38, 11, 10}, {}, {Out::Steps2Pitch, Out::Steps2Gate, Out::Steps2Vel, Out::Steps2Cv}},
-        {"STEPS 3", Shape::Box,     {156, 52, 11, 10}, {}, {Out::Steps3Pitch, Out::Steps3Gate, Out::Steps3Vel, Out::Steps3Cv}},
-        {"STEPS 4", Shape::Box,     {172, 52, 11, 10}, {}, {Out::Steps4Pitch, Out::Steps4Gate, Out::Steps4Vel, Out::Steps4Cv}},
+        // Spec S5.49 (Phase 108): STEPS, one block with a box per track (stepsTrackBox), in the free corner bottom right.
+        {"STEPS",  Shape::Steps,    {155, 36, 30, 27}, {},
+         {Out::Steps1Pitch, Out::Steps1Gate, Out::Steps1Vel, Out::Steps1Cv, Out::Steps2Pitch, Out::Steps2Gate, Out::Steps2Vel, Out::Steps2Cv,
+          Out::Steps3Pitch, Out::Steps3Gate, Out::Steps3Vel, Out::Steps3Cv, Out::Steps4Pitch, Out::Steps4Gate, Out::Steps4Vel, Out::Steps4Cv}},
         {"RESONATOR", Shape::Triangle, {68, 46, 12, 10}, {In::ResIn}, {Out::Res}},   // Spec S5.38: into MIX 2 in 2
         {"ADDITIVE", Shape::Triangle, {86, 37, 12, 12}, {In::AdditivePitch, In::AdditiveFm, In::AdditiveGate, In::AdditiveBright, In::AdditiveMix}, {Out::Additive}},   // Spec S5.44: into MIX 2 in 3 (I: Bright, Mix)
         // Spec S7.6: the effects rack; MAIN (what is heard) has the line-out symbol OUT had before. Since S6.31 on
@@ -120,6 +119,11 @@ inline const std::vector<Block>& blocks() {
         {"MAIN",   Shape::Out,      {124, 5, 8, 8},   {In::MainIn}, {}, Page::Effects},
     };
     return b;
+}
+
+// Spec S5.49 (Phase 108): track t's box (0 .. 3, two by two) inside the STEPS block at `r`; the name above them.
+inline constexpr Rect stepsTrackBox(const Rect& r, int t) noexcept {
+    return {r.x + 1.0f + static_cast<float>(t % 2) * 16.0f, r.y + 3.0f + static_cast<float>(t / 2) * 13.0f, 11.0f, 10.0f};
 }
 
 // A block's id in saved layouts: its name in lower case without spaces ("VCO 1" -> "vco1").
@@ -273,6 +277,7 @@ public:
             int x = 0, y = 0;
             if (!number(trim(item.substr(colon + 1, comma - colon - 1)), x) || !number(trim(item.substr(comma + 1)), y))
                 return std::nullopt;
+            if (id.size() == 6 && id.starts_with("steps") && id[5] >= '1' && id[5] <= '4') continue;   // S5.49: STEPS 1-4 before Phase 108
             std::size_t i = 0;
             while (i < blocks().size() && blockId(blocks()[i].name) != id) ++i;
             if (i == blocks().size()) return std::nullopt;
@@ -289,7 +294,8 @@ public:
                 || name == "MIX 2"                                    // S5.26
                 || name == "EFFECTS" || name == "SYNTH"               // S6.31
                 || name.starts_with("MVCA")                           // S5.32
-                || name == "SCOPE";                                   // S6.32
+                || name == "SCOPE"                                    // S6.32
+                || name == "STEPS";                                   // S5.49 (Phase 108)
         };
         for (std::size_t i = 0; i < l.pos.size(); ++i) {           // the others: inside, not on each other
             if (!named[i] && later(blocks()[i].name)) continue;
@@ -306,7 +312,12 @@ public:
             for (int y = 0; y <= static_cast<int>(c.y) && !placed; ++y)
                 for (int x = 0; x <= static_cast<int>(c.x) && !placed; ++x)
                     placed = l.move(i, {static_cast<float>(x), static_cast<float>(y)});
-            if (!placed) return std::nullopt;
+            if (!placed) {                                          // a full canvas: below every block of its page
+                float bottom = 0.0f;
+                for (std::size_t j = 0; j < l.pos.size(); ++j)
+                    if (j != i && blocks()[j].page == blocks()[i].page) bottom = std::max(bottom, l.box(j).bottom());
+                if (!l.move(i, {0.0f, bottom})) return std::nullopt;
+            }
         }
         return l;
     }
@@ -361,6 +372,10 @@ inline Point outputPoint(Out out, const Layout& l = defaultLayout()) {
             if (bs[i].outputs[k] == out) {
                 const auto r = l.box(i);
                 if (bs[i].shape == Shape::Triangle) return {r.right(), r.y + r.h / 2};   // the tip
+                if (bs[i].shape == Shape::Steps) {         // S5.49: on its track's box
+                    const auto t = stepsTrackBox(r, static_cast<int>(k) / lmw::dsp::stepsOutputs);
+                    return {t.right(), detail::slot(t, k % lmw::dsp::stepsOutputs, lmw::dsp::stepsOutputs)};
+                }
                 return {r.right(), detail::slot(r, k, bs[i].outputs.size())};
             }
     return {};
@@ -371,6 +386,11 @@ inline std::optional<std::size_t> blockAt(Point p, const Layout& l = defaultLayo
     for (std::size_t i = 0; i < blocks().size(); ++i)
         if (l.shows(i) && l.box(i).contains(p)) return i;   // S6.33: not a hidden block
     return std::nullopt;
+}
+
+// Spec S5.49 (Phase 108): the STEPS track under a canvas point: the box it is in, else the nearest quarter of the block.
+inline int stepsTrackAt(Point p, const Rect& block) noexcept {
+    return (p.x >= block.x + block.w / 2 ? 1 : 0) + (p.y >= block.y + 14.5f ? 2 : 0);
 }
 
 // Short port label shown next to the port ("vcf1.cutoff" -> "cutoff", "keys.gate" -> "gate").
