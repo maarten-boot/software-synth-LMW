@@ -1842,7 +1842,8 @@ void LMWSynthEditor::resized()
         keyboardButton.setBounds(strip.removeFromRight(byW(96, 84)).reduced(0, 1));
     }
     area.removeFromBottom(m.gap);
-    notesEditor.setBounds(area);  // Notes tab: the area of the panels
+    notesArea = area;  // Notes tab: the area of the panels
+    showRangeLine();
     if (drumsView)
     {
         drumsView->setBounds(area);

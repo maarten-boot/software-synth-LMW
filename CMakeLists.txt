@@ -199,6 +199,11 @@ endif()
 # Tests ------------------------------------------------------------------
 if(LMW_BUILD_TESTS)
     enable_testing()
+    if(MSVC)
+        # Several tests hold ten and more engines (150 KB each) in one function; MSVC adds them all up, and Windows gives
+        # 1 MB of stack (CI run 51393892849: segfaults). 8 MB as on Linux; the app has its engines on the heap.
+        add_link_options(/STACK:8388608)
+    endif()
     add_executable(test_contrast tests/test_contrast.cpp)
     target_link_libraries(test_contrast PRIVATE lmw_ui_core)
     add_test(NAME T-S6.2-contrast COMMAND test_contrast)

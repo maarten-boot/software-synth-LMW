@@ -101,6 +101,14 @@ Where: header › Presets; Presets in the title bars.
 
 See also: [Instrument preset](#instrument-preset), [Module preset](#module-preset)
 
+### Natural range
+The keys between which an instrument preset sounds most like the real instrument. All other keys play too, but a real
+celesta or timpani does not go there, so it sounds less true.
+
+Where: the line above the notes on the Notes tab, while an instrument preset is loaded (not for the Synth family).
+
+See also: [Instrument preset](#instrument-preset)
+
 ## Sound sources
 
 ### Drawbar

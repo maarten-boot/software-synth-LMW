@@ -77,10 +77,10 @@ int main()
     }
     // S5.24: the solo instruments with vibrato start it after the attack (lfo1.delay 0.4 s); the others have none.
     {
-        const std::set<std::string> delayed{
-            "Flute",        "Oboe",        "Clarinet", "Bassoon",
-            "Trumpet",      "French horn", "Violin",   "Male voice (ooo)",
-            "Choral flute", "Hollow lead", "FM brass", "Brass (FM 6)"};  // FM brass: S5.48; S5.50
+        const std::set<std::string> delayed{"Flute",        "Oboe",        "Clarinet", "Bassoon",
+                                            "Trumpet",      "French horn", "Violin",   "Male voice (ooo)",
+                                            "Choral flute", "Hollow lead", "FM brass", "Brass (FM 6)",
+                                            "Cor anglais"};  // FM brass: S5.48; S5.50
         for (const auto& i : list)
         {
             std::string d;
@@ -128,14 +128,14 @@ int main()
         }
         CHECK(
             perFamily["Woodwinds"] ==
-                19 &&  // + Oboe, Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81), + Clarinet (additive) (user
+                21 &&  // + Oboe, Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81), + Clarinet (additive) (user
                        // 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
             perFamily["Brass"] == 8 &&  // + Trumpet (additive), French horn (additive), Trombone (L61)
             perFamily["Strings"] == 5 &&
-            perFamily["Keyboards"] == 16                // Strings + Erhu (additive) (L61, Phase 82)
-            && perFamily["Plucked & mallets"] == 17 &&  // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), +
+            perFamily["Keyboards"] == 18                // Strings + Erhu (additive) (L61, Phase 82)
+            && perFamily["Plucked & mallets"] == 19 &&  // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), +
                                                         // Koto, Kalimba (additive) (L61, Phase 82)
-            perFamily["Percussion"] == 7 && perFamily["Voices"] == 2 &&
+            perFamily["Percussion"] == 9 && perFamily["Voices"] == 2 &&
             perFamily["Synth"] == 11);  // + the FM 6 ones (S5.50, Phase 111)
         auto value = [&](const std::string& name, const std::string& id)
         {
@@ -189,32 +189,42 @@ int main()
             bool found = false;
             for (const auto& i : list)
             {
-                if (i.name != std::string(p.name) + " (FM 6)")
+                const bool usesFm6 = std::find(i.values.begin(), i.values.end(),
+                                               std::pair<std::string, std::string>{"fm6.on", "On"}) != i.values.end();
+                // (the plain Tubular bells, Marimba, Harpsichord and Organ are other instruments)
+                if (i.name != std::string(p.name) + " (FM 6)" && !(i.name == p.name && usesFm6))
                 {
                     continue;
                 }
                 found = true;
                 std::map<std::string, std::string> m(i.values.begin(), i.values.end());
-                CHECK(m["fm6.on"] == "On" && m["mix2.level4"] == "1" && m["mix.vco1"] == "0" && m.count("out.gain"));
+                CHECK(m["fm6.on"] == "On" && std::stod(m["mix2.level4"]) > 0 && m["mix.vco1"] == "0" &&
+                      m.count("out.gain"));
                 for (int k = 1; k <= 6; ++k)
                 {
-                    CHECK(std::stod(m["env1.release"]) >= std::stod(m["fm6.release" + std::to_string(k)]));
+                    const auto r = m.find("fm6.release" + std::to_string(k));
+                    CHECK(r == m.end() || std::stod(m["env1.release"]) >= std::stod(r->second));
                 }
                 for (const auto& [id, value] : p.values)
                 {
                     CHECK(m[id] == value);
                 }
+                const auto range = instruments::rangeText(i.name);  // S7.21
+                CHECK(i.family == "Synth" ? range.empty() : range.rfind(i.name + ": most natural from ", 0) == 0);
             }
             CHECK(found);
         }
     }
+    CHECK(instruments::rangeText("Celesta").rfind("Celesta: most natural from C4 to C8.", 0) == 0);
+    CHECK(instruments::rangeText("Default").empty() && instruments::rangeText("My patch").empty());
     std::printf("%zu built-in instrument presets\n", list.size());
-    CHECK(list.size() ==
-          85);  // + ten FM 6 ones (S5.50, Phase 111), + Gamelan, Steel pan, Vibraphone (additive) (L61, Phase 84), +
-                // Koto, Kalimba, Erhu (additive) (L61, Phase 82), + 7 brass and woodwinds (additive) (L61, Phase 81), +
-                // Clarinet (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive),
-                // Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44) + 6 Synth (S7.16), + PWM strings
-                // (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
+    CHECK(
+        list.size() ==
+        93);  // + eight of S5.51 (Phase 112), + ten FM 6 ones (S5.50, Phase 111), + Gamelan, Steel pan, Vibraphone
+              // (additive) (L61, Phase 84), + Koto, Kalimba, Erhu (additive) (L61, Phase 82), + 7 brass and woodwinds
+              // (additive) (L61, Phase 81), + Clarinet (additive), Organ (additive), Bells (additive) (user
+              // 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44)
+              // + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
     {  // S7.13: the World group, 13 instruments; + Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81); + Koto,
        // Kalimba, Erhu (additive) (Phase 82); + Gamelan, Steel pan (additive) (Phase 84)
         int world = 0;
@@ -222,7 +232,7 @@ int main()
         {
             world += i.group == "World" ? 1 : 0;
         }
-        CHECK(world == 21);
+        CHECK(world == 26);  // + Singing bowl, Balafon, Harmonium, Santur, Ney (S5.51)
         for (const char* n : {"Shakuhachi",
                               "Bansuri",
                               "Pan flute",

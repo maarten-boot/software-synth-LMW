@@ -1234,6 +1234,9 @@ private:
     void updateLoadLabel();
     void showAbout();
     juce::TextEditor notesEditor;
+    juce::Label rangeLine;           // Spec S7.21: where the loaded instrument sounds most natural, above the notes
+    juce::Rectangle<int> notesArea;  // both together
+    void showRangeLine();
     int currentTab = 0;
     std::uint32_t shownPatchFile = 0;
     std::unique_ptr<juce::FileChooser> chooser;

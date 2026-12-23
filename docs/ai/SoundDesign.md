@@ -225,6 +225,11 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   9P /preset `fm6 <name>` sets every fm6 value but `fm6.on`: Init, E-piano, Tubular bells, Brass, Bass, Marimba, Harpsichord,
   Clavinet, Organ, Glass pad, Log drum — a quick start to edit from (then `fm6.on` On, `mix2.level4` 1, `mix.vco1` 0, ENV 1
   sustain 1 and its release at least the operators'). The instruments E-piano (FM 6) ... Log drum (FM 6) have all that set.
+  Phase 112 adds (module preset and instrument) Celesta (C4-C8), Singing bowl (C3-C5), Balafon and Harmonium (C3-C6), and combined
+  ones: Santur (E3-F6; FM 6 strikes the string: `res.in=fm6.out@0.01`, `res.model` String, both in MIX 2), Timpani (D2-C4; the
+  resonator's membrane is the stick's thump), Ney (D4-G6; `additive.breath` for the air, all additive levels 0), Cor anglais
+  (E3-A5; a fixed body: `vcf1.in=fm6.out`, VCF 1 Bandpass 1000 Hz with Key 0, plus some direct FM 6). Keep to an instrument's natural
+  range for realism: /view on the tab Notes gives it (`instrument Celesta: most natural from C4 to C8. ...`).
   Two carriers a Fine of 0.003 apart beat: give the second at most half the level, else the sound nearly vanishes at each beat.
   The VCA already follows velocity (`vca.velocity`): on carriers `fm6.velocityN` 0, on modulators 0.4-0.8.
 - **DRUMS, a drum machine (Spec S5.39)**: 9P /drums — read "on/off", "running/armed/stopped" (S5.41) and lines `t1 = x...X...o...` ('.' off, 'x' on,

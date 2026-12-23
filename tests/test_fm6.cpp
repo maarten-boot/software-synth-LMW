@@ -268,10 +268,63 @@ static double brightness(const std::vector<float>& x, std::size_t from, double f
 
 int main()
 {
+    {  // T-S5.51-sounds: the partials of the FM 6 alone sounds, within 2 %, in the order of loudness meant; the bowl's
+       // beat. (The combined ones: tests/host/HostTest.cpp.)
+        const auto soundOf = [](const std::string& name, double seconds, double semis)
+        {
+            Fm6Params p;
+            for (const auto& preset : lmw::fm6presets::presets())
+            {
+                if (name == preset.name)
+                {
+                    p = ofPreset(preset);
+                }
+            }
+            return play(p, static_cast<int>(seconds * sr), static_cast<int>(seconds * sr), semis);
+        };
+        // The strongest frequency within 4 % of f x ratio, as a ratio, and its level.
+        const auto partial = [](const std::vector<float>& x, std::size_t from, double f, double ratio)
+        {
+            std::pair<double, double> best{0, 0};
+            for (double r = ratio * 0.96; r <= ratio * 1.04; r += ratio * 0.001)
+            {
+                const double a = amplitude(x, f * r, from, 8192);
+                best = a > best.second ? std::pair{r, a} : best;
+            }
+            return best;
+        };
+        const std::vector<std::pair<std::string, std::vector<double>>> want{{"Celesta", {1.0, 2.8, 5.4}},
+                                                                            {"Singing bowl", {1.0, 2.7, 5.2}},
+                                                                            {"Balafon", {1.0, 3.2}},
+                                                                            {"Timpani", {1.0, 1.5, 2.0, 2.44}}};
+        for (const auto& [name, ratios] : want)
+        {
+            const auto x = soundOf(name, 1.0, 0);
+            double before = 1e9;
+            for (const double r : ratios)
+            {
+                const auto [at, level] = partial(x, 480, c4, r);
+                std::printf("%s: partial %.3f (%.2f) %.4f\n", name.c_str(), at, r, level);
+                CHECK(std::fabs(at / r - 1.0) < 0.02 && level > 0.001 && level < before);
+                before = level;
+            }
+        }
+        const auto bowl = soundOf("Singing bowl", 4.0, 0);
+        double low = 1e9, high = 0;
+        for (double t = 0.2; t < 2.0; t += 0.05)
+        {
+            const double a = amplitude(bowl, c4 * 1.002, static_cast<std::size_t>(t * sr), 4096);
+            low = std::min(low, a);
+            high = std::max(high, a);
+        }
+        std::printf("Singing bowl: the first partial beats between %.3f and %.3f\n", low, high);
+        CHECK(low < 0.7 * high && low > 0.05 * high);
+    }
     {  // Phase 111: the module presets — heard, never above 1, gone after the release; the struck and plucked ones fade
        // while held, the others hold; a hard note at least as bright as a soft one.
-        const std::set<std::string> held{"Init", "Brass", "Bass", "Organ", "Glass pad"};
-        CHECK(lmw::fm6presets::presets().size() == 11);
+        const std::set<std::string> held{"Init",      "Brass",     "Bass", "Organ",
+                                         "Glass pad", "Harmonium", "Ney",  "Cor anglais"};
+        CHECK(lmw::fm6presets::presets().size() == 19);
         for (const auto& preset : lmw::fm6presets::presets())
         {
             const std::string name = preset.name;
@@ -295,8 +348,13 @@ int main()
                         rms(x, at(3), at(3.2)), late, tail, peak(x), hard, low, brightness(x, at(1), f),
                         peak(play(p, second, second, semis + 24)));
             CHECK(early > 0.05 && peak(x) <= 1.0f);
-            CHECK(tail < 1e-4);
-            CHECK(held.count(name) == 1 ? late > 0.1 * early : late < 0.2 * early);
+            float longest = 0;  // (the release of the last operator to fade)
+            for (const auto& o : p.op)
+            {
+                longest = std::max(longest, o.level > 0 ? o.release : 0.0f);
+            }
+            CHECK(longest < 3.4f ? tail < 1e-4 : tail < 0.3 * early);  // Singing bowl, Santur ring on
+            CHECK(held.count(name) == 1 ? late > 0.1 * early : late < (name == "Singing bowl" ? 0.5 : 0.2) * early);
             CHECK(low <= hard * 1.001);
             // in tune: the fundamental is there, and a minor third beside it is not
             const std::size_t from = name == "Glass pad" ? at(2) : at(0.02), len = name == "Log drum" ? 8192 : 16384;

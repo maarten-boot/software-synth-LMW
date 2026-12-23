@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Spec S5.50 (choice O a, Phase 111): FM 6 module presets — the values they set, as the parameters' texts (times in
 // seconds, levels 0..1); anything left out goes to its Init value. Used by the FM 6 tab's Presets, 9P /preset "fm6
-// <name>" and the instruments "... (FM 6)" (S7.7). Made for this synth by measuring; none copied from the classics'
-// sound banks. The main carriers have no Velocity: the VCA has it (S5.22). Pure C++ (no JUCE).
+// <name>" and the instruments "... (FM 6)" (S7.7) and the eight of S5.51. Made for this synth by measuring; none copied
+// from the classics' sound banks. The main carriers have no Velocity: the VCA has it (S5.22). Pure C++ (no JUCE).
 #pragma once
 #include <string>
 #include <string_view>
@@ -167,7 +167,72 @@ inline const std::vector<Preset>& presets()
                "0",
                "0.03",
                {{"velocity", "0.7"}, {"fixed", "On"}, {"freq", "310"}}}},
-             {{"fm6.decaycurve", "0.6"}, {"fm6.releasecurve", "0.5"}})};
+             {{"fm6.decaycurve", "0.6"}, {"fm6.releasecurve", "0.5"}}),
+        // S5.51: Steel plates over wooden boxes: nearly a sine, a felt hammer and one inharmonic partial, gone at once.
+        make("Celesta", "5", "0",
+             {{1, "1", "0", "1", "0.001", "2.8", "0", "0.3"},
+              {2, "4", "0", "0.05", "0.001", "0.08", "0", "0.05", {{"velocity", "0.7"}, {"keyscale", "-0.4"}}},
+              {3, "3", "-0.2", "0.16", "0.001", "0.22", "0", "0.1", {{"velocity", "0.5"}, {"keyscale", "-0.3"}}},
+              {5, "5", "0.4", "0.12", "0.001", "0.1", "0", "0.05", {{"velocity", "0.6"}, {"keyscale", "-0.5"}}}},
+             {{"fm6.decaycurve", "0.5"}, {"fm6.releasecurve", "0.5"}}),
+        // S5.51: Three partials (1, 2.7, 5.2), each a pair a little apart: the slow beat; the high ones fade first.
+        make("Singing bowl", "32", "0",
+             {{1, "1", "0", "1", "0.008", "10", "0", "9"},
+              {2, "1", "0.006", "0.5", "0.012", "9", "0", "8"},
+              {3, "3", "-0.3", "0.5", "0.004", "7", "0", "6", {{"velocity", "0.4"}}},
+              {4, "3", "-0.292", "0.3", "0.004", "6.5", "0", "6", {{"velocity", "0.4"}}},
+              {5, "5", "0.2", "0.22", "0.002", "3.5", "0", "3", {{"velocity", "0.6"}}},
+              {6, "5", "0.21", "0.14", "0.002", "3", "0", "3", {{"velocity", "0.6"}}}},
+             {{"fm6.decaycurve", "0.5"}, {"fm6.releasecurve", "0.5"}}),
+        // S5.51: Wooden bars, a hard beater, and the buzz of the gourds' membranes (operator 6 with Feedback into 5).
+        make("Balafon", "5", "0.7",
+             {{1, "1", "0", "1", "0.001", "0.5", "0", "0.35"},
+              {2, "7", "0", "0.08", "0.001", "0.02", "0", "0.02", {{"velocity", "0.8"}, {"keyscale", "-0.3"}}},
+              {3, "3", "0.2", "0.4", "0.001", "0.12", "0", "0.1", {{"velocity", "0.5"}, {"keyscale", "-0.3"}}},
+              {5, "2", "0", "0.4", "0.002", "0.4", "0", "0.25", {{"velocity", "0.5"}, {"keyscale", "-0.3"}}},
+              {6, "3", "0", "0.3", "0.001", "0.35", "0", "0.25", {{"velocity", "0.5"}, {"keyscale", "-0.4"}}}},
+             {{"fm6.decaycurve", "0.6"}, {"fm6.releasecurve", "0.5"}}),
+        // S5.51: Three free reeds: two a little apart and one an octave lower.
+        make("Harmonium", "5", "0.4",
+             {{1, "1", "0", "0.9", "0.05", "0.3", "1", "0.08"},
+              {2, "1", "0", "0.12", "0.07", "0.3", "1", "0.08", {{"keyscale", "-0.3"}}},
+              {3, "1", "0.003", "0.4", "0.06", "0.3", "1", "0.08"},
+              {4, "2", "0", "0.2", "0.08", "0.3", "1", "0.08", {{"keyscale", "-0.3"}}},
+              {5, "0.5", "0", "0.5", "0.06", "0.3", "1", "0.08"},
+              {6, "0.5", "0", "0.3", "0.08", "0.3", "1", "0.08", {{"keyscale", "-0.3"}}}}),
+        // S5.51: The hammer (operators 1, 2: also the exciter of the RESONATOR's string) and the strings' bright start.
+        make("Santur", "5", "0",
+             {{1, "1", "0", "1", "0", "0.02", "0", "0.02"},
+              {2, "1", "0", "0.45", "0", "0.02", "0", "0.02", {{"velocity", "0.6"}, {"keyscale", "-0.3"}}},
+              {3, "2", "0.012", "0.25", "0.001", "1.6", "0", "1.6", {{"velocity", "0.3"}, {"keyscale", "-0.2"}}},
+              {4, "3", "0", "0.16", "0.001", "1.2", "0", "1.2", {{"velocity", "0.6"}, {"keyscale", "-0.4"}}},
+              {5, "1", "0.008", "0.4", "0.001", "3.5", "0", "3.5"},
+              {6, "2", "0", "0.17", "0.001", "2.2", "0", "2.2", {{"velocity", "0.6"}, {"keyscale", "-0.3"}}}},
+             {{"fm6.decaycurve", "0.6"}, {"fm6.releasecurve", "0.6"}}),
+        // S5.51: The kettle's nearly harmonic partials 1 : 1.5 : 2 : 2.44, the upper ones shorter and by touch.
+        make("Timpani", "32", "0",
+             {{1, "1", "0", "1", "0.002", "1.8", "0", "1.2"},
+              {2, "1.5", "0", "0.6", "0.002", "2", "0", "1.2"},
+              {3, "2", "0", "0.4", "0.001", "1.2", "0", "0.8", {{"velocity", "0.4"}}},
+              {4, "2", "0.44", "0.25", "0.001", "0.8", "0", "0.6", {{"velocity", "0.5"}}},
+              {5, "3", "-0.1", "0.16", "0.001", "0.4", "0", "0.3", {{"velocity", "0.7"}}},
+              {6, "3", "0.4", "0.1", "0.001", "0.25", "0", "0.2", {{"velocity", "0.8"}}}},
+             {{"fm6.decaycurve", "0.5"}, {"fm6.releasecurve", "0.4"}}),
+        // S5.51: A soft tone with a strong second harmonic; its air comes from ADDITIVE Breath in the instrument.
+        make("Ney", "5", "0",
+             {{1, "1", "0", "0.8", "0.07", "0.2", "0.9", "0.1", {{"velocity", "0.3"}}},
+              {2, "1", "0", "0.08", "0.09", "0.3", "0.8", "0.1", {{"velocity", "0.5"}, {"keyscale", "-0.3"}}},
+              {3, "2", "0", "0.5", "0.05", "0.3", "0.8", "0.09", {{"velocity", "0.4"}, {"keyscale", "-0.3"}}},
+              {4, "2", "0", "0.05", "0.1", "0.3", "0.8", "0.09", {{"velocity", "0.6"}, {"keyscale", "-0.3"}}},
+              {5, "3", "0", "0.15", "0.04", "0.2", "0.7", "0.08", {{"velocity", "0.5"}, {"keyscale", "-0.3"}}}}),
+        // S5.51: A double reed; the instrument gives it the fixed body resonance near 1 kHz (VCF 1).
+        make("Cor anglais", "5", "0",
+             {{1, "1", "0", "1", "0.035", "0.2", "0.9", "0.07"},
+              {2, "1", "0", "0.12", "0.05", "0.3", "0.85", "0.07", {{"velocity", "0.4"}, {"keyscale", "-0.3"}}},
+              {3, "3", "0", "0.5", "0.035", "0.2", "0.9", "0.07"},
+              {4, "1", "0", "0.2", "0.045", "0.3", "0.85", "0.07", {{"velocity", "0.5"}, {"keyscale", "-0.4"}}},
+              {5, "2", "0", "0.4", "0.035", "0.2", "0.9", "0.07"},
+              {6, "2", "0", "0.2", "0.05", "0.3", "0.85", "0.07", {{"velocity", "0.5"}, {"keyscale", "-0.4"}}}})};
     return list;
 }
 

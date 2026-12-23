@@ -1811,6 +1811,9 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         processor.setNotes(notesEditor.getText());
     };
     addChildComponent(notesEditor);
+    rangeLine.setTitle("Natural range of this instrument");
+    rangeLine.setMinimumHorizontalScale(0.6f);
+    addChildComponent(rangeLine);
     // Spec S6.8: the Matrix tab edits the same patch as the cables (through connect(), which reports
     // an input that is full).
     matrix = std::make_unique<MatrixView>(

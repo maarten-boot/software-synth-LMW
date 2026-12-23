@@ -9,6 +9,7 @@
 #include "app/AdditivePresets.h"
 #include "app/Fm6Presets.h"
 #include "app/ModulePresets.h"
+#include "dsp/Layer.h"  // noteName
 #include <array>
 #include <string>
 #include <string_view>
@@ -1000,13 +1001,106 @@ inline const std::vector<Instrument>& builtIn()
         fm6("Glass pad", "8", "2.5",
             join(join({{"out.spread", "0.6"}, byVoices}, ensemble("Solina")), reverb("Concert hall")));
         fm6("Log drum", "8", "0.5", join({spread, byKeys}, reverb("Small room")));
+        // Spec S5.51 (Phase 112): eight classical and world instruments, FM 6 alone (Celesta, Singing bowl, Balafon,
+        // Harmonium), striking the RESONATOR's string (Santur), with its membrane as the stick's thump (Timpani), with
+        // ADDITIVE Breath (Ney), through a fixed body resonance (Cor anglais).
+        const auto fm6Sound = [&](std::string_view preset, std::string_view voices, std::string_view release,
+                                  std::string_view room, bool world,
+                                  std::vector<std::pair<std::string, std::string>> more, std::string cables = {})
+        {
+            fm6(preset, voices, release, join(std::move(more), reverb(room)), std::move(cables));
+            v.back().name = std::string(preset);
+            v.back().group = world ? "World" : "";
+        };
+        fm6Sound("Celesta", "12", "0.35", "Chamber", false, {{"out.spread", "0.4"}, {"out.spreadmode", "Keys"}});
+        fm6Sound("Singing bowl", "8", "9.5", "Concert hall", true, {{"out.spread", "0.4"}, {"out.spreadmode", "Keys"}});
+        fm6Sound("Balafon", "12", "0.4", "Small room", true, {{"out.spread", "0.4"}, {"out.spreadmode", "Keys"}});
+        fm6Sound("Harmonium", "12", "0.12", "Small room", true,
+                 {{"out.spread", "0.4"}, {"out.spreadmode", "Keys"}, {"vca.velocity", "0"}}, "fm6.index=keys.mod@0.6");
+        fm6Sound("Santur", "12", "4", "Chamber", true,
+                 {{"out.spread", "0.4"},
+                  {"out.spreadmode", "Keys"},
+                  {"mix2.level2", "0.5"},
+                  {"mix2.level4", "1"},
+                  {"res.model", "String"},
+                  {"res.tune", "261.6"},
+                  {"res.key", "1"},
+                  {"res.decay", "5"},
+                  {"res.damping", "0.3"},
+                  {"res.position", "0.15"},
+                  {"res.level", "1"}},
+                 "res.in=fm6.out@0.01");
+        fm6Sound("Timpani", "8", "1.3", "Concert hall", false,
+                 {{"out.spread", "0.2"},
+                  {"out.spreadmode", "Keys"},
+                  {"mix2.level2", "1"},
+                  {"res.model", "Membrane"},
+                  {"res.tune", "230"},
+                  {"res.key", "1"},
+                  {"res.decay", "0.2"},
+                  {"res.damping", "0.6"},
+                  {"res.strike", "Mallet"},
+                  {"res.hardness", "0.35"},
+                  {"res.level", "1"}});
+        fm6Sound("Ney", "1", "0.15", "Chamber", true,
+                 {{"out.spread", "0.4"},
+                  {"out.spreadmode", "Voices"},
+                  {"keys.glide", "0.04"},
+                  {"keys.glidemode", "Legato"},
+                  {"mix2.level3", "1"},
+                  {"additive.on", "On"},
+                  {"additive.level1", "0"},
+                  {"mix2.level4", "0.6"},
+                  {"additive.breath", "1"},
+                  {"additive.breathtone", "2"},
+                  {"additive.breathwidth", "1.5"},
+                  {"additive.breathattack", "0.015"},
+                  {"additive.breathdecay", "0.12"},
+                  {"additive.breathsustain", "0.4"},
+                  {"additive.breathrelease", "0.1"},
+                  {"vca.velocity", "0.6"},
+                  {"lfo1.rate", "4.6"},
+                  {"lfo1.delay", "0.7"}},
+                 "fm6.fm=lfo1.out@0.009;fm6.index=keys.mod@0.8");
+        fm6Sound("Cor anglais", "1", "0.12", "Chamber", false,
+                 {{"out.spread", "0.4"},
+                  {"out.spreadmode", "Voices"},
+                  {"keys.glide", "0.04"},
+                  {"keys.glidemode", "Legato"},
+                  {"mix2.level1", "1"},
+                  {"mix2.level4", "0.4"},
+                  {"vcf1.type", "Bandpass"},
+                  {"vcf1.cutoff", "1000"},
+                  {"vcf1.res", "0.45"},
+                  {"vcf1.key", "0"},
+                  {"vcf1.slope", "12 dB"},
+                  {"lfo1.rate", "5.2"},
+                  {"lfo1.delay", "0.4"}},
+                 "vcf1.in=fm6.out;fm6.fm=lfo1.out@0.007;fm6.index=keys.mod@0.6");
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
             {"Woodwinds",
-             {"Flute", "Recorder", "Recorder (additive)", "Flute (additive)", "Pan flute (additive)", "Ocarina", "Oboe",
-              "Clarinet", "Clarinet (additive)", "Bassoon", "Choral flute", "Shakuhachi", "Bansuri", "Pan flute",
-              "Duduk", "Oboe (additive)", "Shakuhachi (additive)", "Bansuri (additive)",
-              "Duduk (additive)"}},  // L61 (Phase 81)
+             {"Flute",
+              "Recorder",
+              "Recorder (additive)",
+              "Flute (additive)",
+              "Pan flute (additive)",
+              "Ocarina",
+              "Oboe",
+              "Clarinet",
+              "Clarinet (additive)",
+              "Bassoon",
+              "Choral flute",
+              "Shakuhachi",
+              "Bansuri",
+              "Pan flute",
+              "Duduk",
+              "Oboe (additive)",
+              "Shakuhachi (additive)",
+              "Bansuri (additive)",
+              "Duduk (additive)",
+              "Ney",
+              "Cor anglais"}},  // L61 (Phase 81)
             {"Brass",
              {"Trumpet", "French horn", "Didgeridoo", "Trumpet (additive)", "French horn (additive)", "Trombone",
               "FM brass", "Brass (FM 6)"}},  // L61 (Phase 81)
@@ -1015,15 +1109,16 @@ inline const std::vector<Instrument>& builtIn()
             {"Keyboards",
              {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells",
               "Organ (additive)", "Bells (additive)", "Tubular bells (FM)", "DX piano",  // S5.34; S5.48
-              "E-piano (FM 6)", "Tubular bells (FM 6)", "Harpsichord (FM 6)", "Clavinet (FM 6)", "Organ (FM 6)"}},
+              "E-piano (FM 6)", "Tubular bells (FM 6)", "Harpsichord (FM 6)", "Clavinet (FM 6)", "Organ (FM 6)",
+              "Celesta", "Harmonium"}},
             {"Plucked & mallets",
              {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan",
               "Music box", "Kalliope", "Koto (additive)", "Kalimba (additive)",  // S5.37; L61 (Phase 82)
-              "Gamelan (additive)", "Steel pan (additive)", "Vibraphone (additive)",
-              "Marimba (FM 6)"}},  // L61 (Phase 84)
+              "Gamelan (additive)", "Steel pan (additive)", "Vibraphone (additive)", "Marimba (FM 6)", "Balafon",
+              "Santur"}},  // L61 (Phase 84)
             {"Percussion",
              {"Hand drum", "Tabla", "Marimba (resonator)", "Glockenspiel", "Gamelan gong", "Wood block",
-              "Log drum (FM 6)"}},  // S5.38
+              "Log drum (FM 6)", "Singing bowl", "Timpani"}},  // S5.38
             {"Voices", {"Choir (aah)", "Male voice (ooo)"}},
             {"Synth",
              {"Pad (slow)", "PWM strings", "Acid bass", "Filter sine", "Hollow lead", "Ping-pong pluck", "Wobble pad",
@@ -1035,7 +1130,7 @@ inline const std::vector<Instrument>& builtIn()
         const std::vector<std::pair<std::string_view, std::string_view>> volume{
             {"Flute", "0.319"},
             {"Recorder", "0.333"},
-            {"Oboe", "0.318"},
+            {"Oboe", "0.418"},
             {"Clarinet", "0.392"},
             {"Bassoon", "0.860"},
             {"Trumpet", "0.665"},
@@ -1092,7 +1187,7 @@ inline const std::vector<Instrument>& builtIn()
             {"Flute (additive)", "0.431"},
             {"Pan flute (additive)", "0.331"},  // S5.44 H (measured in Phase 78)
             {"Ocarina", "0.268"},
-            {"Clarinet (additive)", "0.640"},  // user 2026-12-13; Phase 80 with Fill (measured)
+            {"Clarinet (additive)", "0.867"},  // user 2026-12-13; Phase 80 with Fill (measured)
             {"Organ (additive)", "0.816"},     // user 2026-12-13; Phase 80 with Fill (measured)
             {"Bells (additive)", "1.736"},
             {"Trumpet (additive)", "1.225"},  // L61 (measured in Phase 81)
@@ -1117,7 +1212,15 @@ inline const std::vector<Instrument>& builtIn()
             {"Clavinet (FM 6)", "0.477"},
             {"Organ (FM 6)", "0.529"},
             {"Glass pad (FM 6)", "0.666"},
-            {"Log drum (FM 6)", "0.996"}};  // FM 6: S5.50 (measured in Phase 111)
+            {"Log drum (FM 6)", "0.996"},
+            {"Celesta", "0.483"},
+            {"Singing bowl", "0.646"},
+            {"Balafon", "1.403"},
+            {"Harmonium", "0.336"},
+            {"Santur", "0.962"},
+            {"Timpani", "0.967"},
+            {"Ney", "0.631"},
+            {"Cor anglais", "0.408"}};  // FM 6: S5.50 (measured in Phase 111)
         for (auto& i : v)
         {
             for (const auto& [name, gain] : volume)
@@ -1176,6 +1279,31 @@ inline Range rangeOf(std::string_view name, std::string_view family) noexcept
                                                               {"Bass (FM 6)", {28, 55}},
                                                               {"Tubular bells (FM 6)", {60, 77}},
                                                               {"Log drum (FM 6)", {36, 72}},
+                                                              // S7.21: real instruments where the family's range is off
+                                                              {"Clarinet", {50, 91}},
+                                                              {"Clarinet (additive)", {50, 91}},
+                                                              {"Oboe", {58, 91}},
+                                                              {"Oboe (additive)", {58, 91}},
+                                                              {"Trumpet", {54, 84}},
+                                                              {"Trumpet (additive)", {54, 84}},
+                                                              {"Guitar (plucked)", {40, 83}},
+                                                              {"Harpsichord", {29, 89}},
+                                                              {"Harpsichord (FM 6)", {29, 89}},
+                                                              {"Vibraphone (additive)", {53, 89}},
+                                                              {"Shakuhachi", {62, 93}},
+                                                              {"Shakuhachi (additive)", {62, 93}},
+                                                              {"Kalimba", {60, 88}},
+                                                              {"Kalimba (additive)", {60, 88}},
+                                                              {"Steel pan", {60, 91}},
+                                                              {"Steel pan (additive)", {60, 91}},
+                                                              {"Celesta", {60, 108}},
+                                                              {"Singing bowl", {48, 72}},
+                                                              {"Balafon", {48, 84}},
+                                                              {"Harmonium", {48, 84}},
+                                                              {"Santur", {52, 89}},
+                                                              {"Timpani", {38, 60}},
+                                                              {"Ney", {62, 91}},
+                                                              {"Cor anglais", {52, 81}},
                                                               {"Glockenspiel", {79, 108}},
                                                               {"Music box", {60, 96}},
                                                               {"Gamelan gong", {36, 60}},
@@ -1210,6 +1338,39 @@ inline std::array<int, 3> loudnessNotes(Range r) noexcept
 {  // 1/4, 1/2 and 3/4 up the range
     const int span = r.high - r.low;
     return {r.low + span / 4, r.low + span / 2, r.low + (3 * span) / 4};
+}
+
+// Spec S7.21: "Celesta: most natural from C4 to C8. ..." for the built-in instrument of that name; empty for another
+// name and for the Synth family (no instrument to be true to).
+inline std::string rangeText(std::string_view name)
+{
+    static constexpr std::pair<std::string_view, std::string_view> how[]{
+        {"Celesta", "Harder is a little brighter; the dampers stop the note at key up."},
+        {"Singing bowl", "Single notes, left to ring; it rings on after key up."},
+        {"Balafon", "Short and dry; repeat a key for a long note."},
+        {"Harmonium", "Chords and drones; not by touch; the mod wheel is the bellows."},
+        {"Santur", "Fast repeated strokes; the strings ring on after key up."},
+        {"Timpani", "One or two notes at a time; harder is brighter; repeat a key for a roll."},
+        {"Ney", "One voice: legato lines; softer notes have more air; the mod wheel blows harder."},
+        {"Cor anglais", "One voice: legato lines; the mod wheel blows harder."}};
+    for (const auto& i : builtIn())
+    {
+        if (i.name != name || i.family == "Synth")
+        {
+            continue;
+        }
+        const Range r = rangeOf(i.name, i.family);
+        std::string s = i.name + ": most natural from " + dsp::noteName(r.low) + " to " + dsp::noteName(r.high) + ".";
+        for (const auto& [n, text] : how)
+        {
+            if (n == name)
+            {
+                s += " " + std::string(text);
+            }
+        }
+        return s;
+    }
+    return {};
 }
 
 // Spec S7.7: own instrument presets are patch files in Documents/LMW-Synth Presets/INSTRUMENT.

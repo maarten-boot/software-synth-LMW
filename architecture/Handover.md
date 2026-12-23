@@ -14,9 +14,12 @@
   107 committed before the u24 binary (20:52) was ready — not yet tried by the user.
 - Ubuntu 24 binary of 107: build-u24/Standalone/LMW-Synth (20:52, 77/77 tests in the container).
 - Phase 105 does not exist: L66 became Phase 107 (the matrix phase, 106, went first).
+- Pushed up to 3fe8725; CI run 51393892849: Windows failed (test_engine, test_keys, test_pan: stack overflow, engines of 150 KB on 1 MB of stack), macOS cancelled by it, Ubuntu / Fedora green. Fix with 112: /STACK:8388608 for the tests (MSVC); proof only at the next push.
+- Phase 112 (S5.51 eight sounds, S7.21 range line, World A–Z) committed 2026-12-23, not pushed, not yet heard by the user.
+- The user's order: commit 114 (S5.53 MVCA 4, ENV 3 / 4) when all tests pass, then 113 (S5.52 Custom algorithm), commit when all pass.
 
 ## Next steps
-- Watch CI after the push (Windows: first run with the uninstaller retry and the formatted #if code); user interest: realistic classical and world instruments (FM 6, combined); proposal given, choice open. Open: L67, L68.
+- Watch CI after the push (Windows: first run with the uninstaller retry and the formatted #if code); Open: L67, L68.
 - To discuss later: L67 (STEPS record durations). On request: L6, L17; later: 22e.
 
 ## How to run / test
@@ -34,7 +37,7 @@
   inside a 9P gesture gesture.writing stops that (gestureSet).
 - Live record: a key in the first block after Run is not stamped; scripts wait ~0.5 s after `steps run`.
 - Moving a Plan row to Plan-done: insert into the table (above the "—" rows), never write the file anew; check
-  `wc -l architecture/Plan-done.md` (232 lines now).
+  `wc -l architecture/Plan-done.md` (233 lines now).
 - Tests must build with MSVC (no setenv, no unistd.h). `git fetch` over ssh fails here: read the remote with `gh api`.
 
 ## Files to read first

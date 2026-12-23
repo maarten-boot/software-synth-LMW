@@ -170,6 +170,7 @@ void LMWSynthEditor::showPage(int tab)
     matrix->setVisible(tab == 2);
     schematicView.setVisible(tab == 4);
     notesEditor.setVisible(tab == 3);
+    showRangeLine();
     if (drumsView)
     {
         drumsView->setVisible(tab == 6);  // Spec S5.39
@@ -453,6 +454,22 @@ void LMWSynthEditor::refreshPatchInfo()
     {
         notesEditor.setText(processor.notes(), false);
     }
+    showRangeLine();
+}
+
+// Spec S7.21: one line above the notes while a built-in instrument is loaded; the notes themselves are the user's.
+void LMWSynthEditor::showRangeLine()
+{
+    const auto text = lmw::instruments::rangeText(processor.patchName().toStdString());
+    rangeLine.setText(juce::String::fromUTF8(text.c_str()), juce::dontSendNotification);
+    rangeLine.setFont(juce::FontOptions(m.labelFont + 1.0f));
+    rangeLine.setVisible(currentTab == 3 && !text.empty());
+    auto area = notesArea;
+    if (!text.empty())
+    {
+        rangeLine.setBounds(area.removeFromTop(juce::roundToInt(2.8f * (m.labelFont + 1.0f))));  // two lines of text
+    }
+    notesEditor.setBounds(area);
 }
 
 // ---- Spec S7.5: module presets ----
@@ -900,6 +917,10 @@ std::string LMWSynthEditor::viewText() const
     s += "operator " + std::to_string(operatorShown + 1) + "\n";  // Spec S5.48: the VCO OPERATOR shows
     s += "scroll " + std::to_string(rackView.getViewPositionX()) + " " + std::to_string(rackView.getViewPositionY()) +
          "\n";  // S6.21
+    if (currentTab == 3 && rangeLine.isVisible())
+    {
+        s += "instrument " + rangeLine.getText().toStdString() + "\n";  // Spec S7.21 (read only)
+    }
     if (currentTab == 0 || currentTab == 1)
     {
         for (const auto& g : currentTab == 0 ? groups : effectGroups)

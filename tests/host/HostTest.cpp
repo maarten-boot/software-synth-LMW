@@ -327,6 +327,58 @@ double cutoffOver9P(const std::string& socket)
 }
 }  // namespace
 
+// Measuring a sound while making it (S5.51), no test: "LMWHostTest <plugin> render <patch file> <out file> <seconds
+// held> <seconds in all> <note>[:velocity[:mod wheel]] ..." plays each note from a fresh start; the out file gets them
+// one after the other as raw 32-bit floats, left and right in turn, 48 kHz.
+int renderPatch(juce::AudioPluginInstance& plugin, int argc, char* argv[])
+{
+    std::string sock;
+    for (int k = 0; k < 50 && sock.empty(); ++k)
+    {
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(20);
+        const auto socks = ourSockets();
+        sock = socks.empty() ? std::string() : socks.front();
+    }
+    const auto text = juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]).loadFileAsString().toStdString();
+    if (const auto e = write9P(sock, {"patch"}, text); !e.empty())
+    {
+        std::printf("%s\n", e.c_str());
+        return 1;
+    }
+    std::ofstream out(argv[4], std::ios::binary);
+    const int held = static_cast<int>(std::atof(argv[5]) * sampleRate / blockSize);
+    const int blocks = static_cast<int>(std::atof(argv[6]) * sampleRate / blockSize);
+    juce::AudioBuffer<float> buffer(2, blockSize);
+    for (int k = 7; k < argc; ++k)
+    {
+        int note = 60, velocity = 100, wheel = 0;
+        std::sscanf(argv[k], "%d:%d:%d", &note, &velocity, &wheel);
+        plugin.releaseResources();
+        plugin.prepareToPlay(sampleRate, blockSize);
+        for (int b = 0; b < blocks; ++b)
+        {
+            juce::MidiBuffer midi;
+            if (b == 0)
+            {
+                midi.addEvent(juce::MidiMessage::controllerEvent(1, 1, wheel), 0);
+                midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(velocity)), 1);
+            }
+            if (b == held)
+            {
+                midi.addEvent(juce::MidiMessage::noteOff(1, note), 0);
+            }
+            buffer.clear();
+            plugin.processBlock(buffer, midi);
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const float lr[2]{buffer.getSample(0, i), buffer.getSample(1, i)};
+                out.write(reinterpret_cast<const char*>(lr), sizeof lr);
+            }
+        }
+    }
+    return out.good() ? 0 : 1;
+}
+
 int main(int argc, char* argv[])
 {
     if (argc < 2)
@@ -371,6 +423,10 @@ int main(int argc, char* argv[])
     CHECK(a->getTotalNumInputChannels() == 0 && a->getTotalNumOutputChannels() == 2);
     a->setPlayConfigDetails(0, 2, sampleRate, blockSize);
     a->prepareToPlay(sampleRate, blockSize);
+    if (argc >= 7 && std::string(argv[2]) == "render")
+    {
+        return renderPatch(*a, argc, argv);
+    }
     // Ours, plus JUCE's hidden VST3 "MIDI CC" parameters (16 channels x 130: how VST3 delivers mod
     // wheel, sustain and pitch bend to a plugin).
     std::printf("parameters: %d\n", a->getParameters().size());
@@ -1406,7 +1462,7 @@ int main(int argc, char* argv[])
                 double old = -999.0, now = -999.0;
             };
 
-            auto loudness = [&](const lmw::instruments::Instrument& ins)
+            const auto patchTextOf = [](const lmw::instruments::Instrument& ins)
             {
                 std::string text =
                     "# LMW-Synth patch\nformat = 1\nstate_version = 6\nname = " + ins.name + "\n\n[parameters]\n";
@@ -1423,6 +1479,11 @@ int main(int argc, char* argv[])
                     c = at == std::string::npos ? std::string() : c.substr(at + 1);
                 }
                 text += "\n[notes]\n";
+                return text;
+            };
+            auto loudness = [&](const lmw::instruments::Instrument& ins)
+            {
+                const std::string text = patchTextOf(ins);
                 Level level;
                 if (const auto e = write9P(sock, {"patch"}, text); !e.empty())
                 {
@@ -1535,6 +1596,107 @@ int main(int argc, char* argv[])
             }
             std::printf("loudness: %d of %d instruments within +-2 dB of the median\n", within, total);
             CHECK(within == total);
+            // T-S5.51-sounds: the sounds made of several modules, through the whole plugin.
+            const auto playOf = [&](const char* name, int note, double held, double total)
+            {
+                std::vector<float> x;
+                for (const auto& ins : lmw::instruments::builtIn())
+                {
+                    if (ins.name != name)
+                    {
+                        continue;
+                    }
+                    CHECK(write9P(sock, {"patch"}, patchTextOf(ins)).empty());
+                    a->releaseResources();
+                    a->prepareToPlay(sampleRate, blockSize);
+                    juce::AudioBuffer<float> buffer(2, blockSize);
+                    const int blocks = static_cast<int>(total * sampleRate / blockSize);
+                    const int off = static_cast<int>(held * sampleRate / blockSize);
+                    for (int k = 0; k < blocks; ++k)
+                    {
+                        juce::MidiBuffer midi;
+                        if (k == 0 || k == off)
+                        {
+                            midi.addEvent(k == 0 ? juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100))
+                                                 : juce::MidiMessage::noteOff(1, note),
+                                          0);
+                        }
+                        buffer.clear();
+                        a->processBlock(buffer, midi);
+                        for (int i = 0; i < blockSize; ++i)
+                        {
+                            x.push_back(0.5f * (buffer.getSample(0, i) + buffer.getSample(1, i)));
+                        }
+                    }
+                }
+                CHECK(!x.empty());
+                return x;
+            };
+            const auto hz = [](int note)
+            {
+                return 440.0 * std::exp2((note - 69) / 12.0);
+            };
+            // The level (Hann window) at f in 0.17 s from t; vibrato spreads it, so the best within 1 %.
+            const auto levelAt = [&](const std::vector<float>& x, double t, double f)
+            {
+                double best = 0;
+                const std::size_t from = static_cast<std::size_t>(t * sampleRate), n = 8192;
+                for (double q = 0.99; q <= 1.0101; q += 0.0025)
+                {
+                    double re = 0, im = 0;
+                    for (std::size_t i = 0; i < n && from + i < x.size(); ++i)
+                    {
+                        const double w = 0.5 - 0.5 * std::cos(6.283185307 * static_cast<double>(i) / n);
+                        const double p = 6.283185307 * f * q * static_cast<double>(i) / sampleRate;
+                        re += w * x[from + i] * std::cos(p);
+                        im += w * x[from + i] * std::sin(p);
+                    }
+                    best = std::max(best, 4.0 / n * std::sqrt(re * re + im * im));
+                }
+                return best;
+            };
+            for (const int note : {59, 66, 73})  // Cor anglais: the strongest harmonics near 1 kHz at every key
+            {
+                const auto x = playOf("Cor anglais", note, 1.0, 1.2);
+                double sum = 0, weighted = 0;
+                for (int h = 1; h * hz(note) < 6000; ++h)
+                {
+                    const double e = std::pow(levelAt(x, 0.5, h * hz(note)), 2);
+                    sum += e;
+                    weighted += e * h * hz(note);
+                }
+                std::printf("Cor anglais, key %d: centre %.0f Hz\n", note, weighted / sum);
+                CHECK(weighted / sum > 700 && weighted / sum < 1400);
+            }
+            {  // Santur: a strike with upper harmonics that rings on after key up, then ends
+                const int note = 70;
+                const auto x = playOf("Santur", note, 0.3, 6.0);
+                const double start = levelAt(x, 0.01, hz(note)), third = levelAt(x, 0.01, 3 * hz(note)),
+                             later = levelAt(x, 1.3, hz(note));
+                std::printf("Santur: %.4f, 3rd %.4f, 1 s after key up %.4f\n", start, third, later);
+                CHECK(third > 0.1 * start && later > 0.03 * start && later < start);
+                CHECK(rms(x, x.size() - 4800, x.size()) < 0.01 * rms(x, 0, 4800));
+            }
+            {  // Timpani: the partials of the kettle
+                const int note = 49;
+                const auto x = playOf("Timpani", note, 1.0, 1.2);
+                const double one = levelAt(x, 0.1, hz(note)), fifth = levelAt(x, 0.1, 1.5 * hz(note)),
+                             two = levelAt(x, 0.1, 2 * hz(note));
+                std::printf("Timpani: 1 %.4f, 1.5 %.4f, 2 %.4f\n", one, fifth, two);
+                CHECK(one > fifth && fifth > two && two > 0.1 * one);
+            }
+            {  // Ney: air between the harmonics, a strong second one
+                const int note = 76;
+                const auto x = playOf("Ney", note, 1.0, 1.2);
+                const double one = levelAt(x, 0.1, hz(note)), two = levelAt(x, 0.1, 2 * hz(note));
+                double air = 0;
+                for (double r = 1.6; r < 1.91; r += 0.1)
+                {
+                    air = std::max(air, levelAt(x, 0.1, r * hz(note)));
+                }
+                std::printf("Ney: 1 %.4f, 2 %.4f, air %.4f\n", one, two, air);
+                CHECK(two > 0.4 * one && air > 0.02 * one && air < 0.3 * one);
+            }
             CHECK(write9P(sock, {"patch"},
                           "# LMW-Synth patch\nformat = 1\nname = Default\n\n[parameters]\n\n[cables]\n\n[notes]\n")
                       .empty());
@@ -2574,6 +2736,15 @@ int main(int argc, char* argv[])
                           read9P(sockA, {"params", "fm6", "level1"}) == "1\n");
                     CHECK(write9P(sockA, {"preset"}, "fm6 No such").find("no fm6 preset") != std::string::npos);
                     CHECK(read9P(sockA, {"presets"}).find("fm6\t\tGlass pad\n") != std::string::npos);
+                    // T-S7.21-range: the natural range above the notes; the notes stay the user's.
+                    CHECK(write9P(sockA, {"preset"}, "Celesta").empty() &&
+                          write9P(sockA, {"view"}, "tab notes").empty());
+                    CHECK(read9P(sockA, {"view"}).find("\ninstrument Celesta: most natural from C4 to C8.") !=
+                          std::string::npos);
+                    CHECK(write9P(sockA, {"preset"}, "Acid bass").empty());
+                    CHECK(read9P(sockA, {"view"}).find("\ninstrument ") == std::string::npos);
+                    CHECK(write9P(sockA, {"preset"}, "Default").empty());
+                    CHECK(read9P(sockA, {"view"}).find("\ninstrument ") == std::string::npos);
                 }
                 {  // T-S5.49-tab (Phase 102): the Steps tab shows the pattern; /view names the selected step.
                     CHECK(write9P(sockA, {"steps"}, "t1 = C4/8 E4+G4/16t").empty());

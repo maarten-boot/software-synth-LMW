@@ -390,6 +390,12 @@ that you hear new overtones instead of vibrato.
    *NOISE › Out* to *RESONATOR › In* lets the noise excite it instead.
 
    ![The RESONATOR with the Marimba (resonator) preset](../images/lesson8-resonator.png)
+
+   **Modules together**: *Presets › World › Santur*. FM 6 gives the light hammer and the bright start; a cable *FM 6 ›
+   Out → RESONATOR › In* lets it strike the resonator's string, which rings on. Turn *MIX 2 › Level 2* down to hear FM 6
+   alone, *Level 4* down for the string alone. *Presets › Woodwinds › Cor anglais* sends FM 6 through *VCF 1* as the
+   wooden body: always near 1 kHz, whatever key you play. The Notes tab says on which keys each instrument sounds most
+   natural ([natural range](../Terms.md#natural-range)).
 7. **A drum machine**: the **Drums** tab ([drum machine](../Terms.md#drum-machine)). *Presets › Rock*, then *Run*
    (or Space on this tab, Shift+Space on any tab): eight tracks, each its own drum sound, without the synth — to play
    along, play the keys over them. Tick *Key start* and press *Run*: the drums wait ("Armed") for your first note. SEQ
