@@ -6,18 +6,28 @@
 #include "app/ThemeInk.h"
 #include <vector>
 
-namespace lmw::app {
+namespace lmw::app
+{
 
-struct Box { juce::Rectangle<int> area; juce::String title; };
-inline constexpr int boxTitleH = 14, boxPad = 4;   // room for the title above the controls, and inside the frame
+struct Box
+{
+    juce::Rectangle<int> area;
+    juce::String title;
+};
+
+inline constexpr int boxTitleH = 14, boxPad = 4;  // room for the title above the controls, and inside the frame
 
 // The area for a box's controls: `area` less the title line and the padding.
-inline juce::Rectangle<int> boxInner(juce::Rectangle<int> area) {
+inline juce::Rectangle<int> boxInner(juce::Rectangle<int> area)
+{
     return area.withTrimmedTop(boxTitleH).reduced(boxPad, 0).withTrimmedBottom(boxPad);
 }
-inline void drawBoxes(juce::Graphics& g, const std::vector<Box>& boxes, float fontPx) {
+
+inline void drawBoxes(juce::Graphics& g, const std::vector<Box>& boxes, float fontPx)
+{
     g.setFont(juce::FontOptions(fontPx));
-    for (const auto& b : boxes) {
+    for (const auto& b : boxes)
+    {
         const auto frame = b.area.toFloat().withTrimmedTop(boxTitleH / 2.0f).reduced(0.5f);
         g.setColour(kFg);
         g.drawRect(frame, 1.0f);
@@ -30,4 +40,4 @@ inline void drawBoxes(juce::Graphics& g, const std::vector<Box>& boxes, float fo
     }
 }
 
-} // namespace lmw::app
+}  // namespace lmw::app

@@ -1,0 +1,35 @@
+# C++ layout (Plan L69, user 2026-12-23): Allman braces, 120 columns, { } around every if / for / while body.
+# clang-format 21; run: git ls-files '*.cpp' '*.h' | xargs clang-format -i
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++20
+ColumnLimit: 120
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+AccessModifierOffset: -4
+NamespaceIndentation: None
+IndentCaseLabels: true
+BreakBeforeBraces: Allman
+InsertBraces: true
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Empty
+AllowShortLambdasOnASingleLine: None
+AllowShortEnumsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+PointerAlignment: Left
+ReferenceAlignment: Left
+BreakTemplateDeclarations: Yes
+SeparateDefinitionBlocks: Always
+FixNamespaceComments: false
+SpacesBeforeTrailingComments: 2
+# Left as they are: the order of includes, strings, the words of comments (long ones are wrapped).
+SortIncludes: Never
+SortUsingDeclarations: Never
+ReflowComments: Always
+BreakStringLiterals: false
+InsertNewlineAtEOF: true

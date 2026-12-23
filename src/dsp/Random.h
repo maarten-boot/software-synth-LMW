@@ -6,17 +6,41 @@
 #include <cmath>
 #include <cstdint>
 
-namespace lmw::dsp {
+namespace lmw::dsp
+{
 
-class Random {
+class Random
+{
 public:
-    void setSampleRate(double sr) noexcept { sampleRate = sr; update(); }
-    void setRate(double hz) noexcept { rate = hz; update(); }
-    void setSmooth(double s) noexcept { smooth = s; update(); }
-    void reset() noexcept { state = 0x2545F491u; phase = 1.0; value = target = 0.0f; }
+    void setSampleRate(double sr) noexcept
+    {
+        sampleRate = sr;
+        update();
+    }
 
-    float next() noexcept {
-        if (phase >= 1.0) {                       // next step: a new random target
+    void setRate(double hz) noexcept
+    {
+        rate = hz;
+        update();
+    }
+
+    void setSmooth(double s) noexcept
+    {
+        smooth = s;
+        update();
+    }
+
+    void reset() noexcept
+    {
+        state = 0x2545F491u;
+        phase = 1.0;
+        value = target = 0.0f;
+    }
+
+    float next() noexcept
+    {
+        if (phase >= 1.0)
+        {  // next step: a new random target
             phase -= std::floor(phase);
             state ^= state << 13;
             state ^= state >> 17;
@@ -29,13 +53,15 @@ public:
     }
 
 private:
-    void update() noexcept {
-        const double tau = smooth / (3.0 * rate);          // seconds
+    void update() noexcept
+    {
+        const double tau = smooth / (3.0 * rate);  // seconds
         coef = tau <= 0.0 ? 1.0f : static_cast<float>(1.0 - std::exp(-1.0 / (tau * sampleRate)));
     }
+
     double sampleRate = 48000.0, rate = 4.0, smooth = 0.0, phase = 1.0;
     float value = 0.0f, target = 0.0f, coef = 1.0f;
     std::uint32_t state = 0x2545F491u;
 };
 
-} // namespace lmw::dsp
+}  // namespace lmw::dsp

@@ -6,11 +6,20 @@
 #include <cstdio>
 
 static int failures = 0;
-#define CHECK(cond) do { if (!(cond)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); ++failures; } } while (0)
+#define CHECK(cond)                                                                                                    \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        if (!(cond))                                                                                                   \
+        {                                                                                                              \
+            std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                                                \
+            ++failures;                                                                                                \
+        }                                                                                                              \
+    } while (0)
 
 using namespace lmw::ui::matrix;
 
-int main() {
+int main()
+{
     CHECK(group("vcf1.cutoff") == "vcf1" && group("steps3.cv") == "steps3" && group("keys") == "keys");
     // lanes: a collapsed group's consecutive ports are one band
     const std::vector<int> ports{10, 11, 12, 13, 14};
@@ -43,27 +52,46 @@ int main() {
         using namespace lmw::dsp;
         const auto outs = synthMatrixOutputs();
         std::vector<std::string> on;
-        for (const int o : outs) on.emplace_back(outputNames[static_cast<std::size_t>(o)]);
+        for (const int o : outs)
+        {
+            on.emplace_back(outputNames[static_cast<std::size_t>(o)]);
+        }
         const auto all = lanes(outs, on, {});
         const auto fewer = lanes(outs, on, {"steps1", "steps2", "steps3", "steps4"});
         CHECK(all.size() == outs.size() && fewer.size() == outs.size() - 16 + 4);
         int bands = 0;
-        for (const auto& l : fewer) bands += l.band() ? 1 : 0;
+        for (const auto& l : fewer)
+        {
+            bands += l.band() ? 1 : 0;
+        }
         CHECK(bands == 4);
         const auto ins = synthMatrixInputs();
         std::vector<std::string> in;
-        for (const int i : ins) in.emplace_back(inputNames[static_cast<std::size_t>(i)]);
+        for (const int i : ins)
+        {
+            in.emplace_back(inputNames[static_cast<std::size_t>(i)]);
+        }
         // a group's inputs are next to each other (one band each); out.pan is below the LFOs (out.in is with the
         // sound path), so "out" is two runs: collapsed, two bands
         for (std::size_t k = 1; k < in.size(); ++k)
+        {
             for (std::size_t j = 0; j + 1 < k; ++j)
-                if (group(in[j]) == group(in[k]) && group(in[k - 1]) != group(in[k]) && group(in[k]) != "out") {
-                    std::printf("split group %s\n", in[k].c_str()); ++failures;
+            {
+                if (group(in[j]) == group(in[k]) && group(in[k - 1]) != group(in[k]) && group(in[k]) != "out")
+                {
+                    std::printf("split group %s\n", in[k].c_str());
+                    ++failures;
                 }
+            }
+        }
         int outBands = 0;
-        for (const auto& l : lanes(ins, in, {"out"})) outBands += l.band() ? 1 : 0;
+        for (const auto& l : lanes(ins, in, {"out"}))
+        {
+            outBands += l.band() ? 1 : 0;
+        }
         CHECK(outBands == 2);
     }
-    std::printf("%s (%d failures)\n", failures == 0 ? "T-S6.48-matrix: all passed" : "T-S6.48-matrix: FAILED", failures);
+    std::printf("%s (%d failures)\n", failures == 0 ? "T-S6.48-matrix: all passed" : "T-S6.48-matrix: FAILED",
+                failures);
     return failures == 0 ? 0 : 1;
 }

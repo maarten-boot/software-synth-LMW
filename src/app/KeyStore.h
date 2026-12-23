@@ -7,12 +7,14 @@
 #include <optional>
 #include <string>
 
-namespace lmw::keystore {
+namespace lmw::keystore
+{
 
-bool available();                                                  // the platform has a keychain we can use
+bool available();  // the platform has a keychain we can use
 // `account` is "assistant" for the synth; tests use their own so they never touch a real key.
-std::optional<std::string> load(std::string& error, const std::string& account = "assistant");   // nothing + no error: none stored
+std::optional<std::string> load(std::string& error,
+                                const std::string& account = "assistant");  // nothing + no error: none stored
 bool save(const std::string& key, std::string& error, const std::string& account = "assistant");
-bool clear(std::string& error, const std::string& account = "assistant");                         // true also when none was stored
+bool clear(std::string& error, const std::string& account = "assistant");  // true also when none was stored
 
-} // namespace lmw::keystore
+}  // namespace lmw::keystore

@@ -6,7 +6,8 @@
 #include <array>
 #include <string_view>
 
-namespace lmw::dsp {
+namespace lmw::dsp
+{
 inline constexpr std::array<std::string_view, numInputs> inputUse{
     "The pitch: 1.0 = one octave up. Normally the keys; patch SEQ or an LFO here to play or bend it another way",
     "Frequency modulation in semitones, depth set by the FM fader. Normally LFO 1 (vibrato); another VCO here gives audio-rate FM (metallic, bell-like)",
@@ -127,6 +128,14 @@ inline constexpr std::array<std::string_view, numOutputs> outputUse{
     "The sound after the effect",
     "The sound after the effect",
     "The sound after the effect"};
-inline std::string_view useOf(In i) { return inputUse[static_cast<std::size_t>(i)]; }
-inline std::string_view useOf(Out o) { return outputUse[static_cast<std::size_t>(o)]; }
+
+inline std::string_view useOf(In i)
+{
+    return inputUse[static_cast<std::size_t>(i)];
+}
+
+inline std::string_view useOf(Out o)
+{
+    return outputUse[static_cast<std::size_t>(o)];
+}
 }  // namespace lmw::dsp

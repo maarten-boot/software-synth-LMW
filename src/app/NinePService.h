@@ -15,13 +15,14 @@
 
 class LMWSynthProcessor;
 
-class NinePService {
+class NinePService
+{
 public:
     // Repository URL served as /source (AGPLv3 §13, Spec S10.9).
     static constexpr const char* sourceUrl = "https://github.com/maarten-boot/software-synth-LMW";
 
     explicit NinePService(LMWSynthProcessor&);
-    ~NinePService();                                  // message thread
+    ~NinePService();  // message thread
 
     // Starts the Unix socket and, when `tcp` is set, TCP (trying up to 32 ports from the given one).
     // Returns the endpoints, e.g. "unix!/run/user/1000/lmw-synth/1234-1.sock tcp!127.0.0.1!5640".
@@ -38,10 +39,12 @@ private:
     std::optional<std::string> onMessageThread(std::function<std::string(LMWSynthProcessor&)> fn);
     void build();
 
-    struct Shared {
-        LMWSynthProcessor* processor = nullptr;       // null once the processor is going away
+    struct Shared
+    {
+        LMWSynthProcessor* processor = nullptr;  // null once the processor is going away
         std::atomic<bool> stopping{false};
     };
+
     std::shared_ptr<Shared> shared;
     lmw::ninep::Tree tree;
     std::unique_ptr<lmw::ninep::Listener> listener;

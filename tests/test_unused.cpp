@@ -8,31 +8,66 @@
 
 using namespace lmw::dsp;
 static int failures = 0;
-#define CHECK(cond) do { if (!(cond)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); ++failures; } } while (0)
+#define CHECK(cond)                                                                                                    \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        if (!(cond))                                                                                                   \
+        {                                                                                                              \
+            std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                                                \
+            ++failures;                                                                                                \
+        }                                                                                                              \
+    } while (0)
 
 // The gains of the default parameters (S5a.1): mix.vco1 1, the other levels, FM, PM, Env, Tremolo and FORMANT Mix 0.
-static UseParams defaults() {
+static UseParams defaults()
+{
     UseParams u;
-    for (const In i : {In::MixIn2, In::MixIn3, In::MixIn4, In::Vco1Fm, In::Vco2Fm, In::Vco3Fm, In::Vco1Pm, In::Vco2Pm,
-                       In::Vco3Pm, In::Vcf1Cutoff, In::Vcf2Cutoff, In::FormantVowel, In::Mix2In2, In::Mix2In3, In::Mix2In4, In::VcaMod})
+    for (const In i :
+         {In::MixIn2, In::MixIn3, In::MixIn4, In::Vco1Fm, In::Vco2Fm, In::Vco3Fm, In::Vco1Pm, In::Vco2Pm, In::Vco3Pm,
+          In::Vcf1Cutoff, In::Vcf2Cutoff, In::FormantVowel, In::Mix2In2, In::Mix2In3, In::Mix2In4, In::VcaMod})
+    {
         u.gain[static_cast<std::size_t>(i)] = 0.0f;
+    }
     for (const Out o : {Out::Formant, Out::CombOut, Out::EnsembleOut, Out::DelayOut, Out::ReverbOut})
+    {
         u.passing[static_cast<std::size_t>(o)] = true;
+    }
     return u;
 }
-static std::string gainName(In) { return "level"; }
-static const char* name(Use u) { return u == Use::Used ? "used" : u == Use::Passing ? "passing" : "unused"; }
 
-int main() {
+static std::string gainName(In)
+{
+    return "level";
+}
+
+static const char* name(Use u)
+{
+    return u == Use::Used ? "used" : u == Use::Passing ? "passing" : "unused";
+}
+
+int main()
+{
     Patch p;
     auto u = defaults();
     auto r = unitUse(p, u);
-    for (const char* unit : {"keys", "vco1", "vco2", "vco3", "noise", "lfo1", "lfo2", "env1", "env2", "mix", "vcf1", "vcf2",
-                             "formant", "mix2", "vca", "out", "comb", "ensemble", "delay", "reverb", "main"})
+    for (const char* unit :
+         {"keys", "vco1",    "vco2", "vco3", "noise", "lfo1", "lfo2",     "env1",  "env2",   "mix", "vcf1",
+          "vcf2", "formant", "mix2", "vca",  "out",   "comb", "ensemble", "delay", "reverb", "main"})
+    {
         std::printf("%-9s %s\n", unit, name(r.unit(unit)));
-    for (const char* unit : {"vco2", "vco3", "noise", "lfo1", "lfo2", "env2"}) CHECK(r.unit(unit) == Use::Unused);
-    for (const char* unit : {"formant", "comb", "ensemble", "delay", "reverb"}) CHECK(r.unit(unit) == Use::Passing);
-    for (const char* unit : {"keys", "vco1", "mix", "vcf1", "vcf2", "mix2", "vca", "out", "env1", "main"}) CHECK(r.unit(unit) == Use::Used);
+    }
+    for (const char* unit : {"vco2", "vco3", "noise", "lfo1", "lfo2", "env2"})
+    {
+        CHECK(r.unit(unit) == Use::Unused);
+    }
+    for (const char* unit : {"formant", "comb", "ensemble", "delay", "reverb"})
+    {
+        CHECK(r.unit(unit) == Use::Passing);
+    }
+    for (const char* unit : {"keys", "vco1", "mix", "vcf1", "vcf2", "mix2", "vca", "out", "env1", "main"})
+    {
+        CHECK(r.unit(unit) == Use::Used);
+    }
     const auto why = unusedReason(p, u, r, "vco2", gainName);
     std::printf("vco2: %s\nlfo1: %s\n", why.c_str(), unusedReason(p, u, r, "lfo1", gainName).c_str());
     CHECK(why == "goes to mix.in2 (level 0)");
@@ -70,6 +105,9 @@ int main() {
     CHECK(p.connect(In::MixIn4, Out::Vco1, 1.0f));
     r = unitUse(p, u);
     CHECK(unusedReason(p, u, r, "noise", gainName) == "not connected to MAIN");
-    if (failures == 0) std::printf("T-S6.26-unused: all passed\n");
+    if (failures == 0)
+    {
+        std::printf("T-S6.26-unused: all passed\n");
+    }
     return failures == 0 ? 0 : 1;
 }

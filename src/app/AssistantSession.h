@@ -13,11 +13,15 @@
 
 class LMWSynthProcessor;
 
-class AssistantSession {
+class AssistantSession
+{
 public:
-    struct Callbacks {
+    struct Callbacks
+    {
         std::function<void(const std::string&)> text;
-        std::function<void(const std::string& tool, const lmw::json::Value& input, const std::string& result, bool isError)> tool;
+        std::function<void(const std::string& tool, const lmw::json::Value& input, const std::string& result,
+                           bool isError)>
+            tool;
         std::function<void(const std::string&)> status;
         std::function<void(const lmw::assistant::Outcome&)> done;
         // S12.5: ask the musician; call reply(true) to save. Unset: saving is allowed.
@@ -26,20 +30,25 @@ public:
     };
 
     explicit AssistantSession(LMWSynthProcessor&);
-    ~AssistantSession();                               // stops and waits for the thread
+    ~AssistantSession();  // stops and waits for the thread
 
     lmw::assistant::Settings& settings();
     double sessionCost() const;
     bool overLimit() const;
-    bool busy() const noexcept { return running; }
-    bool canUndo() const;                              // the latest undo step is an answer (S6.14)
+
+    bool busy() const noexcept
+    {
+        return running;
+    }
+
+    bool canUndo() const;  // the latest undo step is an answer (S6.14)
     static constexpr const char* answerPrefix = "Assistant: ";
 
     // Starts a question on the background thread; false when one is running or there is no 9P service.
     bool ask(const std::string& question, Callbacks callbacks);
-    void stop();                                       // ends after the running request (S12.4)
-    bool undo(Callbacks callbacks);                    // S12.5: the synth's Undo of that step (S6.14)
-    void newConversation();                            // when not busy
+    void stop();                     // ends after the running request (S12.4)
+    bool undo(Callbacks callbacks);  // S12.5: the synth's Undo of that step (S6.14)
+    void newConversation();          // when not busy
 
     // S12.6 Test connection (blocks: call from a background thread); empty = the key works.
     static std::string testConnection(const lmw::assistant::Settings&);

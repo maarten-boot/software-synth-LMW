@@ -11,19 +11,24 @@
 #include <functional>
 #include <string>
 
-class AssistantSettings final : public juce::Component {
+class AssistantSettings final : public juce::Component
+{
 public:
-    struct Values {
-        std::string store = "file";              // "keychain" or "file"
+    struct Values
+    {
+        std::string store = "file";  // "keychain" or "file"
         std::string key, model = lmw::assistant::defaultModel, effort = "medium";
         double limit = 2.0;
     };
+
     std::function<void(const Values&)> onOk;
     std::function<void()> onCancel, onHowTo;
 
     AssistantSettings(Values v, bool keychainAvailable, juce::String privacyNotice = {})
-        : values(std::move(v)), privacyText(std::move(privacyNotice)) {
-        const auto label = [this](juce::Label& l, const juce::String& t) {
+        : values(std::move(v)), privacyText(std::move(privacyNotice))
+    {
+        const auto label = [this](juce::Label& l, const juce::String& t)
+        {
             l.setText(t, juce::dontSendNotification);
             l.setColour(juce::Label::textColourId, lmw::app::kFg);
             addAndMakeVisible(l);
@@ -40,28 +45,54 @@ public:
         key.setText(juce::String::fromUTF8(values.key.c_str()), false);
         key.setTitle("API key");
         key.setTextToShowWhenEmpty("sk-ant-...", lmw::app::kQuiet);
-        key.onTextChange = [this] { testResult.setText({}, juce::dontSendNotification); };
+        key.onTextChange = [this]
+        {
+            testResult.setText({}, juce::dontSendNotification);
+        };
         addAndMakeVisible(key);
         paste.setButtonText("Paste");
         paste.setTooltip("Paste the key you copied from the Claude Console");
-        paste.onClick = [this] { key.setText(juce::SystemClipboard::getTextFromClipboard().trim(), true); };
+        paste.onClick = [this]
+        {
+            key.setText(juce::SystemClipboard::getTextFromClipboard().trim(), true);
+        };
         clear.setButtonText("Clear");
-        clear.onClick = [this] { key.clear(); };
+        clear.onClick = [this]
+        {
+            key.clear();
+        };
         test.setButtonText("Test connection");
         test.setTooltip("Asks the service whether the key works (free)");
-        test.onClick = [this] { runTest(); };
+        test.onClick = [this]
+        {
+            runTest();
+        };
         howTo.setButtonText("How to get a key...");
-        howTo.onClick = [this] { if (onHowTo) onHowTo(); };
-        for (auto* b : {&paste, &clear, &test, &howTo}) addAndMakeVisible(*b);
+        howTo.onClick = [this]
+        {
+            if (onHowTo)
+            {
+                onHowTo();
+            }
+        };
+        for (auto* b : {&paste, &clear, &test, &howTo})
+        {
+            addAndMakeVisible(*b);
+        }
         testResult.setColour(juce::Label::textColourId, lmw::app::kFg);
         addAndMakeVisible(testResult);
 
         label(modelName, "Model");
         int id = 1, chosen = 1;
-        for (const auto& p : lmw::assistant::defaultPrices()) {
-            model.addItem(juce::String(p.label) + "   $" + juce::String(p.in, 2) + " in / $" + juce::String(p.out, 2)
-                              + " out per million tokens", id);
-            if (p.model == values.model) chosen = id;
+        for (const auto& p : lmw::assistant::defaultPrices())
+        {
+            model.addItem(juce::String(p.label) + "   $" + juce::String(p.in, 2) + " in / $" + juce::String(p.out, 2) +
+                              " out per million tokens",
+                          id);
+            if (p.model == values.model)
+            {
+                chosen = id;
+            }
             ++id;
         }
         model.setSelectedId(chosen, juce::dontSendNotification);
@@ -79,7 +110,8 @@ public:
         label(storeName, "Keep the key in");
         keychain.setButtonText("the system keychain");
         file.setButtonText("the settings file (plain text, readable by programs you run)");
-        for (auto* t : {&keychain, &file}) {
+        for (auto* t : {&keychain, &file})
+        {
             t->setRadioGroupId(7);
             t->setColour(juce::ToggleButton::textColourId, lmw::app::kFg);
             t->setColour(juce::ToggleButton::tickColourId, lmw::app::kFg);
@@ -87,8 +119,12 @@ public:
             addAndMakeVisible(*t);
         }
         keychain.setEnabled(keychainAvailable);
-        if (!keychainAvailable) keychain.setTooltip("No system keychain found on this computer");
-        (values.store == "keychain" && keychainAvailable ? keychain : file).setToggleState(true, juce::dontSendNotification);
+        if (!keychainAvailable)
+        {
+            keychain.setTooltip("No system keychain found on this computer");
+        }
+        (values.store == "keychain" && keychainAvailable ? keychain : file)
+            .setToggleState(true, juce::dontSendNotification);
 
         label(limitName, "Spending limit");
         limit.setText(juce::String(values.limit, 2), false);
@@ -97,20 +133,36 @@ public:
         addAndMakeVisible(limit);
         label(limitNote, "dollars per session, then it asks before going on (0 = no limit)");
 
-        privacy.setText("Privacy: " + privacyText, juce::dontSendNotification);   // S12.8, repeated here
+        privacy.setText("Privacy: " + privacyText, juce::dontSendNotification);  // S12.8, repeated here
         privacy.setColour(juce::Label::textColourId, lmw::app::kFg);
         privacy.setJustificationType(juce::Justification::topLeft);
         addAndMakeVisible(privacy);
 
         ok.setButtonText("OK");
         cancel.setButtonText("Cancel");
-        ok.onClick = [this] { if (onOk) onOk(current()); };
-        cancel.onClick = [this] { if (onCancel) onCancel(); };
-        for (auto* b : {&ok, &cancel}) addAndMakeVisible(*b);
+        ok.onClick = [this]
+        {
+            if (onOk)
+            {
+                onOk(current());
+            }
+        };
+        cancel.onClick = [this]
+        {
+            if (onCancel)
+            {
+                onCancel();
+            }
+        };
+        for (auto* b : {&ok, &cancel})
+        {
+            addAndMakeVisible(*b);
+        }
         setSize(720, 470);
     }
 
-    Values current() const {
+    Values current() const
+    {
         Values v;
         v.store = keychain.getToggleState() ? "keychain" : "file";
         v.key = key.getText().trim().toStdString();
@@ -122,9 +174,15 @@ public:
         return v;
     }
 
-    void resized() override {
+    void resized() override
+    {
         auto area = getLocalBounds().reduced(14);
-        const auto row = [&area](int h = 30) { auto r = area.removeFromTop(h); area.removeFromTop(6); return r; };
+        const auto row = [&area](int h = 30)
+        {
+            auto r = area.removeFromTop(h);
+            area.removeFromTop(6);
+            return r;
+        };
         const int nameW = 130;
         auto r = row();
         providerName.setBounds(r.removeFromLeft(nameW));
@@ -166,23 +224,36 @@ public:
         buttons.removeFromRight(8);
         ok.setBounds(buttons.removeFromRight(90));
     }
-    void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); }
+
+    void paint(juce::Graphics& g) override
+    {
+        g.fillAll(lmw::app::kBg);
+    }
 
 private:
-    void runTest() {
+    void runTest()
+    {
         lmw::assistant::Settings s;
         s.key = key.getText().trim().toStdString();
         testResult.setText("testing...", juce::dontSendNotification);
         test.setEnabled(false);
-        juce::Thread::launch([s, safe = juce::Component::SafePointer<AssistantSettings>(this)] {
-            const auto why = AssistantSession::testConnection(s);
-            juce::MessageManager::callAsync([safe, why] {
-                if (safe == nullptr) return;
-                safe->test.setEnabled(true);
-                safe->testResult.setText(why.empty() ? juce::String("the key works") : juce::String::fromUTF8(why.c_str()),
-                                         juce::dontSendNotification);
+        juce::Thread::launch(
+            [s, safe = juce::Component::SafePointer<AssistantSettings>(this)]
+            {
+                const auto why = AssistantSession::testConnection(s);
+                juce::MessageManager::callAsync(
+                    [safe, why]
+                    {
+                        if (safe == nullptr)
+                        {
+                            return;
+                        }
+                        safe->test.setEnabled(true);
+                        safe->testResult.setText(why.empty() ? juce::String("the key works")
+                                                             : juce::String::fromUTF8(why.c_str()),
+                                                 juce::dontSendNotification);
+                    });
             });
-        });
     }
 
     Values values;

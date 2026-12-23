@@ -6,15 +6,27 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace lmw::app {
+namespace lmw::app
+{
 inline const juce::Identifier kParamTag{"lmw.param"};
 inline const juce::Identifier kModuleTag{"lmw.module"};
 
-inline void tagParam(juce::Component& c, const juce::String& id) {
+inline void tagParam(juce::Component& c, const juce::String& id)
+{
     auto& props = c.getProperties();
     const auto old = props[kParamTag].toString();
-    if (old.isEmpty()) props.set(kParamTag, id);
-    else if (!juce::StringArray::fromTokens(old, ",", "").contains(id)) props.set(kParamTag, old + "," + id);
+    if (old.isEmpty())
+    {
+        props.set(kParamTag, id);
+    }
+    else if (!juce::StringArray::fromTokens(old, ",", "").contains(id))
+    {
+        props.set(kParamTag, old + "," + id);
+    }
 }
-inline void tagModule(juce::Component& c, const juce::String& name) { c.getProperties().set(kModuleTag, name); }
+
+inline void tagModule(juce::Component& c, const juce::String& name)
+{
+    c.getProperties().set(kModuleTag, name);
+}
 }  // namespace lmw::app

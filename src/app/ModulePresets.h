@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Spec S7.5: named presets per module (user 2026-11-18) — starting points for one ENV, VCF, VCO, the
-// FORMANT (S5.16), the COMB (S7.6), DELAY (S7.8) or REVERB, next to whole-patch files (S7.1). Built-in presets follow classical instruments (flute, recorder,
-// oboe, clarinet, ...); the user's own are small text files, one per preset:
+// FORMANT (S5.16), the COMB (S7.6), DELAY (S7.8) or REVERB, next to whole-patch files (S7.1). Built-in presets follow
+// classical instruments (flute, recorder, oboe, clarinet, ...); the user's own are small text files, one per preset:
 //
 //   # LMW-Synth module preset
 //   format = 1
@@ -22,33 +22,84 @@
 #include <utility>
 #include <vector>
 
-namespace lmw::presets {
+namespace lmw::presets
+{
 
-enum class Kind { Env, Vcf, Vco, Reverb, Formant, Comb, Delay, Ensemble, Sines, Seq, Res };   // Sines: S5.34, Seq: S5.35, Res: S5.38
+enum class Kind
+{
+    Env,
+    Vcf,
+    Vco,
+    Reverb,
+    Formant,
+    Comb,
+    Delay,
+    Ensemble,
+    Sines,
+    Seq,
+    Res
+};  // Sines: S5.34, Seq: S5.35, Res: S5.38
 
-struct Preset {
+struct Preset
+{
     std::string name;
-    std::vector<std::pair<std::string, std::string>> values;   // key ("attack") -> value text ("0.08")
+    std::vector<std::pair<std::string, std::string>> values;  // key ("attack") -> value text ("0.08")
 };
 
 // The module kind of a parameter prefix: env1/env2, vcf1/vcf2, vco1-vco3, reverb.
-inline std::optional<Kind> kindOf(std::string_view module) {
-    if (module == "env1" || module == "env2") return Kind::Env;
-    if (module == "vcf1" || module == "vcf2") return Kind::Vcf;
-    if (module == "vco1" || module == "vco2" || module == "vco3") return Kind::Vco;
-    if (module == "reverb") return Kind::Reverb;
-    if (module == "formant") return Kind::Formant;
-    if (module == "comb") return Kind::Comb;          // S7.6
-    if (module == "delay") return Kind::Delay;        // S7.8
-    if (module == "ensemble") return Kind::Ensemble;  // S7.11
-    if (module == "sines" || module == "sines2" || module == "sines3") return Kind::Sines;   // S5.34, S5.42: VCO 2 / 3
-    if (module == "seq" || module == "seq2") return Kind::Seq;   // S5.35, S5.36
-    if (module == "res") return Kind::Res;            // S5.38: RESONATOR
+inline std::optional<Kind> kindOf(std::string_view module)
+{
+    if (module == "env1" || module == "env2")
+    {
+        return Kind::Env;
+    }
+    if (module == "vcf1" || module == "vcf2")
+    {
+        return Kind::Vcf;
+    }
+    if (module == "vco1" || module == "vco2" || module == "vco3")
+    {
+        return Kind::Vco;
+    }
+    if (module == "reverb")
+    {
+        return Kind::Reverb;
+    }
+    if (module == "formant")
+    {
+        return Kind::Formant;
+    }
+    if (module == "comb")
+    {
+        return Kind::Comb;  // S7.6
+    }
+    if (module == "delay")
+    {
+        return Kind::Delay;  // S7.8
+    }
+    if (module == "ensemble")
+    {
+        return Kind::Ensemble;  // S7.11
+    }
+    if (module == "sines" || module == "sines2" || module == "sines3")
+    {
+        return Kind::Sines;  // S5.34, S5.42: VCO 2 / 3
+    }
+    if (module == "seq" || module == "seq2")
+    {
+        return Kind::Seq;  // S5.35, S5.36
+    }
+    if (module == "res")
+    {
+        return Kind::Res;  // S5.38: RESONATOR
+    }
     return std::nullopt;
 }
 
-inline std::string_view kindName(Kind k) {          // "module = ..." in the file
-    switch (k) {
+inline std::string_view kindName(Kind k)
+{  // "module = ..." in the file
+    switch (k)
+    {
         case Kind::Env: return "env";
         case Kind::Vcf: return "vcf";
         case Kind::Vco: return "vco";
@@ -64,8 +115,10 @@ inline std::string_view kindName(Kind k) {          // "module = ..." in the fil
     return "reverb";
 }
 
-inline std::string_view folderName(Kind k) {        // Documents/LMW-Synth Presets/<folder>
-    switch (k) {
+inline std::string_view folderName(Kind k)
+{  // Documents/LMW-Synth Presets/<folder>
+    switch (k)
+    {
         case Kind::Env: return "ENV";
         case Kind::Vcf: return "VCF";
         case Kind::Vco: return "VCO";
@@ -82,31 +135,48 @@ inline std::string_view folderName(Kind k) {        // Documents/LMW-Synth Prese
 }
 
 // The parameters a preset of this kind sets, in panel order.
-inline const std::vector<std::string_view>& keys(Kind k) {
-    static const std::vector<std::string_view> env{"attack", "decay", "sustain", "release",   // S5.43: + delay ... releasecurve
-                                                   "delay", "vary", "attackcurve", "decaycurve", "releasecurve"};
+inline const std::vector<std::string_view>& keys(Kind k)
+{
+    static const std::vector<std::string_view> env{
+        "attack", "decay", "sustain",     "release",  // S5.43: + delay ... releasecurve
+        "delay",  "vary",  "attackcurve", "decaycurve", "releasecurve"};
     static const std::vector<std::string_view> vcf{"cutoff", "res", "env", "key", "slope", "type"};
-    static const std::vector<std::string_view> vco{"wave", "octave", "tune", "fm", "pm", "shape",   // pm: S5.20, shape: S5.28
-                                                   "ratio", "fine", "index", "feedback"};          // S5.48: Op FM
-    static const std::vector<std::string_view> reverb{"mix", "size", "damping", "width", "predelay", "type"};   // S7.15: + predelay, type
+    static const std::vector<std::string_view> vco{"wave",  "octave", "tune",  "fm",
+                                                   "pm",    "shape",                         // pm: S5.20, shape: S5.28
+                                                   "ratio", "fine",   "index", "feedback"};  // S5.48: Op FM
+    static const std::vector<std::string_view> reverb{"mix",   "size",     "damping",
+                                                      "width", "predelay", "type"};  // S7.15: + predelay, type
     static const std::vector<std::string_view> formant{"vowel", "voice", "res", "mix"};
     static const std::vector<std::string_view> comb{"freq", "key", "feedback", "damping", "mix"};
     static const std::vector<std::string_view> delay{"time", "feedback", "damping", "spread", "mix"};
-    static const std::vector<std::string_view> ensemble{"depth", "rate", "shimmer", "mix"};   // S7.11
-    static const std::vector<std::string_view> sines{"level1", "level2", "level3", "level4", "level5", "level6", "level7",
-                                                     "level8", "level9", "set", "chain"};   // S5.34
-    static const std::vector<std::string_view> res{"model", "tune", "key", "decay", "damping", "spread", "position",
-                                                   "strike", "hardness", "level"};   // S5.38
-    static const std::vector<std::string_view> seq = [] {               // S5.35: note1..16, gate1..16, accent1..16, settings
+    static const std::vector<std::string_view> ensemble{"depth", "rate", "shimmer", "mix"};  // S7.11
+    static const std::vector<std::string_view> sines{"level1", "level2", "level3", "level4", "level5", "level6",
+                                                     "level7", "level8", "level9", "set",    "chain"};  // S5.34
+    static const std::vector<std::string_view> res{"model",  "tune",     "key",    "decay",    "damping",
+                                                   "spread", "position", "strike", "hardness", "level"};  // S5.38
+    static const std::vector<std::string_view> seq = []
+    {  // S5.35: note1..16, gate1..16, accent1..16, settings
         static std::vector<std::string> names;
         for (const char* kind : {"note", "gate", "accent"})
-            for (int k = 1; k <= 16; ++k) names.push_back(std::string(kind) + std::to_string(k));
-        for (const char* n : {"length", "tempo", "rate", "swing", "gatelength"}) names.emplace_back(n);
+        {
+            for (int k = 1; k <= 16; ++k)
+            {
+                names.push_back(std::string(kind) + std::to_string(k));
+            }
+        }
+        for (const char* n : {"length", "tempo", "rate", "swing", "gatelength"})
+        {
+            names.emplace_back(n);
+        }
         std::vector<std::string_view> v;
-        for (const auto& n : names) v.emplace_back(n);
+        for (const auto& n : names)
+        {
+            v.emplace_back(n);
+        }
         return v;
     }();
-    switch (k) {
+    switch (k)
+    {
         case Kind::Env: return env;
         case Kind::Vcf: return vcf;
         case Kind::Vco: return vco;
@@ -122,21 +192,41 @@ inline const std::vector<std::string_view>& keys(Kind k) {
     return reverb;
 }
 
-namespace detail {
-inline Preset make(std::string name, Kind k, std::vector<std::string> values) {
+namespace detail
+{
+inline Preset make(std::string name, Kind k, std::vector<std::string> values)
+{
     Preset p{std::move(name), {}};
-    if (k == Kind::Env) while (values.size() < keys(k).size()) values.emplace_back("0");   // S5.43: as before
-    if (k == Kind::Vco)                                    // S5.48: the Op FM settings at their defaults
-        for (const char* d : {"1", "0", "2", "0"}) if (values.size() < keys(k).size()) values.emplace_back(d);
+    if (k == Kind::Env)
+    {
+        while (values.size() < keys(k).size())
+        {
+            values.emplace_back("0");  // S5.43: as before
+        }
+    }
+    if (k == Kind::Vco)  // S5.48: the Op FM settings at their defaults
+    {
+        for (const char* d : {"1", "0", "2", "0"})
+        {
+            if (values.size() < keys(k).size())
+            {
+                values.emplace_back(d);
+            }
+        }
+    }
     const auto& ks = keys(k);
-    for (std::size_t i = 0; i < ks.size() && i < values.size(); ++i) p.values.emplace_back(std::string(ks[i]), values[i]);
+    for (std::size_t i = 0; i < ks.size() && i < values.size(); ++i)
+    {
+        p.values.emplace_back(std::string(ks[i]), values[i]);
+    }
     return p;
 }
-} // namespace detail
+}  // namespace detail
 
 // Built-in presets: approximate starting points, not models of the real instruments. The panel menu also
 // offers "Default" (the parameters' defaults), which is not in this list.
-inline const std::vector<Preset>& builtIn(Kind k) {
+inline const std::vector<Preset>& builtIn(Kind k)
+{
     using detail::make;
     // attack s, decay s, sustain 0-1, release s
     static const std::vector<Preset> env{
@@ -193,20 +283,23 @@ inline const std::vector<Preset>& builtIn(Kind k) {
         make("Detuned +8 cents", Kind::Vco, {"Saw", "0", "0.08", "0", "0", "0"}),
         make("Fifth above", Kind::Vco, {"Saw", "0", "7", "0", "0", "0"}),
         make("Sub bass", Kind::Vco, {"Square", "-2", "0", "0", "0", "0"}),
-        make("PWM (Shape 50 %)", Kind::Vco, {"Square", "0", "0", "0.1", "0", "0.5"}),   // S5.28: patch an LFO into Shape
-        // S5.48: Op FM (ratio, fine, index, feedback after the six); patch ENV 2 into OPERATOR's Idx for a decaying brightness
+        make("PWM (Shape 50 %)", Kind::Vco, {"Square", "0", "0", "0.1", "0", "0.5"}),  // S5.28: patch an LFO into Shape
+        // S5.48: Op FM (ratio, fine, index, feedback after the six); patch ENV 2 into OPERATOR's Idx for a decaying
+        // brightness
         make("FM bell", Kind::Vco, {"Op FM", "0", "0", "0", "0", "0", "3.5", "0.04", "4", "0"}),
         make("FM e-piano", Kind::Vco, {"Op FM", "0", "0", "0", "0", "0", "1", "0", "1.5", "0.1"}),
         make("FM brass", Kind::Vco, {"Op FM", "0", "0", "0.08", "0", "0", "1", "0", "2.5", "0.35"}),
         make("FM bass", Kind::Vco, {"Op FM", "-1", "0", "0", "0", "0", "1", "0", "3", "0.5"}),
     };
-    // mix 0-1, size 0-1, damping 0-1, width 0-1, pre-delay 0-0.2 s, type (S7.15: the presets are the Hall's; by ear, user)
+    // mix 0-1, size 0-1, damping 0-1, width 0-1, pre-delay 0-0.2 s, type (S7.15: the presets are the Hall's; by ear,
+    // user)
     static const std::vector<Preset> reverb{
         make("Small room", Kind::Reverb, {"0.15", "0.3", "0.6", "0.7", "0.005", "Hall"}),
         make("Ambience", Kind::Reverb, {"0.1", "0.4", "0.7", "0.5", "0", "Hall"}),
         make("Chamber", Kind::Reverb, {"0.2", "0.5", "0.5", "1", "0.01", "Hall"}),
         make("Concert hall", Kind::Reverb, {"0.25", "0.8", "0.4", "1", "0.025", "Hall"}),
-        make("Cathedral", Kind::Reverb, {"0.35", "0.85", "0.5", "1", "0.04", "Hall"}),   // 2026-11-26: was 0.95 / 0.3 (overloaded, metallic)
+        make("Cathedral", Kind::Reverb,
+             {"0.35", "0.85", "0.5", "1", "0.04", "Hall"}),  // 2026-11-26: was 0.95 / 0.3 (overloaded, metallic)
         make("Plate", Kind::Reverb, {"0.25", "0.6", "0.1", "1", "0", "Hall"}),
     };
     // COMB (S7.6): frequency Hz, key tracking 0-1 (1: follows the note, Freq at C4), feedback -0.95..0.95
@@ -240,8 +333,8 @@ inline const std::vector<Preset>& builtIn(Kind k) {
         make("Wide", Kind::Ensemble, {"0.9", "0.36", "0.2", "0.6"}),
         make("Vibrato strings", Kind::Ensemble, {"0.5", "0.78", "0.9", "1"}),
     };
-    // Spec S5.34: SINES — the 9 levels (organ drawbars 16' 5 1/3' 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1', a drawbar n = n / 8),
-    // the set, Chain.
+    // Spec S5.34: SINES — the 9 levels (organ drawbars 16' 5 1/3' 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1', a drawbar n = n /
+    // 8), the set, Chain.
     static const std::vector<Preset> sines{
         make("Principal 8'", Kind::Sines, {"0", "0", "1", "0", "0", "0", "0", "0", "0", "Organ", "0"}),
         make("Full organ", Kind::Sines, {"1", "1", "1", "1", "1", "1", "1", "1", "1", "Organ", "0"}),
@@ -250,27 +343,45 @@ inline const std::vector<Preset>& builtIn(Kind k) {
         make("Flute 8' 4'", Kind::Sines, {"0", "0", "0.75", "0.625", "0", "0", "0", "0", "0", "Organ", "0"}),
         make("Bells", Kind::Sines, {"0.6", "1", "0.5", "0.4", "0.7", "0.3", "0.25", "0.2", "0.15", "Bell", "0.1"}),
     };
-    // Spec S5.35: SEQ — 16 notes, 16 gates (On, Tie, Off), 16 accents (On, Off), length, tempo, rate, swing, gate length.
-    static const std::vector<Preset> seq = [] {
-        const auto pattern = [](std::string name, std::vector<std::string> notes, std::string gates, std::string accents,
-                                std::vector<std::string> settings) {
+    // Spec S5.35: SEQ — 16 notes, 16 gates (On, Tie, Off), 16 accents (On, Off), length, tempo, rate, swing, gate
+    // length.
+    static const std::vector<Preset> seq = []
+    {
+        const auto pattern = [](std::string name, std::vector<std::string> notes, std::string gates,
+                                std::string accents, std::vector<std::string> settings)
+        {
             std::vector<std::string> v;
-            for (std::size_t k = 0; k < 16; ++k) v.push_back(notes[k % notes.size()]);
-            for (std::size_t k = 0; k < 16; ++k) v.push_back(gates[k] == 'o' ? "On" : gates[k] == 't' ? "Tie" : "Off");
-            for (std::size_t k = 0; k < 16; ++k) v.push_back(accents[k] == 'a' ? "On" : "Off");
-            for (auto& s : settings) v.push_back(s);
+            for (std::size_t k = 0; k < 16; ++k)
+            {
+                v.push_back(notes[k % notes.size()]);
+            }
+            for (std::size_t k = 0; k < 16; ++k)
+            {
+                v.push_back(gates[k] == 'o' ? "On" : gates[k] == 't' ? "Tie" : "Off");
+            }
+            for (std::size_t k = 0; k < 16; ++k)
+            {
+                v.push_back(accents[k] == 'a' ? "On" : "Off");
+            }
+            for (auto& s : settings)
+            {
+                v.push_back(s);
+            }
             return make(std::move(name), Kind::Seq, v);
         };
         return std::vector<Preset>{
-            pattern("Bass line", {"C2", "C2", "C3", "C2", "D#2", "C2", "G2", "A#2"}, "oooooooooooooooo", "a...a...a...a...",
-                    {"16", "120", "1/16", "0.1", "0.5"}),
-            pattern("Arp up", {"C3", "D#3", "G3", "C4"}, "oooooooooooooooo", "a...a...a...a...", {"16", "120", "1/16", "0", "0.6"}),
+            pattern("Bass line", {"C2", "C2", "C3", "C2", "D#2", "C2", "G2", "A#2"}, "oooooooooooooooo",
+                    "a...a...a...a...", {"16", "120", "1/16", "0.1", "0.5"}),
+            pattern("Arp up", {"C3", "D#3", "G3", "C4"}, "oooooooooooooooo", "a...a...a...a...",
+                    {"16", "120", "1/16", "0", "0.6"}),
             pattern("Arp up-down", {"C3", "D#3", "G3", "C4", "G3", "D#3"}, "oooooooooooooooo", "a.....a.....a...",
                     {"12", "120", "1/16", "0", "0.6"}),
-            pattern("Octaves", {"C2", "C3"}, "oooooooooooooooo", "a.a.a.a.a.a.a.a.", {"16", "120", "1/16", "0.2", "0.4"}),
-            pattern("Berlin school", {"C2", "G2", "C3", "D#3", "G2", "C3", "D#3", "G3"}, "oooooooooooooooo", "a.......a.......",
-                    {"16", "128", "1/16", "0", "0.7"}),
-            pattern("Acid line", {"C2", "C2", "C3", "C2", "D#3", "C2", "F2", "G2", "C2", "C3", "A#2", "C2", "G2", "C2", "D#2", "C3"},
+            pattern("Octaves", {"C2", "C3"}, "oooooooooooooooo", "a.a.a.a.a.a.a.a.",
+                    {"16", "120", "1/16", "0.2", "0.4"}),
+            pattern("Berlin school", {"C2", "G2", "C3", "D#3", "G2", "C3", "D#3", "G3"}, "oooooooooooooooo",
+                    "a.......a.......", {"16", "128", "1/16", "0", "0.7"}),
+            pattern("Acid line",
+                    {"C2", "C2", "C3", "C2", "D#3", "C2", "F2", "G2", "C2", "C3", "A#2", "C2", "G2", "C2", "D#2", "C3"},
                     "otoo.oto.ootoo.o", "a..a...a..a....a", {"16", "130", "1/16", "0.15", "0.5"}),
         };
     }();
@@ -290,15 +401,23 @@ inline const std::vector<Preset>& builtIn(Kind k) {
         make("Steel drum", Kind::Res, {"Bell", "261.6", "1", "1.5", "0.3", "0.5", "0.3", "Mallet", "0.5", "1"}),
     };
     // Spec S5.16: every voice type with every vowel ("Bass A" .. "Child U"): vowel 0-4, voice, resonance, mix 1.
-    static const std::vector<Preset> formant = [] {
+    static const std::vector<Preset> formant = []
+    {
         std::vector<Preset> list;
         for (const char* voice : {"Bass", "Baritone", "Tenor", "Alto", "Soprano", "Child"})
+        {
             for (int v = 0; v < 5; ++v)
-                list.push_back(make(std::string(voice) + " " + "AEIOU"[v], Kind::Formant,
-                                    {std::to_string(v), voice, "0.5", "1"}));
+            {
+                list.push_back(make(std::string(voice) + " " + "AEIOU" [v], Kind::Formant,
+                                    {
+                                        std::to_string(v), voice, "0.5", "1"
+                                    }));
+            }
+        }
         return list;
     }();
-    switch (k) {
+    switch (k)
+    {
         case Kind::Env: return env;
         case Kind::Vcf: return vcf;
         case Kind::Vco: return vco;
@@ -316,68 +435,137 @@ inline const std::vector<Preset>& builtIn(Kind k) {
 
 // A preset's file name (without extension): letters, digits, space, '-', '_', '(', ')', '\'' and '+'
 // kept, anything else '_'; trimmed; "Preset" when nothing is left.
-inline std::string fileName(std::string_view name) {
+inline std::string fileName(std::string_view name)
+{
     std::string out;
-    for (char c : name) {
+    for (char c : name)
+    {
         const auto u = static_cast<unsigned char>(c);
-        out += (std::isalnum(u) != 0 || u >= 0x80 || std::string_view(" -_()'+").find(c) != std::string_view::npos) ? c : '_';
+        out += (std::isalnum(u) != 0 || u >= 0x80 || std::string_view(" -_()'+").find(c) != std::string_view::npos)
+                   ? c
+                   : '_';
     }
     const auto first = out.find_first_not_of(' ');
-    if (first == std::string::npos) return "Preset";
+    if (first == std::string::npos)
+    {
+        return "Preset";
+    }
     out = out.substr(first, out.find_last_not_of(' ') - first + 1);
     return out;
 }
 
-inline std::string write(Kind k, const Preset& p) {
+inline std::string write(Kind k, const Preset& p)
+{
     std::string out = "# LMW-Synth module preset (hand-editable; values as in patch files)\nformat = 1\nmodule = ";
     out += kindName(k);
     out += "\nname = " + p.name + "\n";
-    for (const auto& [key, value] : p.values) out += key + " = " + value + "\n";
+    for (const auto& [key, value] : p.values)
+    {
+        out += key + " = " + value + "\n";
+    }
     return out;
 }
 
 // Reads a preset file of kind k. Refused (nullopt, *error set): no "format = 1", or another module kind.
 // Ignored: '#' comments, blank lines, CR, unknown keys. Keys missing from the file leave those parameters
 // as they are. Without a name line the name is empty (the caller uses the file name).
-inline std::optional<Preset> parse(Kind k, std::string_view text, std::string* error = nullptr) {
-    auto fail = [error](const char* why) { if (error != nullptr) *error = why; return std::optional<Preset>(); };
-    auto trim = [](std::string_view s) {
+inline std::optional<Preset> parse(Kind k, std::string_view text, std::string* error = nullptr)
+{
+    auto fail = [error](const char* why)
+    {
+        if (error != nullptr)
+        {
+            *error = why;
+        }
+        return std::optional<Preset>();
+    };
+    auto trim = [](std::string_view s)
+    {
         const auto a = s.find_first_not_of(" \t\r");
-        if (a == std::string_view::npos) return std::string_view{};
+        if (a == std::string_view::npos)
+        {
+            return std::string_view{};
+        }
         return s.substr(a, s.find_last_not_of(" \t\r") - a + 1);
     };
     Preset p;
     bool format = false, module = false;
     const auto& ks = keys(k);
-    while (!text.empty()) {
+    while (!text.empty())
+    {
         const auto nl = text.find('\n');
         const auto line = trim(text.substr(0, nl));
         text = nl == std::string_view::npos ? std::string_view{} : text.substr(nl + 1);
-        if (line.empty() || line.front() == '#') continue;
+        if (line.empty() || line.front() == '#')
+        {
+            continue;
+        }
         const auto eq = line.find('=');
-        if (eq == std::string_view::npos) continue;
+        if (eq == std::string_view::npos)
+        {
+            continue;
+        }
         const auto key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
-        if (key == "format") {
-            if (value != "1") return fail("This preset was made by a newer LMW-Synth (format is not 1).");
+        if (key == "format")
+        {
+            if (value != "1")
+            {
+                return fail("This preset was made by a newer LMW-Synth (format is not 1).");
+            }
             format = true;
-        } else if (key == "module") {
-            if (value != kindName(k)) return fail("This preset is for another kind of module.");
+        }
+        else if (key == "module")
+        {
+            if (value != kindName(k))
+            {
+                return fail("This preset is for another kind of module.");
+            }
             module = true;
-        } else if (key == "name") {
+        }
+        else if (key == "name")
+        {
             p.name = std::string(value);
-        } else if (std::find(ks.begin(), ks.end(), key) != ks.end()) {
-            const auto it = std::find_if(p.values.begin(), p.values.end(), [&](const auto& kv) { return kv.first == key; });
-            if (it != p.values.end()) it->second = std::string(value);   // the last one counts
-            else p.values.emplace_back(std::string(key), std::string(value));
+        }
+        else if (std::find(ks.begin(), ks.end(), key) != ks.end())
+        {
+            const auto it = std::find_if(p.values.begin(), p.values.end(),
+                                         [&](const auto& kv)
+                                         {
+                                             return kv.first == key;
+                                         });
+            if (it != p.values.end())
+            {
+                it->second = std::string(value);  // the last one counts
+            }
+            else
+            {
+                p.values.emplace_back(std::string(key), std::string(value));
+            }
         }
     }
-    if (!format) return fail("Not an LMW-Synth module preset (no \"format = 1\" line).");
-    if (!module) return fail("The preset does not say which module it is for (no \"module =\" line).");
-    if (k == Kind::Env)                                  // S5.43: an older ENV preset (A D S R only): Delay, Vary, curves 0
+    if (!format)
+    {
+        return fail("Not an LMW-Synth module preset (no \"format = 1\" line).");
+    }
+    if (!module)
+    {
+        return fail("The preset does not say which module it is for (no \"module =\" line).");
+    }
+    if (k == Kind::Env)  // S5.43: an older ENV preset (A D S R only): Delay, Vary, curves 0
+    {
         for (const auto key : {"delay", "vary", "attackcurve", "decaycurve", "releasecurve"})
-            if (std::none_of(p.values.begin(), p.values.end(), [&](const auto& kv) { return kv.first == key; }))
+        {
+            if (std::none_of(p.values.begin(), p.values.end(),
+                             [&](const auto& kv)
+                             {
+                                 return kv.first == key;
+                             }))
+            {
                 p.values.emplace_back(key, "0");
+            }
+        }
+    }
     return p;
 }
 
-} // namespace lmw::presets
+}  // namespace lmw::presets

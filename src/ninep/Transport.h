@@ -12,11 +12,13 @@
 #include <thread>
 #include <vector>
 
-namespace lmw::ninep {
+namespace lmw::ninep
+{
 
 using Socket = std::intptr_t;
 
-class Listener {
+class Listener
+{
 public:
     static constexpr int maxConnections = 16;
 
@@ -29,11 +31,22 @@ public:
     bool listenUnix(const std::string& path, std::string& error);
     // TCP on host:port; with port 0 the system picks one (see tcpPort()).
     bool listenTcp(const std::string& host, int port, std::string& error);
-    void stop();                                   // closes everything, joins all threads
+    void stop();  // closes everything, joins all threads
 
-    const std::string& unixPath() const noexcept { return socketPath; }
-    int tcpPort() const noexcept { return boundTcpPort; }
-    int connectionCount() const noexcept { return active.load(); }
+    const std::string& unixPath() const noexcept
+    {
+        return socketPath;
+    }
+
+    int tcpPort() const noexcept
+    {
+        return boundTcpPort;
+    }
+
+    int connectionCount() const noexcept
+    {
+        return active.load();
+    }
 
 private:
     void acceptLoop(Socket listening);
@@ -50,7 +63,8 @@ private:
 };
 
 // Minimal blocking client for tests and tools: connect, then exchange whole messages.
-class Client {
+class Client
+{
 public:
     Client() = default;
     ~Client();
@@ -81,4 +95,4 @@ void removeSocketFile(const std::string& path);
 // safe to call from a signal handler (the standalone app does on SIGTERM, SIGINT and SIGHUP).
 void removeOwnSocketFilesNow() noexcept;
 
-} // namespace lmw::ninep
+}  // namespace lmw::ninep
