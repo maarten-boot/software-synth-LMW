@@ -12,8 +12,12 @@ Last crosscheck 2026-12-20 (before release 1.18.0: S7.19 AI–AT Session button 
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
+| 112 | Celesta, Singing bowl, Balafon, Harmonium, Santur, Timpani, Ney, Cor anglais ; the natural range above the notes | S5.51 (A … F), S7.21 | in progress (confirmed 2026-12-23: "all recommended, no recordings") |
+| 113 | FM 6: own algorithms (Custom) | S5.52 (A … G) | after 112, before the next release (confirmed 2026-12-23: "all recommended") |
 | 22e | Later: OpenAI-compatible providers (base URL, model, key; e.g. Ollama locally, free and offline, weaker at tool use) | S12 | later |
 | L67 | STEPS record durations (user 2026-12-22: "later we will discuss the red button and the duration: allow relative time while recording, so the steps rec knows one key press is n times longer than the shortest press, and auto quantize into proper relative duration") | S5.49 | to discuss, after playing with STEPS |
+| L70 | Scales per patch: Scala files, just intonation, maqam, slendro / pelog (from S5.51 choice E) | — | open |
+| L71 | FM 6: in / out sockets per operator (S5.52 choice A b), once Custom has been played with | S5.52 | open |
 | L68 | Plugin window: its first size is the widest rack row as if SEQ, SEQ 2 and PLAYER were open (3314 px before Phase 108, 3639 px with the STEPS panel), wider than most screens; count them collapsed, or limit to the display (found 2026-12-22, host test) | S6.21 | open |
 | L4 | FM option 3 (user 2026-11-21): a separate multi-operator FM engine (4–6 operators, algorithms, an envelope per operator) | — | done in Phases 109–111 (before: on request, user 2026-12-19: "postpone L4 to on request") |
 | L6 | Audio input (user 2026-11-21): external audio as a source in the patch (use the synth as an audio processor), and later a VST3 effect build for DAWs | — | on request (user 2026-12-18: "shelve … for on request") |

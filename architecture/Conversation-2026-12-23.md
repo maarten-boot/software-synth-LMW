@@ -14,3 +14,6 @@
 - User: "commit 110, then start Phase 111" → Phase 110 committed; Phase 111 (FM 6 presets and instruments) started.
 - Phase 111: ten FM 6 sounds and instruments built; detuned carriers first nearly cancelled at each beat (Brass −10 dB at 1 s), the second one made quieter; Volume measured, 85 of 85 within ±2 dB; 78/78 tests, host test passed; Ubuntu 24 build for the user.
 - User: "commit 111; as my preference and interest is with rendering classical and world instruments realistic/authentic are there more instruments we can render with fm6 (or possibly combine)" → Phase 111 committed; proposal of instruments given, nothing built.
+- User: "the algorithms in fm6 are that clean in out patches between the modules or is there more going on" → explained (feedback, volume, alias guard, index).
+- User: "write the spec for the eight sounds, celesta to cor anglais; could we allow pre wired algorithms and in/out sockets on the fm so the user can play with making their own algorithms" → S5.51 and S5.52 proposed, not committed.
+- User: "all recommended, no recordings, start with the eight sounds. as each preset also has a notes comment block we could show there where (in what range) the instrument sounds most natural/realistic" → S5.51, S5.52 confirmed, S7.21 added (a line above the notes, the user's notes stay); Phase 112 started.

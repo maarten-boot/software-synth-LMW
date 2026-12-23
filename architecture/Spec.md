@@ -73,6 +73,8 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S5.48 Op FM per VCO — a carrier and modulator pair, OPERATOR panel (Ratio, Fine, Index, Feedback)
 - S5.49 STEPS — multitrack step sequencer, duration / velocity / gate per step (A–L, Phases 101–104; Phase 103: 103-A … I; Phase 104 live record: 104-A … L; Phase 108 STEPS panel, track boxes: 108-A … H)
 - S5.50 FM 6 — a six-operator FM module: algorithms, an envelope per operator, own tab (A–P, Phases 109–111)
+- S5.51 Eight classical and world instruments: celesta … cor anglais, FM 6 alone and combined (A–F, Phase 112)
+- S5.52 FM 6 own algorithms: Custom, wired in the drawing; operator sockets as a choice (A–G, Phase 113)
 
 ## S5a Parameters → spec/S5a.md
 - S5a.1 Parameter IDs are dotted paths that map 1:1 to 9P files
@@ -155,6 +157,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S7.18 Module reference
 - S7.19 Session recorder (AI–AO: the Session button in the header, Phase 99; AP–AT: Replay this session, Phase 100)
 - S7.20 Perceptual loudness of the instrument presets (K-weighted, three notes in range)
+- S7.21 Natural range of an instrument, a line above the notes (Phase 112)
 
 ## S8 Licence → spec/S8-S12.md
 - S8.1 Project code is licensed AGPL-3.0-or-later
