@@ -23,6 +23,7 @@ static UseLevels levels(const ModParams& m) {
     l.mix = {m.mixVco[0], m.mixVco[1], m.mixVco[2], m.mixNoise};
     l.mix2 = m.mix2Level;
     l.additiveOn = m.additive.on;
+    l.fm6On = m.fm6.on;
     return l;
 }
 static std::unique_ptr<Engine> make(const ModParams& m, const VoiceParams& p, const std::function<void(Engine&)>& cables) {
@@ -108,6 +109,11 @@ int main() {
         CHECK(!has(In::MixIn2) && !has(In::MixIn4));               // mixer levels at 0
         CHECK(!has(In::Mix2In2) && !has(In::Mix2In3));             // RESONATOR, ADDITIVE not heard
         CHECK(!has(In::AdditivePitch) && !has(In::AdditiveGate));
+        CHECK(!has(In::Mix2In4) && !has(In::Fm6Pitch) && !has(In::Fm6Gate));   // S5.50: FM 6 off
+        {   // FM 6 on and heard: its three paths become cables
+            ModParams f; f.fm6.on = true; f.mix2Level[3] = 1.0f;
+            CHECK(modularCables(e->getPatch(), levels(f)).size() == v.size() + 3);
+        }
         for (const auto& c : v) CHECK(!isEffectIn(c.in));          // choice F b
         CHECK(v.size() == 16);
     }

@@ -3,6 +3,9 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-23: New module FM 6 (first part, without its own tab yet): six sine operators per voice that bend each other, each with its own envelope, as on the classic FM synthesizers, with their 32 algorithms. Panel FM 6 on the Synth tab (last row, after STEPS): On, Algorithm, Level, Feedback and the sockets Pitch, FM, Gate, Index and Out; it sounds through MIX 2 In 4 (raise Level 4). The operators' own settings are for now set over 9P, in the Python window or in a patch file. Off, as at the start, it changes nothing and costs nothing.
+- 2026-12-23: Steps tab: the boxes stand out in white on the same background as the panels of the Synth tab.
+- 2026-12-23: Windows: uninstalling tries again for up to two seconds when Windows still holds a Start menu shortcut, so none stays behind.
 - 2026-12-22: STEPS has a panel on the Synth tab (last row): the pitch, gate, velocity and CV sockets of its four tracks, so you can drag cables from them, with Run and Edit... A track's number is filled while it plays. Double-click a track there, or on the Schematic, to open the Steps tab at that track. On the Schematic STEPS is now one symbol with the four tracks inside, instead of four symbols (if you had moved those, STEPS is back at its standard place; the other symbols stay where you put them).
 - 2026-12-22: Steps tab: every track has its own box around its controls and its steps, the selected one with a thicker frame. The sockets moved to the new panel; each track shows what it feeds ("pitch → vco3.pitch").
 - 2026-12-22: SINES: the empty box under Set is gone while VCO 1 is shown (Own / As VCO 1 only exists for VCO 2 and VCO 3).

@@ -253,8 +253,8 @@ Where: VCO › Wave › Op FM; settings in OPERATOR.
 See also: [Operator](#operator), [Ratio](#ratio), [Index](#index), [PM](#pm)
 
 ### Operator
-On FM synthesizers a sine oscillator with its own envelope. Here: the panel OPERATOR, the modulator of the VCOs
-set to Op FM. Its VCO box picks which VCO's settings it shows (each VCO has its own); its Idx 1 / 2 / 3 sockets
+On FM synthesizers a sine oscillator with its own envelope. The module FM 6 has six of
+them. The panel OPERATOR is the modulator of the VCOs set to Op FM. Its VCO box picks which VCO's settings it shows (each VCO has its own); its Idx 1 / 2 / 3 sockets
 are the three VCOs' Index inputs. Dashed (no effect) while no VCO in use plays Op FM.
 
 Where: OPERATOR panel, 4th row, beside SINES.
@@ -268,6 +268,39 @@ In Op FM the modulator's pitch as a multiple of the VCO's (0.5 to 16). Whole num
 Where: OPERATOR › Ratio and Fine.
 
 See also: [Op FM](#op-fm), [Index](#index)
+
+### Algorithm
+On FM synthesizers with several operators: the plan that connects them. FM 6 has 32, numbered as on the classic
+six-operator synths. In plan 5 three pairs sound side by side, in plan 1 a chain of four makes one bright tone, in
+plan 32 all six are heard as plain sines. One operator in each plan can also bend itself (Feedback).
+
+Where: FM 6 › Algorithm.
+
+See also: [Operator](#operator), [Carrier](#carrier), [Modulator](#modulator)
+
+### Carrier
+An operator that is heard. Its Level is its loudness, its envelope the shape of the note. FM 6 adds all carriers of
+the plan together.
+
+Where: FM 6 › Algorithm decides which operators are carriers.
+
+See also: [Modulator](#modulator), [Algorithm](#algorithm)
+
+### Modulator
+An operator that is not heard itself but bends the phase of another one. Its Level is the brightness it gives (100 %
+is an Index of 10), and its envelope moves that brightness: a fast decay makes a bright strike that mellows.
+
+Where: FM 6, the operators that are not carriers in the plan; OPERATOR for a VCO on Op FM.
+
+See also: [Carrier](#carrier), [Index](#index), [Algorithm](#algorithm)
+
+### Fixed frequency
+An FM 6 operator with Fixed on stays at one Frequency on every key instead of following it: a knock or a click under
+each note, breath, drums.
+
+Where: FM 6 operators: `fm6.fixed1` … `fm6.fixed6`, `fm6.freq1` … `fm6.freq6`.
+
+See also: [Ratio](#ratio), [Operator](#operator)
 
 ### Index
 In Op FM how strongly the modulator bends the carrier, 0 to 10: the brightness. 0 is a pure sine; around 1–3
@@ -287,7 +320,7 @@ See also: [VCO](#vco), [Noise](#noise), [VCF](#vcf), [MIX 2](#mix-2)
 
 ### MIX 2
 A second mixer after the filters (and FORMANT), with a level and a pan for each of its four inputs. In 1
-gets FORMANT, In 2 the RESONATOR; In 3 and In 4 take cables, e.g. VCF 1 left and VCF 2 right, so the VCOs of
+gets FORMANT, In 2 the RESONATOR, In 3 ADDITIVE and In 4 FM 6; each also takes cables, e.g. VCF 1 left and VCF 2 right, so the VCOs of
 one voice can sit apart and each filter can have its own input. While an input is off the centre the voice is stereo from here through the VCA to OUT.
 
 Where: the MIX 2 panel; Presets › Woodwinds › Choral flute uses it; every setting: [module reference](Modules.md#mix-2).

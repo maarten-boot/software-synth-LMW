@@ -1,22 +1,23 @@
-# Handover (snapshot 2026-12-22, release 1.19.0 out)
+# Handover (snapshot 2026-12-23, release 1.19.0 out)
 
 ## State
 - main: Phase 104 (STEPS live record, Effects SYNTH links; 3965b86), 106 (Matrix tab collapsed groups and scrolling;
   0ebc558), 107 (9P /gesture: a Python GUI slider drag is one undo step; 15c9fcc) pushed; CI runs 50820749543,
   50874084145, 50883493718 green. Crosscheck 2026-12-21 evening: matches (deviations in As built, Plan.md line).
 - Release 1.19.0 published 2026-12-21 (run 50890276577, 7 assets); releases 1.19.0, 1.18.0 (1.17.0 deleted, tag kept).
-- Phase 108 (S5.49 108-A … H) built, tested and committed 2026-12-22 (Ubuntu 24 binary: build-u24/Standalone/LMW-Synth), not pushed. Phases 109–111 FM 6 (S5.50 A … P) confirmed, no code yet.
+- Phase 108 (S5.49 108-A … H; 05d73ed) pushed 2026-12-23; CI run 51290706994 green (attempt 2; attempt 1 failed on one installer check, a shortcut left behind).
+- Phase 109 (FM 6 engine, parameters, sockets, panel; S5.50) with the uninstaller retry and the Steps tab background: committed 2026-12-23, not pushed; not yet tried by the user (build-u24/Standalone/LMW-Synth).
 - User-tested: 104 (u24, "yep works" for the SYNTH double-click). 106 committed after the u24 binary was handed over;
   107 committed before the u24 binary (20:52) was ready — not yet tried by the user.
 - Ubuntu 24 binary of 107: build-u24/Standalone/LMW-Synth (20:52, 77/77 tests in the container).
 - Phase 105 does not exist: L66 became Phase 107 (the matrix phase, 106, went first).
 
 ## Next steps
-- Watch the CI run after the push, then 109 (FM 6 engine). Open: L68 (plugin window width).
+- L69 (C++ formatting, a commit of its own) after the 109 commit; then 110 (FM 6 tab: use src/app/Fm6Text.h, remove the stand-in view from modulesJson), 111 presets. Open: L68 (plugin window width).
 - To discuss later: L67 (STEPS record durations). On request: L6, L17; later: 22e.
 
 ## How to run / test
-- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (77 tests; new: T-S6.48-matrix).
+- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (78 tests; new: T-S5.50-fm6).
 - Host test: `cmake --build build-host -j2`, own Xvfb `:141`, HOME in the scratchpad (CLAUDE.md); "T-S9.2-host: all passed".
   A header change rebuilds a lot: give builds more than 10 minutes (run them in the background).
 - Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh` (most pictures change by noise: restore all but the ones

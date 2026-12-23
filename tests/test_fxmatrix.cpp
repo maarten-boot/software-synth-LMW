@@ -15,13 +15,13 @@ static int failures = 0;
 int main() {
     const auto si = synthMatrixInputs(), so = synthMatrixOutputs();
     std::printf("Matrix tab %zu x %zu\n", si.size(), so.size());
-    CHECK(si.size() == 57 && so.size() == 46);   // 46 outputs since S5.49 (steps1-4.*); 57 since S5.48 (vco1-3.index); 54 x 30 since S5.44 I (additive.bright, mix); 52 x 30 since S5.44 (additive.pitch, fm, gate, out); 49 x 29 before; 48 x 29 since S5.38 (res.in, res.out);   // 28 since S5.36 (seq2.*); 25 outputs since S5.35 (seq.*);   // 47 since S6.32 (scope.in, the last row); 46 / 22 since S5.32 (mvca1-3);                       // 40 since S5.29 (formant.res), 39 since S5.28 (the Shape inputs)
+    CHECK(si.size() == 61 && so.size() == 47);   // 61 x 47 since S5.50 (fm6.*); 46 outputs since S5.49 (steps1-4.*); 57 since S5.48 (vco1-3.index); 54 x 30 since S5.44 I (additive.bright, mix); 52 x 30 since S5.44 (additive.pitch, fm, gate, out); 49 x 29 before; 48 x 29 since S5.38 (res.in, res.out);   // 28 since S5.36 (seq2.*); 25 outputs since S5.35 (seq.*);   // 47 since S6.32 (scope.in, the last row); 46 / 22 since S5.32 (mvca1-3);                       // 40 since S5.29 (formant.res), 39 since S5.28 (the Shape inputs)
     {   // S5.29: formant.res right after formant.vowel
         const auto v = std::find(si.begin(), si.end(), static_cast<int>(In::FormantVowel));
         CHECK(v != si.end() && v + 1 != si.end() && *(v + 1) == static_cast<int>(In::FormantRes));
     }
-    CHECK(si.front() == static_cast<int>(In::Vco1Pitch) && si.back() == static_cast<int>(In::AdditiveMix));   // S5.44 I (additive.gate before; res.in before S5.44)   // S6.32 (out.pan before)
-    CHECK(so.front() == static_cast<int>(Out::KeysPitch) && so.back() == static_cast<int>(Out::Additive));   // S5.44
+    CHECK(si.front() == static_cast<int>(In::Vco1Pitch) && si.back() == static_cast<int>(In::Fm6Index));   // S5.50 (additive.mix before); S5.44 I (additive.gate before; res.in before S5.44)   // S6.32 (out.pan before)
+    CHECK(so.front() == static_cast<int>(Out::KeysPitch) && so.back() == static_cast<int>(Out::Fm6));   // S5.50; S5.44
     for (int order = 0; order < numEffectOrders; ++order) {
         const auto ei = effectsMatrixInputs(order), eo = effectsMatrixOutputs(order);
         CHECK(ei.size() == 5 && eo.size() == 5);

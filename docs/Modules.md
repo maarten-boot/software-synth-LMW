@@ -24,9 +24,9 @@ pictures show the *Default* sound.
 - Synth tab: [VCO](#vco-1-vco-2-vco-3) · [NOISE](#noise) · [MIXER](#mixer) · [VCF](#vcf-1-vcf-2) ·
   [FORMANT](#formant) · [MIX 2](#mix-2) · [MVCA](#mvca-1-mvca-2-mvca-3) · [SCOPE](#scope) · [KEYS](#keys) ·
   [ENV](#env-1-env-2) · [LFO](#lfo-1-lfo-2) · [VCA](#vca) · [OUT](#out) · [SINES](#sines) ·
-  [OPERATOR](#operator) · [RESONATOR](#resonator) · [ADDITIVE](#additive)
+  [OPERATOR](#operator) · [RESONATOR](#resonator) · [ADDITIVE](#additive) · [FM 6](#fm-6)
 - Playing: [SEQ and SEQ 2](#seq-and-seq-2) · [PLAYER](#player) · [DRUMS](#drums) · [STEPS](#steps)
-- [Additive tab](#additive-tab)
+- [Additive tab](#additive-tab) · [FM 6 operators](#fm-6-operators)
 - Effects tab: [the chain](#effects-tab) · [COMB](#comb) · [ENSEMBLE](#ensemble) · [DELAY](#delay) ·
   [REVERB](#reverb) · [Effect order](#effect-order)
 - [Sound routing](#sound-routing) · [Matrix](#matrix) · [Schematic](#schematic)
@@ -175,7 +175,7 @@ sound. Tutorial: Lesson 7.
 
 ![MIX 2](images/modules/mix2.png)
 
-The second [mixer](Terms.md#mix-2), after FORMANT: it adds the RESONATOR and ADDITIVE (and any other audio) to
+The second [mixer](Terms.md#mix-2), after FORMANT: it adds the RESONATOR, ADDITIVE and FM 6 (and any other audio) to
 the main sound, each input with its own level and [pan](Terms.md#pan).
 
 <!-- modules:MIX 2 begin -->
@@ -189,11 +189,11 @@ the main sound, each input with its own level and [pan](Terms.md#pan).
 | `mix2.in1` | in | audio | from formant.out | MIX 2 input 1. Normally FORMANT (the main path) |
 | `mix2.in2` | in | audio | from res.out | MIX 2 input 2. Normally RESONATOR |
 | `mix2.in3` | in | audio | from additive.out | MIX 2 input 3. Normally ADDITIVE |
-| `mix2.in4` | in | audio | — | MIX 2 input 4: free, for any audio |
+| `mix2.in4` | in | audio | from fm6.out | MIX 2 input 4. Normally FM 6 |
 | `mix2.out` | out | audio | to vca.in | The four inputs mixed and panned |
 <!-- modules:MIX 2 end -->
 
-**Typical use**: raise Level 2 to hear the RESONATOR, Level 3 for ADDITIVE; pan two sources apart for a wide
+**Typical use**: raise Level 2 to hear the RESONATOR, Level 3 for ADDITIVE, Level 4 for FM 6; pan two sources apart for a wide
 sound. Tutorial: Lesson 2 and 9.
 
 ### MVCA 1, MVCA 2, MVCA 3
@@ -255,8 +255,8 @@ the bend range and the wheels are on the bar left of the keyboard:
 
 | Socket | In / out | Type | Normally | What it is for |
 |---|---|---|---|---|
-| `keys.pitch` | out | CV | to vco1.pitch, vco2.pitch, vco3.pitch, additive.pitch | The pitch of the key played (with glide and pitch bend), per voice |
-| `keys.gate` | out | gate | to env1.gate, env2.gate, additive.gate | On while the key is held (and the sustain pedal holds it) |
+| `keys.pitch` | out | CV | to vco1.pitch, vco2.pitch, vco3.pitch, additive.pitch, fm6.pitch | The pitch of the key played (with glide and pitch bend), per voice |
+| `keys.gate` | out | gate | to env1.gate, env2.gate, additive.gate, fm6.gate | On while the key is held (and the sustain pedal holds it) |
 | `keys.vel` | out | CV | to vca.vel | How hard the key was played, 0 to 1 |
 | `keys.mod` | out | CV | — | The mod wheel (MIDI CC 1), 0 to 1 |
 <!-- modules:KEYS end -->
@@ -489,6 +489,35 @@ Tutorial: Lesson 8.
 **Typical use**: On, MIX 2 Level 3 up and MIX 2 Level 1 down to hear only the additive sound (the presets
 *… (additive)* do this). Tutorial: Lesson 2.
 
+### FM 6
+
+![FM 6](images/modules/fm6.png)
+
+[FM](Terms.md#op-fm) with six [operators](Terms.md#operator) per voice, as on the classic FM synthesizers: sines that
+bend each other, each with its own envelope. The [algorithm](Terms.md#algorithm) says which are heard and which bend
+them. This panel switches it on and holds its sockets; the operators' own settings are under
+[FM 6 operators](#fm-6-operators). Heard through MIX 2 Level 4.
+
+<!-- modules:FM 6 begin -->
+| Setting | Parameter | Range | Default | What it does |
+|---|---|---|---|---|
+| On | `fm6.on` | Off / On | Off | On: six sine operators per voice that modulate each other, each with its own envelope. They sound through MIX 2 In 4 (raise MIX 2 Level 4) or a cable from Out. Off: nothing is computed |
+| Algorithm | `fm6.algorithm` | 32 choices: 1 … 32 | 1 | The plan: which operators are heard (carriers) and which bend them (modulators), numbered 1 to 32 as on the classic six-operator synths |
+| Level | `fm6.level` | 0 to 100 % | 100 % | Its level; the carriers together never above it |
+| Feedback | `fm6.feedback` | 0 to 100 % | 0 % | How much the plan's feedback operator bends itself: 0 a sine, up towards a saw-like buzz and noise |
+
+| Socket | In / out | Type | Normally | What it is for |
+|---|---|---|---|---|
+| `fm6.pitch` | in | CV | from keys.pitch | The pitch: 1.0 = one octave up. Normally the keys (operators set to Fixed ignore it) |
+| `fm6.fm` | in | CV, also audio | — | Frequency modulation of all six operators but the Fixed ones (also audio rate; the cable's level sets the depth, 1.0 = one octave) |
+| `fm6.gate` | in | gate | from keys.gate | Starts the six envelopes while on. Normally the keys |
+| `fm6.index` | in | CV | — | Brightness: all modulator depths times (1 + this), from none to twice. Patch ENV 2 for a bright start that mellows, an LFO or keys.mod |
+| `fm6.out` | out | audio | to mix2.in4 | The six operators' carriers summed |
+<!-- modules:FM 6 end -->
+
+**Typical use**: On, MIX 2 Level 4 up and Level 1 down to hear it alone; ENV 2 on Index for a bright start that
+mellows.
+
 ## Playing
 
 ### SEQ and SEQ 2
@@ -618,6 +647,31 @@ with its own Run, or with SEQ's when With SEQ is On, at SEQ's tempo. 9P: /steps.
 alone (a cable), the CV of track 4 on VCF 1 Cutoff. Start from Presets › Berlin school and change it, or press Rec
 beside a track and play the notes in (step record: a chord is written when all its keys are up). While STEPS runs,
 Rec records live: each key replaces the nearest step, Erase held makes the steps passing rests (live record).
+
+## FM 6 operators
+
+The settings of the six operators of [FM 6](#fm-6), numbered 1 to 6, and the envelope curves they share. Until their
+own tab is there, set them over 9P (`/params/fm6/…`), in the Python window or in a patch file.
+
+<!-- modules:FM 6 tab begin -->
+| Setting | Parameter | Range | Default | What it does |
+|---|---|---|---|---|
+| Attack curve | `fm6.attackcurve` | -100 to 100 % | 0 % | Attack curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast |
+| Decay curve | `fm6.decaycurve` | -100 to 100 % | 0 % | Decay curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast |
+| Release curve | `fm6.releasecurve` | -100 to 100 % | 0 % | Release curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast |
+| Ratio | `fm6.ratio1` … `fm6.ratio6` | 18 choices: 0.5 … 16 | 1 | The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal |
+| Fine | `fm6.fine1` … `fm6.fine6` | -0.5 to 0.5 | 0 | Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic |
+| Fixed | `fm6.fixed1` … `fm6.fixed6` | Off / On | Off | On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio |
+| Frequency | `fm6.freq1` … `fm6.freq6` | 1 to 8000 Hz | 440 Hz | The operator's pitch while Fixed is On |
+| Level | `fm6.level1` … `fm6.level6` | 0 to 100 % | 0 % (`fm6.level1` 100 %) | On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing) |
+| Delay | `fm6.delay1` … `fm6.delay6` | 0 to 5 seconds | 0 seconds | The wait from the key to the start of the operator's envelope |
+| Attack | `fm6.attack1` … `fm6.attack6` | 0 to 5 seconds | 5 ms | The time from the operator's start to its full level |
+| Decay | `fm6.decay1` … `fm6.decay6` | 0 to 10 seconds | 500 ms | The time from full level down to Sustain; on a modulator the sound mellows in this time |
+| Sustain | `fm6.sustain1` … `fm6.sustain6` | 0 to 100 % | 100 % | The part of its level the operator holds while the key stays down |
+| Release | `fm6.release1` … `fm6.release6` | 0 to 10 seconds | 200 ms | The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long |
+| Velocity | `fm6.velocity1` … `fm6.velocity6` | 0 to 100 % | 0 % | How much soft notes lower the operator's level: on a carrier softer, on a modulator darker |
+| Key scale | `fm6.keyscale1` … `fm6.keyscale6` | -100 to 100 % | 0 % | Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh |
+<!-- modules:FM 6 tab end -->
 
 ## Additive tab
 

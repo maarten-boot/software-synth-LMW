@@ -65,7 +65,7 @@ inline constexpr Unit unitOf(std::string_view name) noexcept {
         c[i] = (ch >= 'A' && ch <= 'Z') ? static_cast<char>(ch - 'A' + 'a') : ch;
     }
     const std::string_view k(c, 3);
-    if (k == "vco" || k == "add" || k == "sin" || k == "ope") return Unit::Vco;   // ADDITIVE (S5.44), SINES (S6.46), OPERATOR (S5.48): sound sources as the VCOs
+    if (k == "vco" || k == "add" || k == "sin" || k == "ope" || k == "fm6" || k == "fm ") return Unit::Vco;   // ADDITIVE (S5.44), SINES (S6.46), OPERATOR (S5.48), FM 6 (S5.50): sound sources as the VCOs
     if (k == "noi") return Unit::Noise;
     if (k == "vcf" || k == "for" || k == "com" || k == "res") return Unit::Vcf;   // FORMANT (S5.16), COMB (S7.6), RESONATOR (S6.42) are filters too
     if (k == "del" || k == "rev" || k == "ens") return Unit::Effect;   // DELAY (S7.8), REVERB, ENSEMBLE (S7.11)
@@ -188,7 +188,7 @@ inline std::optional<ThemePreset> parseTheme(std::string_view name) noexcept {
 // key: config.ini "color_<key>". New items go at the end (indices are kept).
 struct ThemeItem { std::string_view key, label; bool textOnIt; };   // textOnIt: black text on it (else a line on white)
 inline constexpr std::array<ThemeItem, 17> themeItems{{
-    {"vco", "VCO, SINES, ADDITIVE", true}, {"noise", "NOISE", true}, {"vcf", "VCF, FORMANT, COMB", true}, {"vca", "VCA", true},
+    {"vco", "VCO, SINES, ADDITIVE, FM 6", true}, {"noise", "NOISE", true}, {"vcf", "VCF, FORMANT, COMB", true}, {"vca", "VCA", true},
     {"env", "ENV", true}, {"lfo", "LFO", true}, {"mixer", "MIXER, MIX 2, OUT", true}, {"effects", "ENSEMBLE, DELAY, REVERB", true},
     {"background", "Background around the panels", true}, {"band", "Matrix highlight band", true},
     {"cable", "Cables at rest (colour)", false},

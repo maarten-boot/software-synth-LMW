@@ -113,6 +113,14 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.additiveBreathDecay = get(P::additiveBreathDecay); r.additiveBreathSustain = get(P::additiveBreathSustain);
     r.additiveBreathRelease = get(P::additiveBreathRelease); r.additiveFill = get(P::additiveFill);
     r.additiveCustom = get(P::additiveCustom);                                           // S5.44 O
+    r.fm6On = get(P::fm6On); r.fm6Level = get(P::fm6Level); r.fm6Algorithm = get(P::fm6Algorithm); r.fm6Feedback = get(P::fm6Feedback);   // S5.50
+    for (std::size_t c = 0; c < 3; ++c) r.fm6Curve[c] = get(P::fm6Curve[c]);
+    for (std::size_t k = 0; k < 6; ++k) {
+        r.fm6Ratio[k] = get(P::fm6Ratio[k]);        r.fm6Fine[k] = get(P::fm6Fine[k]);        r.fm6Fixed[k] = get(P::fm6Fixed[k]);
+        r.fm6Freq[k] = get(P::fm6Freq[k]);        r.fm6OpLevel[k] = get(P::fm6OpLevel[k]);        r.fm6Delay[k] = get(P::fm6Delay[k]);
+        r.fm6Attack[k] = get(P::fm6Attack[k]);        r.fm6Decay[k] = get(P::fm6Decay[k]);        r.fm6Sustain[k] = get(P::fm6Sustain[k]);
+        r.fm6Release[k] = get(P::fm6Release[k]);        r.fm6Velocity[k] = get(P::fm6Velocity[k]);        r.fm6KeyScale[k] = get(P::fm6KeyScale[k]);
+    }
     r.playerRecord = get(P::playerRecord); r.playerOverdub = get(P::playerOverdub);      // S5.45
     r.playerClick = get(P::playerClick); r.playerCountIn = get(P::playerCountIn); r.playerBpm = get(P::playerBpm);
     r.patchModular = get(P::patchModular);                                                // S5.47
@@ -357,6 +365,7 @@ bool LMWSynthProcessor::setModular(bool on) {
         l.mix[3] = raw.mixNoise->load();
         for (std::size_t k = 0; k < 4; ++k) l.mix2[k] = raw.mix2Level[k]->load();
         l.additiveOn = raw.additiveOn->load() >= 0.5f;
+        l.fm6On = raw.fm6On->load() >= 0.5f;                   // S5.50
         for (const auto& c : lmw::dsp::modularCables(currentPatch(), l))
             ok = requestPatch(c.in, static_cast<std::int8_t>(c.from), c.level) && ok;
         setFlag();

@@ -70,7 +70,7 @@ inline std::string panelOfBlock(std::string_view block) {
     if (block == "ENV 1") return "ENV 1 \xe2\x86\x92 VCA";
     if (block == "ENV 2") return "ENV 2 \xe2\x86\x92 VCF";
     for (const auto* name : {"KEYS", "LFO 1", "LFO 2", "VCO 1", "VCO 2", "VCO 3", "NOISE", "VCF 1", "VCF 2", "FORMANT",
-                             "MIX 2", "VCA", "OUT", "MVCA 1", "MVCA 2", "MVCA 3", "SCOPE", "SEQ", "SEQ 2", "RESONATOR", "ADDITIVE"})
+                             "MIX 2", "VCA", "OUT", "MVCA 1", "MVCA 2", "MVCA 3", "SCOPE", "SEQ", "SEQ 2", "RESONATOR", "ADDITIVE", "FM 6"})
         if (block == name) return std::string(block);
     return {};
 }
@@ -108,6 +108,7 @@ inline const std::vector<Block>& blocks() {
           Out::Steps3Pitch, Out::Steps3Gate, Out::Steps3Vel, Out::Steps3Cv, Out::Steps4Pitch, Out::Steps4Gate, Out::Steps4Vel, Out::Steps4Cv}},
         {"RESONATOR", Shape::Triangle, {68, 46, 12, 10}, {In::ResIn}, {Out::Res}},   // Spec S5.38: into MIX 2 in 2
         {"ADDITIVE", Shape::Triangle, {86, 37, 12, 12}, {In::AdditivePitch, In::AdditiveFm, In::AdditiveGate, In::AdditiveBright, In::AdditiveMix}, {Out::Additive}},   // Spec S5.44: into MIX 2 in 3 (I: Bright, Mix)
+        {"FM 6",   Shape::Triangle, {86, 52, 12, 12}, {In::Fm6Pitch, In::Fm6Fm, In::Fm6Gate, In::Fm6Index}, {Out::Fm6}},   // Spec S5.50: into MIX 2 in 4
         // Spec S7.6: the effects rack; MAIN (what is heard) has the line-out symbol OUT had before. Since S6.31 on
         // the Effects tab's page, from SYNTH (out.out, as the Effects tab's SYNTH panel); before at the bottom of the
         // synth page (y 70, user 2026-11-26; y 40 before that).
@@ -295,7 +296,8 @@ public:
                 || name == "EFFECTS" || name == "SYNTH"               // S6.31
                 || name.starts_with("MVCA")                           // S5.32
                 || name == "SCOPE"                                    // S6.32
-                || name == "STEPS";                                   // S5.49 (Phase 108)
+                || name == "STEPS"                                    // S5.49 (Phase 108)
+                || name == "FM 6";                                    // S5.50
         };
         for (std::size_t i = 0; i < l.pos.size(); ++i) {           // the others: inside, not on each other
             if (!named[i] && later(blocks()[i].name)) continue;

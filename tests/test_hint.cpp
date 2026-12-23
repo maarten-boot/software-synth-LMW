@@ -14,7 +14,7 @@ static int failures = 0;
 static UseParams defaults() {                            // as test_unused: the default faders
     UseParams u;
     for (const In i : {In::MixIn2, In::MixIn3, In::MixIn4, In::Vco1Fm, In::Vco2Fm, In::Vco3Fm, In::Vco1Pm, In::Vco2Pm,
-                       In::Vco3Pm, In::Vcf1Cutoff, In::Vcf2Cutoff, In::FormantVowel, In::Mix2In2, In::Mix2In3, In::VcaMod})
+                       In::Vco3Pm, In::Vcf1Cutoff, In::Vcf2Cutoff, In::FormantVowel, In::Mix2In2, In::Mix2In3, In::Mix2In4, In::VcaMod})
         u.gain[static_cast<std::size_t>(i)] = 0.0f;
     for (const Out o : {Out::Formant, Out::CombOut, Out::EnsembleOut, Out::DelayOut, Out::ReverbOut})
         u.passing[static_cast<std::size_t>(o)] = true;

@@ -5,6 +5,7 @@
 // All methods are RT-safe: no allocation, locks or I/O.
 #pragma once
 #include "dsp/Additive.h"
+#include "dsp/Fm6.h"
 #include "dsp/Adsr.h"
 #include "dsp/Formant.h"
 #include "dsp/Ladder.h"
@@ -92,6 +93,8 @@ struct ModParams {
     bool resUsed = false;                                // set by the engine: MIX 2 Level 2 above 0 or res.out patched
     AdditiveParams additive;                             // Spec S5.44: ADDITIVE
     bool additiveUsed = false;                           // set by the engine: On, and MIX 2 Level 3 above 0 or additive.out patched
+    Fm6Params fm6;                                       // Spec S5.50: FM 6
+    bool fm6Used = false;                                // set by the engine: On, and MIX 2 Level 4 above 0 or fm6.out patched
     bool mix2Panned() const noexcept {                   // a MIX 2 input off the centre: the voice is stereo
         for (std::size_t k = 0; k < 4; ++k) if (mix2Pan[k] != 0.0f && mix2Level[k] != 0.0f) return true;
         return false;
@@ -147,6 +150,8 @@ public:
         resonator.prepare(sr);                           // Spec S5.38
         additive.prepare(sr);                            // Spec S5.44
         addGateWasOn = false; addKeyGated = true;
+        fm6.prepare(sr);                                 // Spec S5.50
+        fm6GateWasOn = false; fm6KeyGated = true;
         vcf2Wet = 0.0f; vcf2WetStep = static_cast<float>(1.0 / (0.02 * sr));
         formantWet = 0.0f; formantActive = false;
         gate = keyDown = false; played = false; lastPitch.fill(1e9);
@@ -187,12 +192,14 @@ public:
         if (keyGated(In::Env1Gate, patch)) env1.noteOn();
         if (keyGated(In::Env2Gate, patch)) env2.noteOn();
         if (keyGated(In::AdditiveGate, patch)) additive.noteOn(vel);   // S5.44 (H: velocity)
+        if (keyGated(In::Fm6Gate, patch)) fm6.noteOn(vel);             // S5.50
     }
     void noteOff(const Patch& patch) noexcept {
         gate = false; keyDown = false;
         if (keyGated(In::Env1Gate, patch)) env1.noteOff();
         if (keyGated(In::Env2Gate, patch)) env2.noteOff();
         if (keyGated(In::AdditiveGate, patch)) additive.noteOff();   // S5.44
+        if (keyGated(In::Fm6Gate, patch)) fm6.noteOff();             // S5.50
     }
     // Key released: with the sustain pedal down the voice keeps sounding (gate stays open).
     void releaseKey(bool sustainPedal, const Patch& patch) noexcept { keyDown = false; if (!sustainPedal) noteOff(patch); }
@@ -344,6 +351,22 @@ public:
             out[o(Out::Additive)] = 0.0f;
         }
 
+        // Spec S5.50: FM 6, as ADDITIVE only while in use; fm6.fm adds 1.0 per octave, fm6.index scales the depths.
+        if (mp.fm6Used) {
+            followGate(fm6, In::Fm6Gate, fm6GateWasOn, fm6KeyGated, g, patch);
+            double semis = patch.onlySource(In::Fm6Pitch, Out::KeysPitch)
+                ? keySemitones : 12.0 * static_cast<double>(read(In::Fm6Pitch, g, patch));
+            if (patch.isPatched(In::Fm6Fm)) {
+                const float fm = read(In::Fm6Fm, g, patch);
+                if (std::isfinite(fm)) semis += 12.0 * static_cast<double>(std::clamp(fm, -8.0f, 8.0f));
+            }
+            if (!std::isfinite(semis)) semis = keySemitones;
+            out[o(Out::Fm6)] = fm6.next(mp.fm6, std::clamp(semis, -96.0, 96.0),
+                                        patch.isPatched(In::Fm6Index) ? read(In::Fm6Index, g, patch) : 0.0f);
+        } else {
+            out[o(Out::Fm6)] = 0.0f;
+        }
+
         // MIX 2 (Spec S5.26; four since S5.40): inputs with a level each; while one with a level is panned off the centre the
         // voice is stereo from here (a left and a right sum, equal power, centre = 1 on both sides); mix2.out is
         // their average. With the defaults (In 1 100 %, the others 0 %) it is exactly formant.out, as before.
@@ -400,6 +423,7 @@ public:
     void strikeResonator(const ResParams& p, float velocity) noexcept { resonator.tune(p, note); resonator.strike(p, velocity); }
     void setAdditive(const AdditiveParams& p) noexcept { additive.set(p); }   // Spec S5.44
     const AdditiveVoice& additiveVoice() const noexcept { return additive; }
+    void setFm6(const Fm6Params& p) noexcept { fm6.set(p); }                  // Spec S5.50
     const Adsr& envelope() const noexcept { return env1; }
     float output(Out which) const noexcept { return out[o(which)]; }
 
@@ -410,14 +434,14 @@ private:
     // Spec S5.8: an envelope gated by a signal other than keys.gate starts on a rising edge
     // (crossing 0.5 upward) and releases on a falling one. When the gate goes back to the keys, an
     // envelope left open while the key is up is released.
-    template <class Env>                                 // an Adsr, or ADDITIVE's nine (S5.44)
+    template <class Env>                                 // an Adsr, ADDITIVE's nine (S5.44) or FM 6's six (S5.50)
     void followGate(Env& env, In gateIn, bool& wasOn, bool& wasKeyGated, const GlobalSignals& g,
                     const Patch& patch) noexcept {
         const bool on = read(gateIn, g, patch) > gateThreshold;
         const bool keys = keyGated(gateIn, patch);
         if (!keys) {
             if (on && !wasOn) {
-                if constexpr (std::is_same_v<Env, AdditiveVoice>) env.noteOn(velocity);   // S5.44 H: the last key velocity
+                if constexpr (std::is_same_v<Env, AdditiveVoice> || std::is_same_v<Env, Fm6Voice>) env.noteOn(velocity);   // S5.44 H: the last key velocity
                 else env.noteOn();
             } else if (!on && wasOn) env.noteOff();
         } else if (!wasKeyGated && !gate && env.isActive()) {
@@ -480,6 +504,8 @@ private:
     Resonator resonator;                       // Spec S5.38
     AdditiveVoice additive;                    // Spec S5.44
     bool addGateWasOn = false, addKeyGated = true;   // S5.44: additive.gate as the ENVs' gates
+    Fm6Voice fm6;                              // Spec S5.50
+    bool fm6GateWasOn = false, fm6KeyGated = true;
     float formantWet = 0.0f;                   // smoothed formant.mix; 0 = bypassed
     bool formantActive = false;
     static inline const double maxCutoffLog2 = std::log2(Ladder::maxCutoff);
@@ -731,10 +757,13 @@ private:
             l.mix = {mod.mixVco[0], mod.mixVco[1], mod.mixVco[2], mod.mixNoise};
             l.mix2 = mod.mix2Level;
             l.additiveOn = mod.additive.on;
+            l.fm6On = mod.fm6.on;                             // S5.50
             const auto use = moduleUse(patch, l);
             mod.resUsed = use.res;
             mod.additiveUsed = use.additive;
             if (mod.additiveUsed) for (auto& v : voices) v.setAdditive(mod.additive);   // the table into the envelopes
+            mod.fm6Used = use.fm6;
+            if (mod.fm6Used) for (auto& v : voices) v.setFm6(mod.fm6);
             vcoUsed = use.vco;
         }
         globalOnOut = false;

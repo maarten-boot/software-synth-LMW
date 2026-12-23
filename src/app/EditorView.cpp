@@ -2,6 +2,7 @@
 // LMWSynthEditor: tabs, Schematic layout, play strip, scrolling, 9P /preset /view /snapshot, use (Spec S2.5: split from PluginEditor.cpp, code unchanged).
 #include "ChangesText.h"   // generated from architecture/Changes.md
 #include "TermsView.h"
+#include "app/Fm6Text.h"
 #include "SocketRing.h"
 #include "PluginEditor.h"
 #include "ThemeInk.h"
@@ -671,6 +672,16 @@ std::string LMWSynthEditor::modulesJson() {
         for (auto* child : c->getChildren()) walk(child, mod);
     };
     walk(this, "Keyboard bar");
+    for (const auto& t : lmw::app::fm6Texts) {                  // Spec S5.50: the operators' settings (no control has them yet)
+        if (views.find("FM 6 tab") == views.end()) order.push_back("FM 6 tab");
+        const juce::String id(t.id);
+        for (int n = 1; n <= (id.contains("#") ? lmw::dsp::fm6Ops : 1); ++n) {
+            const auto one = id.replace("#", juce::String(n));
+            if (!seen.insert(one).second) continue;
+            auto& list = views["FM 6 tab"];
+            list += std::string(list.empty() ? "" : ",") + "\n    {\"id\": " + esc(one) + ", \"label\": " + esc(t.label) + ", \"tip\": " + esc(t.tip) + "}";
+        }
+    }
     if (views.find("Effect order") == views.end()) order.push_back("Effect order");
     if (seen.insert(lmw::param::effectsOrder).second)
         views["Effect order"] += "\n    {\"id\": " + esc(lmw::param::effectsOrder) + ", \"label\": \"Order\", \"tip\": "

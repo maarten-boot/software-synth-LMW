@@ -10,15 +10,15 @@
 
 namespace lmw::dsp {
 
-// The levels that decide whether a module runs: mix.vco1..3 and mix.noise, mix2.level1..4, additive.on.
+// The levels that decide whether a module runs: mix.vco1..3 and mix.noise, mix2.level1..4, additive.on, fm6.on.
 struct UseLevels {
     std::array<float, 4> mix{1.0f, 0.0f, 0.0f, 0.0f};
     std::array<float, 4> mix2{1.0f, 0.0f, 0.0f, 0.0f};
-    bool additiveOn = false;
+    bool additiveOn = false, fm6On = false;
 };
 struct ModuleUse {
     std::array<bool, numVcos> vco{true, false, false};
-    bool res = false, additive = false;
+    bool res = false, additive = false, fm6 = false;
 };
 
 namespace detail {
@@ -32,12 +32,13 @@ inline bool feedsAnyInput(const Patch& p, Out o) noexcept {
 
 // Spec S5.10, S5.38, S5.44: a VCO runs when a mixer input with its level above 0, or any other input, reads it;
 // RESONATOR when MIX 2 Level 2 is above 0 and in 2 reads only it, or res.out is patched; ADDITIVE likewise (in 3),
-// and only while On.
+// and only while On; FM 6 (S5.50) as ADDITIVE, at in 4.
 inline ModuleUse moduleUse(const Patch& patch, const UseLevels& l) noexcept {
     ModuleUse u;
     u.res = (l.mix2[1] > 0.0f && patch.onlySource(In::Mix2In2, Out::Res)) || detail::feedsAnyInput(patch, Out::Res);
     u.additive = l.additiveOn
               && ((l.mix2[2] > 0.0f && patch.onlySource(In::Mix2In3, Out::Additive)) || detail::feedsAnyInput(patch, Out::Additive));
+    u.fm6 = l.fm6On && ((l.mix2[3] > 0.0f && patch.onlySource(In::Mix2In4, Out::Fm6)) || detail::feedsAnyInput(patch, Out::Fm6));
     u.vco.fill(false);
     for (int i = 0; i < numInputs; ++i) {
         const auto in = static_cast<In>(i);
@@ -57,7 +58,7 @@ struct ModularCable { In in; Out from; float level; };
 
 // Switching on (choice B b): the default paths of the synth inputs without a cable that carry sound now. Left out:
 // a path into a MIX / MIX 2 input whose level is 0, and a path from or to a module that does not run (VCO, RESONATOR,
-// ADDITIVE). `p` is the patch as it plays now (not modular).
+// ADDITIVE, FM 6). `p` is the patch as it plays now (not modular).
 inline std::vector<ModularCable> modularCables(const Patch& p, const UseLevels& l) {
     std::vector<ModularCable> v;
     if (p.modular()) return v;
@@ -73,6 +74,7 @@ inline std::vector<ModularCable> modularCables(const Patch& p, const UseLevels& 
         for (int n = 0; n < numVcos; ++n)
             if ((in == vcoPitchIn(n) || in == vcoFmIn(n) || in == vcoPmIn(n) || in == vcoShapeIn(n)) && !vcoRuns(n)) targetRuns = false;
         if ((in == In::AdditivePitch || in == In::AdditiveFm || in == In::AdditiveGate) && !use.additive) targetRuns = false;
+        if (in >= In::Fm6Pitch && in <= In::Fm6Index && !use.fm6) targetRuns = false;
         if (in == In::ResIn && !use.res) targetRuns = false;
         if (!targetRuns) continue;
         const auto ns = p.normals(in);
@@ -81,7 +83,8 @@ inline std::vector<ModularCable> modularCables(const Patch& p, const UseLevels& 
             if (nm.source == noSource) continue;
             const int vco = static_cast<int>(nm.source) - static_cast<int>(Out::Vco1);
             if (vco >= 0 && vco < numVcos && !vcoRuns(vco)) continue;
-            if ((nm.source == Out::Res && !use.res) || (nm.source == Out::Additive && !use.additive)) continue;
+            if ((nm.source == Out::Res && !use.res) || (nm.source == Out::Additive && !use.additive)
+                || (nm.source == Out::Fm6 && !use.fm6)) continue;
             v.push_back({in, nm.source, nm.level});
         }
     }

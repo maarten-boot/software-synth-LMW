@@ -232,6 +232,24 @@ inline constexpr const char* drumsRate  = "drums.rate";
 inline constexpr const char* drumsSwing = "drums.swing";
 inline constexpr const char* drumsLevel = "drums.level";
 inline constexpr const char* drumsKeyStart = "drums.keystart";   // Spec S5.41
+// Spec S5.50: FM 6 (added last): On, Level, Algorithm, Feedback, the shared curves; per operator twelve settings.
+inline constexpr const char* fm6On        = "fm6.on";
+inline constexpr const char* fm6Level     = "fm6.level";
+inline constexpr const char* fm6Algorithm = "fm6.algorithm";
+inline constexpr const char* fm6Feedback  = "fm6.feedback";
+inline constexpr std::array<const char*, 3> fm6Curve{"fm6.attackcurve", "fm6.decaycurve", "fm6.releasecurve"};
+inline constexpr std::array<const char*, 6> fm6Ratio{"fm6.ratio1", "fm6.ratio2", "fm6.ratio3", "fm6.ratio4", "fm6.ratio5", "fm6.ratio6"};
+inline constexpr std::array<const char*, 6> fm6Fine{"fm6.fine1", "fm6.fine2", "fm6.fine3", "fm6.fine4", "fm6.fine5", "fm6.fine6"};
+inline constexpr std::array<const char*, 6> fm6Fixed{"fm6.fixed1", "fm6.fixed2", "fm6.fixed3", "fm6.fixed4", "fm6.fixed5", "fm6.fixed6"};
+inline constexpr std::array<const char*, 6> fm6Freq{"fm6.freq1", "fm6.freq2", "fm6.freq3", "fm6.freq4", "fm6.freq5", "fm6.freq6"};
+inline constexpr std::array<const char*, 6> fm6OpLevel{"fm6.level1", "fm6.level2", "fm6.level3", "fm6.level4", "fm6.level5", "fm6.level6"};
+inline constexpr std::array<const char*, 6> fm6Delay{"fm6.delay1", "fm6.delay2", "fm6.delay3", "fm6.delay4", "fm6.delay5", "fm6.delay6"};
+inline constexpr std::array<const char*, 6> fm6Attack{"fm6.attack1", "fm6.attack2", "fm6.attack3", "fm6.attack4", "fm6.attack5", "fm6.attack6"};
+inline constexpr std::array<const char*, 6> fm6Decay{"fm6.decay1", "fm6.decay2", "fm6.decay3", "fm6.decay4", "fm6.decay5", "fm6.decay6"};
+inline constexpr std::array<const char*, 6> fm6Sustain{"fm6.sustain1", "fm6.sustain2", "fm6.sustain3", "fm6.sustain4", "fm6.sustain5", "fm6.sustain6"};
+inline constexpr std::array<const char*, 6> fm6Release{"fm6.release1", "fm6.release2", "fm6.release3", "fm6.release4", "fm6.release5", "fm6.release6"};
+inline constexpr std::array<const char*, 6> fm6Velocity{"fm6.velocity1", "fm6.velocity2", "fm6.velocity3", "fm6.velocity4", "fm6.velocity5", "fm6.velocity6"};
+inline constexpr std::array<const char*, 6> fm6KeyScale{"fm6.keyscale1", "fm6.keyscale2", "fm6.keyscale3", "fm6.keyscale4", "fm6.keyscale5", "fm6.keyscale6"};
 // Spec S5.44: ADDITIVE (added last): On, Level, Set, LFO rate, the shared curves, and the table, row by row
 // (dsp::AddRow order) and sine 1-9.
 inline constexpr const char* additiveOn      = "additive.on";
@@ -789,6 +807,9 @@ private:
         std::atomic<float> *playerRecord{}, *playerOverdub{}, *playerClick{}, *playerCountIn{}, *playerBpm{};   // S5.45
         std::atomic<float>* patchModular{};                                           // S5.47
         std::array<std::atomic<float>*, 9> additiveRatio{};
+        std::atomic<float> *fm6On{}, *fm6Level{}, *fm6Algorithm{}, *fm6Feedback{};               // Spec S5.50
+        std::array<std::atomic<float>*, 3> fm6Curve{};
+        std::array<std::atomic<float>*, 6> fm6Ratio{}, fm6Fine{}, fm6Fixed{}, fm6Freq{}, fm6OpLevel{}, fm6Delay{}, fm6Attack{}, fm6Decay{}, fm6Sustain{}, fm6Release{}, fm6Velocity{}, fm6KeyScale{};
         std::array<std::array<std::atomic<float>*, 9>, 8> additiveTable{};
         std::array<std::atomic<float>*, 2> sinesSetX{}, sinesChainX{}, sinesLinkX{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};

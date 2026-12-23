@@ -400,5 +400,37 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
                                                            juce::StringArray{"Off", "On"}, 0),
               std::make_unique<juce::AudioParameterInt>(juce::ParameterID{P::stepsTranspose[t], 1}, name + " Transpose", -24, 24, 0));
     }
+    // Spec S5.50 (Phase 109): FM 6 (added last; Off: nothing is computed). Init: operator 1 alone, a sine.
+    {
+        juce::StringArray algorithms, ratios;
+        for (int a = 1; a <= lmw::dsp::fm6Algorithms; ++a) algorithms.add(juce::String(a));
+        for (const float r : lmw::dsp::opFmRatios) ratios.add(juce::String(r, r == std::floor(r) ? 0 : 1));
+        const juce::StringArray offOn{"Off", "On"};
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::fm6On, 1}, "FM 6 On", offOn, 0),
+              f(P::fm6Level, "FM 6 Level", Range(0.0f, 1.0f), 1.0f, percent),
+              std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::fm6Algorithm, 1}, "FM 6 Algorithm", algorithms, 0),
+              f(P::fm6Feedback, "FM 6 Feedback", Range(0.0f, 1.0f), 0.0f, percent),
+              f(P::fm6Curve[0], "FM 6 Attack curve", Range(-1.0f, 1.0f), 0.0f, percent),
+              f(P::fm6Curve[1], "FM 6 Decay curve", Range(-1.0f, 1.0f), 0.0f, percent),
+              f(P::fm6Curve[2], "FM 6 Release curve", Range(-1.0f, 1.0f), 0.0f, percent));
+        const lmw::dsp::Fm6Params init;
+        for (std::size_t k = 0; k < 6; ++k) {
+            const auto& o = init.op[k];
+            const juce::String name = "FM 6 Op " + juce::String(static_cast<int>(k) + 1) + " ";
+            l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::fm6Ratio[k], 1}, name + "Ratio", ratios, 1),
+                  f(P::fm6Fine[k], (name + "Fine").toRawUTF8(), Range(-0.5f, 0.5f, 0.001f), 0.0f,
+                    attr([](float v) { return tx::printf1("%+.3f", v); }, tx::parseNumber, "")),
+                  std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::fm6Fixed[k], 1}, name + "Fixed", offOn, 0),
+                  f(P::fm6Freq[k], (name + "Frequency").toRawUTF8(), logRange(1.0f, 8000.0f, 200.0f), o.freq, hertz),
+                  f(P::fm6OpLevel[k], (name + "Level").toRawUTF8(), Range(0.0f, 1.0f), o.level, percent),
+                  f(P::fm6Delay[k], (name + "Delay").toRawUTF8(), time(5.0f), o.delay, seconds),
+                  f(P::fm6Attack[k], (name + "Attack").toRawUTF8(), time(5.0f), o.attack, seconds),
+                  f(P::fm6Decay[k], (name + "Decay").toRawUTF8(), time(10.0f), o.decay, seconds),
+                  f(P::fm6Sustain[k], (name + "Sustain").toRawUTF8(), Range(0.0f, 1.0f), o.sustain, percent),
+                  f(P::fm6Release[k], (name + "Release").toRawUTF8(), time(10.0f), o.release, seconds),
+                  f(P::fm6Velocity[k], (name + "Velocity").toRawUTF8(), Range(0.0f, 1.0f), o.velocity, percent),
+                  f(P::fm6KeyScale[k], (name + "Key scale").toRawUTF8(), Range(-1.0f, 1.0f), o.keyScale, percent));
+        }
+    }
     return l;
 }

@@ -20,7 +20,7 @@ public:
     }
     static constexpr float varyRange = 0.25f;           // Vary 100 %: A, D, R each within +-25 %
 
-    void setSampleRate(double sr) noexcept { sampleRate = sr; }
+    void setSampleRate(double sr) noexcept { sampleRate = sr; sustainStep = 1.0f / static_cast<float>(0.02 * sr); }
     // Spec S5.43: delay in seconds, vary 0..1, curves -1..+1 (attack, decay, release).
     void setShape(float delaySec, float varyAmount, float attackCurve, float decayCurve, float releaseCurve) noexcept {
         delay = std::max(0.0f, delaySec); vary = std::clamp(varyAmount, 0.0f, 1.0f);
@@ -82,8 +82,7 @@ public:
                 break;
             }
             case Stage::Sustain: {                     // glide to a changed sustain level over 20 ms
-                const float step = 1.0f / static_cast<float>(0.02 * sampleRate);
-                level += std::clamp(sustain - level, -step, step);
+                level += std::clamp(sustain - level, -sustainStep, sustainStep);
                 break;
             }
             case Stage::Release:
@@ -106,6 +105,7 @@ public:
 
 private:
     double sampleRate = 48000.0;
+    float sustainStep = 1.0f / static_cast<float>(0.02 * 48000.0);   // once per rate, not a division per sample (S5.50)
     float attack = 0.01f, decay = 0.1f, sustain = 0.8f, release = 0.2f;
     float level = 0.0f, releaseStep = 0.0f;
     Stage stage = Stage::Idle;

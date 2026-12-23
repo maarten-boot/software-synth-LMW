@@ -346,6 +346,21 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     m.res.damping = r.resDamping->load(); m.res.spread = r.resSpread->load(); m.res.position = r.resPosition->load();
     m.res.strike = static_cast<lmw::dsp::ResStrike>(std::clamp(static_cast<int>(r.resStrike->load() + 0.5f), 0, 2));
     m.res.hardness = r.resHardness->load(); m.res.level = r.resLevel->load();
+    m.fm6.on = r.fm6On->load() >= 0.5f;                                                // S5.50
+    if (m.fm6.on) {
+        m.fm6.level = r.fm6Level->load(); m.fm6.feedback = r.fm6Feedback->load();
+        m.fm6.algorithm = std::clamp(static_cast<int>(r.fm6Algorithm->load() + 0.5f), 0, lmw::dsp::fm6Algorithms - 1);
+        m.fm6.attackCurve = r.fm6Curve[0]->load(); m.fm6.decayCurve = r.fm6Curve[1]->load(); m.fm6.releaseCurve = r.fm6Curve[2]->load();
+        for (std::size_t k = 0; k < 6; ++k) {
+            auto& op = m.fm6.op[k];
+            op.ratio = lmw::dsp::opFmRatios[static_cast<std::size_t>(std::clamp(static_cast<int>(r.fm6Ratio[k]->load() + 0.5f), 0,
+                                                                                static_cast<int>(lmw::dsp::opFmRatios.size()) - 1))];
+            op.fine = r.fm6Fine[k]->load(); op.fixed = r.fm6Fixed[k]->load() >= 0.5f; op.freq = r.fm6Freq[k]->load();
+            op.level = r.fm6OpLevel[k]->load(); op.delay = r.fm6Delay[k]->load(); op.attack = r.fm6Attack[k]->load();
+            op.decay = r.fm6Decay[k]->load(); op.sustain = r.fm6Sustain[k]->load(); op.release = r.fm6Release[k]->load();
+            op.velocity = r.fm6Velocity[k]->load(); op.keyScale = r.fm6KeyScale[k]->load();
+        }
+    }
     m.additive.on = r.additiveOn->load() >= 0.5f;                                      // S5.44
     if (m.additive.on) {
         m.additive.level = r.additiveLevel->load();

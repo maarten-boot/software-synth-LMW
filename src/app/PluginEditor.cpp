@@ -777,6 +777,22 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         stepsGroup = static_cast<int>(groups.size());
         groups.push_back({"STEPS", 4, {panel}, {}, 4});
     }
+    {   // Spec S5.50 (Phase 109): FM 6 — after STEPS (panel numbers in saved layouts stay), in the last row.
+        juce::StringArray algorithms;
+        for (int a = 1; a <= lmw::dsp::fm6Algorithms; ++a) algorithms.add(juce::String(a));
+        fm6Group = static_cast<int>(groups.size());
+        groups.push_back({"FM 6", 4, {
+            stacked(addChoice(P::fm6On, "On", {"Off", "On"},
+                              "On: six sine operators per voice that modulate each other, each with its own envelope. They sound "
+                              "through MIX 2 In 4 (raise MIX 2 Level 4) or a cable from Out. Off: nothing is computed"),
+                    addChoice(P::fm6Algorithm, "Algorithm", algorithms,
+                              "The plan: which operators are heard (carriers) and which bend them (modulators), numbered 1 to 32 as on "
+                              "the classic six-operator synths")),
+            addFader(P::fm6Level, "Level", [] { return juce::String("Its level; the carriers together never above it"); }),
+            addFader(P::fm6Feedback, "Feedback", [] {
+                return juce::String("How much the plan's feedback operator bends itself: 0 a sine, up towards a saw-like buzz and noise");
+            })}, {}, 4});   // 4 columns: Edit... goes into the last one (Phase 110)
+    }
 
     // Spec S6.5, S6.16: rack. A row holds as many columns as fit on the widest screen (at least the widest
     // default row); panels can be moved into up to kMaxRows rows (10, S6.44). The layout is remembered.
@@ -799,7 +815,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                 {"MVCA 1", "MVCA 2", "MVCA 3", "MIXER", "VCF 1", "VCF 2", "FORMANT", "SCOPE"},   // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "ENV 1", "VCA", "OUT"},                                        // S5.40: LFO 2 to row 4 (MIX 2 wider)
                 {"SINES", "OPERATOR", "RESONATOR", "ADDITIVE", "LFO 2"},                          // S5.34, S5.48, S5.38, S5.44: a 4th row
-                {"SEQ", "SEQ 2", "PLAYER", "STEPS"}};                                                      // S5.35-S5.37: the sequencers, a 5th row
+                {"SEQ", "SEQ 2", "PLAYER", "STEPS", "FM 6"}};   // S5.50: FM 6 here, row 4 is as wide as a 1920 screen; S5.35-S5.37: the sequencers, a 5th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
             for (std::size_t r = 0; r < order.size(); ++r)
@@ -880,6 +896,11 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         ports.push_back({static_cast<std::size_t>(additiveGroup), 2, false, in(In::AdditiveBright), "Bright"});   // S5.44 I
         ports.push_back({static_cast<std::size_t>(additiveGroup), 2, false, in(In::AdditiveMix), "Mix"});
         ports.push_back({static_cast<std::size_t>(additiveGroup), 3, true, out(Out::Additive), "Out"});
+        ports.push_back({static_cast<std::size_t>(fm6Group), 0, false, in(In::Fm6Pitch), "Pitch"});   // Spec S5.50
+        ports.push_back({static_cast<std::size_t>(fm6Group), 0, false, in(In::Fm6Fm), "FM"});
+        ports.push_back({static_cast<std::size_t>(fm6Group), 1, false, in(In::Fm6Gate), "Gate"});
+        ports.push_back({static_cast<std::size_t>(fm6Group), 1, false, in(In::Fm6Index), "Index"});
+        ports.push_back({static_cast<std::size_t>(fm6Group), 2, true, out(Out::Fm6), "Out"});
         ports.push_back({static_cast<std::size_t>(seq2Group), 9, true, out(Out::Seq2Pitch), "Pitch"});   // Spec S5.36
         ports.push_back({static_cast<std::size_t>(seq2Group), 10, true, out(Out::Seq2Gate), "Gate"});
         ports.push_back({static_cast<std::size_t>(seq2Group), 11, true, out(Out::Seq2Accent), "Accent"});

@@ -870,7 +870,7 @@
     {
      "name": "mix2.in4",
      "dir": "in",
-     "use": "MIX 2 input 4: free, for any audio"
+     "use": "MIX 2 input 4. Normally FM 6"
     },
     {
      "name": "mix2.out",
@@ -2120,6 +2120,60 @@
    ]
   },
   {
+   "title": "FM 6",
+   "tab": "Synth",
+   "row": 4,
+   "settings": [
+    {
+     "id": "fm6.on",
+     "label": "On",
+     "tip": "On: six sine operators per voice that modulate each other, each with its own envelope. They sound through MIX 2 In 4 (raise MIX 2 Level 4) or a cable from Out. Off: nothing is computed"
+    },
+    {
+     "id": "fm6.algorithm",
+     "label": "Algorithm",
+     "tip": "The plan: which operators are heard (carriers) and which bend them (modulators), numbered 1 to 32 as on the classic six-operator synths"
+    },
+    {
+     "id": "fm6.level",
+     "label": "Level",
+     "tip": "Its level; the carriers together never above it\nScale: linear"
+    },
+    {
+     "id": "fm6.feedback",
+     "label": "Feedback",
+     "tip": "How much the plan's feedback operator bends itself: 0 a sine, up towards a saw-like buzz and noise\nScale: linear"
+    }
+   ],
+   "sockets": [
+    {
+     "name": "fm6.pitch",
+     "dir": "in",
+     "use": "The pitch: 1.0 = one octave up. Normally the keys (operators set to Fixed ignore it)"
+    },
+    {
+     "name": "fm6.fm",
+     "dir": "in",
+     "use": "Frequency modulation of all six operators but the Fixed ones (also audio rate; the cable's level sets the depth, 1.0 = one octave)"
+    },
+    {
+     "name": "fm6.gate",
+     "dir": "in",
+     "use": "Starts the six envelopes while on. Normally the keys"
+    },
+    {
+     "name": "fm6.index",
+     "dir": "in",
+     "use": "Brightness: all modulator depths times (1 + this), from none to twice. Patch ENV 2 for a bright start that mellows, an LFO or keys.mod"
+    },
+    {
+     "name": "fm6.out",
+     "dir": "out",
+     "use": "The six operators' carriers summed"
+    }
+   ]
+  },
+  {
    "title": "SYNTH",
    "tab": "Effects",
    "row": 0,
@@ -3245,6 +3299,386 @@
      "id": "layer.split",
      "label": "",
      "tip": "The split key (Split low / high): also by dragging on the bar below, and marked on the keyboard"
+    }
+   ]
+  },
+  {
+   "title": "FM 6 tab",
+   "settings": [
+    {
+     "id": "fm6.attackcurve",
+     "label": "Attack curve",
+     "tip": "Attack curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast"
+    },
+    {
+     "id": "fm6.decaycurve",
+     "label": "Decay curve",
+     "tip": "Decay curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast"
+    },
+    {
+     "id": "fm6.releasecurve",
+     "label": "Release curve",
+     "tip": "Release curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast"
+    },
+    {
+     "id": "fm6.ratio1",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.ratio2",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.ratio3",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.ratio4",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.ratio5",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.ratio6",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.fine1",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fine2",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fine3",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fine4",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fine5",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fine6",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fixed1",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.fixed2",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.fixed3",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.fixed4",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.fixed5",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.fixed6",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.freq1",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.freq2",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.freq3",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.freq4",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.freq5",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.freq6",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.level1",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.level2",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.level3",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.level4",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.level5",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.level6",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.delay1",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.delay2",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.delay3",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.delay4",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.delay5",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.delay6",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.attack1",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.attack2",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.attack3",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.attack4",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.attack5",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.attack6",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.decay1",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.decay2",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.decay3",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.decay4",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.decay5",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.decay6",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.sustain1",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.sustain2",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.sustain3",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.sustain4",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.sustain5",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.sustain6",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.release1",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.release2",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.release3",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.release4",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.release5",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.release6",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.velocity1",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.velocity2",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.velocity3",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.velocity4",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.velocity5",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.velocity6",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.keyscale1",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.keyscale2",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.keyscale3",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.keyscale4",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.keyscale5",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.keyscale6",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
     }
    ]
   },
@@ -10757,6 +11191,958 @@
    "min": -24,
    "max": 24,
    "default": 0
+  },
+  {
+   "id": "fm6.on",
+   "name": "FM 6 On",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "fm6.level",
+   "name": "FM 6 Level",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.algorithm",
+   "name": "FM 6 Algorithm",
+   "kind": "choice",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "fm6.feedback",
+   "name": "FM 6 Feedback",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.attackcurve",
+   "name": "FM 6 Attack curve",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.decaycurve",
+   "name": "FM 6 Decay curve",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.releasecurve",
+   "name": "FM 6 Release curve",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.ratio1",
+   "name": "FM 6 Op 1 Ratio",
+   "kind": "choice",
+   "choices": [
+    "0.5",
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "3.5",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "16"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "fm6.fine1",
+   "name": "FM 6 Op 1 Fine",
+   "kind": "float",
+   "min": -0.5,
+   "max": 0.5,
+   "default": 0.0,
+   "unit": "",
+   "step": 0.001,
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.fixed1",
+   "name": "FM 6 Op 1 Fixed",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "fm6.freq1",
+   "name": "FM 6 Op 1 Frequency",
+   "kind": "float",
+   "min": 1.0,
+   "max": 8000.0,
+   "default": 440.0,
+   "unit": "Hz",
+   "centre": 200.0,
+   "scale": "log"
+  },
+  {
+   "id": "fm6.level1",
+   "name": "FM 6 Op 1 Level",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.delay1",
+   "name": "FM 6 Op 1 Delay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.0,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.attack1",
+   "name": "FM 6 Op 1 Attack",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.005,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.decay1",
+   "name": "FM 6 Op 1 Decay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.5,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.sustain1",
+   "name": "FM 6 Op 1 Sustain",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.release1",
+   "name": "FM 6 Op 1 Release",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.2,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.velocity1",
+   "name": "FM 6 Op 1 Velocity",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.keyscale1",
+   "name": "FM 6 Op 1 Key scale",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.ratio2",
+   "name": "FM 6 Op 2 Ratio",
+   "kind": "choice",
+   "choices": [
+    "0.5",
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "3.5",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "16"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "fm6.fine2",
+   "name": "FM 6 Op 2 Fine",
+   "kind": "float",
+   "min": -0.5,
+   "max": 0.5,
+   "default": 0.0,
+   "unit": "",
+   "step": 0.001,
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.fixed2",
+   "name": "FM 6 Op 2 Fixed",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "fm6.freq2",
+   "name": "FM 6 Op 2 Frequency",
+   "kind": "float",
+   "min": 1.0,
+   "max": 8000.0,
+   "default": 440.0,
+   "unit": "Hz",
+   "centre": 200.0,
+   "scale": "log"
+  },
+  {
+   "id": "fm6.level2",
+   "name": "FM 6 Op 2 Level",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.delay2",
+   "name": "FM 6 Op 2 Delay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.0,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.attack2",
+   "name": "FM 6 Op 2 Attack",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.005,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.decay2",
+   "name": "FM 6 Op 2 Decay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.5,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.sustain2",
+   "name": "FM 6 Op 2 Sustain",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.release2",
+   "name": "FM 6 Op 2 Release",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.2,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.velocity2",
+   "name": "FM 6 Op 2 Velocity",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.keyscale2",
+   "name": "FM 6 Op 2 Key scale",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.ratio3",
+   "name": "FM 6 Op 3 Ratio",
+   "kind": "choice",
+   "choices": [
+    "0.5",
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "3.5",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "16"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "fm6.fine3",
+   "name": "FM 6 Op 3 Fine",
+   "kind": "float",
+   "min": -0.5,
+   "max": 0.5,
+   "default": 0.0,
+   "unit": "",
+   "step": 0.001,
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.fixed3",
+   "name": "FM 6 Op 3 Fixed",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "fm6.freq3",
+   "name": "FM 6 Op 3 Frequency",
+   "kind": "float",
+   "min": 1.0,
+   "max": 8000.0,
+   "default": 440.0,
+   "unit": "Hz",
+   "centre": 200.0,
+   "scale": "log"
+  },
+  {
+   "id": "fm6.level3",
+   "name": "FM 6 Op 3 Level",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.delay3",
+   "name": "FM 6 Op 3 Delay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.0,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.attack3",
+   "name": "FM 6 Op 3 Attack",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.005,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.decay3",
+   "name": "FM 6 Op 3 Decay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.5,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.sustain3",
+   "name": "FM 6 Op 3 Sustain",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.release3",
+   "name": "FM 6 Op 3 Release",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.2,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.velocity3",
+   "name": "FM 6 Op 3 Velocity",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.keyscale3",
+   "name": "FM 6 Op 3 Key scale",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.ratio4",
+   "name": "FM 6 Op 4 Ratio",
+   "kind": "choice",
+   "choices": [
+    "0.5",
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "3.5",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "16"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "fm6.fine4",
+   "name": "FM 6 Op 4 Fine",
+   "kind": "float",
+   "min": -0.5,
+   "max": 0.5,
+   "default": 0.0,
+   "unit": "",
+   "step": 0.001,
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.fixed4",
+   "name": "FM 6 Op 4 Fixed",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "fm6.freq4",
+   "name": "FM 6 Op 4 Frequency",
+   "kind": "float",
+   "min": 1.0,
+   "max": 8000.0,
+   "default": 440.0,
+   "unit": "Hz",
+   "centre": 200.0,
+   "scale": "log"
+  },
+  {
+   "id": "fm6.level4",
+   "name": "FM 6 Op 4 Level",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.delay4",
+   "name": "FM 6 Op 4 Delay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.0,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.attack4",
+   "name": "FM 6 Op 4 Attack",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.005,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.decay4",
+   "name": "FM 6 Op 4 Decay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.5,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.sustain4",
+   "name": "FM 6 Op 4 Sustain",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.release4",
+   "name": "FM 6 Op 4 Release",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.2,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.velocity4",
+   "name": "FM 6 Op 4 Velocity",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.keyscale4",
+   "name": "FM 6 Op 4 Key scale",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.ratio5",
+   "name": "FM 6 Op 5 Ratio",
+   "kind": "choice",
+   "choices": [
+    "0.5",
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "3.5",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "16"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "fm6.fine5",
+   "name": "FM 6 Op 5 Fine",
+   "kind": "float",
+   "min": -0.5,
+   "max": 0.5,
+   "default": 0.0,
+   "unit": "",
+   "step": 0.001,
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.fixed5",
+   "name": "FM 6 Op 5 Fixed",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "fm6.freq5",
+   "name": "FM 6 Op 5 Frequency",
+   "kind": "float",
+   "min": 1.0,
+   "max": 8000.0,
+   "default": 440.0,
+   "unit": "Hz",
+   "centre": 200.0,
+   "scale": "log"
+  },
+  {
+   "id": "fm6.level5",
+   "name": "FM 6 Op 5 Level",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.delay5",
+   "name": "FM 6 Op 5 Delay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.0,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.attack5",
+   "name": "FM 6 Op 5 Attack",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.005,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.decay5",
+   "name": "FM 6 Op 5 Decay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.5,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.sustain5",
+   "name": "FM 6 Op 5 Sustain",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.release5",
+   "name": "FM 6 Op 5 Release",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.2,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.velocity5",
+   "name": "FM 6 Op 5 Velocity",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.keyscale5",
+   "name": "FM 6 Op 5 Key scale",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.ratio6",
+   "name": "FM 6 Op 6 Ratio",
+   "kind": "choice",
+   "choices": [
+    "0.5",
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "3.5",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "16"
+   ],
+   "default": "1"
+  },
+  {
+   "id": "fm6.fine6",
+   "name": "FM 6 Op 6 Fine",
+   "kind": "float",
+   "min": -0.5,
+   "max": 0.5,
+   "default": 0.0,
+   "unit": "",
+   "step": 0.001,
+   "scale": "pm"
+  },
+  {
+   "id": "fm6.fixed6",
+   "name": "FM 6 Op 6 Fixed",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "fm6.freq6",
+   "name": "FM 6 Op 6 Frequency",
+   "kind": "float",
+   "min": 1.0,
+   "max": 8000.0,
+   "default": 440.0,
+   "unit": "Hz",
+   "centre": 200.0,
+   "scale": "log"
+  },
+  {
+   "id": "fm6.level6",
+   "name": "FM 6 Op 6 Level",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.delay6",
+   "name": "FM 6 Op 6 Delay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.0,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.attack6",
+   "name": "FM 6 Op 6 Attack",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.005,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.decay6",
+   "name": "FM 6 Op 6 Decay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.5,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.sustain6",
+   "name": "FM 6 Op 6 Sustain",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.release6",
+   "name": "FM 6 Op 6 Release",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.2,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "fm6.velocity6",
+   "name": "FM 6 Op 6 Velocity",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "fm6.keyscale6",
+   "name": "FM 6 Op 6 Key scale",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
   }
  ],
  "ports": {
@@ -10892,7 +12278,7 @@
   },
   "mix2.in4": {
    "dir": "in",
-   "normal": "none",
+   "normal": "fm6.out",
    "type": "audio"
   },
   "vca.in": {
@@ -11041,6 +12427,26 @@
    "type": "cv"
   },
   "vco3.index": {
+   "dir": "in",
+   "normal": "none",
+   "type": "cv"
+  },
+  "fm6.pitch": {
+   "dir": "in",
+   "normal": "keys.pitch",
+   "type": "cv"
+  },
+  "fm6.fm": {
+   "dir": "in",
+   "normal": "none",
+   "type": "cv+audio"
+  },
+  "fm6.gate": {
+   "dir": "in",
+   "normal": "keys.gate",
+   "type": "gate"
+  },
+  "fm6.index": {
    "dir": "in",
    "normal": "none",
    "type": "cv"
@@ -11251,6 +12657,10 @@
    "type": "audio"
   },
   "additive.out": {
+   "dir": "out",
+   "type": "audio"
+  },
+  "fm6.out": {
    "dir": "out",
    "type": "audio"
   },

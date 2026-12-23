@@ -23,7 +23,7 @@ The presets are levelled by how loud they sound (perceived loudness: K-weighted,
 instrument's range) to within ±2 dB with `out.gain`. Bright sounds (oboe, reed, glockenspiel) sound louder than they measure, soft
 low ones (choir, drone, pad) quieter: give a bright sound less `out.gain`, a soft low one more, and keep a new sound near that level.
 MIX 2 (after FORMANT, before the VCA): `mix2.level1-4` [1, 0, 0, 0], `mix2.pan1-4` -1..1 [0]; `mix2.in1` is
-normalled from formant.out, in2 from res.out, in3 / in4 take cables. Panning an input makes the voice stereo, e.g. cables
+normalled from formant.out, in2 from res.out, in3 from additive.out, in4 from fm6.out; a cable replaces them. Panning an input makes the voice stereo, e.g. cables
 vcf1.in=vco1.out, vcf2.in=vco2.out, mix2.in1=vcf1.out (pan -0.7), mix2.in2=vcf2.out (pan 0.7): see "Choral flute".
 
 ## Signal flow (normalled: connected without cables)
@@ -41,7 +41,7 @@ out.out, main.in) connect only among themselves.
 
 Modular mode (`patch.modular` Off / On, per patch, S5.47): writing On turns the normal connections that carry sound
 now into cables (same sound); after that a synth input without a cable reads 0, so every connection must be cabled.
-Off removes the cables that equal a normal connection. Unused paths (VCO 2 / 3 at mixer level 0, RESONATOR, ADDITIVE
+Off removes the cables that equal a normal connection. Unused paths (VCO 2 / 3 at mixer level 0, RESONATOR, ADDITIVE, FM 6
 off) get no cable: when switching such a module up in modular mode, cable it too (e.g. `vco2.pitch=keys.pitch`,
 `mix.in2=vco2.out`). `vcf2.routing` has no effect while On; the effect chain keeps its normal connections.
 
@@ -212,6 +212,16 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   Erhu) and Gamelan bar, Steel pan, Vibraphone (Custom ratios) (Recorder, Flute, Pan
   flute, Ocarina with Breath 0.08-0.28; Clarinet Fill 0.25, Organ-like Fill 0.2); the user's own in
   Documents/LMW-Synth Presets/ADDITIVE.
+- **FM 6 (Spec S5.50)**: six sine operators per voice, heard through MIX 2 In 4 (`mix2.level4` 1; `mix2.level1` 0 to hear it
+  alone; `fm6.on` On, Off computes nothing). `fm6.algorithm` 1-32, the numbering of the classic six-operator synths: 1 =
+  2>1 + 6>5>4>3; 5 = 2>1 + 4>3 + 6>5; 16-18 one carrier; 22 = 2>1 + 6>(3,4,5); 32 = six carriers. `fm6.feedback` 0-1 on the
+  plan's feedback operator, `fm6.level`, shared curves `fm6.attackcurve` / `decaycurve` / `releasecurve` (-1..1). Per operator
+  N = 1-6: `fm6.ratioN` (0.5 1 1.5 2 3 3.5 4 5 ... 14 16), `fm6.fineN` -0.5..0.5 (0.002: slow beating), `fm6.fixedN` On +
+  `fm6.freqN` (Hz, ignores the key), `fm6.levelN` 0-1 (carrier: volume; modulator: depth, 1 = index 10, 0.1-0.3 is mellow),
+  `fm6.delayN` / `attackN` / `decayN` / `releaseN` (s), `fm6.sustainN` 0-1, `fm6.velocityN` 0-1 (on a modulator: hard =
+  brighter), `fm6.keyscaleN` -1..1 (level per octave from C4; about -0.3 on modulators tames high notes). Init: operator 1 alone,
+  a sine. ENV 1 closes the VCA: sustain 1 and a release at least the carriers'. Sockets: fm6.pitch (keys.pitch), fm6.fm (1.0 = an
+  octave), fm6.gate (keys.gate), fm6.index (all modulator depths x (1 + CV)), fm6.out. E-piano start: algorithm 5, ratios 1 1 1 14 1 1.
 - **DRUMS, a drum machine (Spec S5.39)**: 9P /drums — read "on/off", "running/armed/stopped" (S5.41) and lines `t1 = x...X...o...` ('.' off, 'x' on,
   'X' accent, 'o' ghost; the line's length the track's, up to 64); write such lines, or on / off, or run / stop / toggle (its own Run, S5.41; run switches On on). Per track
   `drums.soundN` (Kick, Snare, Rimshot, Clap, Closed hat, Open hat, Low / Mid / High tom, Conga, Bongo, Tabla,

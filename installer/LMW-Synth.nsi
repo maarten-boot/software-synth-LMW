@@ -90,6 +90,19 @@ Var RadioAll
   !undef ID
 !macroend
 
+; A shortcut Windows holds open for a moment (seen on CI 2026-12-23) stayed behind: Delete it again for up to 2 s.
+!macro DELETE_SHORTCUT FILE
+  StrCpy $R9 0
+  ${Do}
+    Delete "${FILE}"
+    ${IfNot} ${FileExists} "${FILE}"
+      ${ExitDo}
+    ${EndIf}
+    Sleep 200
+    IntOp $R9 $R9 + 1
+  ${LoopUntil} $R9 >= 10
+!macroend
+
 !macro CHECK_ADMIN
   StrCpy $IsAdmin "0"
   UserInfo::GetAccountType
@@ -406,11 +419,11 @@ Section "Uninstall"
   Delete "$INSTDIR\install.ini"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\${PRODUCT}.lnk"
-  Delete "$SMPROGRAMS\${PRODUCT} Tutorial.lnk"
-  Delete "$SMPROGRAMS\${PRODUCT} Read me.lnk"
-  Delete "$SMPROGRAMS\${PRODUCT} Terms.lnk"
-  Delete "$DESKTOP\${PRODUCT}.lnk"
+  !insertmacro DELETE_SHORTCUT "$SMPROGRAMS\${PRODUCT}.lnk"
+  !insertmacro DELETE_SHORTCUT "$SMPROGRAMS\${PRODUCT} Tutorial.lnk"
+  !insertmacro DELETE_SHORTCUT "$SMPROGRAMS\${PRODUCT} Read me.lnk"
+  !insertmacro DELETE_SHORTCUT "$SMPROGRAMS\${PRODUCT} Terms.lnk"
+  !insertmacro DELETE_SHORTCUT "$DESKTOP\${PRODUCT}.lnk"
   DeleteRegKey SHCTX "${UNINSTALL_KEY}"
   DeleteRegKey SHCTX "${PRODUCT_KEY}"
 SectionEnd

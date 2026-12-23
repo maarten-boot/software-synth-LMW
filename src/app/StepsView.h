@@ -292,7 +292,12 @@ public:
         take(addB, 84); take(deleteB, 64); take(duplicateB, 84); take(leftB, 34); take(rightB, 34); take(restB, 52); take(eraseB, 60);
         updateScroll();
     }
-    void paint(juce::Graphics& g) override { g.fillAll(lmw::app::kBg); lmw::app::drawBoxes(g, boxes, fontPx);
+    // The boxes in the page colour on the rack's background, as the panels on the Synth tab (user 2026-12-23).
+    void paint(juce::Graphics& g) override {
+        g.fillAll(lmw::app::toJuce(lmw::ui::theme::current().rack));
+        g.setColour(lmw::app::kBg);
+        for (const auto& b : boxes) g.fillRect(b.area.withTrimmedTop(lmw::app::boxTitleH / 2));
+        lmw::app::drawBoxes(g, boxes, fontPx);
         g.setColour(lmw::app::kFg);                      // 108-F: the selected track's frame 2 px (inside its 1 px frame)
         const auto sel = trackBoxes[static_cast<std::size_t>(selTrack)].withTrimmedTop(lmw::app::boxTitleH / 2);
         g.fillRect(sel.getX(), sel.getY(), 2, sel.getHeight());
