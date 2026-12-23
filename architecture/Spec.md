@@ -76,6 +76,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S5.51 Eight classical and world instruments: celesta … cor anglais, FM 6 alone and combined (A–F, Phase 112)
 - S5.52 FM 6 own algorithms: Custom, wired in the drawing; operator sockets as a choice (A–G, Phase 113)
 - S5.53 MVCA 4, ENV 3 and ENV 4 (A–D, Phase 114)
+- S5.54 VCA 2 in place of MVCA 4, normalled to ENV 3; 6th row (A–F, Phase 115)
 
 ## S5a Parameters → spec/S5a.md
 - S5a.1 Parameter IDs are dotted paths that map 1:1 to 9P files
