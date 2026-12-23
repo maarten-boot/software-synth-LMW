@@ -25,7 +25,7 @@
 class Fm6View final : public juce::Component, private juce::Timer
 {
 public:
-    explicit Fm6View(LMWSynthProcessor& p) : proc(p), page(*this), plan(*this)
+    explicit Fm6View(LMWSynthProcessor& p) : proc(p), page(*this), drawing(*this)
     {
         namespace P = lmw::param;
         lmw::app::tagModule(*this, "FM 6 tab");
@@ -41,7 +41,7 @@ public:
                "How much the plan's feedback operator bends itself: 0 a sine, up towards a saw-like buzz and noise");
         choice(algorithm, P::fm6Algorithm, "Algorithm",
                "The plan: which operators are heard (carriers) and which bend them (modulators), numbered 1 to 32 as "
-               "on the classic six-operator synths");
+               "on the classic six-operator synths; Custom: your own, wired in the drawing");
         for (std::size_t c = 0; c < curves.size(); ++c)
         {
             const auto& t = lmw::app::fm6Texts[c];
@@ -70,7 +70,7 @@ public:
             b.setTooltip(tip);
             b.onClick = [this, by]
             {
-                const int count = lmw::dsp::fm6Algorithms;
+                const int count = lmw::dsp::fm6Algorithms + 1;  // and Custom (S5.52)
                 algorithm.box.setSelectedId((algorithm.box.getSelectedId() - 1 + by + count) % count + 1,
                                             juce::sendNotificationSync);
             };
@@ -90,13 +90,29 @@ public:
             copyOperator();
         };
         page.addAndMakeVisible(copy);
-        paste.setTooltip("Set the selected operator as the copied one (its place in the algorithm stays)");
+        paste.setTooltip(
+            "Set the selected operator as the copied one (its place in the algorithm stays; in Custom its connections come too, as far as they go to lower operators)");
         paste.onClick = [this]
         {
             pasteOperator();
         };
         page.addAndMakeVisible(paste);
-        page.addAndMakeVisible(plan);
+        page.addAndMakeVisible(drawing);
+        wire.onClick = [this]
+        {
+            if (custom())
+            {
+                showWiring();
+            }
+            else
+            {
+                setPlan(plan(), "FM 6 edit as Custom");
+            }
+        };
+        page.addAndMakeVisible(wire);
+        addLabel(hint, {});
+        hint.setJustificationType(juce::Justification::topLeft);
+        hint.setMinimumHorizontalScale(1.0f);
         addLabel(onL, "On");
         addLabel(levelL, "Level");
         addLabel(feedbackL, "Feedback");
@@ -151,6 +167,54 @@ public:
         copy.setButtonText("Copy " + juce::String(op + 1));
         paste.setButtonText("Paste to " + juce::String(op + 1));
         paste.setEnabled(!clipboard().empty());
+        showWireButton();
+        page.repaint();
+    }
+
+    // Spec S5.52: the algorithm as it is wired now (Custom: the user's).
+    lmw::dsp::Fm6Plan plan() const
+    {
+        const int a = juce::roundToInt(value(lmw::param::fm6Algorithm));
+        if (a != lmw::dsp::fm6Custom)
+        {
+            return lmw::dsp::fm6PlanOf(a);
+        }
+        std::array<int, lmw::dsp::fm6Ops> route{};
+        for (std::size_t k = 0; k < route.size(); ++k)
+        {
+            route[k] = juce::roundToInt(value(lmw::param::fm6Route[k]));
+        }
+        return lmw::dsp::fm6CustomPlan(route, juce::roundToInt(value(lmw::param::fm6FeedbackFrom)),
+                                       juce::roundToInt(value(lmw::param::fm6FeedbackTo)) + 1);
+    }
+
+    bool custom() const
+    {
+        return juce::roundToInt(value(lmw::param::fm6Algorithm)) == lmw::dsp::fm6Custom;
+    }
+
+    // Algorithm Custom, wired as `p`; one undo step.
+    void setPlan(const lmw::dsp::Fm6Plan& p, const juce::String& step)
+    {
+        const LMWSynthProcessor::ScopedStep one(proc, step);
+        const auto set = [this](const char* id, int choiceIndex)
+        {
+            if (auto* q = parameter(id))
+            {
+                LMWSynthProcessor::setNormalised(*q, q->convertTo0to1(static_cast<float>(choiceIndex)));
+            }
+        };
+        set(lmw::param::fm6Algorithm, lmw::dsp::fm6Custom);
+        for (int k = 0; k < lmw::dsp::fm6Ops; ++k)
+        {
+            set(lmw::param::fm6Route[static_cast<std::size_t>(k)], lmw::dsp::fm6Route(p, k));
+        }
+        set(lmw::param::fm6FeedbackFrom, p.fbFrom);
+        if (p.fbFrom > 0)
+        {
+            set(lmw::param::fm6FeedbackTo, p.fbTo - 1);
+        }
+        showWireButton();
         page.repaint();
     }
 
@@ -237,68 +301,152 @@ private:
         Fm6View& owner;
     };
 
-    // The algorithm as boxes.
+    // The algorithm as boxes; in Custom (Spec S5.52) also where it is wired: drag from an operator, click a line.
     struct PlanDrawing final : juce::Component, juce::SettableTooltipClient
     {
         explicit PlanDrawing(Fm6View& v) : owner(v)
         {
-            setTooltip("The algorithm: the thick boxes at the bottom are heard (carriers), the others bend the "
-                       "operators below them; the loop is the feedback. Click a box to select that operator");
+            setTooltip(
+                "The algorithm: the thick boxes go to Out (carriers, heard), the others bend the operators below "
+                "them; the loop is the feedback. Click a box to select that operator. In Custom drag from an "
+                "operator to a lower number to bend it, to Out to hear it, to itself (out and back) or a higher "
+                "number for the feedback; click a line to remove it. Dashed: not heard, costs nothing");
+            for (const auto* id : lmw::param::fm6Route)
+            {
+                lmw::app::tagParam(*this, id);
+            }
+            lmw::app::tagParam(*this, lmw::param::fm6FeedbackFrom);
+            lmw::app::tagParam(*this, lmw::param::fm6FeedbackTo);
+            auto& p = getProperties();  // for the module reference (S7.18)
+            p.set("doc:fm6.route",
+                  "Operator n goes to|Used by Algorithm Custom: where the operator goes: to Out (heard), "
+                  "to lower operators (bends them), both or none. Set by dragging in the drawing");
+            p.set("doc:fm6.feedbackfrom",
+                  "Feedback from|Used by Algorithm Custom: the operator whose output is fed back; "
+                  "none: no feedback");
+            p.set("doc:fm6.feedbackto",
+                  "Feedback to|Used by Algorithm Custom: the operator the feedback bends: the same or "
+                  "a higher one; a lower choice counts as the same");
+        }
+
+        juce::Rectangle<float> area() const
+        {
+            return getLocalBounds().toFloat().reduced(12.0f, 6.0f).withTrimmedBottom(16.0f);
         }
 
         juce::Rectangle<float> boxOf(const lmw::ui::fm6::Drawing& d, int op) const
         {
-            const auto area = getLocalBounds().toFloat().reduced(12.0f, 6.0f).withTrimmedBottom(16.0f);
-            const float cw = std::min(58.0f, area.getWidth() / std::max(1.0f, d.columns));
-            const float rh = std::min(62.0f, area.getHeight() / 4.0f);  // no plan has more than 4 rows
+            const auto a = area();
+            const float cw = std::min(58.0f, a.getWidth() / std::max(1.0f, d.columns));
+            const float rh = std::min(62.0f, a.getHeight() / static_cast<float>(std::max(4, d.rows)));
             const auto& at = d.place[static_cast<std::size_t>(op)];
-            const float x = area.getCentreX() + (at.column - d.columns * 0.5f) * cw;
-            const float y = area.getBottom() - (static_cast<float>(at.row) + 0.5f) * rh;
+            const float x = a.getCentreX() + (at.column - d.columns * 0.5f) * cw;
+            const float y = a.getBottom() - (static_cast<float>(at.row) + 0.5f) * rh;
             return juce::Rectangle<float>(30.0f, 26.0f).withCentre({x, y});
+        }
+
+        float outY(const lmw::ui::fm6::Drawing& d) const
+        {
+            for (int op = 0; op < lmw::dsp::fm6Ops; ++op)
+            {
+                if (d.place[static_cast<std::size_t>(op)].row == 0)
+                {
+                    return boxOf(d, op).getBottom() + 12.0f;
+                }
+            }
+            return area().getBottom();
+        }
+
+        // One connection, `to` an operator or toOut; the feedback when `to` is not below `from`.
+        struct Line
+        {
+            int from, to;
+            juce::Path path;
+        };
+
+        std::vector<Line> lines(const lmw::dsp::Fm6Plan& now, const lmw::ui::fm6::Drawing& d) const
+        {
+            std::vector<Line> all;
+            const float cw = std::min(58.0f, area().getWidth() / std::max(1.0f, d.columns));
+            for (int from = 0; from < lmw::dsp::fm6Ops; ++from)
+            {
+                const auto a = boxOf(d, from);
+                if (lmw::dsp::fm6Carrier(now, from))
+                {
+                    juce::Path p;
+                    p.startNewSubPath(a.getCentreX(), a.getBottom());
+                    if (d.place[static_cast<std::size_t>(from)].row > 0)
+                    {  // a heard modulator: down the left side
+                        p.startNewSubPath(a.getX() + 4.0f, a.getBottom());
+                        p.quadraticTo(a.getX() - cw * 0.55f, (a.getBottom() + outY(d)) * 0.5f, a.getX() + 4.0f,
+                                      outY(d));
+                    }
+                    else
+                    {
+                        p.lineTo(a.getCentreX(), outY(d));
+                    }
+                    all.push_back({from, lmw::ui::fm6::toOut, p});
+                }
+                for (int to = 0; to < from; ++to)
+                {
+                    if (lmw::ui::fm6::feeds(now, from, to))
+                    {
+                        const auto b = boxOf(d, to);
+                        juce::Path p;
+                        p.startNewSubPath(a.getCentreX(), a.getBottom());
+                        const float side = lmw::ui::fm6::bend(d, from, to) * cw;
+                        if (side != 0.0f)
+                        {
+                            p.quadraticTo((a.getCentreX() + b.getCentreX()) * 0.5f + side,
+                                          (a.getBottom() + b.getY()) * 0.5f, b.getCentreX(), b.getY());
+                        }
+                        else
+                        {
+                            p.lineTo(b.getCentreX(), b.getY());
+                        }
+                        all.push_back({from, to, p});
+                    }
+                }
+            }
+            if (now.fbFrom > 0)
+            {  // the feedback: from the operator's bottom around its right side to the top
+                const auto from = boxOf(d, now.fbFrom - 1), to = boxOf(d, now.fbTo - 1);
+                const float side = std::max(from.getRight(), to.getRight()) + 7.0f;
+                juce::Path loop;
+                loop.startNewSubPath(from.getCentreX() + 8.0f, from.getBottom());
+                loop.lineTo(from.getCentreX() + 8.0f, from.getBottom() + 5.0f);
+                loop.lineTo(side, from.getBottom() + 5.0f);
+                loop.lineTo(side, to.getY() - 5.0f);
+                loop.lineTo(to.getCentreX() + 8.0f, to.getY() - 5.0f);
+                loop.lineTo(to.getCentreX() + 8.0f, to.getY());
+                all.push_back({now.fbFrom - 1, now.fbTo - 1, loop});
+            }
+            return all;
         }
 
         void paint(juce::Graphics& g) override
         {
             using lmw::app::kFg;
-            const auto& now = owner.planNow();
+            const auto now = owner.plan();
             const auto d = lmw::ui::fm6::draw(now);
+            const auto reaching = lmw::dsp::fm6Reaching(now);
+            const bool own = owner.custom();
             g.setColour(kFg);
-            float out = 0.0f, left = 1e6f, right = 0.0f;
-            for (int op = 0; op < lmw::dsp::fm6Ops; ++op)
+            const float out = outY(d);
+            float left = own ? area().getX() : 1e6f, right = own ? area().getRight() - 40.0f : 0.0f;
+            for (const auto& l : lines(now, d))
             {
-                const auto from = boxOf(d, op);
-                if (lmw::dsp::fm6Carrier(now, op))
+                g.strokePath(l.path, juce::PathStrokeType(l.to >= l.from ? 1.0f : 1.5f));
+                if (l.to == lmw::ui::fm6::toOut)
                 {
-                    out = from.getBottom() + 12.0f;
-                    left = std::min(left, from.getCentreX());
-                    right = std::max(right, from.getCentreX());
-                    g.drawLine(from.getCentreX(), from.getBottom(), from.getCentreX(), out, 1.5f);
-                    continue;
-                }
-                for (int to = 0; to < lmw::dsp::fm6Ops; ++to)
-                {
-                    if (((now.feeds[static_cast<std::size_t>(op)] >> to) & 1u) != 0)
-                    {
-                        const auto box = boxOf(d, to);
-                        g.drawLine(from.getCentreX(), from.getBottom(), box.getCentreX(), box.getY(), 1.5f);
-                    }
+                    left = std::min(left, l.path.getCurrentPosition().x);
+                    right = std::max(right, l.path.getCurrentPosition().x);
                 }
             }
-            g.drawLine(left - 1.0f, out, right + 1.0f, out, 1.5f);
+            g.drawLine(left - 1.0f, out, right + 1.0f, out, dragging && target == lmw::ui::fm6::toOut ? 4.0f : 1.5f);
             g.setFont(lmw::app::smallFont(owner.fontPx - 1.0f));
             g.drawText("Out", juce::Rectangle<float>(right + 6.0f, out - 8.0f, 40.0f, 16.0f),
                        juce::Justification::centredLeft);
-            // The feedback: from the operator's bottom around its right side to the top.
-            const auto from = boxOf(d, now.fbFrom - 1), to = boxOf(d, now.fbTo - 1);
-            const float side = std::max(from.getRight(), to.getRight()) + 7.0f;
-            juce::Path loop;
-            loop.startNewSubPath(from.getCentreX() + 8.0f, from.getBottom());
-            loop.lineTo(from.getCentreX() + 8.0f, from.getBottom() + 5.0f);
-            loop.lineTo(side, from.getBottom() + 5.0f);
-            loop.lineTo(side, to.getY() - 5.0f);
-            loop.lineTo(to.getCentreX() + 8.0f, to.getY() - 5.0f);
-            loop.lineTo(to.getCentreX() + 8.0f, to.getY());
-            g.strokePath(loop, juce::PathStrokeType(1.0f));
             g.setFont(juce::FontOptions(owner.fontPx + 1.0f, juce::Font::bold));
             for (int op = 0; op < lmw::dsp::fm6Ops; ++op)
             {
@@ -307,25 +455,124 @@ private:
                 g.setColour(chosen ? kFg : lmw::app::kBg);
                 g.fillRect(box);
                 g.setColour(kFg);
-                g.drawRect(box, lmw::dsp::fm6Carrier(now, op) ? 3.0f : 1.0f);
+                if (((reaching >> op) & 1u) == 0)
+                {  // reaches Out nowhere: dashed, as "no effect" elsewhere
+                    const float dash[] = {4.0f, 3.0f};
+                    juce::Path edge, dashed;
+                    edge.addRectangle(box.reduced(0.5f));
+                    juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dash, 2);
+                    g.fillPath(dashed);
+                }
+                else
+                {
+                    g.drawRect(box, lmw::dsp::fm6Carrier(now, op) ? 3.0f : 1.0f);
+                }
+                if (dragging && op == target)
+                {
+                    g.drawRect(box.expanded(4.0f), 2.0f);
+                }
                 g.setColour(chosen ? lmw::app::kBg : kFg);
                 g.drawText(juce::String(op + 1), box, juce::Justification::centred);
             }
+            if (dragging)
+            {
+                g.setColour(kFg);
+                g.drawLine({boxOf(d, grabbed).getCentre(), pointer}, 2.0f);
+            }
+        }
+
+        int boxAt(juce::Point<float> p) const
+        {
+            const auto d = lmw::ui::fm6::draw(owner.plan());
+            int best = none;
+            float nearest = 1e9f;
+            for (int op = 0; op < lmw::dsp::fm6Ops; ++op)
+            {
+                const auto box = boxOf(d, op);
+                if (box.expanded(4.0f).contains(p) && box.getCentre().getDistanceFrom(p) < nearest)
+                {
+                    nearest = box.getCentre().getDistanceFrom(p);
+                    best = op;
+                }
+            }
+            return best;
         }
 
         void mouseDown(const juce::MouseEvent& e) override
         {
-            const auto d = lmw::ui::fm6::draw(owner.planNow());
-            for (int op = 0; op < lmw::dsp::fm6Ops; ++op)
+            grabbed = boxAt(e.position);
+            dragging = wentOut = false;
+            if (grabbed != none)
             {
-                if (boxOf(d, op).expanded(4.0f).contains(e.position))
-                {
-                    owner.select(op);
-                }
+                owner.select(grabbed);
             }
         }
 
+        void mouseDrag(const juce::MouseEvent& e) override
+        {
+            if (grabbed == none || !owner.custom() || (!dragging && e.getDistanceFromDragStart() < 6))
+            {
+                return;
+            }
+            dragging = true;
+            pointer = e.position;
+            target = boxAt(pointer);
+            wentOut = wentOut || target != grabbed;
+            if (target == grabbed && !wentOut)
+            {
+                target = none;
+            }
+            if (target == none && pointer.y > outY(lmw::ui::fm6::draw(owner.plan())) - 8.0f)
+            {
+                target = lmw::ui::fm6::toOut;
+            }
+            repaint();
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            namespace ui = lmw::ui::fm6;
+            const auto now = owner.plan();
+            if (dragging)
+            {
+                dragging = false;
+                if (target != none && !ui::isConnected(now, grabbed, target))
+                {
+                    owner.setPlan(ui::connected(now, grabbed, target),
+                                  "FM 6 wire operator " + juce::String(grabbed + 1));
+                }
+                repaint();
+                return;
+            }
+            if (grabbed != none || !owner.custom())
+            {
+                return;
+            }
+            const Line* hit = nullptr;
+            float nearest = 6.0f;  // pixels
+            const auto all = lines(now, ui::draw(now));
+            for (const auto& l : all)
+            {
+                juce::Point<float> on;
+                l.path.getNearestPoint(e.position, on);
+                if (on.getDistanceFrom(e.position) < nearest)
+                {
+                    nearest = on.getDistanceFrom(e.position);
+                    hit = &l;
+                }
+            }
+            if (hit != nullptr)
+            {
+                owner.setPlan(ui::removed(now, hit->from, hit->to),
+                              "FM 6 unwire operator " + juce::String(hit->from + 1));
+            }
+        }
+
+        static constexpr int none = -2;
         Fm6View& owner;
+        int grabbed = none, target = none;
+        bool dragging = false, wentOut = false;  // wentOut: the pointer has been outside the box it started in
+        juce::Point<float> pointer;
     };
 
     juce::RangedAudioParameter* parameter(const juce::String& id) const
@@ -338,9 +585,64 @@ private:
         return proc.state().getRawParameterValue(id)->load();
     }
 
-    const lmw::dsp::Fm6Plan& planNow() const
+    void showWireButton()
     {
-        return lmw::dsp::fm6PlanOf(juce::roundToInt(value(lmw::param::fm6Algorithm)));
+        const bool own = custom();
+        wire.setButtonText(own ? "Wire " + juce::String(selected + 1) + juce::String::fromUTF8(" \xe2\x96\xbe")
+                               : juce::String("Edit as Custom"));
+        wire.setTooltip(own ? "Where the selected operator goes: to Out, to a lower operator, or as feedback to itself "
+                              "or a higher one (the same as dragging in the drawing)"
+                            : "Copy this algorithm to Custom, where you can wire the operators yourself");
+        const bool silent = lmw::dsp::fm6Reaching(plan()) == 0;
+        hint.setText(silent ? "Nothing goes to Out: silent. Drag from an operator down to Out"
+                     : own  ? "Drag from an operator to a lower number to bend it, to Out to hear it, to itself (out "
+                              "and back) or a higher number for feedback. Click a line to remove it"
+                            : "To rewire it: Edit as Custom",
+                     juce::dontSendNotification);
+    }
+
+    // The connections of the selected operator as a menu: without the mouse, and to see them in words.
+    void showWiring()
+    {
+        namespace ui = lmw::ui::fm6;
+        const auto p = plan();
+        const int from = selected;
+        juce::PopupMenu m;
+        m.addSectionHeader("Operator " + juce::String(from + 1));
+        m.addItem(1, "To Out (heard)", true, ui::isConnected(p, from, ui::toOut));
+        for (int to = 0; to < lmw::dsp::fm6Ops; ++to)
+        {
+            m.addItem(to + 2,
+                      to < from    ? "Bends operator " + juce::String(to + 1)
+                      : to == from ? juce::String("Feedback to itself")
+                                   : "Feedback to operator " + juce::String(to + 1),
+                      true, ui::isConnected(p, from, to));
+        }
+        const juce::Component::SafePointer<juce::Component> back(juce::Component::getCurrentlyFocusedComponent());
+        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&wire),
+                        [safe = juce::Component::SafePointer<Fm6View>(this), back, from](int r)
+                        {
+                            if (safe == nullptr)
+                            {
+                                return;
+                            }
+                            if (r > 0)
+                            {
+                                safe->toggle(from, r - 2);  // 1: Out (-1)
+                            }
+                            if (safe->refocus)
+                            {
+                                safe->refocus(back);
+                            }
+                        });
+    }
+
+    void toggle(int from, int to)
+    {
+        namespace ui = lmw::ui::fm6;
+        const auto p = plan();
+        setPlan(ui::isConnected(p, from, to) ? ui::removed(p, from, to) : ui::connected(p, from, to),
+                "FM 6 wire operator " + juce::String(from + 1));
     }
 
     void slider(Fader& f, const juce::String& id, const juce::String& title, const juce::String& tip)
@@ -414,13 +716,17 @@ private:
         auto left = box(r.removeFromLeft(286), "Algorithm").reduced(4, 0);
         auto pick = left.removeFromTop(30);
         take(pick, previous, 36);
-        take(pick, algorithm.box, 80);
+        take(pick, algorithm.box, 100);
         take(pick, following, 36);
-        plan.setBounds(left.removeFromTop(std::min(left.getHeight() - 36, 290)));
+        drawing.setBounds(left.removeFromTop(std::min(left.getHeight() - 36, 290)));
         left.removeFromTop(6);
         auto buttons = left.removeFromTop(30);
         take(buttons, copy, 100);
         take(buttons, paste, 110);
+        left.removeFromTop(6);
+        auto wiring = left.removeFromTop(30);
+        take(wiring, wire, 150);
+        hint.setBounds(left.removeFromTop(std::min(left.getHeight(), 90)).reduced(2, 4));
         r.removeFromLeft(6);
         // Two columns of three: 1 2 / 3 4 / 5 6.
         const int w = (r.getWidth() - 6) / 2, h = (r.getHeight() - 8) / 3;
@@ -450,10 +756,11 @@ private:
         using lmw::app::kFg;
         g.fillAll(lmw::app::toJuce(lmw::ui::theme::current().rack));
         auto all = boxes;
+        const auto now = plan();
         for (int n = 0; n < lmw::dsp::fm6Ops; ++n)
         {
             all.push_back({operators[static_cast<std::size_t>(n)].frame,
-                           "Operator " + juce::String(n + 1) + ": " + juce::String(lmw::ui::fm6::role(planNow(), n))});
+                           "Operator " + juce::String(n + 1) + ": " + juce::String(lmw::ui::fm6::role(now, n))});
         }
         g.setColour(lmw::app::kBg);
         for (const auto& b : all)
@@ -527,8 +834,12 @@ private:
         {
             return;
         }
-        std::vector<float> now{value(P::fm6Algorithm), value(P::fm6Curve[0]), value(P::fm6Curve[1]),
-                               value(P::fm6Curve[2])};
+        std::vector<float> now{value(P::fm6Algorithm), value(P::fm6Curve[0]),     value(P::fm6Curve[1]),
+                               value(P::fm6Curve[2]),  value(P::fm6FeedbackFrom), value(P::fm6FeedbackTo)};
+        for (const auto* id : P::fm6Route)
+        {
+            now.push_back(value(id));
+        }
         for (std::size_t n = 0; n < operators.size(); ++n)
         {
             for (const auto* id : {P::fm6OpLevel[n], P::fm6Delay[n], P::fm6Attack[n], P::fm6Decay[n], P::fm6Sustain[n],
@@ -540,11 +851,13 @@ private:
         if (now != shown)
         {
             shown = std::move(now);
+            showWireButton();
             page.repaint();
         }
     }
 
-    // One operator's twelve values (0..1), shared by all FM 6 tabs of this program (main sound and LAYER).
+    // One operator's twelve values (0..1), copied in Custom also its route (S5.52), shared by all FM 6 tabs of this
+    // program (main sound and LAYER).
     static std::vector<float>& clipboard()
     {
         static std::vector<float> values;
@@ -564,13 +877,17 @@ private:
             const auto* p = parameter(settingId(s, selected));
             clipboard().push_back(p != nullptr ? p->getValue() : 0.0f);
         }
+        if (custom())
+        {  // S5.52: and where it goes
+            clipboard().push_back(static_cast<float>(lmw::dsp::fm6Route(plan(), selected)));
+        }
         paste.setEnabled(true);
     }
 
     void pasteOperator()
     {
         const auto values = clipboard();
-        if (values.size() != settings)
+        if (values.size() < settings)
         {
             return;
         }
@@ -581,6 +898,15 @@ private:
             {
                 LMWSynthProcessor::setNormalised(*p, values[s]);
             }
+        }
+        if (custom() && values.size() > settings)
+        {  // S5.52: its connections, those to operators below the selected one
+            auto now = plan();
+            const int route = static_cast<int>(values[settings]) & (lmw::dsp::fm6Routes(selected) - 1);
+            now.feeds[static_cast<std::size_t>(selected)] = static_cast<std::uint8_t>(route >> 1);
+            now.heard = static_cast<std::uint8_t>((now.heard & ~(1u << selected)) |
+                                                  (static_cast<unsigned>(route & 1) << selected));
+            setPlan(now, "FM 6 paste to operator " + juce::String(selected + 1));
         }
     }
 
@@ -649,15 +975,15 @@ private:
     std::vector<lmw::app::Box> boxes;
     std::vector<juce::Label*> allLabels;
     Page page;  // before its controls: they leave it when they are deleted
-    PlanDrawing plan;
+    PlanDrawing drawing;
     Choice on, algorithm;
     Fader level, feedback;
     std::array<Fader, 3> curves;
     std::array<Operator, lmw::dsp::fm6Ops> operators;
-    juce::Label onL, levelL, feedbackL;
+    juce::Label onL, levelL, feedbackL, hint;
     std::array<juce::Label, 3> curveL;
     juce::TextButton previous{juce::String::fromUTF8("\xe2\x97\x80")},
         following{juce::String::fromUTF8("\xe2\x96\xb6")};
-    juce::TextButton copy, paste, presets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
+    juce::TextButton copy, paste, wire, presets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
     juce::Viewport view;  // last: lets go of the page first
 };

@@ -283,6 +283,11 @@ inline constexpr std::array<const char*, 6> fm6Velocity{"fm6.velocity1", "fm6.ve
                                                         "fm6.velocity4", "fm6.velocity5", "fm6.velocity6"};
 inline constexpr std::array<const char*, 6> fm6KeyScale{"fm6.keyscale1", "fm6.keyscale2", "fm6.keyscale3",
                                                         "fm6.keyscale4", "fm6.keyscale5", "fm6.keyscale6"};
+// Spec S5.52: the algorithm Custom — whom each operator feeds, and the feedback (added last).
+inline constexpr std::array<const char*, 6> fm6Route{"fm6.route1", "fm6.route2", "fm6.route3",
+                                                     "fm6.route4", "fm6.route5", "fm6.route6"};
+inline constexpr const char* fm6FeedbackFrom = "fm6.feedbackfrom";
+inline constexpr const char* fm6FeedbackTo = "fm6.feedbackto";
 // Spec S5.44: ADDITIVE (added last): On, Level, Set, LFO rate, the shared curves, and the table, row by row
 // (dsp::AddRow order) and sine 1-9.
 inline constexpr const char* additiveOn = "additive.on";
@@ -1385,7 +1390,8 @@ private:
         std::atomic<float>*fm6On{}, *fm6Level{}, *fm6Algorithm{}, *fm6Feedback{};  // Spec S5.50
         std::array<std::atomic<float>*, 3> fm6Curve{};
         std::array<std::atomic<float>*, 6> fm6Ratio{}, fm6Fine{}, fm6Fixed{}, fm6Freq{}, fm6OpLevel{}, fm6Delay{},
-            fm6Attack{}, fm6Decay{}, fm6Sustain{}, fm6Release{}, fm6Velocity{}, fm6KeyScale{};
+            fm6Attack{}, fm6Decay{}, fm6Sustain{}, fm6Release{}, fm6Velocity{}, fm6KeyScale{}, fm6Route{};
+        std::atomic<float>*fm6FeedbackFrom{}, *fm6FeedbackTo{};  // Spec S5.52
         std::array<std::array<std::atomic<float>*, 9>, 8> additiveTable{};
         std::array<std::atomic<float>*, 2> sinesSetX{}, sinesChainX{}, sinesLinkX{};
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};

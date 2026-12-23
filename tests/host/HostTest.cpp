@@ -672,27 +672,28 @@ int main(int argc, char* argv[])
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
         CHECK(
             objects ==
-            570);  // 570 since S5.53 (env3-4: 9 each, mvca4.level), 551 since S5.50 (fm6.*: 7 + 6 x 12), 472 472 since
-                   // S5.49 (steps.on, mode, swing, gatescale, target1-4, mute1-4, transpose1-4), 456 since S5.48
-                   // (vco1-3.ratio, fine, index, feedback), 444 since S5.47 (patch.modular), 443 since S5.45
-                   // (player.record, overdub, click, countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428
-                   // since S5.44 I (additive.breath, breathtone, breathwidth, breathattack, breathdecay, breathsustain,
-                   // breathrelease, fill), 420 since S5.44 H (additive.spread, chiff, keytilt, velocity, vary,
-                   // vibdepth, vibdelay, vibrate), 412 since S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x
-                   // 9 table), 333 since S5.43 (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since
-                   // S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since
-                   // S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute
-                   // 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread,
-                   // position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230
-                   // since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on,
-                   // chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length,
-                   // tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107
-                   // since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since
-                   // S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape,
-                   // lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88
-                   // since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3,
-                   // mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11
-                   // (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+            578);  // 578 since S5.52 (fm6.route1-6, feedbackfrom, feedbackto), 570 since S5.53 (env3-4: 9 each,
+                   // mvca4.level), 551 since S5.50 (fm6.*: 7 + 6 x 12), 472 472 since S5.49 (steps.on, mode, swing,
+                   // gatescale, target1-4, mute1-4, transpose1-4), 456 since S5.48 (vco1-3.ratio, fine, index,
+                   // feedback), 444 since S5.47 (patch.modular), 443 since S5.45 (player.record, overdub, click,
+                   // countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath,
+                   // breathtone, breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since
+                   // S5.44 H (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since
+                   // S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43
+                   // (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3
+                   // level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4,
+                   // mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing,
+                   // level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness,
+                   // level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16,
+                   // gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target,
+                   // seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing,
+                   // gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33
+                   // (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32
+                   // (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91
+                   // since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24
+                   // (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79
+                   // since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70
+                   // with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find(
                   "{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                   "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") !=
@@ -2782,6 +2783,34 @@ int main(int argc, char* argv[])
                           read9P(sockA, {"params", "fm6", "level1"}) == "1\n");
                     CHECK(write9P(sockA, {"preset"}, "fm6 No such").find("no fm6 preset") != std::string::npos);
                     CHECK(read9P(sockA, {"presets"}).find("fm6\t\tGlass pad\n") != std::string::npos);
+                    // T-S5.52-host: the algorithm as connections, read and wired over /view; the parameters follow, one
+                    // undo step; a preset carries its own.
+                    {
+                        const auto route = [&]
+                        {
+                            const auto now = read9P(sockA, {"view"});
+                            const auto at = now.find("\nfm6 route ");
+                            return at == std::string::npos ? std::string("?")
+                                                           : now.substr(at + 11, now.find('\n', at + 1) - at - 11);
+                        };
+                        CHECK(route() == "6>5 5>4 4>3 3>out 2>1 1>out fb 6>6");
+                        CHECK(write9P(sockA, {"view"}, "fm6 route 6>5 5>3 5>out 3>out fb 4>6").empty() &&
+                              route() == "6>5 5>3 5>out 3>out fb 4>6");
+                        CHECK(read9P(sockA, {"params", "fm6", "algorithm"}) == "Custom\n" &&
+                              read9P(sockA, {"params", "fm6", "route5"}) == "to 3 Out\n" &&
+                              read9P(sockA, {"params", "fm6", "route1"}) == "none\n" &&
+                              read9P(sockA, {"params", "fm6", "feedbackfrom"}) == "4\n" &&
+                              read9P(sockA, {"params", "fm6", "feedbackto"}) == "6\n");
+                        CHECK(write9P(sockA, {"undo"}, "").empty() &&
+                              read9P(sockA, {"params", "fm6", "algorithm"}) == "1\n" &&
+                              read9P(sockA, {"params", "fm6", "route5"}) == "to 4\n");
+                        CHECK(!write9P(sockA, {"view"}, "fm6 route 3>5").empty() &&
+                              !write9P(sockA, {"view"}, "fm6 route").empty() && route().rfind("6>5 5>4", 0) == 0);
+                        CHECK(write9P(sockA, {"params", "fm6", "algorithm"}, "Custom").empty() &&
+                              write9P(sockA, {"params", "fm6", "route6"}, "to 1 2").empty() &&
+                              route().rfind("6>2 6>1 5>4", 0) == 0);
+                        CHECK(write9P(sockA, {"preset"}, "fm6 Init").empty() && route().rfind("6>5 5>4", 0) == 0);
+                    }
                     // T-S7.21-range: the natural range above the notes; the notes stay the user's.
                     CHECK(write9P(sockA, {"preset"}, "Celesta").empty() &&
                           write9P(sockA, {"view"}, "tab notes").empty());

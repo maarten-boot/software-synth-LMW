@@ -1347,6 +1347,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         {
             algorithms.add(juce::String(a));
         }
+        algorithms.add("Custom");  // S5.52
         Item edit;
         edit.custom = &fm6Edit;
         fm6Edit.button.setTooltip("Open the FM 6 tab: the algorithm and the six operators, each with its own envelope");

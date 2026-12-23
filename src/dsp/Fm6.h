@@ -18,15 +18,20 @@
 namespace lmw::dsp
 {
 
-inline constexpr int fm6Ops = 6, fm6Algorithms = 32;
+// The 32 fixed plans; algorithm fm6Custom (0-based, after them) is the user's own (Spec S5.52, Phase 113).
+inline constexpr int fm6Ops = 6, fm6Algorithms = 32, fm6Custom = fm6Algorithms;
 
-// One plan: feeds[k] = the operators that operator k + 1 modulates, as bits (bit 0 = operator 1; 0 = a carrier). A
+// One plan: feeds[k] = the operators that operator k + 1 modulates, as bits (bit 0 = operator 1); heard = the ones that
+// go to Out, as bits (in the 32: those that feed nothing; in Custom a modulator may be heard too). A
 // modulator's number is always above its targets', so computing 6 ... 1 has every input ready. The feedback goes from
-// fbFrom to fbTo (the same operator, except the loops over a chain in plans 4 and 6), 1-based.
+// fbFrom to fbTo (the same operator, except the loops over a chain in plans 4 and 6), 1-based; 0 = none (Custom).
 struct Fm6Plan
 {
     std::array<std::uint8_t, fm6Ops> feeds{};
     int fbTo = 6, fbFrom = 6;
+    std::uint8_t heard = 0x3F;
+
+    bool operator==(const Fm6Plan&) const = default;
 };
 
 namespace detail
@@ -46,6 +51,7 @@ constexpr Fm6Plan fm6Plan(int fbTo, int fbFrom, const Fm6Edge (&edges)[N])
     {
         p.feeds[static_cast<std::size_t>(e.from - 1)] =
             static_cast<std::uint8_t>(p.feeds[static_cast<std::size_t>(e.from - 1)] | (1u << (e.to - 1)));
+        p.heard = static_cast<std::uint8_t>(p.heard & ~(1u << (e.from - 1)));
     }
     return p;
 }
@@ -95,8 +101,54 @@ inline constexpr const Fm6Plan& fm6PlanOf(int algorithm) noexcept
 
 inline constexpr bool fm6Carrier(const Fm6Plan& p, int op) noexcept
 {
-    return p.feeds[static_cast<std::size_t>(op)] == 0;
-}  // op 0-based
+    return ((p.heard >> op) & 1u) != 0;
+}  // op 0-based: goes to Out
+
+// Spec S5.52: a plan as parameters. fm6.routeN counts Out as 1 and operator i as 2^i: "none", "Out", "to 1", "to 1 Out"
+// ... (operator N feeds only lower ones); fm6.feedbackfrom 0 = none, fm6.feedbackto 1 .. 6 (never below `from`).
+inline constexpr int fm6Route(const Fm6Plan& p, int op) noexcept
+{
+    return (p.feeds[static_cast<std::size_t>(op)] << 1) | ((p.heard >> op) & 1);
+}
+
+inline constexpr int fm6Routes(int op) noexcept
+{  // how many settings fm6.routeN has (op 0-based)
+    return 2 << op;
+}
+
+inline constexpr Fm6Plan fm6CustomPlan(const std::array<int, fm6Ops>& route, int fbFrom, int fbTo) noexcept
+{
+    Fm6Plan p;
+    p.heard = 0;
+    for (int k = 0; k < fm6Ops; ++k)
+    {
+        const int r = route[static_cast<std::size_t>(k)] & (fm6Routes(k) - 1);
+        p.feeds[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(r >> 1);
+        p.heard = static_cast<std::uint8_t>(p.heard | ((r & 1) << k));
+    }
+    p.fbFrom = std::clamp(fbFrom, 0, fm6Ops);
+    p.fbTo = p.fbFrom == 0 ? 0 : std::clamp(fbTo, p.fbFrom, fm6Ops);
+    return p;
+}
+
+// The operators that reach Out, as bits: heard, or feeding (also by the feedback) one that does. The others are not
+// computed.
+inline constexpr unsigned fm6Reaching(const Fm6Plan& p) noexcept
+{
+    unsigned r = p.heard;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (int k = 0; k < fm6Ops; ++k)
+        {
+            r |= (p.feeds[static_cast<std::size_t>(k)] & r) != 0 ? 1u << k : 0u;
+        }
+        if (p.fbTo > 0 && ((r >> (p.fbTo - 1)) & 1u) != 0)
+        {
+            r |= 1u << (p.fbFrom - 1);
+        }
+    }
+    return r;
+}
 
 // The largest index whose partials above the n-th stay below -60 dB (Bessel: |J(n+1, index)| <= 0.001), n = 0, 1, ...
 inline constexpr std::array<float, 29> fm6IndexFor{
@@ -133,10 +185,11 @@ struct Fm6Op
 
 struct Fm6Params
 {
-    bool on = false;        // fm6.on [Off]: nothing is computed
-    float level = 1.0f;     // fm6.level
-    int algorithm = 0;      // fm6.algorithm, 0-based
-    float feedback = 0.0f;  // fm6.feedback 0..1
+    bool on = false;               // fm6.on [Off]: nothing is computed
+    float level = 1.0f;            // fm6.level
+    int algorithm = 0;             // fm6.algorithm, 0-based
+    float feedback = 0.0f;         // fm6.feedback 0..1
+    Fm6Plan custom = fm6Plans[0];  // fm6.route1..6, feedbackfrom, feedbackto: the plan of algorithm Custom
     float attackCurve = 0.0f, decayCurve = 0.0f, releaseCurve = 0.0f;
     std::array<Fm6Op, fm6Ops> op = []
     {
@@ -145,6 +198,11 @@ struct Fm6Params
         return a;
     }();  // Init: a sine
 };
+
+inline constexpr const Fm6Plan& fm6PlanOf(const Fm6Params& p) noexcept
+{
+    return p.algorithm == fm6Custom ? p.custom : fm6PlanOf(p.algorithm);
+}
 
 // One voice's six operators.
 class Fm6Voice
@@ -164,6 +222,8 @@ public:
         inc.fill(0.0);
         amp.fill(0.0f);
         step.fill(0.0f);
+        loud.fill(0.0f);
+        loudStep.fill(0.0f);
         sine.fill(0.0f);
         fb1 = fb2 = 0.0f;
         countdown = 0;
@@ -233,7 +293,7 @@ public:
     // unpatched).
     float next(const Fm6Params& p, double semitones, float index = 0.0f) noexcept
     {
-        const auto& plan = fm6PlanOf(p.algorithm);
+        const auto& plan = fm6PlanOf(p);
         if (semitones != lastSemitones)
         {
             lastSemitones = semitones;
@@ -278,8 +338,13 @@ public:
             amp[i] = a + step[i];
             if (plan.feeds[i] == 0)
             {
-                sum += a * y;
+                sum += fm6Carrier(plan, k) ? a * y : 0.0f;
                 continue;
+            }
+            if (fm6Carrier(plan, k))
+            {  // S5.52: a modulator that is heard too, at its own level (without fm6.index and the limit)
+                sum += loud[i] * y;
+                loud[i] += loudStep[i];
             }
             const std::uint32_t m = toPhase(a * y * depthPhase);
             for (unsigned t = plan.feeds[i]; t != 0; t &= t - 1)
@@ -288,7 +353,7 @@ public:
             }
         }
         fb2 = fb1;
-        fb1 = sine[static_cast<std::size_t>(plan.fbFrom - 1)];
+        fb1 = plan.fbFrom > 0 ? sine[static_cast<std::size_t>(plan.fbFrom - 1)] : 0.0f;
         return p.level * sum * norm;
     }
 
@@ -310,6 +375,20 @@ private:
         return sineTable[i] + (sineTable[i + 1] - sineTable[i]) * f;
     }
 
+    // `now` to `target` over the next block.
+    void move(float& now, float& by, float target) const noexcept
+    {
+        if (fresh || std::fabs(target - now) < 1e-6f)
+        {
+            now = target;
+            by = 0.0f;
+        }
+        else
+        {
+            by = (target - now) / static_cast<float>(block);
+        }
+    }
+
     // Each operator's level now (Velocity, Key scale, fm6.index on the modulators), which ones run, and the limit
     // against aliasing: from operator 6 down, top[k] = the highest strong partial (cycles per sample) — its own
     // frequency plus (index + 1) x top of each modulator. Each modulator has room for (0.48 - own frequency) / its top
@@ -319,7 +398,7 @@ private:
         countdown = block;
         const double oct = semitones / 12.0;
         const float indexGain = cv != 0.0f && std::isfinite(cv) ? std::clamp(1.0f + cv, 0.0f, 2.0f) : 1.0f;
-        std::array<float, fm6Ops> to{};
+        std::array<float, fm6Ops> to{}, out{};  // out: a heard modulator's volume
         float weight = 0.0f;
         for (std::size_t k = 0; k < to.size(); ++k)
         {
@@ -329,29 +408,44 @@ private:
             {
                 g *= static_cast<float>(std::exp2(std::clamp(static_cast<double>(o.keyScale) * oct, -4.0, 1.0)));
             }
-            if (plan.feeds[k] == 0)
+            const float soft = o.velocity > 0.0f ? 1.0f - o.velocity * (1.0f - vel) : 1.0f;
+            if (fm6Carrier(plan, static_cast<int>(k)))
             {
                 weight += g;  // before Velocity: soft notes stay softer
+                out[k] = plan.feeds[k] != 0 ? g * soft : 0.0f;
             }
-            else
+            if (plan.feeds[k] != 0)
             {
                 g *= indexGain;
             }
-            if (o.velocity > 0.0f)
-            {
-                g *= 1.0f - o.velocity * (1.0f - vel);
-            }
-            to[k] = g;
+            to[k] = g * soft;
         }
+        const auto plays = [&](std::size_t k)
+        {
+            return inc[k] < 0.45 && (to[k] > 0.0f || amp[k] > 0.0f || out[k] > 0.0f || loud[k] > 0.0f);
+        };
         std::array<bool, fm6Ops> run{};
         for (std::size_t k = 0; k < run.size(); ++k)
         {  // 1 -> 6: the targets are decided first
-            bool heard = plan.feeds[k] == 0;
+            bool heard = fm6Carrier(plan, static_cast<int>(k));
             for (std::size_t t = 0; t < k; ++t)
             {
                 heard = heard || ((plan.feeds[k] & (1u << t)) != 0 && run[t]);
             }
-            run[k] = heard && inc[k] < 0.45 && (to[k] > 0.0f || amp[k] > 0.0f);
+            run[k] = heard && plays(k);
+        }
+        if (plan.fbTo > 0 && run[static_cast<std::size_t>(plan.fbTo - 1)] &&
+            !run[static_cast<std::size_t>(plan.fbFrom - 1)])
+        {  // S5.52: heard only through the feedback, and what feeds it (never in the 32)
+            const auto from = static_cast<std::size_t>(plan.fbFrom - 1);
+            run[from] = plays(from);
+            for (std::size_t k = from + 1; k < run.size(); ++k)
+            {
+                for (std::size_t t = from; t < k; ++t)
+                {
+                    run[k] = run[k] || ((plan.feeds[k] & (1u << t)) != 0 && run[t] && plays(k));
+                }
+            }
         }
         std::array<double, fm6Ops> top{};
         std::array<double, fm6Ops> keep;
@@ -387,21 +481,8 @@ private:
         }
         for (std::size_t k = 0; k < to.size(); ++k)
         {
-            const float target = run[k] ? static_cast<float>(static_cast<double>(to[k]) * keep[k]) : 0.0f;
-            if (fresh || amp[k] == target)
-            {
-                amp[k] = target;
-                step[k] = 0.0f;
-            }
-            else if (std::fabs(target - amp[k]) < 1e-6f)
-            {
-                amp[k] = target;
-                step[k] = 0.0f;
-            }
-            else
-            {
-                step[k] = (target - amp[k]) / static_cast<float>(block);
-            }
+            move(amp[k], step[k], run[k] ? static_cast<float>(static_cast<double>(to[k]) * keep[k]) : 0.0f);
+            move(loud[k], loudStep[k], run[k] ? out[k] : 0.0f);
         }
         running = run;
         norm = weight > 1.0f ? 1.0f / weight : 1.0f;  // the peak never above Level
@@ -412,6 +493,7 @@ private:
     std::array<std::uint32_t, fm6Ops> phase{}, step32{};
     std::array<double, fm6Ops> inc{};                 // cycles per sample
     std::array<float, fm6Ops> amp{}, step{}, sine{};  // the level now and its step per sample
+    std::array<float, fm6Ops> loud{}, loudStep{};     // S5.52: a heard modulator's volume, likewise
     std::array<bool, fm6Ops> running{};
     double sampleRate = 48000.0, lastSemitones = 1e9;
     float vel = 1.0f, norm = 1.0f, fb1 = 0.0f, fb2 = 0.0f;

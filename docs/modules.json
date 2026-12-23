@@ -3201,6 +3201,46 @@
      "id": "fm6.keyscale6",
      "label": "Key scale",
      "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.route1",
+     "label": "Operator n goes to",
+     "tip": "Used by Algorithm Custom: where the operator goes: to Out (heard), to lower operators (bends them), both or none. Set by dragging in the drawing"
+    },
+    {
+     "id": "fm6.route2",
+     "label": "Operator n goes to",
+     "tip": "Used by Algorithm Custom: where the operator goes: to Out (heard), to lower operators (bends them), both or none. Set by dragging in the drawing"
+    },
+    {
+     "id": "fm6.route3",
+     "label": "Operator n goes to",
+     "tip": "Used by Algorithm Custom: where the operator goes: to Out (heard), to lower operators (bends them), both or none. Set by dragging in the drawing"
+    },
+    {
+     "id": "fm6.route4",
+     "label": "Operator n goes to",
+     "tip": "Used by Algorithm Custom: where the operator goes: to Out (heard), to lower operators (bends them), both or none. Set by dragging in the drawing"
+    },
+    {
+     "id": "fm6.route5",
+     "label": "Operator n goes to",
+     "tip": "Used by Algorithm Custom: where the operator goes: to Out (heard), to lower operators (bends them), both or none. Set by dragging in the drawing"
+    },
+    {
+     "id": "fm6.route6",
+     "label": "Operator n goes to",
+     "tip": "Used by Algorithm Custom: where the operator goes: to Out (heard), to lower operators (bends them), both or none. Set by dragging in the drawing"
+    },
+    {
+     "id": "fm6.feedbackfrom",
+     "label": "Feedback from",
+     "tip": "Used by Algorithm Custom: the operator whose output is fed back; none: no feedback"
+    },
+    {
+     "id": "fm6.feedbackto",
+     "label": "Feedback to",
+     "tip": "Used by Algorithm Custom: the operator the feedback bends: the same or a higher one; a lower choice counts as the same"
     }
    ]
   },
@@ -11405,7 +11445,8 @@
     "29",
     "30",
     "31",
-    "32"
+    "32",
+    "Custom"
    ],
    "default": "1"
   },
@@ -12498,6 +12539,209 @@
    "default": 1.0,
    "unit": "%",
    "scale": "lin"
+  },
+  {
+   "id": "fm6.route1",
+   "name": "FM 6 Route 1",
+   "kind": "choice",
+   "choices": [
+    "none",
+    "Out"
+   ],
+   "default": "Out"
+  },
+  {
+   "id": "fm6.route2",
+   "name": "FM 6 Route 2",
+   "kind": "choice",
+   "choices": [
+    "none",
+    "Out",
+    "to 1",
+    "to 1 Out"
+   ],
+   "default": "to 1"
+  },
+  {
+   "id": "fm6.route3",
+   "name": "FM 6 Route 3",
+   "kind": "choice",
+   "choices": [
+    "none",
+    "Out",
+    "to 1",
+    "to 1 Out",
+    "to 2",
+    "to 2 Out",
+    "to 1 2",
+    "to 1 2 Out"
+   ],
+   "default": "Out"
+  },
+  {
+   "id": "fm6.route4",
+   "name": "FM 6 Route 4",
+   "kind": "choice",
+   "choices": [
+    "none",
+    "Out",
+    "to 1",
+    "to 1 Out",
+    "to 2",
+    "to 2 Out",
+    "to 1 2",
+    "to 1 2 Out",
+    "to 3",
+    "to 3 Out",
+    "to 1 3",
+    "to 1 3 Out",
+    "to 2 3",
+    "to 2 3 Out",
+    "to 1 2 3",
+    "to 1 2 3 Out"
+   ],
+   "default": "to 3"
+  },
+  {
+   "id": "fm6.route5",
+   "name": "FM 6 Route 5",
+   "kind": "choice",
+   "choices": [
+    "none",
+    "Out",
+    "to 1",
+    "to 1 Out",
+    "to 2",
+    "to 2 Out",
+    "to 1 2",
+    "to 1 2 Out",
+    "to 3",
+    "to 3 Out",
+    "to 1 3",
+    "to 1 3 Out",
+    "to 2 3",
+    "to 2 3 Out",
+    "to 1 2 3",
+    "to 1 2 3 Out",
+    "to 4",
+    "to 4 Out",
+    "to 1 4",
+    "to 1 4 Out",
+    "to 2 4",
+    "to 2 4 Out",
+    "to 1 2 4",
+    "to 1 2 4 Out",
+    "to 3 4",
+    "to 3 4 Out",
+    "to 1 3 4",
+    "to 1 3 4 Out",
+    "to 2 3 4",
+    "to 2 3 4 Out",
+    "to 1 2 3 4",
+    "to 1 2 3 4 Out"
+   ],
+   "default": "to 4"
+  },
+  {
+   "id": "fm6.route6",
+   "name": "FM 6 Route 6",
+   "kind": "choice",
+   "choices": [
+    "none",
+    "Out",
+    "to 1",
+    "to 1 Out",
+    "to 2",
+    "to 2 Out",
+    "to 1 2",
+    "to 1 2 Out",
+    "to 3",
+    "to 3 Out",
+    "to 1 3",
+    "to 1 3 Out",
+    "to 2 3",
+    "to 2 3 Out",
+    "to 1 2 3",
+    "to 1 2 3 Out",
+    "to 4",
+    "to 4 Out",
+    "to 1 4",
+    "to 1 4 Out",
+    "to 2 4",
+    "to 2 4 Out",
+    "to 1 2 4",
+    "to 1 2 4 Out",
+    "to 3 4",
+    "to 3 4 Out",
+    "to 1 3 4",
+    "to 1 3 4 Out",
+    "to 2 3 4",
+    "to 2 3 4 Out",
+    "to 1 2 3 4",
+    "to 1 2 3 4 Out",
+    "to 5",
+    "to 5 Out",
+    "to 1 5",
+    "to 1 5 Out",
+    "to 2 5",
+    "to 2 5 Out",
+    "to 1 2 5",
+    "to 1 2 5 Out",
+    "to 3 5",
+    "to 3 5 Out",
+    "to 1 3 5",
+    "to 1 3 5 Out",
+    "to 2 3 5",
+    "to 2 3 5 Out",
+    "to 1 2 3 5",
+    "to 1 2 3 5 Out",
+    "to 4 5",
+    "to 4 5 Out",
+    "to 1 4 5",
+    "to 1 4 5 Out",
+    "to 2 4 5",
+    "to 2 4 5 Out",
+    "to 1 2 4 5",
+    "to 1 2 4 5 Out",
+    "to 3 4 5",
+    "to 3 4 5 Out",
+    "to 1 3 4 5",
+    "to 1 3 4 5 Out",
+    "to 2 3 4 5",
+    "to 2 3 4 5 Out",
+    "to 1 2 3 4 5",
+    "to 1 2 3 4 5 Out"
+   ],
+   "default": "to 5"
+  },
+  {
+   "id": "fm6.feedbackfrom",
+   "name": "FM 6 Feedback from",
+   "kind": "choice",
+   "choices": [
+    "none",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "default": "6"
+  },
+  {
+   "id": "fm6.feedbackto",
+   "name": "FM 6 Feedback to",
+   "kind": "choice",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "default": "6"
   }
  ],
  "ports": {

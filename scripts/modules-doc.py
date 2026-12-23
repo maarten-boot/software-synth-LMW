@@ -162,6 +162,9 @@ def settings_rows(data, members):
     for r in rows:
         first = r["params"][0]
         rng = range_text(first)
+        last = r["params"][-1]
+        if first["kind"] == last["kind"] == "choice" and len(first["choices"]) != len(last["choices"]):   # FM 6 routes
+            rng = f"{len(first['choices'])} to {len(last['choices'])} choices: {last['choices'][0]} … {last['choices'][-1]}"
         fams = {}                                         # the ids by family, in order: one "a … b" each
         for ids in r["ids"]:
             for i in ids:

@@ -961,7 +961,8 @@ std::string LMWSynthEditor::viewText() const
     if (currentTab == fm6Tab && fm6View != nullptr)  // S5.50: the tab and the selected operator
     {
         s += "area " + rect(fm6View->getBounds()) + " fm6\nfm6_operator " +
-             std::to_string(fm6View->selectedOperator() + 1) + "\n";
+             std::to_string(fm6View->selectedOperator() + 1) + "\nfm6 route " +
+             lmw::ui::fm6::routeText(fm6View->plan()) + "\n";  // S5.52: the algorithm as connections
     }
     if (currentTab == stepsTab && stepsView != nullptr)  // S5.49 102-G: the tab and the selected step
     {
@@ -1115,8 +1116,12 @@ std::string LMWSynthEditor::modulesJson()
             {
                 continue;
             }
-            list += std::string(list.empty() ? "" : ",") + "\n    {\"id\": " + esc(id) + ", \"label\": " + esc(label) +
-                    ", \"tip\": " + esc(tipOf(c)) + "}";
+            // A control of several settings may describe each: property "doc:<id without its number>" = "label|text".
+            const auto own = c->getProperties()["doc:" + id.trimCharactersAtEnd("0123456789")].toString();
+            const bool described = own.isNotEmpty();
+            list += std::string(list.empty() ? "" : ",") + "\n    {\"id\": " + esc(id) +
+                    ", \"label\": " + esc(described ? own.upToFirstOccurrenceOf("|", false, false) : label) +
+                    ", \"tip\": " + esc(described ? own.fromFirstOccurrenceOf("|", false, false) : tipOf(c)) + "}";
         }
     };
     const auto itemSettings = [&](const Item& it, std::string& list)
@@ -1296,6 +1301,17 @@ std::string LMWSynthEditor::applyView(const std::string& text)
                 return "bad fm6_operator: " + value + " (1 to 6)";
             }
             fm6View->select(n - 1);
+        }
+        else if (key == "fm6")
+        {  // Spec S5.52: "fm6 route 6>5 5>3 3>out fb 6>6": the algorithm Custom, wired so
+            const auto p = value.rfind("route ", 0) == 0 ? lmw::ui::fm6::parseRoute(value.substr(6)) : std::nullopt;
+            if (!p || fm6View == nullptr)
+            {
+                return "bad fm6: " + value +
+                       " (route 6>5 5>3 3>out fb 6>6: a higher operator to a lower one or out; fb: one to itself or a "
+                       "higher one; route none)";
+            }
+            fm6View->setPlan(*p, "FM 6 algorithm");
         }
         else if (key == "size")
         {

@@ -23,3 +23,7 @@
 - Windows failure found: stack overflow in three tests (reproduced with GCC without stack reuse and 1 MB: test_engine, test_pan crash, test_keys needs 0.9 MB); tests get 8 MB on Windows. Phase 112: all tests passed, committed.
 - User: "pushed, watch the CI run"; "check the CI run" → run 51402361542 (4f88a2b, Phase 112): all green, Windows with the stack fix and the uninstaller retry, macOS, Ubuntu, Fedora, .deb installs.
 - Phase 114: the app aborted at the start (fader array too small; the unit tests did not see it, the picture run did), fixed; MVCA 4 moved to the last row (row 2 over 1920 px); Schematic: the four ENVs in one stack. 79/79 tests, host test passed; committed.
+- User: "check the CI run again"; "pushed, watch the CI run" → run 51416102402 (e6e0614, Phase 114): all green.
+- Ubuntu 24 build of 114: 78/79, the host test in the container was a stale build (551 parameters expected, 570 there); not delivered, replaced by the build of 113.
+- Phase 113 (S5.52): FM 6 Custom built; the 32 as Custom bit-identical; drags, clicks and the menu tried with a scripted mouse.
+- Phase 113: 80/80 tests, host test, 93/93 loudness; pictures of Schematic, Matrix and the FM 6 tab renewed; committed. Open question: a 6th Synth row for ENV 3, ENV 4, MVCA 4 (with PLAYER unfolded the last row scrolls sideways).

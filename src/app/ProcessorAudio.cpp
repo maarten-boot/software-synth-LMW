@@ -517,7 +517,17 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     {
         m.fm6.level = r.fm6Level->load();
         m.fm6.feedback = r.fm6Feedback->load();
-        m.fm6.algorithm = std::clamp(static_cast<int>(r.fm6Algorithm->load() + 0.5f), 0, lmw::dsp::fm6Algorithms - 1);
+        m.fm6.algorithm = std::clamp(static_cast<int>(r.fm6Algorithm->load() + 0.5f), 0, lmw::dsp::fm6Custom);
+        if (m.fm6.algorithm == lmw::dsp::fm6Custom)
+        {  // S5.52
+            std::array<int, 6> route{};
+            for (std::size_t k = 0; k < route.size(); ++k)
+            {
+                route[k] = static_cast<int>(r.fm6Route[k]->load() + 0.5f);
+            }
+            m.fm6.custom = lmw::dsp::fm6CustomPlan(route, static_cast<int>(r.fm6FeedbackFrom->load() + 0.5f),
+                                                   static_cast<int>(r.fm6FeedbackTo->load() + 0.5f) + 1);
+        }
         m.fm6.attackCurve = r.fm6Curve[0]->load();
         m.fm6.decayCurve = r.fm6Curve[1]->load();
         m.fm6.releaseCurve = r.fm6Curve[2]->load();

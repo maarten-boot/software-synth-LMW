@@ -626,7 +626,7 @@ int main()
         CHECK(rms(alone, 1000, 4800) > 0.05);
     }
     {  // Cost: 32 voices with six operators, 1 s of audio: at most 75 % of the plain 32 voices in the same run.
-        const auto timeFor = [](bool use)
+        const auto timeFor = [](bool use, bool allWired = false)
         {
             Engine e;
             e.prepare(sr);
@@ -635,6 +635,11 @@ int main()
             m.fm6 = flat(1);
             m.fm6.on = true;
             m.fm6.feedback = 0.5f;
+            if (allWired)
+            {  // S5.52: Custom with all 15 connections, every operator heard
+                m.fm6.algorithm = fm6Custom;
+                m.fm6.custom = fm6CustomPlan({1, 3, 7, 15, 31, 63}, 6, 6);
+            }
             for (auto& o : m.fm6.op)
             {
                 o.level = 0.5f;
@@ -655,14 +660,16 @@ int main()
             }
             return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         };
-        double without = 1e9, with = 1e9;
+        double without = 1e9, with = 1e9, wired = 1e9;
         for (int k = 0; k < 5; ++k)
         {
             without = std::min(without, timeFor(false));
             with = std::min(with, timeFor(true));
+            wired = std::min(wired, timeFor(true, true));
         }
         std::printf("32 voices, 1 s: %.1f ms, with FM 6 %.1f ms (+%.0f %%); limit 75 %%\n", without * 1000, with * 1000,
                     100 * (with - without) / without);
+        std::printf("Custom, everything connected and heard: +%.0f %%\n", 100 * (wired - without) / without);
         if (std::getenv("LMW_SKIP_SPEED") != nullptr)
         {
             std::printf("speed check skipped (LMW_SKIP_SPEED: container build)\n");
@@ -670,6 +677,7 @@ int main()
         else
         {
             CHECK(with - without < 0.75 * without);
+            CHECK(wired - without < 0.75 * without);
         }
     }
     if (failures == 0)

@@ -247,7 +247,10 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
         r.fm6Release[k] = get(P::fm6Release[k]);
         r.fm6Velocity[k] = get(P::fm6Velocity[k]);
         r.fm6KeyScale[k] = get(P::fm6KeyScale[k]);
+        r.fm6Route[k] = get(P::fm6Route[k]);
     }
+    r.fm6FeedbackFrom = get(P::fm6FeedbackFrom);
+    r.fm6FeedbackTo = get(P::fm6FeedbackTo);  // S5.52
     r.playerRecord = get(P::playerRecord);
     r.playerOverdub = get(P::playerOverdub);  // S5.45
     r.playerClick = get(P::playerClick);

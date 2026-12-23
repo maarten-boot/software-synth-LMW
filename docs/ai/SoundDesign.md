@@ -219,7 +219,10 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   N = 1-6: `fm6.ratioN` (0.5 1 1.5 2 3 3.5 4 5 ... 14 16), `fm6.fineN` -0.5..0.5 (0.002: slow beating), `fm6.fixedN` On +
   `fm6.freqN` (Hz, ignores the key), `fm6.levelN` 0-1 (carrier: volume; modulator: depth, 1 = index 10, 0.1-0.3 is mellow),
   `fm6.delayN` / `attackN` / `decayN` / `releaseN` (s), `fm6.sustainN` 0-1, `fm6.velocityN` 0-1 (on a modulator: hard =
-  brighter), `fm6.keyscaleN` -1..1 (level per octave from C4; about -0.3 on modulators tames high notes). Init: operator 1 alone,
+  brighter), `fm6.keyscaleN` -1..1 (level per octave from C4; about -0.3 on modulators tames high notes). Own algorithm (S5.52): `fm6.algorithm` Custom + `fm6.route1`-`6` (choice names: `none`, `Out`, `to 1`, `to 3 5 Out`;
+  an operator feeds only lower numbers, and may be heard too), `fm6.feedbackfrom` none / 1-6 and `fm6.feedbackto` 1-6 (the same or a
+  higher one). Easier over 9P: /view `fm6 route 6>5 5>3 3>out fb 6>6` sets all of it; with `tab FM 6` /view shows the present one, also of
+  1-32. Nothing to Out: silent. Init: operator 1 alone,
   a sine. ENV 1 closes the VCA: sustain 1 and a release at least the carriers'. Sockets: fm6.pitch (keys.pitch), fm6.fm (1.0 = an
   octave), fm6.gate (keys.gate), fm6.index (all modulator depths x (1 + CV)), fm6.out. The FM 6 tab draws the plan and has a box per operator (`/view`: `tab FM 6`, `fm6_operator 1`-`6` selects one). Presets (Phase 111):
   9P /preset `fm6 <name>` sets every fm6 value but `fm6.on`: Init, E-piano, Tubular bells, Brass, Bass, Marimba, Harpsichord,

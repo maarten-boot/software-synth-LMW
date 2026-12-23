@@ -385,6 +385,11 @@ that you hear new overtones instead of vibrato.
    Finished ones: *Presets* on the FM 6 tab, or whole instruments such as *Presets › Keyboards › E-piano (FM 6)* and
    *Presets › Percussion › Log drum (FM 6)*; open the tab to see how each is made.
 
+   **Your own algorithm**: with algorithm 5 press *Edit as Custom*: the same plan, now yours. Drag in the drawing from
+   operator 6 to operator 1: a third voice in the first pair's sound. Drag from 2 down to *Out*: you hear the modulator
+   itself too. Click a line to remove it; Undo takes any step back. A higher number can bend any lower one; from a box to
+   itself (out and back) or to a higher number is the one feedback. *Wire 2 ▾* offers the same as a menu.
+
    ![The FM 6 tab with algorithm 5](../images/modules/fm6-tab.png)
 
 6. **Struck instead of played**: *Presets › Percussion › Marimba (resonator)*. The **RESONATOR** (4th row)

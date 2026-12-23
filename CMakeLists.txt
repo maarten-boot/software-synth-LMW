@@ -336,6 +336,9 @@ if(LMW_BUILD_TESTS)
     add_executable(test_units tests/test_units.cpp)   # Spec S5.53: MVCA 4, ENV 3, ENV 4
     target_link_libraries(test_units PRIVATE lmw_ui_core)
     add_test(NAME T-S5.53-units COMMAND test_units)
+    add_executable(test_fm6route tests/test_fm6route.cpp)   # Spec S5.52: FM 6's own algorithms
+    target_link_libraries(test_fm6route PRIVATE lmw_ui_core)
+    add_test(NAME T-S5.52-route COMMAND test_fm6route)
     add_executable(test_scope tests/test_scope.cpp)
     target_link_libraries(test_scope PRIVATE lmw_ui_core)
     add_test(NAME T-S6.32-scope COMMAND test_scope)

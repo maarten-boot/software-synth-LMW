@@ -504,7 +504,7 @@ them. This panel switches it on and holds its sockets; the operators' own settin
 | Setting | Parameter | Range | Default | What it does |
 |---|---|---|---|---|
 | On | `fm6.on` | Off / On | Off | On: six sine operators per voice that modulate each other, each with its own envelope (edit them on the FM 6 tab). They sound through MIX 2 In 4 (raise MIX 2 Level 4) or a cable from Out. Off: nothing is computed |
-| Algorithm | `fm6.algorithm` | 32 choices: 1 … 32 | 1 | The plan: which operators are heard (carriers) and which bend them (modulators), numbered 1 to 32 as on the classic six-operator synths |
+| Algorithm | `fm6.algorithm` | 33 choices: 1 … Custom | 1 | The plan: which operators are heard (carriers) and which bend them (modulators), numbered 1 to 32 as on the classic six-operator synths |
 | Level | `fm6.level` | 0 to 100 % | 100 % | Its level; the carriers together never above it |
 | Feedback | `fm6.feedback` | 0 to 100 % | 0 % | How much the plan's feedback operator bends itself: 0 a sine, up towards a saw-like buzz and noise |
 
@@ -656,6 +656,9 @@ Rec records live: each key replaces the nearest step, Erase held makes the steps
 
 All of [FM 6](#fm-6) on one page (Tab box, or *Edit…* on its panel). Left the algorithm as boxes: the thick ones at the
 bottom are heard, the others bend the operators below them, the loop is the feedback; ◀ ▶ or the list choose another.
+*Edit as Custom* copies the algorithm so you can wire it yourself: drag from an operator to a lower number to bend it,
+to *Out* to hear it (a modulator may be heard too), to itself (out and back) or a higher number for the one feedback;
+click a line to remove it, or use *Wire* for the selected operator. Dashed boxes reach Out nowhere and cost nothing.
 Right a box per operator with its settings and its envelope (the key held 1 second). A click on a box selects that
 operator: *Copy* and *Paste* carry all its settings to another one. *Presets* sets all of FM 6 but On: Init, E-piano,
 Tubular bells, Brass, Bass, Marimba, Harpsichord, Clavinet, Organ, Glass pad, Log drum,
@@ -680,6 +683,9 @@ also an instrument, e.g. *Presets › Keyboards › E-piano (FM 6)*, with the en
 | Release | `fm6.release1` … `fm6.release6` | 0 to 10 seconds | 200 ms | The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long |
 | Velocity | `fm6.velocity1` … `fm6.velocity6` | 0 to 100 % | 0 % | How much soft notes lower the operator's level: on a carrier softer, on a modulator darker |
 | Key scale | `fm6.keyscale1` … `fm6.keyscale6` | -100 to 100 % | 0 % | Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh |
+| Operator n goes to | `fm6.route1` … `fm6.route6` | 2 to 64 choices: none … to 1 2 3 4 5 Out | Out, to 1, Out, to 3, to 4, to 5 | Used by Algorithm Custom: where the operator goes: to Out (heard), to lower operators (bends them), both or none. Set by dragging in the drawing |
+| Feedback from | `fm6.feedbackfrom` | none / 1 / 2 / 3 / 4 / 5 / 6 | 6 | Used by Algorithm Custom: the operator whose output is fed back; none: no feedback |
+| Feedback to | `fm6.feedbackto` | 1 / 2 / 3 / 4 / 5 / 6 | 6 | Used by Algorithm Custom: the operator the feedback bends: the same or a higher one; a lower choice counts as the same |
 <!-- modules:FM 6 tab end -->
 
 ## Additive tab

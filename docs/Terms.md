@@ -281,6 +281,7 @@ See also: [Op FM](#op-fm), [Index](#index)
 On FM synthesizers with several operators: the plan that connects them. FM 6 has 32, numbered as on the classic
 six-operator synths. In plan 5 three pairs sound side by side, in plan 1 a chain of four makes one bright tone, in
 plan 32 all six are heard as plain sines. One operator in each plan can also bend itself (Feedback).
+After 32 comes *Custom*: your own plan, wired in the drawing of the FM 6 tab.
 
 Where: FM 6 › Algorithm; the FM 6 tab draws it.
 

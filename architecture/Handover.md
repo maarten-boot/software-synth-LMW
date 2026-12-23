@@ -16,15 +16,17 @@
 - Phase 105 does not exist: L66 became Phase 107 (the matrix phase, 106, went first).
 - Pushed up to 4f88a2b (Phase 112); CI run 51402361542 all green: the Windows stack fix (/STACK:8388608 for the tests) and the uninstaller retry work.
 - Phase 112 (S5.51 eight sounds, S7.21 range line, World A–Z) pushed; Ubuntu 24 binary of 112 in build-u24 (78/78 in the container); not yet heard by the user.
-- Phase 114 (S5.53 MVCA 4, ENV 3, ENV 4) committed 2026-12-23, not pushed; 79/79, host test passed. The README / tutorial pictures of the Schematic and Matrix still show the page before it: full scripts/pictures.sh with 113.
-- Next by the user's order: Phase 113 (S5.52 Custom algorithm), commit when all pass.
+- Phase 114 (S5.53 MVCA 4, ENV 3, ENV 4; e6e0614) pushed; CI run 51416102402 all green. No Ubuntu 24 binary of it: the container kept a stale host test (see Gotchas); the one of 113 contains it.
+- Phase 113 (S5.52 FM 6 Custom algorithm; tests/test_fm6route.cpp) done 2026-12-23, not pushed; dragging in the drawing not yet tried by the user.
+- No phase is confirmed after 113.
+- Seen while taking the pictures: with PLAYER unfolded the last Synth row (ENV 3, ENV 4, MVCA 4 there since 114) is about 2450 px wide and scrolls sideways; folded it ends at 1647. Option to ask the user: a 6th row for ENV 3, ENV 4, MVCA 4.
 
 ## Next steps
 - Watch CI after the push (Windows: first run with the uninstaller retry and the formatted #if code); Open: L67, L68.
 - To discuss later: L67 (STEPS record durations). On request: L6, L17; later: 22e.
 
 ## How to run / test
-- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (79 tests; new: T-S5.53-units).
+- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (80 tests; new: T-S5.53-units, T-S5.52-route).
 - Host test: `cmake --build build-host -j2`, own Xvfb `:141`, HOME in the scratchpad (CLAUDE.md); "T-S9.2-host: all passed".
   A header change rebuilds a lot: give builds more than 10 minutes (run them in the background).
 - Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh` (most pictures change by noise: restore all but the ones
@@ -32,13 +34,14 @@
 - Ubuntu 24 binary: `scripts/build-ubuntu24.sh` in the background → build-u24/Standalone/LMW-Synth.
 
 ## Gotchas
+- Ubuntu 24 build from a snapshot: a file edited while an earlier container build ran looks older than its object and is not rebuilt (host test of 114 expected 551 parameters): `touch` the changed sources in the snapshot first.
 - Matrix: lanes are display positions (ports or bands); hover / pinned are lane indices; rebuild() runs on every
   refresh and opens a collapsed group that got a cable. The effects matrix never collapses (groupsCollapse false).
 - 9P gesture: setNormalised starts a JUCE change gesture, which parameterGestureChanged turns into an undo step —
   inside a 9P gesture gesture.writing stops that (gestureSet).
 - Live record: a key in the first block after Run is not stamped; scripts wait ~0.5 s after `steps run`.
 - Moving a Plan row to Plan-done: insert into the table (above the "—" rows), never write the file anew; check
-  `wc -l architecture/Plan-done.md` (233 lines now).
+  `wc -l architecture/Plan-done.md` (235 lines now).
 - Tests must build with MSVC (no setenv, no unistd.h). `git fetch` over ssh fails here: read the remote with `gh api`.
 
 ## Files to read first

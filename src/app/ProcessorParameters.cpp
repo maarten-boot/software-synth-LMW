@@ -15,6 +15,7 @@
 #include <map>
 #include "PluginEditor.h"
 #include "ui/ParamText.h"
+#include "ui/Fm6Drawing.h"
 #include "ProcessorShared.h"
 
 APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, FloatInfo>& info)
@@ -562,6 +563,7 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         {
             algorithms.add(juce::String(a));
         }
+        algorithms.add("Custom");  // S5.52
         for (const float r : lmw::dsp::opFmRatios)
         {
             ratios.add(juce::String(r, r == std::floor(r) ? 0 : 1));
@@ -611,5 +613,26 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
         envShape(k);
     }
     l.add(f(P::mvcaLevel[3], "MVCA 4 Level", Range(0.0f, 1.0f), 1.0f, percent));
+    {  // Spec S5.52: the FM 6 algorithm Custom, starting as algorithm 1 (added last)
+        const auto& start = lmw::dsp::fm6Plans[0];
+        for (int k = 0; k < lmw::dsp::fm6Ops; ++k)
+        {
+            juce::StringArray names;
+            for (int route = 0; route < lmw::dsp::fm6Routes(k); ++route)
+            {
+                names.add(juce::String(lmw::ui::fm6::routeName(route)));
+            }
+            l.add(std::make_unique<juce::AudioParameterChoice>(
+                juce::ParameterID{P::fm6Route[static_cast<std::size_t>(k)], 1}, "FM 6 Route " + juce::String(k + 1),
+                names, lmw::dsp::fm6Route(start, k)));
+        }
+        const juce::StringArray to{"1", "2", "3", "4", "5", "6"};
+        auto from = to;
+        from.insert(0, "none");
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::fm6FeedbackFrom, 1},
+                                                           "FM 6 Feedback from", from, start.fbFrom),
+              std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::fm6FeedbackTo, 1}, "FM 6 Feedback to",
+                                                           to, start.fbTo - 1));
+    }
     return l;
 }
