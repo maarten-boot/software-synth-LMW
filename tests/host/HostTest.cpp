@@ -2550,6 +2550,15 @@ int main(int argc, char* argv[])
                     CHECK(write9P(sockA, {"view"}, "matrix shrink").find("bad matrix") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "tab synth").empty());
                 }
+                {  // T-S5.50-tab (Phase 110): the FM 6 tab; /view names and sets the selected operator.
+                    CHECK(write9P(sockA, {"view"}, "tab fm 6").empty());
+                    auto v = read9P(sockA, {"view"});
+                    CHECK(v.rfind("tab FM 6\n", 0) == 0 && v.find("\nfm6_operator 1\n") != std::string::npos);
+                    CHECK(write9P(sockA, {"view"}, "fm6_operator 4").empty());
+                    v = read9P(sockA, {"view"});
+                    CHECK(v.find("\nfm6_operator 4\n") != std::string::npos);
+                    CHECK(!write9P(sockA, {"view"}, "fm6_operator 7").empty());
+                }
                 {  // T-S5.49-tab (Phase 102): the Steps tab shows the pattern; /view names the selected step.
                     CHECK(write9P(sockA, {"steps"}, "t1 = C4/8 E4+G4/16t").empty());
                     CHECK(write9P(sockA, {"view"}, "tab steps").empty());

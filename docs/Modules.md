@@ -1,7 +1,7 @@
 # LMW-Synth module reference
 
 Every module of LMW-Synth: what it is for, a picture, each setting and each socket. The order follows the
-program: the Synth tab row by row, the sequencers and players, the Additive tab, the Effects tab, Sound routing, the
+program: the Synth tab row by row, the sequencers and players, the Additive and FM 6 tabs, the Effects tab, Sound routing, the
 Matrix and the Schematic. Learning the synth step by step: the [Tutorial](tutorial/Tutorial.md). A word you do
 not know: [Terms](Terms.md) (also in the program: Menu › Terms...).
 
@@ -26,7 +26,7 @@ pictures show the *Default* sound.
   [ENV](#env-1-env-2) · [LFO](#lfo-1-lfo-2) · [VCA](#vca) · [OUT](#out) · [SINES](#sines) ·
   [OPERATOR](#operator) · [RESONATOR](#resonator) · [ADDITIVE](#additive) · [FM 6](#fm-6)
 - Playing: [SEQ and SEQ 2](#seq-and-seq-2) · [PLAYER](#player) · [DRUMS](#drums) · [STEPS](#steps)
-- [Additive tab](#additive-tab) · [FM 6 operators](#fm-6-operators)
+- [Additive tab](#additive-tab) · [FM 6 tab](#fm-6-tab)
 - Effects tab: [the chain](#effects-tab) · [COMB](#comb) · [ENSEMBLE](#ensemble) · [DELAY](#delay) ·
   [REVERB](#reverb) · [Effect order](#effect-order)
 - [Sound routing](#sound-routing) · [Matrix](#matrix) · [Schematic](#schematic)
@@ -496,12 +496,12 @@ Tutorial: Lesson 8.
 [FM](Terms.md#op-fm) with six [operators](Terms.md#operator) per voice, as on the classic FM synthesizers: sines that
 bend each other, each with its own envelope. The [algorithm](Terms.md#algorithm) says which are heard and which bend
 them. This panel switches it on and holds its sockets; the operators' own settings are under
-[FM 6 operators](#fm-6-operators). Heard through MIX 2 Level 4.
+[FM 6 tab](#fm-6-tab). Heard through MIX 2 Level 4.
 
 <!-- modules:FM 6 begin -->
 | Setting | Parameter | Range | Default | What it does |
 |---|---|---|---|---|
-| On | `fm6.on` | Off / On | Off | On: six sine operators per voice that modulate each other, each with its own envelope. They sound through MIX 2 In 4 (raise MIX 2 Level 4) or a cable from Out. Off: nothing is computed |
+| On | `fm6.on` | Off / On | Off | On: six sine operators per voice that modulate each other, each with its own envelope (edit them on the FM 6 tab). They sound through MIX 2 In 4 (raise MIX 2 Level 4) or a cable from Out. Off: nothing is computed |
 | Algorithm | `fm6.algorithm` | 32 choices: 1 … 32 | 1 | The plan: which operators are heard (carriers) and which bend them (modulators), numbered 1 to 32 as on the classic six-operator synths |
 | Level | `fm6.level` | 0 to 100 % | 100 % | Its level; the carriers together never above it |
 | Feedback | `fm6.feedback` | 0 to 100 % | 0 % | How much the plan's feedback operator bends itself: 0 a sine, up towards a saw-like buzz and noise |
@@ -648,10 +648,14 @@ alone (a cable), the CV of track 4 on VCF 1 Cutoff. Start from Presets › Berli
 beside a track and play the notes in (step record: a chord is written when all its keys are up). While STEPS runs,
 Rec records live: each key replaces the nearest step, Erase held makes the steps passing rests (live record).
 
-## FM 6 operators
+## FM 6 tab
 
-The settings of the six operators of [FM 6](#fm-6), numbered 1 to 6, and the envelope curves they share. Until their
-own tab is there, set them over 9P (`/params/fm6/…`), in the Python window or in a patch file.
+![The FM 6 tab](images/modules/fm6-tab.png)
+
+All of [FM 6](#fm-6) on one page (Tab box, or *Edit…* on its panel). Left the algorithm as boxes: the thick ones at the
+bottom are heard, the others bend the operators below them, the loop is the feedback; ◀ ▶ or the list choose another.
+Right a box per operator with its settings and its envelope (the key held 1 second). A click on a box selects that
+operator: *Copy* and *Paste* carry all its settings to another one. *Presets* has Init and your own.
 
 <!-- modules:FM 6 tab begin -->
 | Setting | Parameter | Range | Default | What it does |

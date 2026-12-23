@@ -1350,6 +1350,14 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         {
             algorithms.add(juce::String(a));
         }
+        Item edit;
+        edit.custom = &fm6Edit;
+        fm6Edit.button.setTooltip("Open the FM 6 tab: the algorithm and the six operators, each with its own envelope");
+        fm6Edit.button.onClick = [this]
+        {
+            showTab(fm6Tab);
+        };
+        rackArea->addAndMakeVisible(fm6Edit);
         fm6Group = static_cast<int>(groups.size());
         groups.push_back(
             {"FM 6",
@@ -1357,7 +1365,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
              {stacked(
                   addChoice(
                       P::fm6On, "On", {"Off", "On"},
-                      "On: six sine operators per voice that modulate each other, each with its own envelope. They sound "
+                      "On: six sine operators per voice that modulate each other, each with its own envelope (edit them on the FM 6 tab). They sound "
                       "through MIX 2 In 4 (raise MIX 2 Level 4) or a cable from Out. Off: nothing is computed"),
                   addChoice(
                       P::fm6Algorithm, "Algorithm", algorithms,
@@ -1374,9 +1382,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                   {
                       return juce::String(
                           "How much the plan's feedback operator bends itself: 0 a sine, up towards a saw-like buzz and noise");
-                  })},
+                  }),
+              edit},
              {},
-             4});  // 4 columns: Edit... goes into the last one (Phase 110)
+             4});
     }
 
     // Spec S6.5, S6.16: rack. A row holds as many columns as fit on the widest screen (at least the widest
@@ -1641,6 +1650,12 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     {
         restoreFocus(c);
     };
+    fm6View = std::make_unique<Fm6View>(processor);  // Spec S5.50 (Phase 110)
+    fm6View->refocus = [this](juce::Component::SafePointer<juce::Component> c)
+    {
+        restoreFocus(c);
+    };
+    addChildComponent(*fm6View);
     stepsView = std::make_unique<StepsView>(processor);  // Spec S5.49 (Phase 102)
     stepsView->refocus = [this](juce::Component::SafePointer<juce::Component> c)
     {

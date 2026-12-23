@@ -5,6 +5,7 @@
 // cost.
 #include "dsp/Engine.h"
 #include "dsp/Fm6.h"
+#include "ui/Fm6Drawing.h"
 #include <chrono>
 #include <cmath>
 #include <complex>
@@ -141,6 +142,31 @@ static Fm6Params flat(int algorithm)
 
 int main()
 {
+    {  // Phase 110: the drawing of each algorithm — carriers at the bottom, a modulator above what it feeds, no two
+       // boxes on one spot, inside 6 columns and 4 rows; the role texts.
+        namespace ui = lmw::ui::fm6;
+        for (int a = 0; a < lmw::dsp::fm6Algorithms; ++a)
+        {
+            const auto& plan = lmw::dsp::fm6PlanOf(a);
+            const auto d = ui::draw(plan);
+            CHECK(d.rows <= 4 && d.columns <= 6.0f);
+            for (std::size_t i = 0; i < d.place.size(); ++i)
+            {
+                CHECK((d.place[i].row == 0) == lmw::dsp::fm6Carrier(plan, static_cast<int>(i)));
+                CHECK(d.place[i].column >= 0.5f && d.place[i].column <= d.columns - 0.5f);
+                for (std::size_t k = 0; k < d.place.size(); ++k)
+                {
+                    CHECK(((plan.feeds[i] >> k) & 1u) == 0 || d.place[i].row > d.place[k].row);
+                    CHECK(i == k || d.place[i].row != d.place[k].row ||
+                          std::abs(d.place[i].column - d.place[k].column) >= 0.99f);
+                }
+            }
+        }
+        CHECK(ui::role(lmw::dsp::fm6PlanOf(0), 0) == "carrier");
+        CHECK(ui::role(lmw::dsp::fm6PlanOf(0), 5) == "modulates 5, feedback");
+        CHECK(ui::role(lmw::dsp::fm6PlanOf(21), 5) == "modulates 3, 4, 5, feedback");
+        CHECK(ui::role(lmw::dsp::fm6PlanOf(3), 5) == "modulates 5, feedback from 4");
+    }
     {  // The plans: modulators only feed lower operators (so no loop but the feedback), a carrier, all reach one.
         int carriers = 0;
         for (const auto& plan : fm6Plans)

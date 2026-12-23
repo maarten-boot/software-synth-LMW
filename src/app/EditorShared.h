@@ -27,9 +27,9 @@ inline juce::String pct(float v)
     return juce::String(juce::roundToInt(v * 100.0f)) + " %";
 }
 
-constexpr std::array<const char*, 13> tabNames{
-    "Synth",   "Effects",  "Matrix",      "Notes",         "Schematic", "Assistant", "Drums",
-    "Synth 2", "Matrix 2", "Schematic 2", "Sound routing", "Additive",  "Steps"};  // S5.49: Steps (12)   // S5.44:
+constexpr std::array<const char*, 14> tabNames{
+    "Synth",    "Effects",     "Matrix",        "Notes",    "Schematic", "Assistant", "Drums", "Synth 2",
+    "Matrix 2", "Schematic 2", "Sound routing", "Additive", "Steps",     "FM 6"};  // S5.49: Steps (12)   // S5.44:
                                                                                    // Additive (11)   // showTab order
                                                                                    // // also the tab box (S6.37)
 }

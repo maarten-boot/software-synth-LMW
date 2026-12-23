@@ -2127,7 +2127,7 @@
     {
      "id": "fm6.on",
      "label": "On",
-     "tip": "On: six sine operators per voice that modulate each other, each with its own envelope. They sound through MIX 2 In 4 (raise MIX 2 Level 4) or a cable from Out. Off: nothing is computed"
+     "tip": "On: six sine operators per voice that modulate each other, each with its own envelope (edit them on the FM 6 tab). They sound through MIX 2 In 4 (raise MIX 2 Level 4) or a cable from Out. Off: nothing is computed"
     },
     {
      "id": "fm6.algorithm",
@@ -2664,6 +2664,386 @@
      "id": "drums.level",
      "label": "",
      "tip": "The drums' level (added to the synth before the effects)"
+    }
+   ]
+  },
+  {
+   "title": "FM 6 tab",
+   "settings": [
+    {
+     "id": "fm6.attackcurve",
+     "label": "Attack curve",
+     "tip": "Attack curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast"
+    },
+    {
+     "id": "fm6.decaycurve",
+     "label": "Decay curve",
+     "tip": "Decay curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast"
+    },
+    {
+     "id": "fm6.releasecurve",
+     "label": "Release curve",
+     "tip": "Release curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast"
+    },
+    {
+     "id": "fm6.ratio1",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.fine1",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fixed1",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.freq1",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.level1",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.delay1",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.attack1",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.decay1",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.sustain1",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.release1",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.velocity1",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.keyscale1",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.ratio2",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.fine2",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fixed2",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.freq2",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.level2",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.delay2",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.attack2",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.decay2",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.sustain2",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.release2",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.velocity2",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.keyscale2",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.ratio3",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.fine3",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fixed3",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.freq3",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.level3",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.delay3",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.attack3",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.decay3",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.sustain3",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.release3",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.velocity3",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.keyscale3",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.ratio4",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.fine4",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fixed4",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.freq4",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.level4",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.delay4",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.attack4",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.decay4",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.sustain4",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.release4",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.velocity4",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.keyscale4",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.ratio5",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.fine5",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fixed5",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.freq5",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.level5",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.delay5",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.attack5",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.decay5",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.sustain5",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.release5",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.velocity5",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.keyscale5",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
+    },
+    {
+     "id": "fm6.ratio6",
+     "label": "Ratio",
+     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
+    },
+    {
+     "id": "fm6.fine6",
+     "label": "Fine",
+     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
+    },
+    {
+     "id": "fm6.fixed6",
+     "label": "Fixed",
+     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
+    },
+    {
+     "id": "fm6.freq6",
+     "label": "Frequency",
+     "tip": "The operator's pitch while Fixed is On"
+    },
+    {
+     "id": "fm6.level6",
+     "label": "Level",
+     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
+    },
+    {
+     "id": "fm6.delay6",
+     "label": "Delay",
+     "tip": "The wait from the key to the start of the operator's envelope"
+    },
+    {
+     "id": "fm6.attack6",
+     "label": "Attack",
+     "tip": "The time from the operator's start to its full level"
+    },
+    {
+     "id": "fm6.decay6",
+     "label": "Decay",
+     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
+    },
+    {
+     "id": "fm6.sustain6",
+     "label": "Sustain",
+     "tip": "The part of its level the operator holds while the key stays down"
+    },
+    {
+     "id": "fm6.release6",
+     "label": "Release",
+     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
+    },
+    {
+     "id": "fm6.velocity6",
+     "label": "Velocity",
+     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
+    },
+    {
+     "id": "fm6.keyscale6",
+     "label": "Key scale",
+     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
     }
    ]
   },
@@ -3299,386 +3679,6 @@
      "id": "layer.split",
      "label": "",
      "tip": "The split key (Split low / high): also by dragging on the bar below, and marked on the keyboard"
-    }
-   ]
-  },
-  {
-   "title": "FM 6 tab",
-   "settings": [
-    {
-     "id": "fm6.attackcurve",
-     "label": "Attack curve",
-     "tip": "Attack curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast"
-    },
-    {
-     "id": "fm6.decaycurve",
-     "label": "Decay curve",
-     "tip": "Decay curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast"
-    },
-    {
-     "id": "fm6.releasecurve",
-     "label": "Release curve",
-     "tip": "Release curve for all six operators: 0 straight; + fast at first, then slow; - slow at first, then fast"
-    },
-    {
-     "id": "fm6.ratio1",
-     "label": "Ratio",
-     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
-    },
-    {
-     "id": "fm6.ratio2",
-     "label": "Ratio",
-     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
-    },
-    {
-     "id": "fm6.ratio3",
-     "label": "Ratio",
-     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
-    },
-    {
-     "id": "fm6.ratio4",
-     "label": "Ratio",
-     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
-    },
-    {
-     "id": "fm6.ratio5",
-     "label": "Ratio",
-     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
-    },
-    {
-     "id": "fm6.ratio6",
-     "label": "Ratio",
-     "tip": "The operator's pitch as a multiple of the key's. Whole numbers sound harmonic, 3.5 or Fine away from 0 like bells and metal"
-    },
-    {
-     "id": "fm6.fine1",
-     "label": "Fine",
-     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
-    },
-    {
-     "id": "fm6.fine2",
-     "label": "Fine",
-     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
-    },
-    {
-     "id": "fm6.fine3",
-     "label": "Fine",
-     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
-    },
-    {
-     "id": "fm6.fine4",
-     "label": "Fine",
-     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
-    },
-    {
-     "id": "fm6.fine5",
-     "label": "Fine",
-     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
-    },
-    {
-     "id": "fm6.fine6",
-     "label": "Fine",
-     "tip": "Added to Ratio: a little (0.002) beats slowly against the others, more makes the sound inharmonic"
-    },
-    {
-     "id": "fm6.fixed1",
-     "label": "Fixed",
-     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
-    },
-    {
-     "id": "fm6.fixed2",
-     "label": "Fixed",
-     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
-    },
-    {
-     "id": "fm6.fixed3",
-     "label": "Fixed",
-     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
-    },
-    {
-     "id": "fm6.fixed4",
-     "label": "Fixed",
-     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
-    },
-    {
-     "id": "fm6.fixed5",
-     "label": "Fixed",
-     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
-    },
-    {
-     "id": "fm6.fixed6",
-     "label": "Fixed",
-     "tip": "On: the operator stays at its Frequency whatever key is played (drums, breath, clicks). Off: it follows the key at its Ratio"
-    },
-    {
-     "id": "fm6.freq1",
-     "label": "Frequency",
-     "tip": "The operator's pitch while Fixed is On"
-    },
-    {
-     "id": "fm6.freq2",
-     "label": "Frequency",
-     "tip": "The operator's pitch while Fixed is On"
-    },
-    {
-     "id": "fm6.freq3",
-     "label": "Frequency",
-     "tip": "The operator's pitch while Fixed is On"
-    },
-    {
-     "id": "fm6.freq4",
-     "label": "Frequency",
-     "tip": "The operator's pitch while Fixed is On"
-    },
-    {
-     "id": "fm6.freq5",
-     "label": "Frequency",
-     "tip": "The operator's pitch while Fixed is On"
-    },
-    {
-     "id": "fm6.freq6",
-     "label": "Frequency",
-     "tip": "The operator's pitch while Fixed is On"
-    },
-    {
-     "id": "fm6.level1",
-     "label": "Level",
-     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
-    },
-    {
-     "id": "fm6.level2",
-     "label": "Level",
-     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
-    },
-    {
-     "id": "fm6.level3",
-     "label": "Level",
-     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
-    },
-    {
-     "id": "fm6.level4",
-     "label": "Level",
-     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
-    },
-    {
-     "id": "fm6.level5",
-     "label": "Level",
-     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
-    },
-    {
-     "id": "fm6.level6",
-     "label": "Level",
-     "tip": "On a carrier how loud it is; on a modulator how strongly it bends the operators it feeds: the brightness (100 % = index 10; high keys get less, against aliasing)"
-    },
-    {
-     "id": "fm6.delay1",
-     "label": "Delay",
-     "tip": "The wait from the key to the start of the operator's envelope"
-    },
-    {
-     "id": "fm6.delay2",
-     "label": "Delay",
-     "tip": "The wait from the key to the start of the operator's envelope"
-    },
-    {
-     "id": "fm6.delay3",
-     "label": "Delay",
-     "tip": "The wait from the key to the start of the operator's envelope"
-    },
-    {
-     "id": "fm6.delay4",
-     "label": "Delay",
-     "tip": "The wait from the key to the start of the operator's envelope"
-    },
-    {
-     "id": "fm6.delay5",
-     "label": "Delay",
-     "tip": "The wait from the key to the start of the operator's envelope"
-    },
-    {
-     "id": "fm6.delay6",
-     "label": "Delay",
-     "tip": "The wait from the key to the start of the operator's envelope"
-    },
-    {
-     "id": "fm6.attack1",
-     "label": "Attack",
-     "tip": "The time from the operator's start to its full level"
-    },
-    {
-     "id": "fm6.attack2",
-     "label": "Attack",
-     "tip": "The time from the operator's start to its full level"
-    },
-    {
-     "id": "fm6.attack3",
-     "label": "Attack",
-     "tip": "The time from the operator's start to its full level"
-    },
-    {
-     "id": "fm6.attack4",
-     "label": "Attack",
-     "tip": "The time from the operator's start to its full level"
-    },
-    {
-     "id": "fm6.attack5",
-     "label": "Attack",
-     "tip": "The time from the operator's start to its full level"
-    },
-    {
-     "id": "fm6.attack6",
-     "label": "Attack",
-     "tip": "The time from the operator's start to its full level"
-    },
-    {
-     "id": "fm6.decay1",
-     "label": "Decay",
-     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
-    },
-    {
-     "id": "fm6.decay2",
-     "label": "Decay",
-     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
-    },
-    {
-     "id": "fm6.decay3",
-     "label": "Decay",
-     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
-    },
-    {
-     "id": "fm6.decay4",
-     "label": "Decay",
-     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
-    },
-    {
-     "id": "fm6.decay5",
-     "label": "Decay",
-     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
-    },
-    {
-     "id": "fm6.decay6",
-     "label": "Decay",
-     "tip": "The time from full level down to Sustain; on a modulator the sound mellows in this time"
-    },
-    {
-     "id": "fm6.sustain1",
-     "label": "Sustain",
-     "tip": "The part of its level the operator holds while the key stays down"
-    },
-    {
-     "id": "fm6.sustain2",
-     "label": "Sustain",
-     "tip": "The part of its level the operator holds while the key stays down"
-    },
-    {
-     "id": "fm6.sustain3",
-     "label": "Sustain",
-     "tip": "The part of its level the operator holds while the key stays down"
-    },
-    {
-     "id": "fm6.sustain4",
-     "label": "Sustain",
-     "tip": "The part of its level the operator holds while the key stays down"
-    },
-    {
-     "id": "fm6.sustain5",
-     "label": "Sustain",
-     "tip": "The part of its level the operator holds while the key stays down"
-    },
-    {
-     "id": "fm6.sustain6",
-     "label": "Sustain",
-     "tip": "The part of its level the operator holds while the key stays down"
-    },
-    {
-     "id": "fm6.release1",
-     "label": "Release",
-     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
-    },
-    {
-     "id": "fm6.release2",
-     "label": "Release",
-     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
-    },
-    {
-     "id": "fm6.release3",
-     "label": "Release",
-     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
-    },
-    {
-     "id": "fm6.release4",
-     "label": "Release",
-     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
-    },
-    {
-     "id": "fm6.release5",
-     "label": "Release",
-     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
-    },
-    {
-     "id": "fm6.release6",
-     "label": "Release",
-     "tip": "The time from the key let go to silence. ENV 1 closes the VCA, so set its Release at least as long"
-    },
-    {
-     "id": "fm6.velocity1",
-     "label": "Velocity",
-     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
-    },
-    {
-     "id": "fm6.velocity2",
-     "label": "Velocity",
-     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
-    },
-    {
-     "id": "fm6.velocity3",
-     "label": "Velocity",
-     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
-    },
-    {
-     "id": "fm6.velocity4",
-     "label": "Velocity",
-     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
-    },
-    {
-     "id": "fm6.velocity5",
-     "label": "Velocity",
-     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
-    },
-    {
-     "id": "fm6.velocity6",
-     "label": "Velocity",
-     "tip": "How much soft notes lower the operator's level: on a carrier softer, on a modulator darker"
-    },
-    {
-     "id": "fm6.keyscale1",
-     "label": "Key scale",
-     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
-    },
-    {
-     "id": "fm6.keyscale2",
-     "label": "Key scale",
-     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
-    },
-    {
-     "id": "fm6.keyscale3",
-     "label": "Key scale",
-     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
-    },
-    {
-     "id": "fm6.keyscale4",
-     "label": "Key scale",
-     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
-    },
-    {
-     "id": "fm6.keyscale5",
-     "label": "Key scale",
-     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
-    },
-    {
-     "id": "fm6.keyscale6",
-     "label": "Key scale",
-     "tip": "Its level per octave from C4: at -100 % half an octave up and double an octave down, + the other way. A little - on modulators keeps high notes from getting harsh"
     }
    ]
   },

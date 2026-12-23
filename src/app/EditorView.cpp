@@ -3,7 +3,6 @@
 // PluginEditor.cpp, code unchanged).
 #include "ChangesText.h"  // generated from architecture/Changes.md
 #include "TermsView.h"
-#include "app/Fm6Text.h"
 #include "SocketRing.h"
 #include "PluginEditor.h"
 #include "ThemeInk.h"
@@ -145,7 +144,7 @@ void LMWSynthEditor::showPage(int tab)
     {
         if (child == &notesEditor || child == matrix.get() || child == schematic.get() || child == assistant.get() ||
             child == drumsView.get() || child == additiveView.get() || child == stepsView.get() ||
-            child == routingView.get() || child == &rackView || child == &schematicView ||
+            child == fm6View.get() || child == routingView.get() || child == &rackView || child == &schematicView ||
             std::find(std::begin(alwaysShown), std::end(alwaysShown), child) != std::end(alwaysShown))
         {
             continue;
@@ -178,6 +177,10 @@ void LMWSynthEditor::showPage(int tab)
     if (additiveView)
     {
         additiveView->setVisible(tab == additiveTab);  // Spec S5.44
+    }
+    if (fm6View)
+    {
+        fm6View->setVisible(tab == fm6Tab);  // Spec S5.50 (Phase 110)
     }
     if (stepsView)
     {
@@ -899,6 +902,11 @@ std::string LMWSynthEditor::viewText() const
     {
         s += "area " + rect(routingView->getBounds()) + " routing\n";  // S6.39
     }
+    if (currentTab == fm6Tab && fm6View != nullptr)  // S5.50: the tab and the selected operator
+    {
+        s += "area " + rect(fm6View->getBounds()) + " fm6\nfm6_operator " +
+             std::to_string(fm6View->selectedOperator() + 1) + "\n";
+    }
     if (currentTab == stepsTab && stepsView != nullptr)  // S5.49 102-G: the tab and the selected step
     {
         s += "area " + rect(stepsView->getBounds()) + " steps\n" + stepsView->viewText() + "\n";
@@ -1160,25 +1168,6 @@ std::string LMWSynthEditor::modulesJson()
         }
     };
     walk(this, "Keyboard bar");
-    for (const auto& t : lmw::app::fm6Texts)
-    {  // Spec S5.50: the operators' settings (no control has them yet)
-        if (views.find("FM 6 tab") == views.end())
-        {
-            order.push_back("FM 6 tab");
-        }
-        const juce::String id(t.id);
-        for (int n = 1; n <= (id.contains("#") ? lmw::dsp::fm6Ops : 1); ++n)
-        {
-            const auto one = id.replace("#", juce::String(n));
-            if (!seen.insert(one).second)
-            {
-                continue;
-            }
-            auto& list = views["FM 6 tab"];
-            list += std::string(list.empty() ? "" : ",") + "\n    {\"id\": " + esc(one) +
-                    ", \"label\": " + esc(t.label) + ", \"tip\": " + esc(t.tip) + "}";
-        }
-    }
     if (views.find("Effect order") == views.end())
     {
         order.push_back("Effect order");
@@ -1229,7 +1218,7 @@ std::string LMWSynthEditor::applyView(const std::string& text)
             if (it == tabNames.end())
             {
                 return "unknown tab: " + value +
-                       " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums, Synth 2, Matrix 2, Schematic 2, Sound routing, Additive, Steps)";
+                       " (Synth, Effects, Matrix, Notes, Schematic, Assistant, Drums, Synth 2, Matrix 2, Schematic 2, Sound routing, Additive, Steps, FM 6)";
             }
             if (it - tabNames.begin() >= 7 && it - tabNames.begin() <= 9 && !processor.layerSound() &&
                 !processor.editingLayer())
@@ -1242,6 +1231,15 @@ std::string LMWSynthEditor::applyView(const std::string& text)
             }
             const int tab = static_cast<int>(it - tabNames.begin());
             showTab(tab);
+        }
+        else if (key == "fm6_operator")
+        {  // Spec S5.50: the operator selected on the FM 6 tab
+            const int n = std::atoi(value.c_str());
+            if (n < 1 || n > lmw::dsp::fm6Ops || fm6View == nullptr)
+            {
+                return "bad fm6_operator: " + value + " (1 to 6)";
+            }
+            fm6View->select(n - 1);
         }
         else if (key == "size")
         {

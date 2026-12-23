@@ -274,7 +274,7 @@ On FM synthesizers with several operators: the plan that connects them. FM 6 has
 six-operator synths. In plan 5 three pairs sound side by side, in plan 1 a chain of four makes one bright tone, in
 plan 32 all six are heard as plain sines. One operator in each plan can also bend itself (Feedback).
 
-Where: FM 6 › Algorithm.
+Where: FM 6 › Algorithm; the FM 6 tab draws it.
 
 See also: [Operator](#operator), [Carrier](#carrier), [Modulator](#modulator)
 
@@ -298,7 +298,7 @@ See also: [Carrier](#carrier), [Index](#index), [Algorithm](#algorithm)
 An FM 6 operator with Fixed on stays at one Frequency on every key instead of following it: a knock or a click under
 each note, breath, drums.
 
-Where: FM 6 operators: `fm6.fixed1` … `fm6.fixed6`, `fm6.freq1` … `fm6.freq6`.
+Where: the FM 6 tab: each operator's Fixed and Frequency.
 
 See also: [Ratio](#ratio), [Operator](#operator)
 

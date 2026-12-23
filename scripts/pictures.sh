@@ -172,6 +172,19 @@ p9 write view "tab Synth"; p9 write steps run; sleep 0.6; modshot steps-panel.pn
 p9 write view "tab Steps";         out=$mod shot steps.png steps
 p9 write steps clear
 p9 write view "tab Additive";      out=$mod shot additive-tab.png
+printf 'fm6/algorithm 5
+fm6/level2 0.25
+fm6/decay2 0.8
+fm6/sustain2 0.1
+fm6/level3 0.7
+fm6/level4 0.15
+fm6/ratio4 14
+fm6/decay4 0.2
+fm6/sustain4 0
+fm6/feedback 0.2
+' | while read -r id v; do p9 write "params/$id" "$v" </dev/null; done                 # S5.50: something to see
+p9 write view "tab FM 6";          out=$mod shot fm6-tab.png fm6
+p9 write preset "Default"
 p9 write view "tab Sound routing"; out=$mod shot routing.png routing
 p9 write view "tab Matrix";        out=$mod shot matrix.png
 p9 write view "tab Schematic";     out=$mod shot schematic.png

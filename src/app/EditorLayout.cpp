@@ -1848,6 +1848,11 @@ void LMWSynthEditor::resized()
         drumsView->setBounds(area);
         drumsView->setFontSize(m.labelFont - 1.0f);
     }  // Spec S5.39
+    if (fm6View)
+    {
+        fm6View->setBounds(area);
+        fm6View->setFontSize(m.labelFont - 1.0f);
+    }  // Spec S5.50
     if (stepsView)
     {
         stepsView->setBounds(area);

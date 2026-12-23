@@ -8,3 +8,7 @@
 - CI run 51290706994 attempt 2: green on all platforms and the three .deb installs; the installer check that failed in attempt 1 passed unchanged (so an intermittent failure).
 - Phase 109: FM 6 panel moved to the last row (row 4 too wide for 1920 px); CPU + 73 % in one full run, too near the limit of 75 % → integer phases, + 38 … 50 %, sound checks unchanged; everything rebuilt and tested again.
 - User: "commit 109, then do the formatting commit" → Phase 109 committed (78/78 tests, host test all passed; the Ubuntu 24 build still running), then L69.
+- Formatting: first rebuild failed (Transport.cpp, an if body split by #if / #else), fixed by hand; all 14 files with #if checked in both branches; 78/78 tests, host test passed.
+- User: "commit the formatting when all pass, then start Phase 110" → committed da074d6; Phase 110 (FM 6 tab) built.
+- Formatting proof repeated without LTO: 26 of 26 app sources give the same machine code. Phase 110: 78/78 tests, host test passed; Ubuntu 24 build for the user.
+- User: "commit 110, then start Phase 111" → Phase 110 committed; Phase 111 (FM 6 presets and instruments) started.

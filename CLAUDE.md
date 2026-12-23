@@ -59,5 +59,7 @@ Plan-done.md history; Changes.md, Conversation-YYYY-MM-DD.md. docs/ (Terms.md, t
 
 ## Rules (see also the global ~/.claude/CLAUDE.md)
 - Temporary files only in the session scratchpad; rm with "${S:?}/…"; kill only own processes by PID.
+- C++ layout: .clang-format (Allman, 120 columns, { } always): `clang-format -i <changed files>` before a commit. An if / for body split
+  by #if / #else needs its { } written by hand.
 - GUI: white / black, contrast ≥ 4.5:1 by default (the user may choose a lower Custom ratio, S6.42). CI actions pinned by SHA.
 - Keep the default sound bit-identical when a new module is unused (not run while unused).

@@ -12,6 +12,7 @@
 #include "SchematicView.h"
 #include "ScopeView.h"
 #include "DrumsView.h"
+#include "Fm6View.h"
 #include "StepsView.h"
 #include "AdditiveView.h"
 #include "ModulePresets.h"
@@ -751,6 +752,7 @@ private:
                             // Additive (S5.44)
     static constexpr int additiveTab = 11;
     static constexpr int stepsTab = 12;  // Spec S5.49 (Phase 102)
+    static constexpr int fm6Tab = 13;    // Spec S5.50 (Phase 110)
     void showPage(int page);             // the page itself (0..6), no Synth 2 change
     int shownTab = 0;                    // S6.38: the box's choice (0..9); currentTab the page (0..6)
 
@@ -979,8 +981,8 @@ private:
     void quickTab(int tab);
     // Synth, Matrix, Schematic, Synth 2, Matrix 2, Schematic 2 (S6.38), Sound routing (S6.39), Effects, Drums, Notes,
     // Assistant, Additive (S5.44: last, so Ctrl+1 … 0 keep their tabs)
-    static constexpr std::array<int, 13> tabOrder{0, 2, 4,  7, 8, 9, 10,
-                                                  1, 6, 12, 3, 5, 11};  // S5.49: Steps after Drums
+    static constexpr std::array<int, 14> tabOrder{0, 2, 4,  7, 8, 9,  10,
+                                                  1, 6, 12, 3, 5, 11, 13};  // S5.49: Steps after Drums
     std::vector<int> tabsHere() const;       // tabOrder without the Assistant when there is none
     bool tabKey(const juce::KeyPress& key);  // Ctrl+1 … 7, Ctrl+PageDown / PageUp; true when used
 
@@ -1090,7 +1092,7 @@ private:
         }
 
         juce::TextButton button{"Edit..."};
-    } additiveEdit;  // S5.44: opens the Additive tab
+    } additiveEdit, fm6Edit;  // S5.44, S5.50: open the Additive and the FM 6 tab
 
     // Spec S5.49 (Phase 108): the STEPS panel — a box per track (its number filled while it plays a step; the 16
     // sockets lie on top), Run and Edit... at the right; a double-click opens the Steps tab at that track.
@@ -1138,6 +1140,7 @@ private:
 
     void openStepsTab(int track);                // -1: the track selected there
     std::unique_ptr<DrumsView> drumsView;        // Spec S5.39: the Drums tab (tab 6)
+    std::unique_ptr<Fm6View> fm6View;            // Spec S5.50 (Phase 110): the FM 6 tab (tab 13)
     std::unique_ptr<StepsView> stepsView;        // Spec S5.49 (Phase 102): the Steps tab (tab 12)
     std::unique_ptr<AdditiveView> additiveView;  // Spec S5.44: the Additive tab (tab 11)
     std::unique_ptr<RoutingView> routingView;    // Spec S6.39: the Sound routing page (tab 10)

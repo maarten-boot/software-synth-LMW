@@ -373,6 +373,14 @@ that you hear new overtones instead of vibrato.
 
    ![The OPERATOR panel with VCO 1 on Op FM](../images/lesson8-operator.png)
 
+   **FM with six operators** ([algorithm](../Terms.md#algorithm)): *Presets › Default*, then **FM 6** (last row) *On*,
+   *MIX 2 › Level 4* 100 % and *Level 1* 0: a plain sine. *Edit…* opens the FM 6 tab. Operator 2 bends operator 1: its
+   *Level* 25 %, *Decay* 0.8 s, *Sustain* 10 % — bright at the strike, then mellow. Choose *Algorithm* 5: three such
+   pairs. In the second, operator 3 *Level* 70 %, operator 4 *Ratio* 14, *Level* 15 %, *Decay* 0.2 s, *Sustain* 0: the
+   tine of an electric piano. *ENV 1* closes the sound at the end: *Sustain* 100 %.
+
+   ![The FM 6 tab with algorithm 5](../images/modules/fm6-tab.png)
+
 6. **Struck instead of played**: *Presets › Percussion › Marimba (resonator)*. The **RESONATOR** (4th row)
    is a struck object ([resonator](../Terms.md#resonator)): a strike ([exciter](../Terms.md#exciter)) sets
    its [modes](../Terms.md#mode) ringing. *Model* Membrane, *Key* 0: a drum at every key; *Bell*: a gong.
