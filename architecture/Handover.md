@@ -8,14 +8,15 @@
 - Phase 108 (S5.49 108-A … H; 05d73ed) pushed 2026-12-23; CI run 51290706994 green (attempt 2; attempt 1 failed on one installer check, a shortcut left behind).
 - Phase 109 (FM 6 engine, parameters, sockets, panel; S5.50) with the uninstaller retry and the Steps tab background: committed 2026-12-23 (ee71172), not pushed; not yet tried by the user.
 - L69 C++ formatting committed (da074d6), not pushed: layout only, app machine code identical on Linux (compared without LTO; the build's own objects are LTO, objdump shows nothing there).
-- Phase 110 (FM 6 tab; src/app/Fm6View.h, src/ui/Fm6Drawing.h) committed 2026-12-23, not pushed. Phase 111 (presets) in progress.
+- Phase 110 (FM 6 tab; src/app/Fm6View.h, src/ui/Fm6Drawing.h) committed 2026-12-23 (af0d32e), not pushed.
+- Phase 111 (src/app/Fm6Presets.h: ten FM 6 sounds + Init, ten instruments "… (FM 6)", /preset "fm6 …") built and tested 2026-12-23 (78/78, host test passed), committed 2026-12-23, not pushed.
 - User-tested: 104 (u24, "yep works" for the SYNTH double-click). 106 committed after the u24 binary was handed over;
   107 committed before the u24 binary (20:52) was ready — not yet tried by the user.
 - Ubuntu 24 binary of 107: build-u24/Standalone/LMW-Synth (20:52, 77/77 tests in the container).
 - Phase 105 does not exist: L66 became Phase 107 (the matrix phase, 106, went first).
 
 ## Next steps
-- Watch CI after the push (Windows: first run with the uninstaller retry and the formatted #if code); finish 111 (FM 6 presets and instruments, S5.50 O: Fm6View::showPresets has only Init and the user's own). Open: L67, L68.
+- Watch CI after the push (Windows: first run with the uninstaller retry and the formatted #if code); user interest: realistic classical and world instruments (FM 6, combined); proposal given, choice open. Open: L67, L68.
 - To discuss later: L67 (STEPS record durations). On request: L6, L17; later: 22e.
 
 ## How to run / test
@@ -33,7 +34,7 @@
   inside a 9P gesture gesture.writing stops that (gestureSet).
 - Live record: a key in the first block after Run is not stamped; scripts wait ~0.5 s after `steps run`.
 - Moving a Plan row to Plan-done: insert into the table (above the "—" rows), never write the file anew; check
-  `wc -l architecture/Plan-done.md` (228 lines now).
+  `wc -l architecture/Plan-done.md` (232 lines now).
 - Tests must build with MSVC (no setenv, no unistd.h). `git fetch` over ssh fails here: read the remote with `gh api`.
 
 ## Files to read first

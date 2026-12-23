@@ -7,6 +7,7 @@
 // Pure C++ (no JUCE).
 #pragma once
 #include "app/AdditivePresets.h"
+#include "app/Fm6Presets.h"
 #include "app/ModulePresets.h"
 #include <array>
 #include <string>
@@ -966,6 +967,39 @@ inline const std::vector<Instrument>& builtIn()
                            {"env2.release", "0.1"}},
                           reverb("Ambience")),
                      "vco1.index=env2.out@0.35"});  // the pluck
+        // Spec S5.50 (choice O a, Phase 111): the FM 6 presets as instruments, through MIX 2 In 4 with VCO 1 off; the
+        // operators shape the note, ENV 1 only holds the VCA open: its release as long as the longest operator's.
+        const auto fm6 = [&](std::string_view preset, std::string_view voices, std::string_view release,
+                             std::vector<std::pair<std::string, std::string>> more, std::string cables = {})
+        {
+            v.push_back({std::string(preset) + " (FM 6)",
+                         join(join({{"voice.count", std::string(voices)},
+                                    {"fm6.on", "On"},
+                                    {"mix2.level4", "1"},
+                                    {"mix.vco1", "0"},
+                                    {"env1.attack", "0.001"},
+                                    {"env1.decay", "0.1"},
+                                    {"env1.sustain", "1"},
+                                    {"env1.release", std::string(release)}},
+                                   lmw::fm6presets::valuesOf(preset)),
+                              more),
+                         std::move(cables)});
+        };
+        const auto spread = std::pair<std::string, std::string>{"out.spread", "0.4"};
+        fm6("E-piano", "12", "0.5", join({spread, byKeys}, reverb("Small room")));
+        fm6("Tubular bells", "12", "3.5", join({spread, byKeys}, reverb("Concert hall")));
+        // brass: a little vibrato after the attack, brighter as the mod wheel goes up
+        fm6("Brass", "8", "0.25", join({spread, byVoices, vibrato, delayed}, reverb("Chamber")),
+            "fm6.fm=lfo1.out@0.006;fm6.index=keys.mod@0.6");
+        fm6("Bass", "1", "0.15", join({{"keys.glide", "0.04"}, legato}, reverb("Ambience")));
+        fm6("Marimba", "12", "0.7", join({spread, byKeys}, reverb("Chamber")));
+        fm6("Harpsichord", "12", "0.15",
+            join({spread, byKeys, {"vca.velocity", "0.2"}}, reverb("Chamber")));  // a plucked string: hardly by touch
+        fm6("Clavinet", "8", "0.1", reverb("Ambience"));
+        fm6("Organ", "12", "0.1", join({{"vca.velocity", "0"}}, reverb("Chamber")));
+        fm6("Glass pad", "8", "2.5",
+            join(join({{"out.spread", "0.6"}, byVoices}, ensemble("Solina")), reverb("Concert hall")));
+        fm6("Log drum", "8", "0.5", join({spread, byKeys}, reverb("Small room")));
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
             {"Woodwinds",
@@ -975,22 +1009,25 @@ inline const std::vector<Instrument>& builtIn()
               "Duduk (additive)"}},  // L61 (Phase 81)
             {"Brass",
              {"Trumpet", "French horn", "Didgeridoo", "Trumpet (additive)", "French horn (additive)", "Trombone",
-              "FM brass"}},  // L61 (Phase 81)
+              "FM brass", "Brass (FM 6)"}},  // L61 (Phase 81)
             {"Strings",
              {"Violin", "Violin (PM vibrato)", "String section", "Erhu", "Erhu (additive)"}},  // L61 (Phase 82)
             {"Keyboards",
              {"Organ", "Piano", "Harpsichord", "Electric piano (FM)", "Church organ", "Jazz organ", "Tubular bells",
-              "Organ (additive)", "Bells (additive)", "Tubular bells (FM)", "DX piano"}},  // S5.34; S5.48
+              "Organ (additive)", "Bells (additive)", "Tubular bells (FM)", "DX piano",  // S5.34; S5.48
+              "E-piano (FM 6)", "Tubular bells (FM 6)", "Harpsichord (FM 6)", "Clavinet (FM 6)", "Organ (FM 6)"}},
             {"Plucked & mallets",
              {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan",
-              "Music box", "Kalliope", "Koto (additive)", "Kalimba (additive)",         // S5.37; L61 (Phase 82)
-              "Gamelan (additive)", "Steel pan (additive)", "Vibraphone (additive)"}},  // L61 (Phase 84)
+              "Music box", "Kalliope", "Koto (additive)", "Kalimba (additive)",  // S5.37; L61 (Phase 82)
+              "Gamelan (additive)", "Steel pan (additive)", "Vibraphone (additive)",
+              "Marimba (FM 6)"}},  // L61 (Phase 84)
             {"Percussion",
-             {"Hand drum", "Tabla", "Marimba (resonator)", "Glockenspiel", "Gamelan gong", "Wood block"}},  // S5.38
+             {"Hand drum", "Tabla", "Marimba (resonator)", "Glockenspiel", "Gamelan gong", "Wood block",
+              "Log drum (FM 6)"}},  // S5.38
             {"Voices", {"Choir (aah)", "Male voice (ooo)"}},
             {"Synth",
              {"Pad (slow)", "PWM strings", "Acid bass", "Filter sine", "Hollow lead", "Ping-pong pluck", "Wobble pad",
-              "Shimmer space", "FM bass"}}};
+              "Shimmer space", "FM bass", "Bass (FM 6)", "Glass pad (FM 6)"}}};
         // Spec S7.20 (Phase 97, user 2026-12-18): OUT Volume per instrument so each sounds as loud as the others —
         // K-weighted loudness (BS.1770; Percussion over 100 ms) of three notes in its range, measured through the whole
         // plugin (host test 4h-2), every one set to the median of all (was S7.16: plain RMS of C4 against String
@@ -1070,7 +1107,17 @@ inline const std::vector<Instrument>& builtIn()
             {"Erhu (additive)", "0.874"},
             {"Gamelan (additive)", "1.194"},  // L61 (measured in Phase 84)
             {"Steel pan (additive)", "1.119"},
-            {"Vibraphone (additive)", "0.715"}};
+            {"Vibraphone (additive)", "0.715"},
+            {"E-piano (FM 6)", "0.581"},
+            {"Tubular bells (FM 6)", "0.732"},
+            {"Brass (FM 6)", "0.482"},
+            {"Bass (FM 6)", "0.542"},
+            {"Marimba (FM 6)", "0.936"},
+            {"Harpsichord (FM 6)", "0.482"},
+            {"Clavinet (FM 6)", "0.477"},
+            {"Organ (FM 6)", "0.529"},
+            {"Glass pad (FM 6)", "0.666"},
+            {"Log drum (FM 6)", "0.996"}};  // FM 6: S5.50 (measured in Phase 111)
         for (auto& i : v)
         {
             for (const auto& [name, gain] : volume)
@@ -1126,6 +1173,9 @@ inline Range rangeOf(std::string_view name, std::string_view family) noexcept
                                                               {"Tubular bells", {60, 77}},
                                                               {"Tubular bells (FM)", {60, 77}},
                                                               {"FM bass", {28, 55}},
+                                                              {"Bass (FM 6)", {28, 55}},
+                                                              {"Tubular bells (FM 6)", {60, 77}},
+                                                              {"Log drum (FM 6)", {36, 72}},
                                                               {"Glockenspiel", {79, 108}},
                                                               {"Music box", {60, 96}},
                                                               {"Gamelan gong", {36, 60}},

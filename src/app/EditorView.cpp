@@ -641,8 +641,8 @@ bool sameText(std::string_view a, std::string_view b)
 
 // Spec S10.15 (Phase 20): /presets lists every name /preset takes, one per line, tab separated:
 // "instrument<TAB><family><TAB><name>" (own files: family "Own"), "module<TAB><module><TAB><name>" for each
-// parameter prefix with presets (built-in, "Default", own files), "drums<TAB><TAB><name>", "steps<TAB><TAB><name>"
-// (own files: group "Own"). Any thread: no window needed.
+// parameter prefix with presets (built-in, "Default", own files), "drums<TAB><TAB><name>", "steps<TAB><TAB><name>",
+// "fm6<TAB><TAB><name>" (own files: group "Own"). Any thread: no window needed.
 std::string LMWSynthEditor::presetsText(const std::vector<std::string>& modules)
 {
     std::string s = "instrument\t\tDefault\n";
@@ -682,6 +682,14 @@ std::string LMWSynthEditor::presetsText(const std::vector<std::string>& modules)
     for (const auto& f : lmw::tabpresets::ownFiles(lmw::tabpresets::folder("STEPS")))
     {
         s += "steps\tOwn\t" + f.getFileNameWithoutExtension().toStdString() + "\n";
+    }
+    for (const auto& p : lmw::fm6presets::presets())
+    {
+        s += "fm6\t\t" + std::string(p.name) + "\n";  // S5.50 (Phase 111)
+    }
+    for (const auto& f : lmw::tabpresets::ownFiles(lmw::tabpresets::folder("FM 6")))
+    {
+        s += "fm6\tOwn\t" + f.getFileNameWithoutExtension().toStdString() + "\n";
     }
     return s;
 }
@@ -739,6 +747,33 @@ std::string LMWSynthEditor::runPreset(const std::string& text)
             }
         }
         return "no steps preset named " + rest;
+    }
+    if (sameText(first, "fm6") && fm6View)
+    {  // Spec S5.50 (Phase 111): an FM 6 preset (built-in or own); fm6.on stays
+        for (const auto& pr : lmw::fm6presets::presets())
+        {
+            if (sameText(pr.name, rest))
+            {
+                fm6View->applyValues(pr.name, pr.values);
+                return {};
+            }
+        }
+        for (const auto& f : lmw::tabpresets::ownFiles(lmw::tabpresets::folder("FM 6")))
+        {
+            if (sameText(f.getFileNameWithoutExtension().toStdString(), rest))
+            {
+                std::string why;
+                const auto pr = lmw::tabpresets::parse("fm6", f.loadFileAsString().toStdString(), &why);
+                if (!pr)
+                {
+                    return f.getFileName().toStdString() + ": " + why;
+                }
+                fm6View->applyValues(juce::String::fromUTF8(pr->name.empty() ? rest.c_str() : pr->name.c_str()),
+                                     pr->values);
+                return {};
+            }
+        }
+        return "no fm6 preset named " + rest;
     }
     if ((sameText(first, "tutorial") || sameText(first, "lesson")) && !rest.empty())
     {  // Spec S7.9

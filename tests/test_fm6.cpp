@@ -3,6 +3,7 @@
 // feedback, every operator reaches a carrier); one carrier is a pure sine; a chain of two equals the wave Op FM (Ratio,
 // Index, Feedback); envelope per operator, Velocity, Key scale, Fixed, fm6.index; the aliases on C7; peak at most 1;
 // cost.
+#include "app/Fm6Presets.h"
 #include "dsp/Engine.h"
 #include "dsp/Fm6.h"
 #include "ui/Fm6Drawing.h"
@@ -12,7 +13,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <map>
 #include <numbers>
+#include <set>
+#include <string>
 #include <vector>
 
 using namespace lmw::dsp;
@@ -140,8 +144,165 @@ static Fm6Params flat(int algorithm)
     return p;
 }
 
+// A module preset (Phase 111) as the engine's settings; every id must be known, every value in its range.
+static Fm6Params ofPreset(const lmw::fm6presets::Preset& preset)
+{
+    Fm6Params p;
+    p.on = true;
+    std::set<std::string> seen;
+    for (const auto& [id, text] : preset.values)
+    {
+        CHECK(seen.insert(id).second && id.rfind("fm6.", 0) == 0);
+        std::string key = id.substr(4);
+        const double x = text == "On" ? 1.0 : std::atof(text.c_str());
+        const auto v = static_cast<float>(x);
+        const auto in = [&](double lo, double hi)
+        {
+            CHECK(x >= lo && x <= hi);
+            return v;
+        };
+        if (key == "algorithm")
+        {
+            p.algorithm = static_cast<int>(in(1, 32)) - 1;
+        }
+        else if (key == "feedback")
+        {
+            p.feedback = in(0, 1);
+        }
+        else if (key == "attackcurve")
+        {
+            p.attackCurve = in(-1, 1);
+        }
+        else if (key == "decaycurve")
+        {
+            p.decayCurve = in(-1, 1);
+        }
+        else if (key == "releasecurve")
+        {
+            p.releaseCurve = in(-1, 1);
+        }
+        else
+        {
+            const int n = key.back() - '0';
+            CHECK(n >= 1 && n <= 6);
+            key.pop_back();
+            auto& o = p.op[static_cast<std::size_t>(std::clamp(n, 1, 6) - 1)];
+            const std::map<std::string, std::function<void()>> set{
+                {"ratio",
+                 [&]
+                 {
+                     CHECK(std::find(opFmRatios.begin(), opFmRatios.end(), v) != opFmRatios.end());
+                     o.ratio = v;
+                 }},
+                {"fine",
+                 [&]
+                 {
+                     o.fine = in(-0.5, 0.5);
+                 }},
+                {"fixed",
+                 [&]
+                 {
+                     o.fixed = text == "On";
+                 }},
+                {"freq",
+                 [&]
+                 {
+                     o.freq = in(1, 8000);
+                 }},
+                {"level",
+                 [&]
+                 {
+                     o.level = in(0, 1);
+                 }},
+                {"attack",
+                 [&]
+                 {
+                     o.attack = in(0, 5);
+                 }},
+                {"decay",
+                 [&]
+                 {
+                     o.decay = in(0, 10);
+                 }},
+                {"sustain",
+                 [&]
+                 {
+                     o.sustain = in(0, 1);
+                 }},
+                {"release",
+                 [&]
+                 {
+                     o.release = in(0, 10);
+                 }},
+                {"velocity",
+                 [&]
+                 {
+                     o.velocity = in(0, 1);
+                 }},
+                {"keyscale", [&]
+                 {
+                     o.keyScale = in(-1, 1);
+                 }}};
+            CHECK(set.count(key) == 1);
+            if (set.count(key) == 1)
+            {
+                set.at(key)();
+            }
+        }
+    }
+    return p;
+}
+
+// The centre of a sound's harmonics of f (Hz) in the 8192 samples at `from`: how bright it is.
+static double brightness(const std::vector<float>& x, std::size_t from, double f)
+{
+    double sum = 0, weighted = 0;
+    for (int h = 1; h <= 40 && f * h < 20000; ++h)
+    {
+        const double a = amplitude(x, f * h, from, 8192);
+        sum += a;
+        weighted += a * f * h;
+    }
+    return weighted / std::max(sum, 1e-12);
+}
+
 int main()
 {
+    {  // Phase 111: the module presets — heard, never above 1, gone after the release; the struck and plucked ones fade
+       // while held, the others hold; a hard note at least as bright as a soft one.
+        const std::set<std::string> held{"Init", "Brass", "Bass", "Organ", "Glass pad"};
+        CHECK(lmw::fm6presets::presets().size() == 11);
+        for (const auto& preset : lmw::fm6presets::presets())
+        {
+            const std::string name = preset.name;
+            const auto p = ofPreset(preset);
+            const double semis = name == "Bass" ? -24.0 : name == "Log drum" ? -12.0 : 0.0;
+            const double f = c4 * std::exp2(semis / 12.0) * (name == "Bass" ? 0.5 : 1.0);
+            const int second = static_cast<int>(sr);
+            const auto x = play(p, 11 * second, 7 * second, semis);
+            const auto soft = play(p, second, second, semis, 0.3f);
+            const auto at = [&](double t)
+            {
+                return static_cast<std::size_t>(t * sr);
+            };
+            const double early =
+                std::max(rms(x, 0, at(0.05)), std::max(rms(x, at(0.1), at(0.3)), rms(x, at(2), at(3))));
+            const double late = rms(x, at(6), at(7)), tail = rms(x, at(10.5), at(11));
+            const double hard = brightness(x, 0, f), low = brightness(soft, 0, f);
+            std::printf("%-14s rms 0-50 ms %.3f, 0.1-0.3 s %.3f, 1 s %.3f, 3 s %.3f, 6 s %.4f, tail %.6f; peak %.2f; "
+                        "brightness %4.0f Hz (soft %4.0f), at 1 s %4.0f; +24: peak %.2f\n",
+                        preset.name, rms(x, 0, at(0.05)), rms(x, at(0.1), at(0.3)), rms(x, at(1), at(1.2)),
+                        rms(x, at(3), at(3.2)), late, tail, peak(x), hard, low, brightness(x, at(1), f),
+                        peak(play(p, second, second, semis + 24)));
+            CHECK(early > 0.05 && peak(x) <= 1.0f);
+            CHECK(tail < 1e-4);
+            CHECK(held.count(name) == 1 ? late > 0.1 * early : late < 0.2 * early);
+            CHECK(low <= hard * 1.001);
+            // in tune: the fundamental is there, and a minor third beside it is not
+            const std::size_t from = name == "Glass pad" ? at(2) : at(0.02), len = name == "Log drum" ? 8192 : 16384;
+            CHECK(amplitude(x, f, from, len) > 3 * amplitude(x, f * std::exp2(3.0 / 12.0), from, len));
+        }
+    }
     {  // Phase 110: the drawing of each algorithm — carriers at the bottom, a modulator above what it feeds, no two
        // boxes on one spot, inside 6 columns and 4 rows; the role texts.
         namespace ui = lmw::ui::fm6;

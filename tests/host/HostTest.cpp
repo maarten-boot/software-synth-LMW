@@ -2558,6 +2558,22 @@ int main(int argc, char* argv[])
                     v = read9P(sockA, {"view"});
                     CHECK(v.find("\nfm6_operator 4\n") != std::string::npos);
                     CHECK(!write9P(sockA, {"view"}, "fm6_operator 7").empty());
+                    // T-S5.50-host (Phase 111): /preset "fm6 <name>" sets the plan and the operators, not On; one undo
+                    // step; Init after it leaves nothing of it; /presets lists them.
+                    CHECK(write9P(sockA, {"preset"}, "fm6 E-piano").empty());
+                    CHECK(read9P(sockA, {"params", "fm6", "algorithm"}) == "5\n" &&
+                          read9P(sockA, {"params", "fm6", "ratio4"}) == "14\n" &&
+                          read9P(sockA, {"params", "fm6", "on"}) == "Off\n");
+                    CHECK(write9P(sockA, {"undo"}, "").empty() &&
+                          read9P(sockA, {"params", "fm6", "algorithm"}) == "1\n");
+                    CHECK(write9P(sockA, {"preset"}, "fm6 log drum").empty() &&
+                          read9P(sockA, {"params", "fm6", "fixed5"}) == "On\n");
+                    CHECK(write9P(sockA, {"preset"}, "fm6 Init").empty() &&
+                          read9P(sockA, {"params", "fm6", "fixed5"}) == "Off\n" &&
+                          read9P(sockA, {"params", "fm6", "level2"}) == "0\n" &&
+                          read9P(sockA, {"params", "fm6", "level1"}) == "1\n");
+                    CHECK(write9P(sockA, {"preset"}, "fm6 No such").find("no fm6 preset") != std::string::npos);
+                    CHECK(read9P(sockA, {"presets"}).find("fm6\t\tGlass pad\n") != std::string::npos);
                 }
                 {  // T-S5.49-tab (Phase 102): the Steps tab shows the pattern; /view names the selected step.
                     CHECK(write9P(sockA, {"steps"}, "t1 = C4/8 E4+G4/16t").empty());

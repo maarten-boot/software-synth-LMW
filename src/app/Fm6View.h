@@ -7,6 +7,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "app/PluginProcessor.h"
 #include "app/BoxFrame.h"
+#include "app/Fm6Presets.h"
 #include "app/Fm6Text.h"
 #include "app/ParamTag.h"  // Spec S7.18
 #include "app/TabPresetMenu.h"
@@ -153,7 +154,8 @@ public:
         page.repaint();
     }
 
-    // Every FM 6 value but On to Init, then `values`; one undo step (also the user's own presets, S7.5).
+    // Every FM 6 value but On to Init, then `values`; one undo step (built-in and the user's own presets, S7.5; also 9P
+    // /preset "fm6 <name>").
     void applyValues(const juce::String& name, const std::vector<std::pair<std::string, std::string>>& values)
     {
         const LMWSynthProcessor::ScopedStep step(proc, "FM 6 preset " + name);
@@ -586,7 +588,11 @@ private:
     {
         namespace tp = lmw::tabpresets;
         juce::PopupMenu m;
-        m.addItem(1, "Init");
+        const auto& list = lmw::fm6presets::presets();  // Phase 111
+        for (std::size_t i = 0; i < list.size(); ++i)
+        {
+            m.addItem(static_cast<int>(i) + 1, juce::String(list[i].name));
+        }
         const auto dir = tp::folder("FM 6");
         const auto own = tp::ownFiles(dir);
         tp::addOwnItems(m, own, dir);
@@ -598,9 +604,11 @@ private:
                             {
                                 return;
                             }
-                            if (r == 1)
+                            const auto& builtIn = lmw::fm6presets::presets();
+                            if (r > 0 && r <= static_cast<int>(builtIn.size()))
                             {
-                                safe->applyValues("Init", {});
+                                const auto& p = builtIn[static_cast<std::size_t>(r - 1)];
+                                safe->applyValues(p.name, p.values);
                             }
                             else if (r >= tp::ownBase && r < tp::ownBase + own.size())
                             {

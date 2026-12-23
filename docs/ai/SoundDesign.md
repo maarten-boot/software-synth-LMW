@@ -221,7 +221,12 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   `fm6.delayN` / `attackN` / `decayN` / `releaseN` (s), `fm6.sustainN` 0-1, `fm6.velocityN` 0-1 (on a modulator: hard =
   brighter), `fm6.keyscaleN` -1..1 (level per octave from C4; about -0.3 on modulators tames high notes). Init: operator 1 alone,
   a sine. ENV 1 closes the VCA: sustain 1 and a release at least the carriers'. Sockets: fm6.pitch (keys.pitch), fm6.fm (1.0 = an
-  octave), fm6.gate (keys.gate), fm6.index (all modulator depths x (1 + CV)), fm6.out. The FM 6 tab draws the plan and has a box per operator (`/view`: `tab FM 6`, `fm6_operator 1`-`6` selects one). E-piano start: algorithm 5, ratios 1 1 1 14 1 1.
+  octave), fm6.gate (keys.gate), fm6.index (all modulator depths x (1 + CV)), fm6.out. The FM 6 tab draws the plan and has a box per operator (`/view`: `tab FM 6`, `fm6_operator 1`-`6` selects one). Presets (Phase 111):
+  9P /preset `fm6 <name>` sets every fm6 value but `fm6.on`: Init, E-piano, Tubular bells, Brass, Bass, Marimba, Harpsichord,
+  Clavinet, Organ, Glass pad, Log drum — a quick start to edit from (then `fm6.on` On, `mix2.level4` 1, `mix.vco1` 0, ENV 1
+  sustain 1 and its release at least the operators'). The instruments E-piano (FM 6) ... Log drum (FM 6) have all that set.
+  Two carriers a Fine of 0.003 apart beat: give the second at most half the level, else the sound nearly vanishes at each beat.
+  The VCA already follows velocity (`vca.velocity`): on carriers `fm6.velocityN` 0, on modulators 0.4-0.8.
 - **DRUMS, a drum machine (Spec S5.39)**: 9P /drums — read "on/off", "running/armed/stopped" (S5.41) and lines `t1 = x...X...o...` ('.' off, 'x' on,
   'X' accent, 'o' ghost; the line's length the track's, up to 64); write such lines, or on / off, or run / stop / toggle (its own Run, S5.41; run switches On on). Per track
   `drums.soundN` (Kick, Snare, Rimshot, Clap, Closed hat, Open hat, Low / Mid / High tom, Conga, Bongo, Tabla,

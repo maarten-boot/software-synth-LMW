@@ -12,3 +12,5 @@
 - User: "commit the formatting when all pass, then start Phase 110" → committed da074d6; Phase 110 (FM 6 tab) built.
 - Formatting proof repeated without LTO: 26 of 26 app sources give the same machine code. Phase 110: 78/78 tests, host test passed; Ubuntu 24 build for the user.
 - User: "commit 110, then start Phase 111" → Phase 110 committed; Phase 111 (FM 6 presets and instruments) started.
+- Phase 111: ten FM 6 sounds and instruments built; detuned carriers first nearly cancelled at each beat (Brass −10 dB at 1 s), the second one made quieter; Volume measured, 85 of 85 within ±2 dB; 78/78 tests, host test passed; Ubuntu 24 build for the user.
+- User: "commit 111; as my preference and interest is with rendering classical and world instruments realistic/authentic are there more instruments we can render with fm6 (or possibly combine)" → Phase 111 committed; proposal of instruments given, nothing built.

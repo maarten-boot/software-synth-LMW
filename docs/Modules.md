@@ -655,7 +655,9 @@ Rec records live: each key replaces the nearest step, Erase held makes the steps
 All of [FM 6](#fm-6) on one page (Tab box, or *Edit…* on its panel). Left the algorithm as boxes: the thick ones at the
 bottom are heard, the others bend the operators below them, the loop is the feedback; ◀ ▶ or the list choose another.
 Right a box per operator with its settings and its envelope (the key held 1 second). A click on a box selects that
-operator: *Copy* and *Paste* carry all its settings to another one. *Presets* has Init and your own.
+operator: *Copy* and *Paste* carry all its settings to another one. *Presets* sets all of FM 6 but On: Init, E-piano,
+Tubular bells, Brass, Bass, Marimba, Harpsichord, Clavinet, Organ, Glass pad, Log drum, and your own. Each but Init is
+also an instrument, e.g. *Presets › Keyboards › E-piano (FM 6)*, with the envelope, mixer and effects that go with it.
 
 <!-- modules:FM 6 tab begin -->
 | Setting | Parameter | Range | Default | What it does |

@@ -77,9 +77,10 @@ int main()
     }
     // S5.24: the solo instruments with vibrato start it after the attack (lfo1.delay 0.4 s); the others have none.
     {
-        const std::set<std::string> delayed{"Flute",        "Oboe",        "Clarinet", "Bassoon",
-                                            "Trumpet",      "French horn", "Violin",   "Male voice (ooo)",
-                                            "Choral flute", "Hollow lead", "FM brass"};  // FM brass: S5.48
+        const std::set<std::string> delayed{
+            "Flute",        "Oboe",        "Clarinet", "Bassoon",
+            "Trumpet",      "French horn", "Violin",   "Male voice (ooo)",
+            "Choral flute", "Hollow lead", "FM brass", "Brass (FM 6)"};  // FM brass: S5.48; S5.50
         for (const auto& i : list)
         {
             std::string d;
@@ -129,12 +130,13 @@ int main()
             perFamily["Woodwinds"] ==
                 19 &&  // + Oboe, Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81), + Clarinet (additive) (user
                        // 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
-            perFamily["Brass"] == 7 &&  // + Trumpet (additive), French horn (additive), Trombone (L61)
+            perFamily["Brass"] == 8 &&  // + Trumpet (additive), French horn (additive), Trombone (L61)
             perFamily["Strings"] == 5 &&
-            perFamily["Keyboards"] == 11                // Strings + Erhu (additive) (L61, Phase 82)
-            && perFamily["Plucked & mallets"] == 16 &&  // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), +
+            perFamily["Keyboards"] == 16                // Strings + Erhu (additive) (L61, Phase 82)
+            && perFamily["Plucked & mallets"] == 17 &&  // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), +
                                                         // Koto, Kalimba (additive) (L61, Phase 82)
-            perFamily["Percussion"] == 6 && perFamily["Voices"] == 2 && perFamily["Synth"] == 9);
+            perFamily["Percussion"] == 7 && perFamily["Voices"] == 2 &&
+            perFamily["Synth"] == 11);  // + the FM 6 ones (S5.50, Phase 111)
         auto value = [&](const std::string& name, const std::string& id)
         {
             for (const auto& i : list)
@@ -176,13 +178,43 @@ int main()
                   std::string::npos);  // velocity brightens, ENV 2 kept
         }
     }
+    {  // Spec S5.50 (O): each FM 6 preset but Init is an instrument "... (FM 6)", heard alone; ENV 1 closes the VCA no
+       // sooner than the last carrier has faded.
+        for (const auto& p : fm6presets::presets())
+        {
+            if (std::string(p.name) == "Init")
+            {
+                continue;
+            }
+            bool found = false;
+            for (const auto& i : list)
+            {
+                if (i.name != std::string(p.name) + " (FM 6)")
+                {
+                    continue;
+                }
+                found = true;
+                std::map<std::string, std::string> m(i.values.begin(), i.values.end());
+                CHECK(m["fm6.on"] == "On" && m["mix2.level4"] == "1" && m["mix.vco1"] == "0" && m.count("out.gain"));
+                for (int k = 1; k <= 6; ++k)
+                {
+                    CHECK(std::stod(m["env1.release"]) >= std::stod(m["fm6.release" + std::to_string(k)]));
+                }
+                for (const auto& [id, value] : p.values)
+                {
+                    CHECK(m[id] == value);
+                }
+            }
+            CHECK(found);
+        }
+    }
     std::printf("%zu built-in instrument presets\n", list.size());
     CHECK(list.size() ==
-          75);  // + Gamelan, Steel pan, Vibraphone (additive) (L61, Phase 84), + Koto, Kalimba, Erhu (additive) (L61,
-                // Phase 82), + 7 brass and woodwinds (additive) (L61, Phase 81), + Clarinet (additive), Organ
-                // (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder
-                // (additive), Flute (additive) (S5.44) + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute
-                // (S5.26), + 13 world instruments (S7.13)
+          85);  // + ten FM 6 ones (S5.50, Phase 111), + Gamelan, Steel pan, Vibraphone (additive) (L61, Phase 84), +
+                // Koto, Kalimba, Erhu (additive) (L61, Phase 82), + 7 brass and woodwinds (additive) (L61, Phase 81), +
+                // Clarinet (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive),
+                // Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44) + 6 Synth (S7.16), + PWM strings
+                // (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
     {  // S7.13: the World group, 13 instruments; + Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81); + Koto,
        // Kalimba, Erhu (additive) (Phase 82); + Gamelan, Steel pan (additive) (Phase 84)
         int world = 0;
