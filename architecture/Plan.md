@@ -13,7 +13,6 @@ Last crosscheck 2026-12-20 (before release 1.18.0: S7.19 AI–AT Session button 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
 | 22e | Later: OpenAI-compatible providers (base URL, model, key; e.g. Ollama locally, free and offline, weaker at tool use) | S12 | later |
-| 115 | VCA 2 in place of MVCA 4; 6th row ENV 3, ENV 4, VCA 2 | S5.54 (A … F) | in progress (confirmed 2026-12-23: "all recommended") |
 | L67 | STEPS record durations (user 2026-12-22: "later we will discuss the red button and the duration: allow relative time while recording, so the steps rec knows one key press is n times longer than the shortest press, and auto quantize into proper relative duration") | S5.49 | to discuss, after playing with STEPS |
 | L70 | Scales per patch: Scala files, just intonation, maqam, slendro / pelog (from S5.51 choice E) | — | open |
 | L71 | FM 6: in / out sockets per operator (S5.52 choice A b), once Custom has been played with | S5.52 | open |

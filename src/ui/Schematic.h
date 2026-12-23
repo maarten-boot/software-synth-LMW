@@ -93,7 +93,7 @@ struct Block
     }
 };
 
-// The synth page (4 below for the legend): 188 x 80 since S5.53 (ENV 3, ENV 4, MVCA 4 below); 188 x 70 since S6.31
+// The synth page (4 below for the legend): 188 x 80 since S5.53 (ENV 3, ENV 4, VCA 2 below); 188 x 70 since S6.31
 // (EFFECTS after OUT, the effects row gone); 168 x 84 with the effects row at the bottom (2026-11-26), 72 before.
 inline constexpr float canvasWidth = 188.0f, canvasHeight = 80.0f;
 // Spec S6.31: the effects page (one row, room below it for cables that sag under the row, then the legend; as wide as
@@ -127,8 +127,8 @@ inline std::string panelOfBlock(std::string_view block)
     {
         return "ENV 2 \xe2\x86\x92 VCF";
     }
-    for (const auto* name : {"KEYS",    "LFO 1", "LFO 2", "VCO 1", "VCO 2",     "VCO 3",    "NOISE",  "VCF 1",  "VCF 2",
-                             "FORMANT", "MIX 2", "VCA",   "OUT",   "MVCA 1",    "MVCA 2",   "MVCA 3", "MVCA 4", "ENV 3",
+    for (const auto* name : {"KEYS",    "LFO 1", "LFO 2", "VCO 1", "VCO 2",     "VCO 3",    "NOISE",  "VCF 1", "VCF 2",
+                             "FORMANT", "MIX 2", "VCA",   "OUT",   "MVCA 1",    "MVCA 2",   "MVCA 3", "VCA 2", "ENV 3",
                              "ENV 4",   "SCOPE", "SEQ",   "SEQ 2", "RESONATOR", "ADDITIVE", "FM 6"})
     {
         if (block == name)
@@ -196,8 +196,8 @@ inline const std::vector<Block>& blocks()
         {"MVCA 1", Shape::Triangle, {2, 37, 10, 9}, {In::Mvca1In, In::Mvca1Cv}, {Out::Mvca1}},
         {"MVCA 2", Shape::Triangle, {2, 47, 10, 9}, {In::Mvca2In, In::Mvca2Cv}, {Out::Mvca2}},
         {"MVCA 3", Shape::Triangle, {2, 57, 10, 9}, {In::Mvca3In, In::Mvca3Cv}, {Out::Mvca3}},
-        // Spec S5.53: MVCA 4 under MVCA 3; the four ENVs one stack (ENV 2, 3, 1, 4)
-        {"MVCA 4", Shape::Triangle, {2, 67, 10, 9}, {In::Mvca4In, In::Mvca4Cv}, {Out::Mvca4}},
+        // Spec S5.53: VCA 2 (S5.54) under FM 6, right of ENV 3 (its CV); the four ENVs one stack (ENV 2, 3, 1, 4)
+        {"VCA 2", Shape::Triangle, {86, 65, 12, 11}, {In::Vca2In, In::Vca2Cv, In::Vca2Mod, In::Vca2Vel}, {Out::Vca2}},
         {"ENV 3", Shape::Adsr, {50, 50, 12, 8}, {In::Env3Gate}, {Out::Env3}},
         {"ENV 4", Shape::Adsr, {50, 68, 12, 8}, {In::Env4Gate}, {Out::Env4}},
         {"SCOPE", Shape::Box, {136, 48, 12, 7}, {In::ScopeIn}, {}},  // Spec S6.32: the oscilloscope, one input
@@ -598,6 +598,10 @@ public:
             {
                 continue;  // S5.49: STEPS 1-4 before Phase 108
             }
+            if (id == "mvca4")
+            {
+                continue;  // S5.54: only in test versions before 1.20
+            }
             std::size_t i = 0;
             while (i < blocks().size() && blockId(blocks()[i].name) != id)
             {
@@ -628,7 +632,7 @@ public:
             return name == "FORMANT" || name == "COMB" || name == "ENSEMBLE" || name == "DELAY" || name == "REVERB" ||
                    name == "MAIN" || name == "MIX 2"                         // S5.26
                    || name == "EFFECTS" || name == "SYNTH"                   // S6.31
-                   || name.starts_with("MVCA")                               // S5.32, S5.53
+                   || name.starts_with("MVCA") || name == "VCA 2"            // S5.32, S5.54
                    || name == "ENV 3" || name == "ENV 4" || name == "SCOPE"  // S6.32
                    || name == "STEPS"                                        // S5.49 (Phase 108)
                    || name == "FM 6";                                        // S5.50

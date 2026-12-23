@@ -903,10 +903,10 @@ private:
     bool shownOsDark = false;  // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 178> faders;  // exactly the faders made (178 since S5.53: ENV 3, ENV 4, MVCA 4; 159 since S5.50:
-                                    // FM 6 Level, Feedback; 157 since S5.48: OPERATOR Fine, Index, Feedback; 154 since
-                                    // S5.45: PLAYER BPM; 153 since S5.44: ADDITIVE Level; 152 since S5.43: ENV pages;
-                                    // 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
+    std::array<Fader, 180> faders;  // exactly the faders made (180 since S5.54: VCA 2; 178 since S5.53: ENV 3, ENV 4;
+                                    // 159 since S5.50: FM 6 Level, Feedback; 157 since S5.48: OPERATOR Fine, Index,
+                                    // Feedback; 154 since S5.45: PLAYER BPM; 153 since S5.44: ADDITIVE Level; 152 since
+                                    // S5.43: ENV pages; 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
     std::array<Choice, 45>
         choices;  // 45 since S5.50 (FM 6 On, Algorithm), 43 since S5.48 (OPERATOR VCO, Ratio), 41 since S5.45 (PLAYER
                   // Overdub, Click, Count-in, Record), 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR

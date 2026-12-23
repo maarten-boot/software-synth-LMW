@@ -604,7 +604,7 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
                   f(P::fm6KeyScale[k], (name + "Key scale").toRawUTF8(), Range(-1.0f, 1.0f), o.keyScale, percent));
         }
     }
-    // Spec S5.53: ENV 3, ENV 4 (starting as ENV 2) and MVCA 4 (added last)
+    // Spec S5.53: ENV 3, ENV 4 (starting as ENV 2; added last)
     for (std::size_t k = 2; k < 4; ++k)
     {
         const std::string n = "Env" + std::to_string(k + 1);
@@ -612,7 +612,6 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
                  0.3f);
         envShape(k);
     }
-    l.add(f(P::mvcaLevel[3], "MVCA 4 Level", Range(0.0f, 1.0f), 1.0f, percent));
     {  // Spec S5.52: the FM 6 algorithm Custom, starting as algorithm 1 (added last)
         const auto& start = lmw::dsp::fm6Plans[0];
         for (int k = 0; k < lmw::dsp::fm6Ops; ++k)
@@ -634,5 +633,9 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
               std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::fm6FeedbackTo, 1}, "FM 6 Feedback to",
                                                            to, start.fbTo - 1));
     }
+    // Spec S5.54: VCA 2 (added last). Velocity 0 %: the main VCA after it already follows it.
+    l.add(f(P::vca2Initial, "VCA 2 Initial", Range(0.0f, 1.0f), 0.0f, percent),
+          f(P::vca2Tremolo, "VCA 2 Tremolo", Range(0.0f, 1.0f), 0.0f, percent),
+          f(P::vca2Velocity, "VCA 2 Velocity", Range(0.0f, 1.0f), 0.0f, percent));
     return l;
 }

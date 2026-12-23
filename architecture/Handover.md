@@ -17,9 +17,9 @@
 - Pushed up to 4f88a2b (Phase 112); CI run 51402361542 all green: the Windows stack fix (/STACK:8388608 for the tests) and the uninstaller retry work.
 - Phase 112 (S5.51 eight sounds, S7.21 range line, World A–Z) pushed; Ubuntu 24 binary of 112 in build-u24 (78/78 in the container); not yet heard by the user.
 - Phase 114 (S5.53 MVCA 4, ENV 3, ENV 4; e6e0614) pushed; CI run 51416102402 all green. No Ubuntu 24 binary of it: the container kept a stale host test (see Gotchas); the one of 113 contains it.
-- Phase 113 (S5.52 FM 6 Custom algorithm; tests/test_fm6route.cpp) done 2026-12-23, not pushed; dragging in the drawing not yet tried by the user.
-- No phase is confirmed after 113.
-- Seen while taking the pictures: with PLAYER unfolded the last Synth row (ENV 3, ENV 4, MVCA 4 there since 114) is about 2450 px wide and scrolls sideways; folded it ends at 1647. Option to ask the user: a 6th row for ENV 3, ENV 4, MVCA 4.
+- Phase 113 (S5.52 FM 6 Custom algorithm; tests/test_fm6route.cpp) done 2026-12-23, pushed (b4e12f5, CI run 51436866172); dragging in the drawing not yet tried by the user.
+- No phase is confirmed after 115.
+- Phase 115 (S5.54 VCA 2 in place of MVCA 4, 6th Synth row) committed 2026-12-23, not pushed; not yet tried by the user.
 
 ## Next steps
 - Watch CI after the push (Windows: first run with the uninstaller retry and the formatted #if code); Open: L67, L68.
@@ -41,7 +41,7 @@
   inside a 9P gesture gesture.writing stops that (gestureSet).
 - Live record: a key in the first block after Run is not stamped; scripts wait ~0.5 s after `steps run`.
 - Moving a Plan row to Plan-done: insert into the table (above the "—" rows), never write the file anew; check
-  `wc -l architecture/Plan-done.md` (235 lines now).
+  `wc -l architecture/Plan-done.md` (236 lines now).
 - Tests must build with MSVC (no setenv, no unistd.h). `git fetch` over ssh fails here: read the remote with `gh api`.
 
 ## Files to read first

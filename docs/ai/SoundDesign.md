@@ -95,8 +95,11 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
 - **VCA** (`vca.initial` 0-1 a level without any envelope; `vca.tremolo` 0-1 depth of LFO 2; `vca.velocity` 0-1
   how much the note velocity sets the loudness, 1 = soft notes quiet, 0 = every note full; the velocity comes
   in on `vca.vel`, normally `keys.vel`: a cable such as `vca.vel=noise.rand@0.5` gives random accents).
-- **MVCA 1 / 2 / 3 / 4** (`mvcaN.level` 0-1 [1]; sockets `mvcaN.in`, `mvcaN.cv`, `mvcaN.out`; nothing connected by default):
-  four small per-voice VCAs, out = in x cv x level (cv clamped to 0..1; nothing at cv: in x level). Level is the
+- **VCA 2** (`vca2.initial` 0, `vca2.tremolo` 0, `vca2.velocity` 0; sockets `vca2.in`, `.cv` (normally env3.out), `.mod` (lfo2.out),
+  `.vel` (keys.vel), `.out`): the same gain law, free, mono per voice. Runs only with a cable at vca2.in and one from vca2.out, e.g.
+  `vca2.in = additive.out`, `mix2.in3 = vca2.out` and `env3.*` = that part's own envelope.
+- **MVCA 1 / 2 / 3** (`mvcaN.level` 0-1 [1]; sockets `mvcaN.in`, `mvcaN.cv`, `mvcaN.out`; nothing connected by default):
+  three small per-voice VCAs, out = in x cv x level (cv clamped to 0..1; nothing at cv: in x level). Level is the
   depth: how far the CV opens it. For modulation that follows an envelope, e.g. PM
   that fades with ENV 2: `mvca1.in=vco2.out`, `mvca1.cv=env2.out`, `vco1.pm=mvca1.out` (with `vco1.pm` 1-3); or an
   LFO whose depth grows with an envelope: `mvca2.in=lfo1.out`, `mvca2.cv=env2.out`, `vcf1.cutoff=mvca2.out@0.3`.

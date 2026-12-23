@@ -166,9 +166,9 @@ the key is let go.
    swell of a flute — and *Time*: *Delay* 300 ms (the note waits), *Vary* 30 % (every note a little different).
 4. Choose *ENV 1 › Presets › Piano*, then *Pad (slow)*: the panel's presets set all four faders at
    once; the title bar shows the preset name, with "\*" once you change a fader.
-5. **A spare envelope**: *ENV 3* and *ENV 4* (last row, after FM 6) go nowhere until you patch them. A vibrato that
-   comes in late, as a violinist plays it: cables *LFO 1 › Out → MVCA 4 › In*, *ENV 3 › Out → MVCA 4 › CV* and
-   *MVCA 4 › Out → VCO 1 › FM*; *VCO 1 › FM* 0.5, *ENV 3 › Attack* 1.5 s, *Sustain* 100 %. Hold a note: it starts
+5. **A spare envelope**: *ENV 3*, *ENV 4* and *VCA 2* (last row) do nothing until you patch them. A vibrato that
+   comes in late, as a violinist plays it: cables *LFO 1 › Out → VCA 2 › In* and *VCA 2 › Out → VCO 1 › FM* (*ENV 3*
+   already opens *VCA 2*); *VCO 1 › FM* 0.5, *ENV 3 › Attack* 1.5 s, *Sustain* 100 %. Hold a note: it starts
    still, then begins to sing. Remove the cables when you are done.
 6. **See it** ([scope](../Terms.md#scope)): *Menu › Scope* (or *SCOPE › On*), a cable *ENV 1 › Out →
    SCOPE › In*, *SCOPE › Time* 1 s. Play a short note: the screen draws the rise, the fall to the

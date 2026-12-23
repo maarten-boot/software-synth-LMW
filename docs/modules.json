@@ -967,35 +967,6 @@
    ]
   },
   {
-   "title": "MVCA 4",
-   "tab": "Synth",
-   "row": 1,
-   "settings": [
-    {
-     "id": "mvca4.level",
-     "label": "Level",
-     "tip": "\nHow far the CV opens it: out = in x CV x Level (CV below 0 counts as 0); nothing at CV: Level alone, a fixed volume. E.g. VCO 2 Out -> In, ENV 2 -> CV, Out -> VCO 1 PM: the PM depth follows the envelope, Level sets its maximum.\nScale: linear"
-    }
-   ],
-   "sockets": [
-    {
-     "name": "mvca4.in",
-     "dir": "in",
-     "use": "The signal to scale: audio or a control signal"
-    },
-    {
-     "name": "mvca4.cv",
-     "dir": "in",
-     "use": "How much passes, times the Level fader (0 = nothing). E.g. an envelope or the mod wheel (keys.mod)"
-    },
-    {
-     "name": "mvca4.out",
-     "dir": "out",
-     "use": "The input times CV times Level"
-    }
-   ]
-  },
-  {
    "title": "SCOPE",
    "tab": "Synth",
    "row": 1,
@@ -2327,6 +2298,55 @@
      "name": "env4.out",
      "dir": "out",
      "use": "The envelope, 0 to 1, per voice"
+    }
+   ]
+  },
+  {
+   "title": "VCA 2",
+   "tab": "Synth",
+   "row": 5,
+   "settings": [
+    {
+     "id": "vca2.initial",
+     "label": "Initial",
+     "tip": "\n\nGain = Initial + CV (0..1). A cable at In and one from Out put VCA 2 to work\nScale: linear"
+    },
+    {
+     "id": "vca2.tremolo",
+     "label": "Tremolo",
+     "tip": "\nTremolo depth: vca2.mod swings the gain down by up to this much (0 = off)\nScale: linear"
+    },
+    {
+     "id": "vca2.velocity",
+     "label": "Velocity",
+     "tip": "\nHow much the note velocity (vca2.vel, normally keys.vel) sets the loudness:\n100 % = soft notes quiet, 0 % = every note full (the main VCA follows it too)\nScale: linear"
+    }
+   ],
+   "sockets": [
+    {
+     "name": "vca2.in",
+     "dir": "in",
+     "use": "The sound (or control signal) whose loudness VCA 2 sets. Free: a cable here and one from Out put it to work"
+    },
+    {
+     "name": "vca2.cv",
+     "dir": "in",
+     "use": "Opens VCA 2, added to Initial (together 0 to 1). Normally ENV 3"
+    },
+    {
+     "name": "vca2.mod",
+     "dir": "in",
+     "use": "Swings VCA 2's loudness by up to Tremolo. Normally LFO 2"
+    },
+    {
+     "name": "vca2.vel",
+     "dir": "in",
+     "use": "How loud each note is in VCA 2, by the Velocity fader. Normally the key's velocity"
+    },
+    {
+     "name": "vca2.out",
+     "dir": "out",
+     "use": "The input at VCA 2's loudness"
     }
    ]
   },
@@ -12531,16 +12551,6 @@
    "scale": "pm"
   },
   {
-   "id": "mvca4.level",
-   "name": "MVCA 4 Level",
-   "kind": "float",
-   "min": 0.0,
-   "max": 1.0,
-   "default": 1.0,
-   "unit": "%",
-   "scale": "lin"
-  },
-  {
    "id": "fm6.route1",
    "name": "FM 6 Route 1",
    "kind": "choice",
@@ -12742,6 +12752,36 @@
     "6"
    ],
    "default": "6"
+  },
+  {
+   "id": "vca2.initial",
+   "name": "VCA 2 Initial",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "vca2.tremolo",
+   "name": "VCA 2 Tremolo",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "vca2.velocity",
+   "name": "VCA 2 Velocity",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
   }
  ],
  "ports": {
@@ -12910,6 +12950,26 @@
    "normal": "keys.vel",
    "type": "cv"
   },
+  "vca2.in": {
+   "dir": "in",
+   "normal": "none",
+   "type": "audio"
+  },
+  "vca2.cv": {
+   "dir": "in",
+   "normal": "env3.out",
+   "type": "cv"
+  },
+  "vca2.mod": {
+   "dir": "in",
+   "normal": "lfo2.out",
+   "type": "cv"
+  },
+  "vca2.vel": {
+   "dir": "in",
+   "normal": "keys.vel",
+   "type": "cv"
+  },
   "out.in": {
    "dir": "in",
    "normal": "vca.out",
@@ -12986,16 +13046,6 @@
    "type": "audio"
   },
   "mvca3.cv": {
-   "dir": "in",
-   "normal": "none",
-   "type": "cv"
-  },
-  "mvca4.in": {
-   "dir": "in",
-   "normal": "none",
-   "type": "audio"
-  },
-  "mvca4.cv": {
    "dir": "in",
    "normal": "none",
    "type": "cv"
@@ -13179,6 +13229,10 @@
    "dir": "out",
    "type": "audio"
   },
+  "vca2.out": {
+   "dir": "out",
+   "type": "audio"
+  },
   "mvca1.out": {
    "dir": "out",
    "type": "audio"
@@ -13188,10 +13242,6 @@
    "type": "audio"
   },
   "mvca3.out": {
-   "dir": "out",
-   "type": "audio"
-  },
-  "mvca4.out": {
    "dir": "out",
    "type": "audio"
   },

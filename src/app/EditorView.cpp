@@ -1599,14 +1599,15 @@ std::string gainName(lmw::dsp::In i)
         case In::FormantRes: return "FORMANT Mix";
         case In::Mvca1In:
         case In::Mvca2In:
-        case In::Mvca3In:
-        case In::Mvca4In: return "MVCA Level";  // S5.32: and nothing at CV
+        case In::Mvca3In: return "MVCA Level";  // S5.32: and nothing at CV
         case In::Mvca1Cv:
         case In::Mvca2Cv:
-        case In::Mvca3Cv:
-        case In::Mvca4Cv: return "MVCA In cables or Level";  // S5.32: nothing to scale
+        case In::Mvca3Cv: return "MVCA In cables or Level";  // S5.32: nothing to scale
         case In::VcaMod: return "Tremolo";
         case In::VcaVel: return "Velocity";
+        case In::Vca2Cv: return "VCA 2 In cable";  // S5.54: nothing to scale
+        case In::Vca2Mod: return "VCA 2 In cable or Tremolo";
+        case In::Vca2Vel: return "VCA 2 In cable or Velocity";
         default: return "level";
     }
 }

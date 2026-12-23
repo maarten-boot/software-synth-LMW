@@ -72,10 +72,10 @@ int main()
             }
         }
         CHECK(blocks.size() ==
-              36);  // + MVCA 4, ENV 3, ENV 4 since S5.53; + FM 6 since S5.50; STEPS one block since Phase 108 (four
-                    // since S5.49); + ADDITIVE since S5.44; + RESONATOR since S5.38; + SEQ 2 since S5.36; + SEQ since
-                    // S5.35; + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 + EFFECTS and SYNTH since
-                    // S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
+              36);  // + VCA 2 (S5.54), ENV 3, ENV 4 since S5.53; + FM 6 since S5.50; STEPS one block since
+                    // Phase 108 (four since S5.49); + ADDITIVE since S5.44; + RESONATOR since S5.38; + SEQ
+                    // 2 since S5.36; + SEQ since S5.35; + SCOPE since S6.32; + MVCA 1-3 since S5.32; 21 +
+                    // EFFECTS and SYNTH since S6.31; 20 since S7.11 (ENSEMBLE), 19 with S7.8, 18 with S7.6
     }
     {  // Ports: inputs on the left edge, outputs on the right edge (a triangle's output at its tip); distinct.
         for (const auto& b : blocks)
@@ -138,7 +138,7 @@ int main()
     {  // Default patch: the 21 normalled connections (24 inputs; vcf1.res, vcf2.res and formant.vowel have none).
         lmw::dsp::Patch p;
         const auto c = sc::connections(p);
-        CHECK(c.size() == 37);  // + keys.pitch -> fm6.pitch, keys.gate -> fm6.gate, fm6.out -> mix2.in4 (S5.50); +
+        CHECK(c.size() == 40);  // + keys.pitch -> fm6.pitch, keys.gate -> fm6.gate, fm6.out -> mix2.in4 (S5.50); +
                                 // keys.pitch -> additive.pitch, keys.gate -> additive.gate, additive.out -> mix2.in3
                                 // (S5.44); + res.out -> mix2.in2 (S5.38); + mix2.in1 (S5.26)
         // (was 27)   // + comb.in, delay.in, reverb.in, main.in (S7.6, S7.8), vca.vel (S5.22), ensemble.in (S7.11)
@@ -157,7 +157,7 @@ int main()
         lmw::dsp::Patch p;
         p.setRouting(lmw::dsp::VcfRouting::Parallel);
         const auto c = sc::connections(p);
-        CHECK(c.size() == 38);  // 33 before S5.50, 30 before S5.44
+        CHECK(c.size() == 41);  // 33 before S5.50, 30 before S5.44
         int toFormant = 0;
         for (const auto& x : c)
         {
@@ -182,8 +182,8 @@ int main()
         CHECK(p.connect(In::Vcf1Cutoff, Out::Env2));
         CHECK(p.connect(In::Vcf1Res, Out::KeysVel));
         const auto c = sc::connections(p);
-        CHECK(c.size() ==
-              39);  // + env3.gate, env4.gate (S5.53); 34 before S5.50; 31 normalled + 3 cables (28 before S5.44)
+        CHECK(c.size() == 42);  // + env3.out, lfo2.out, keys.vel -> vca2.* (S5.54); + env3.gate, env4.gate (S5.53); 34
+                                // before S5.50; 31 normalled + 3 cables (28 before S5.44)
         int cables = 0;
         for (const auto& x : c)
         {
@@ -204,7 +204,8 @@ int main()
         CHECK(cables == 3);
         CHECK(sc::describeInput(p, In::Vcf1Cutoff) == "lfo2.out (50 %) + env2.out → vcf1.cutoff (cables, summed)");
         CHECK(sc::describeInput(p, In::Vcf1Res) == "keys.vel → vcf1.res (cable)");
-        CHECK(sc::describeOutput(p, Out::Lfo2) == "lfo2.out → vcf1.cutoff (50 %), vca.mod (normalled)");
+        CHECK(sc::describeOutput(p, Out::Lfo2) ==
+              "lfo2.out → vcf1.cutoff (50 %), vca.mod (normalled), vca2.mod (normalled)");
     }
     {  // Curves leave to the right and enter from the left, also for feedback (vcf2.out -> vcf1.in).
         const auto cv = sc::curve(sc::outputPoint(Out::Vcf2), sc::inputPoint(In::Vcf1In));

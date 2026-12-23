@@ -24,6 +24,7 @@ struct ModuleUse
     std::array<bool, numVcos> vco{true, false, false};
     bool res = false, additive = false, fm6 = false;
     std::array<bool, 2> env34{};  // Spec S5.53: ENV 3, ENV 4
+    bool vca2 = false;            // Spec S5.54
 };
 
 namespace detail
@@ -46,7 +47,8 @@ inline bool feedsAnyInput(const Patch& p, Out o) noexcept
 
 // Spec S5.10, S5.38, S5.44: a VCO runs when a mixer input with its level above 0, or any other input, reads it;
 // RESONATOR when MIX 2 Level 2 is above 0 and in 2 reads only it, or res.out is patched; ADDITIVE likewise (in 3),
-// and only while On; FM 6 (S5.50) as ADDITIVE, at in 4. ENV 3 / 4 (S5.53) while a cable reads them.
+// and only while On; FM 6 (S5.50) as ADDITIVE, at in 4. ENV 3 / 4 (S5.53) while a cable reads them;
+// VCA 2 (S5.54) while a cable reads it and one is at its In, ENV 3 then too while it is the CV's normal connection.
 inline ModuleUse moduleUse(const Patch& patch, const UseLevels& l) noexcept
 {
     ModuleUse u;
@@ -55,7 +57,9 @@ inline ModuleUse moduleUse(const Patch& patch, const UseLevels& l) noexcept
                                   detail::feedsAnyInput(patch, Out::Additive));
     u.fm6 = l.fm6On &&
             ((l.mix2[3] > 0.0f && patch.onlySource(In::Mix2In4, Out::Fm6)) || detail::feedsAnyInput(patch, Out::Fm6));
-    u.env34 = {detail::feedsAnyInput(patch, Out::Env3), detail::feedsAnyInput(patch, Out::Env4)};
+    u.vca2 = patch.isPatched(In::Vca2In) && detail::feedsAnyInput(patch, Out::Vca2);
+    u.env34 = {detail::feedsAnyInput(patch, Out::Env3) || (u.vca2 && patch.onlySource(In::Vca2Cv, Out::Env3)),
+               detail::feedsAnyInput(patch, Out::Env4)};
     u.vco.fill(false);
     for (int i = 0; i < numInputs; ++i)
     {
@@ -136,6 +140,10 @@ inline std::vector<ModularCable> modularCables(const Patch& p, const UseLevels& 
         if ((in == In::Env3Gate && !use.env34[0]) || (in == In::Env4Gate && !use.env34[1]))
         {
             targetRuns = false;  // S5.53
+        }
+        if (in >= In::Vca2In && in <= In::Vca2Vel && !use.vca2)
+        {
+            targetRuns = false;  // S5.54
         }
         if (in == In::ResIn && !use.res)
         {

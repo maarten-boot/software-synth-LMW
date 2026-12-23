@@ -670,30 +670,30 @@ int main(int argc, char* argv[])
         }
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(
-            objects ==
-            578);  // 578 since S5.52 (fm6.route1-6, feedbackfrom, feedbackto), 570 since S5.53 (env3-4: 9 each,
-                   // mvca4.level), 551 since S5.50 (fm6.*: 7 + 6 x 12), 472 472 since S5.49 (steps.on, mode, swing,
-                   // gatescale, target1-4, mute1-4, transpose1-4), 456 since S5.48 (vco1-3.ratio, fine, index,
-                   // feedback), 444 since S5.47 (patch.modular), 443 since S5.45 (player.record, overdub, click,
-                   // countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath,
-                   // breathtone, breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since
-                   // S5.44 H (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since
-                   // S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43
-                   // (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3
-                   // level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4,
-                   // mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing,
-                   // level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness,
-                   // level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16,
-                   // gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target,
-                   // seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing,
-                   // gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33
-                   // (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32
-                   // (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape), 91
-                   // since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24
-                   // (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79
-                   // since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*), 70
-                   // with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(objects ==
+              580);  // 580 since S5.54 (vca2.initial, tremolo, velocity for mvca4.level), 578 since S5.52
+                     // (fm6.route1-6, feedbackfrom, feedbackto), 570 since S5.53 (env3-4: 9 each, mvca4.level), 551
+                     // since S5.50 (fm6.*: 7 + 6 x 12), 472 472 since S5.49 (steps.on, mode, swing, gatescale,
+                     // target1-4, mute1-4, transpose1-4), 456 since S5.48 (vco1-3.ratio, fine, index, feedback), 444
+                     // since S5.47 (patch.modular), 443 since S5.45 (player.record, overdub, click, countin, bpm), 438
+                     // since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath, breathtone,
+                     // breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since S5.44 H
+                     // (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since S5.44
+                     // (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43 (env1-2.delay,
+                     // vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set,
+                     // chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296
+                     // since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244
+                     // since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level),
+                     // 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16,
+                     // gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target,
+                     // seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing,
+                     // gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33
+                     // (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32
+                     // (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape),
+                     // 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24
+                     // (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79
+                     // since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*),
+                     // 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find(
                   "{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                   "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") !=
@@ -2206,7 +2206,7 @@ int main(int argc, char* argv[])
             CHECK(read9P(sock, {"params", "fm6", "on"}) == "Off\n" &&
                   read9P(sock, {"params", "fm6", "level1"}) == "1\n");
         }
-        // T-S5.53-units: ENV 3, ENV 4 and MVCA 4: start values, ports, and a sound through them.
+        // T-S5.53-units: ENV 3, ENV 4 and VCA 2 (S5.54): start values, ports, and a sound through them.
         {
             for (const char* env : {"env3", "env4"})
             {
@@ -2216,10 +2216,14 @@ int main(int argc, char* argv[])
                       read9P(sock, {"params", env, "release"}) == read9P(sock, {"params", "env2", "release"}) &&
                       read9P(sock, {"params", env, "delay"}).rfind("0", 0) == 0);
             }
-            CHECK(read9P(sock, {"params", "mvca4", "level"}) == "1\n");
+            CHECK(read9P(sock, {"params", "vca2", "initial"}) == "0\n" &&
+                  read9P(sock, {"params", "vca2", "tremolo"}) == "0\n" &&
+                  read9P(sock, {"params", "vca2", "velocity"}) == "0\n");
             const auto units = read9P(sock, {"ports"});
             CHECK(units.find("input  keys.gate -> env3.gate  gate\n") != std::string::npos &&
-                  units.find("input  keys.gate -> env4.gate  gate\n") != std::string::npos);
+                  units.find("input  keys.gate -> env4.gate  gate\n") != std::string::npos &&
+                  units.find("input  env3.out -> vca2.cv") != std::string::npos &&
+                  units.find("mvca4") == std::string::npos);
             const auto level = [&](const char* cables)
             {  // the level over the third fifth of a second of a held note
                 CHECK(write9P(sock, {"patch"},
@@ -2245,9 +2249,9 @@ int main(int argc, char* argv[])
                 }
                 return peak;
             };
-            const float gone = level("mvca4.in = mix2.out\nmvca4.cv = env3.out\nvca.in = mvca4.out\n"),
-                        held = level("mvca4.in = mix2.out\nmvca4.cv = env4.out\nvca.in = mvca4.out\n");
-            std::printf("MVCA 4 by ENV 3 (decayed) %.6f, by ENV 4 (sustain 1) %.4f\n", gone, held);
+            const float gone = level("vca2.in = mix2.out\nvca.in = vca2.out\n"),
+                        held = level("vca2.in = mix2.out\nvca2.cv = env4.out\nvca.in = vca2.out\n");
+            std::printf("VCA 2 by ENV 3 (its normal, decayed) %.6f, by ENV 4 (sustain 1) %.4f\n", gone, held);
             CHECK(gone < 1e-3f && held > 0.01f);
             CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Default\n\n[parameters]\n").empty());
         }

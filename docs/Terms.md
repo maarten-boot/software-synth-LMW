@@ -422,7 +422,7 @@ See also: [Slope](#slope), [Volume](#volume)
 
 ### Envelope
 A shape that runs once per note: it rises when the key goes down and falls when it is released. ENV 1 shapes
-the loudness (into the VCA), ENV 2 the filter; ENV 3 and ENV 4 are free, for whatever you patch them to.
+the loudness (into the VCA), ENV 2 the filter; ENV 3 opens VCA 2, and ENV 4 is free, for whatever you patch it to.
 
 Each ENV panel has three pages (the button at the left of its title, or right-click › Page):
 - Basic: Attack, Decay, Sustain, Release;
@@ -515,7 +515,10 @@ See also: [LFO](#lfo), [VCA](#vca)
 Voltage-controlled amplifier: sets how loud each voice is, normally following ENV 1, so notes start
 and end. Initial adds a level without any envelope, Velocity how much the key velocity counts.
 
-Where: the VCA panel; every setting: [module reference](Modules.md#vca).
+VCA 2 (last row) is a second one, free for your own patches: ENV 3 opens it, and it works once a cable goes in and one
+comes out.
+
+Where: the VCA and VCA 2 panels; every setting: [module reference](Modules.md#vca-vca-2).
 
 See also: [Envelope](#envelope), [Velocity](#velocity), [Tremolo](#tremolo), [MVCA](#mvca)
 
@@ -525,9 +528,9 @@ CV times Level: the CV opens it (from 0 to 100 %), Level sets how far; with noth
 a fixed volume. Use it to let an envelope or LFO control how much
 of something goes somewhere: VCO 2 Out → MVCA 1 In, ENV 2 Out → MVCA 1 CV, MVCA 1 Out → VCO 1 PM, and
 the PM (the brightness) follows the envelope — a bright attack that mellows, as in FM bells. There are
-four, independent, per note. Nothing is connected until you patch them.
+three, independent, per note. Nothing is connected until you patch them.
 
-Where: the MVCA 1 to MVCA 3 panels (before MIXER) and MVCA 4 (last row, after ENV 4); every setting: [module reference](Modules.md#mvca-1-mvca-2-mvca-3-mvca-4).
+Where: the MVCA 1, MVCA 2 and MVCA 3 panels (before MIXER); every setting: [module reference](Modules.md#mvca-1-mvca-2-mvca-3).
 
 See also: [VCA](#vca), [PM](#pm), [Envelope](#envelope)
 

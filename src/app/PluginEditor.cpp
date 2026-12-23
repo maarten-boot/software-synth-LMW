@@ -672,7 +672,7 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         }
         groups.push_back({"MIX 2", 1, std::move(items), {}});
     }
-    // Spec S5.32: the mini VCAs (four since S5.53), one column each (Level; In | CV | Out under it). Created last as
+    // Spec S5.32: the mini VCAs, one column each (Level; In | CV | Out under it). Created last as
     // MIX 2 was: saved layouts keep their panel numbers (they join row 2).
     std::array<std::size_t, lmw::dsp::numMvcas> mvcaPanel{};
     for (int n = 0; n < lmw::dsp::numMvcas; ++n)
@@ -1403,6 +1403,24 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
              {}});
         groups.back().morePages = envPages(k);
     }
+    // Spec S5.54: VCA 2, as VCA.
+    const std::size_t vca2Panel = groups.size();
+    groups.push_back(
+        {"VCA 2",
+         5,
+         {addFader(P::vca2Initial, "Initial",
+                   [this]
+                   {
+                       return describeInput(In::Vca2In) + "\n" + describeInput(In::Vca2Cv) +
+                              "\nGain = Initial + CV (0..1). A cable at In and one from Out put VCA 2 to work";
+                   }),
+          addFader(P::vca2Tremolo, "Tremolo",
+                   inputTip(In::Vca2Mod, "Tremolo depth: vca2.mod swings the gain down by up to this much (0 = off)")),
+          addFader(P::vca2Velocity, "Velocity",
+                   inputTip(In::Vca2Vel,
+                            "How much the note velocity (vca2.vel, normally keys.vel) sets the loudness:\n"
+                            "100 % = soft notes quiet, 0 % = every note full (the main VCA follows it too)"))},
+         {}});
     for (std::size_t k = 0; k < envGroups.size(); ++k)
     {
         groups[static_cast<std::size_t>(envGroups[k])].page = std::clamp(settings.envPage[k], 0, 2);
@@ -1434,9 +1452,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                  "SCOPE"},                                                // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "ENV 1", "VCA", "OUT"},                // S5.40: LFO 2 to row 4 (MIX 2 wider)
                 {"SINES", "OPERATOR", "RESONATOR", "ADDITIVE", "LFO 2"},  // S5.34, S5.48, S5.38, S5.44: a 4th row
-                {"SEQ", "SEQ 2", "PLAYER", "STEPS", "FM 6", "ENV 3", "ENV 4",
-                 "MVCA 4"}};  // S5.53: MVCA 4 here, row 2 is full; S5.50: FM 6 here, row 4 is as wide as a 1920 screen;
-                              // S5.35-S5.37: the sequencers, a 5th row
+                {"SEQ", "SEQ 2", "PLAYER", "STEPS", "FM 6"},  // S5.35-S5.37: the sequencers, a 5th row; S5.50: FM 6
+                {"ENV 3", "ENV 4", "VCA 2"}};                 // S5.53, S5.54: the free ones, a 6th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
             for (std::size_t r = 0; r < order.size(); ++r)
@@ -1570,6 +1587,11 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             ports.push_back({g, 0, false, in(k == 2 ? In::Env3Gate : In::Env4Gate), "Gate"});
             ports.push_back({g, 3, true, out(k == 2 ? Out::Env3 : Out::Env4), "Out"});
         }
+        ports.push_back({vca2Panel, 0, false, in(In::Vca2In), "In"});  // Spec S5.54
+        ports.push_back({vca2Panel, 0, false, in(In::Vca2Cv), "CV"});
+        ports.push_back({vca2Panel, 1, false, in(In::Vca2Mod), "Mod"});
+        ports.push_back({vca2Panel, 2, false, in(In::Vca2Vel), "Vel"});
+        ports.push_back({vca2Panel, 2, true, out(Out::Vca2), "Out"});
         ports.push_back({static_cast<std::size_t>(scopeGroup), 0, false, in(In::ScopeIn), "In"});     // Spec S6.32
         ports.push_back({static_cast<std::size_t>(seqGroup), 9, true, out(Out::SeqPitch), "Pitch"});  // Spec S5.35
         ports.push_back({static_cast<std::size_t>(seqGroup), 10, true, out(Out::SeqGate), "Gate"});

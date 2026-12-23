@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// T-S5.53-units (unit): MVCA 4 plays exactly as MVCA 1, ENV 3 / ENV 4 exactly as ENV 2 (times, curves, Delay, the gate
-// from the keys or another signal); while nothing reads them their settings change nothing; one patched in while a key
-// is held starts then; their Gate is normalled to the keys, and the modular switch leaves the unused ones out.
+// T-S5.54-vca2 (unit): VCA 2 has the gain law of VCA (Initial, CV, Tremolo, Velocity), ENV 3 opens it unpatched, it
+// runs only between two cables. T-S5.53-units: ENV 3 / ENV 4 exactly as ENV 2 (times, curves, Delay, the gate from the
+// keys or another signal); while nothing reads them their settings change nothing; one patched in while a key is held
+// starts then; their Gate is normalled to the keys, and the modular switch leaves the unused ones out.
 #include "dsp/Engine.h"
 #include "dsp/Modular.h"
 #include <algorithm>
@@ -35,14 +36,13 @@ static VoiceParams voice()
 }
 
 // 0.6 s: the key down for 0.4 s, then its release.
-static std::vector<float> render(const VoiceParams& v, const Pins& pins, float mvca1 = 1.0f, float mvca4 = 1.0f)
+static std::vector<float> render(const VoiceParams& v, const Pins& pins, const ModParams& mod = {})
 {
     Engine e;
     e.prepare(SR);
     e.setGain(1.0f);
     e.setParams(v);
-    ModParams m;
-    m.mvcaLevel = {mvca1, 1.0f, 1.0f, mvca4};
+    ModParams m = mod;
     m.lfoRate = 9.0f;
     m.lfoWave = LfoWave::Square;
     e.setModParams(m);
@@ -71,19 +71,53 @@ static double energy(const std::vector<float>& a, std::size_t from, std::size_t 
 
 int main()
 {
-    // MVCA 4 = MVCA 1, with and without a CV, at several levels.
-    for (const float level : {0.0f, 0.4f, 1.0f})
+    // VCA 2 = VCA. The voice's own VCA is held open (Initial 1, Velocity 0); VCA 2 takes MVCA 1 (VCO 1 unscaled), so
+    // both see VCO 1 equally late, and gets VCA's signals.
     {
-        const auto one = render(voice(), {{In::Mvca1In, Out::Vco1, 1.0f}, {In::VcaIn, Out::Mvca1, 1.0f}}, level, 0.7f);
-        const auto four = render(voice(), {{In::Mvca4In, Out::Vco1, 1.0f}, {In::VcaIn, Out::Mvca4, 1.0f}}, 0.7f, level);
-        CHECK(one == four && (energy(one, 0, one.size()) > 10.0) == (level > 0.0f));
-        const auto oneCv = render(
-            voice(), {{In::Mvca1In, Out::Vco1, 1.0f}, {In::Mvca1Cv, Out::Env2, 1.0f}, {In::VcaIn, Out::Mvca1, 1.0f}},
-            level, 0.7f);
-        const auto fourCv = render(
-            voice(), {{In::Mvca4In, Out::Vco1, 1.0f}, {In::Mvca4Cv, Out::Env2, 1.0f}, {In::VcaIn, Out::Mvca4, 1.0f}},
-            0.7f, level);
-        CHECK(oneCv == fourCv && (level == 0.0f || oneCv != one));
+        const Pins one{{In::VcaIn, Out::Vca2, 1.0f}, {In::Vca2In, Out::Mvca1, 1.0f}, {In::Mvca1In, Out::Vco1, 1.0f}};
+        const auto open = [](float initial, float tremolo, float velocity)
+        {
+            ModParams m;
+            m.vcaInitial = 1.0f;
+            m.vcaVelocity = 0.0f;
+            m.vca2Initial = initial;
+            m.vca2Tremolo = tremolo;
+            m.vca2Velocity = velocity;
+            m.lfo2Rate = 7.0f;
+            return m;
+        };
+        const auto law = [](float initial, float tremolo, float velocity)
+        {
+            ModParams m;
+            m.vcaInitial = initial;
+            m.tremolo = tremolo;
+            m.vcaVelocity = velocity;
+            m.lfo2Rate = 7.0f;
+            return m;
+        };
+        auto v = voice();
+        v.env34[0] = {0.05f, 0.1f, 0.4f, 0.1f};
+        for (const auto& [initial, tremolo, velocity] : {std::tuple{0.0f, 0.0f, 0.0f},
+                                                         {0.3f, 0.0f, 0.0f},
+                                                         {0.0f, 0.8f, 0.0f},
+                                                         {0.0f, 0.0f, 1.0f},
+                                                         {0.2f, 0.5f, 0.5f}})
+        {
+            const auto two = render(v, one, open(initial, tremolo, velocity));
+            const auto main =
+                render(v, {{In::VcaIn, Out::Mvca1, 1.0f}, {In::Mvca1In, Out::Vco1, 1.0f}, {In::VcaCv, Out::Env3, 1.0f}},
+                       law(initial, tremolo, velocity));
+            float far = 0.0f;
+            for (std::size_t i = 0; i < 19200; ++i)
+            {  // while the key is held (the voices end differently)
+                far = std::max(far, std::fabs(two[i] - main[i]));
+            }
+            CHECK(energy(two, 0, 19200) > 10.0 && far < 1e-5f);
+        }
+        // In without a cable: silence. Out read by nothing: not a bit changes.
+        CHECK(energy(render(v, {{In::VcaIn, Out::Vca2, 1.0f}}, open(1.0f, 0.0f, 0.0f)), 0, 28800) == 0.0);
+        CHECK(render(v, {{In::Vca2In, Out::Vco1, 1.0f}}, open(0.5f, 0.5f, 0.5f)) ==
+              render(v, {}, open(0.0f, 0.0f, 0.0f)));
     }
 
     // ENV 3 and ENV 4 = ENV 2: the VCO through MVCA 1 opened by the envelope.
@@ -139,7 +173,7 @@ int main()
             v.env34[k] = {0.3f, 1.0f, 0.9f, 2.0f};
             v.envShape[k + 2] = {0.2f, 1.0f, 0.5f, 0.5f, 0.5f};
         }
-        CHECK(render(v, {}) == plain && render(v, {}, 1.0f, 0.2f) == plain);
+        CHECK(render(v, {}) == plain);
         // A cable at Gate alone does not make it run.
         CHECK(render(v, {{In::Env3Gate, Out::Lfo1, 1.0f}}) == plain);
     }
@@ -162,12 +196,12 @@ int main()
         v.env34[1] = {0.0f, 0.1f, 0.0f, 0.1f};
         e.setParams(v);
         e.setModParams(ModParams{});
-        e.addPin(In::VcaIn, Out::Mvca4, 1.0f);
-        e.addPin(In::Mvca4In, Out::Vco1, 1.0f);
+        e.addPin(In::VcaIn, Out::Mvca3, 1.0f);
+        e.addPin(In::Mvca3In, Out::Vco1, 1.0f);
         std::vector<float> l(9600);
         e.noteOn(57, 0.8f);
         e.render(l.data(), nullptr, 9600);
-        e.addPin(In::Mvca4Cv, Out::Env4, 1.0f);
+        e.addPin(In::Mvca3Cv, Out::Env4, 1.0f);
         e.render(l.data(), nullptr, 9600);
         const double start = energy(l, 0, 1200), end = energy(l, 8400, 9600);
         std::printf("patched in while held: first 25 ms %.2f, last 25 ms %.5f\n", start, end);
@@ -178,15 +212,19 @@ int main()
     {
         CHECK(inputNames[static_cast<std::size_t>(In::Env3Gate)] == "env3.gate" &&
               inputNames[static_cast<std::size_t>(In::Env4Gate)] == "env4.gate" &&
-              inputNames[static_cast<std::size_t>(In::Mvca4In)] == "mvca4.in" &&
-              inputNames[static_cast<std::size_t>(In::Mvca4Cv)] == "mvca4.cv" &&
+              inputNames[static_cast<std::size_t>(In::Vca2In)] == "vca2.in" &&
+              inputNames[static_cast<std::size_t>(In::Vca2Vel)] == "vca2.vel" &&
               outputNames[static_cast<std::size_t>(Out::Env3)] == "env3.out" &&
               outputNames[static_cast<std::size_t>(Out::Env4)] == "env4.out" &&
-              outputNames[static_cast<std::size_t>(Out::Mvca4)] == "mvca4.out");
+              outputNames[static_cast<std::size_t>(Out::Vca2)] == "vca2.out");
         CHECK(normalled[static_cast<std::size_t>(In::Env3Gate)] == Out::KeysGate &&
               normalled[static_cast<std::size_t>(In::Env4Gate)] == Out::KeysGate &&
-              normalled[static_cast<std::size_t>(In::Mvca4In)] == noSource &&
-              std::count(normalled.begin(), normalled.end(), Out::Env3) == 0 &&
+              normalled[static_cast<std::size_t>(In::Vca2In)] == noSource &&
+              normalled[static_cast<std::size_t>(In::Vca2Cv)] == Out::Env3 &&
+              normalled[static_cast<std::size_t>(In::Vca2Mod)] == Out::Lfo2 &&
+              normalled[static_cast<std::size_t>(In::Vca2Vel)] == Out::KeysVel &&
+              std::count(normalled.begin(), normalled.end(), Out::Vca2) == 0 &&
+              std::count(normalled.begin(), normalled.end(), Out::Env3) == 1 &&
               std::count(normalled.begin(), normalled.end(), Out::Env4) == 0);
         const auto gates = [](const Patch& p)
         {
@@ -200,6 +238,18 @@ int main()
         Patch p;
         CHECK(!moduleUse(p, UseLevels{}).env34[0] && !moduleUse(p, UseLevels{}).env34[1] && gates(p) == 0);
         CHECK(p.connect(In::Vcf1Res, Out::Env4) && moduleUse(p, UseLevels{}).env34[1] && gates(p) == 10);
+        // VCA 2 runs, and ENV 3 with it, once a cable is at its In and one from its Out.
+        Patch q;
+        CHECK(q.connect(In::Vca2In, Out::Vco1) && !moduleUse(q, UseLevels{}).vca2 && gates(q) == 0);
+        CHECK(q.connect(In::Mix2In2, Out::Vca2) && moduleUse(q, UseLevels{}).vca2 &&
+              moduleUse(q, UseLevels{}).env34[0] && gates(q) == 1);
+        int cables = 0;
+        for (const auto& c : modularCables(q, UseLevels{}))
+        {
+            cables += c.in >= In::Vca2In && c.in <= In::Vca2Vel ? 1 : 0;
+        }
+        CHECK(cables == 3);  // CV, Mod, Vel; In has its cable
+        CHECK(q.connect(In::Vca2Cv, Out::Env2) && !moduleUse(q, UseLevels{}).env34[0] && gates(q) == 0);
     }
 
     std::printf(failures ? "%d FAILED\n" : "T-S5.53-units: all passed\n", failures);

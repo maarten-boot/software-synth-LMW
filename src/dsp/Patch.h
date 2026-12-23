@@ -35,11 +35,11 @@ enum class Out : std::uint8_t
     Vcf2,
     Formant,
     Mix2,
-    Vca,  // Mix2: Spec S5.26
+    Vca,   // Mix2: Spec S5.26
+    Vca2,  // Spec S5.54
     Mvca1,
     Mvca2,
-    Mvca3,
-    Mvca4,  // Spec S5.32: the mini VCAs; the fourth S5.53
+    Mvca3,  // Spec S5.32: the mini VCAs
     SeqPitch,
     SeqGate,
     SeqAccent,  // Spec S5.35: the step sequencer
@@ -107,6 +107,10 @@ enum class In : std::uint8_t
     VcaCv,  // MIX 2: Spec S5.26, In 4 S5.40
     VcaMod,
     VcaVel,  // velocity input: Spec S5.22
+    Vca2In,
+    Vca2Cv,
+    Vca2Mod,
+    Vca2Vel,  // Spec S5.54
     OutIn,
     Lfo1Rate,
     Lfo2Rate,  // LFO rate inputs: Spec S5.19
@@ -123,8 +127,6 @@ enum class In : std::uint8_t
     Mvca2Cv,
     Mvca3In,
     Mvca3Cv,  // Spec S5.32
-    Mvca4In,
-    Mvca4Cv,  // Spec S5.53
     ScopeIn,  // Spec S6.32: the oscilloscope
     ResIn,    // Spec S5.38: RESONATOR (any audio excites it)
     AdditivePitch,
@@ -206,11 +208,10 @@ inline constexpr std::array<std::string_view, numOutputs> outputNames{
     "keys.pitch",      "keys.gate",   "keys.vel",        "keys.mod",    "vco1.out",        "vco2.out",
     "vco3.out",        "noise.out",   "noise.rand",      "lfo1.out",    "lfo2.out",        "env1.out",
     "env2.out",        "env3.out",    "env4.out",        "mix.out",     "vcf1.out",        "vcf2.out",
-    "formant.out",     "mix2.out",    "vca.out",         "mvca1.out",   "mvca2.out",       "mvca3.out",
-    "mvca4.out",                                                       // S5.32, S5.53
-    "seq.pitch",       "seq.gate",    "seq.accent",                    // S5.35
-    "seq2.pitch",      "seq2.gate",   "seq2.accent",                   // S5.36
-    "steps1.pitch",    "steps1.gate", "steps1.velocity", "steps1.cv",  // S5.49
+    "formant.out",     "mix2.out",    "vca.out",         "vca2.out",    "mvca1.out",       "mvca2.out",
+    "mvca3.out",       "seq.pitch",   "seq.gate",        "seq.accent",  // S5.35
+    "seq2.pitch",      "seq2.gate",   "seq2.accent",                    // S5.36
+    "steps1.pitch",    "steps1.gate", "steps1.velocity", "steps1.cv",   // S5.49
     "steps2.pitch",    "steps2.gate", "steps2.velocity", "steps2.cv",   "steps3.pitch",    "steps3.gate",
     "steps3.velocity", "steps3.cv",   "steps4.pitch",    "steps4.gate", "steps4.velocity", "steps4.cv",
     "res.out",       // S5.38
@@ -218,23 +219,22 @@ inline constexpr std::array<std::string_view, numOutputs> outputNames{
     "fm6.out",       // S5.50
     "out.out",         "comb.out",    "ensemble.out",    "delay.out",   "reverb.out"};
 inline constexpr std::array<std::string_view, numInputs> inputNames{
-    "vco1.pitch",      "vco1.fm",      "vco1.pm",       "vco2.pitch",  "vco2.fm",    "vco2.pm",
-    "vco3.pitch",      "vco3.fm",      "vco3.pm",       "env1.gate",   "env2.gate",  "env3.gate",
-    "env4.gate",       "mix.in1",      "mix.in2",       "mix.in3",     "mix.in4",    "vcf1.in",
-    "vcf1.cutoff",     "vcf1.res",     "vcf2.in",       "vcf2.cutoff", "vcf2.res",   "formant.in",
-    "formant.vowel",   "mix2.in1",     "mix2.in2",      "mix2.in3",    "mix2.in4",   "vca.in",
-    "vca.cv",          "vca.mod",      "vca.vel",       "out.in",      "lfo1.rate",  "lfo2.rate",
-    "out.pan",         "vco1.shape",   "vco2.shape",    "vco3.shape",  "lfo1.shape", "lfo2.shape",  // S5.28
-    "formant.res",                                                                                  // S5.29
-    "mvca1.in",        "mvca1.cv",     "mvca2.in",      "mvca2.cv",    "mvca3.in",   "mvca3.cv",
-    "mvca4.in",        "mvca4.cv",                                    // S5.32, S5.53
+    "vco1.pitch",      "vco1.fm",      "vco1.pm",       "vco2.pitch",    "vco2.fm",     "vco2.pm",   "vco3.pitch",
+    "vco3.fm",         "vco3.pm",      "env1.gate",     "env2.gate",     "env3.gate",   "env4.gate", "mix.in1",
+    "mix.in2",         "mix.in3",      "mix.in4",       "vcf1.in",       "vcf1.cutoff", "vcf1.res",  "vcf2.in",
+    "vcf2.cutoff",     "vcf2.res",     "formant.in",    "formant.vowel", "mix2.in1",    "mix2.in2",  "mix2.in3",
+    "mix2.in4",        "vca.in",       "vca.cv",        "vca.mod",       "vca.vel",     "vca2.in",   "vca2.cv",
+    "vca2.mod",        "vca2.vel",     "out.in",        "lfo1.rate",     "lfo2.rate",   "out.pan",   "vco1.shape",
+    "vco2.shape",      "vco3.shape",   "lfo1.shape",    "lfo2.shape",  // S5.28
+    "formant.res",                                                     // S5.29
+    "mvca1.in",        "mvca1.cv",     "mvca2.in",      "mvca2.cv",      "mvca3.in",    "mvca3.cv",
     "scope.in",                                                       // S6.32
     "res.in",                                                         // S5.38
     "additive.pitch",  "additive.fm",  "additive.gate",               // S5.44
     "additive.bright", "additive.mix",                                // S5.44 I
     "vco1.index",      "vco2.index",   "vco3.index",                  // S5.48
     "fm6.pitch",       "fm6.fm",       "fm6.gate",      "fm6.index",  // S5.50
-    "comb.in",         "ensemble.in",  "delay.in",      "reverb.in",   "main.in"};
+    "comb.in",         "ensemble.in",  "delay.in",      "reverb.in",     "main.in"};
 
 // An input without a normalled source reads 0 until a cable is plugged in (Spec S5.13: vcfN.res).
 inline constexpr Out noSource = Out::Count;
@@ -250,13 +250,15 @@ inline constexpr std::array<Out, numInputs> normalled{
     Out::Mix2, Out::Env1,
     Out::Lfo2,     // S5.26: MIX 2 -> VCA (was FORMANT -> VCA)
     Out::KeysVel,  // S5.22: velocity -> VCA, as before but patchable
+    noSource, Out::Env3, Out::Lfo2,
+    Out::KeysVel,  // S5.54: VCA 2, its In free
     Out::Vca, noSource, noSource,
     noSource,  // S5.25: out.pan, no normalled source
     noSource, noSource, noSource, noSource,
     noSource,  // S5.28: the Shape inputs, no normalled source
     noSource,  // S5.29: formant.res, no normalled source
-    noSource, noSource, noSource, noSource, noSource, noSource, noSource,
-    noSource,  // S5.32, S5.53: the mini VCAs, nothing until patched
+    noSource, noSource, noSource, noSource, noSource,
+    noSource,  // S5.32: the mini VCAs, nothing until patched
     noSource,  // S6.32: scope.in, a free socket
     noSource,  // S5.38: res.in (its own strike while free)
     Out::KeysPitch, noSource,
@@ -478,16 +480,16 @@ inline constexpr bool isEffectIn(In i) noexcept
 }
 
 // Spec S5.32: the mini VCAs' ports.
-inline constexpr int numMvcas = 4;
+inline constexpr int numMvcas = 3;
 
 inline constexpr bool isMvcaIn(In i) noexcept
 {
-    return i >= In::Mvca1In && i <= In::Mvca4Cv;
+    return i >= In::Mvca1In && i <= In::Mvca3Cv;
 }
 
 inline constexpr bool isMvcaOut(Out o) noexcept
 {
-    return o >= Out::Mvca1 && o <= Out::Mvca4;
+    return o >= Out::Mvca1 && o <= Out::Mvca3;
 }
 
 inline constexpr In mvcaIn(int n) noexcept
@@ -526,7 +528,7 @@ inline std::vector<int> synthMatrixInputs()
         }
         if (in == In::MixIn1)  // S5.32: the mini VCAs before MIXER, as in the rack
         {
-            for (int k = static_cast<int>(In::Mvca1In); k <= static_cast<int>(In::Mvca4Cv); ++k)
+            for (int k = static_cast<int>(In::Mvca1In); k <= static_cast<int>(In::Mvca3Cv); ++k)
             {
                 v.push_back(k);
             }
@@ -569,7 +571,7 @@ inline std::vector<int> synthMatrixOutputs()
         }
         if (out == Out::Mix)  // S5.32: the mini VCAs before MIXER, as in the rack
         {
-            for (int k = static_cast<int>(Out::Mvca1); k <= static_cast<int>(Out::Mvca4); ++k)
+            for (int k = static_cast<int>(Out::Mvca1); k <= static_cast<int>(Out::Mvca3); ++k)
             {
                 v.push_back(k);
             }
@@ -635,7 +637,9 @@ inline constexpr bool bipolar(In i) noexcept
         case In::Mvca1Cv:
         case In::Mvca2Cv:
         case In::Mvca3Cv:  // S5.32
-        case In::Mvca4Cv:  // S5.53
+        case In::Vca2Cv:
+        case In::Vca2Mod:
+        case In::Vca2Vel:  // S5.54
         case In::ScopeIn:  // S6.32: any signal; a negative level shows it inverted
         case In::AdditivePitch:
         case In::AdditiveFm:  // S5.44
@@ -1070,7 +1074,7 @@ inline constexpr bool audioInput(In i) noexcept
         case In::Mvca1In:
         case In::Mvca2In:
         case In::Mvca3In:  // S5.32
-        case In::Mvca4In:  // S5.53
+        case In::Vca2In:   // S5.54
         case In::ResIn:    // S5.38
         case In::CombIn:
         case In::EnsembleIn:
@@ -1095,7 +1099,7 @@ inline constexpr bool soundSource(Out o) noexcept
         case Out::Mvca1:
         case Out::Mvca2:
         case Out::Mvca3:  // S5.32
-        case Out::Mvca4:  // S5.53
+        case Out::Vca2:   // S5.54
         case Out::CombOut:
         case Out::EnsembleOut:
         case Out::DelayOut:

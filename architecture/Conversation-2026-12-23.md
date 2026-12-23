@@ -29,3 +29,5 @@
 - Phase 113: 80/80 tests, host test, 93/93 loudness; pictures of Schematic, Matrix and the FM 6 tab renewed; committed. Open question: a 6th Synth row for ENV 3, ENV 4, MVCA 4 (with PLAYER unfolded the last row scrolls sideways).
 - User: "pushed, watch the CI run; ok i meant one extra ordinary vca extra not mvca, sorry i was not more clear." → CI run 51436866172 (b4e12f5) watched; S5.54 proposed (VCA 2 in place of MVCA 4, 6th row).
 - User: "all recommended, start Phase 115" → S5.54 confirmed, spec committed, implementation started.
+- User: "commit 115 when all pass" → Phase 115 built: VCA 2 on the 6th row; on the Schematic under FM 6 (its lines ran off the page at MVCA 4's place).
+- CI run 51436866172 (b4e12f5, Phase 113): Ubuntu, Windows, Fedora green; macOS cancelled (GitHub had no macOS runner), .deb installs skipped; a re-run by the user or the next push. Phase 115: 80/80 tests, host test, 93/93 loudness; committed.

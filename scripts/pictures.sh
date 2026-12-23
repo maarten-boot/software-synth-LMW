@@ -119,7 +119,7 @@ echo "Modules (Default)"
 p9 write preset "Default"
 p9 write view "tab Synth"
 for spec in "vco:0:VCO 1" "noise:0:NOISE" "mixer:0:MIXER" "vcf:1:VCF 1" "vcf2:1:VCF 2" "formant:1:FORMANT" "mix2:1:MIX 2" \
-            "mvca:1:MVCA 1" "scope:1:SCOPE" "keys:2:KEYS" "env:2:ENV 1" "lfo1:2:LFO 1" "lfo2:2:LFO 2" "vca:2:VCA" \
+            "mvca:1:MVCA 1" "scope:1:SCOPE" "keys:2:KEYS" "env:2:ENV 1" "lfo1:2:LFO 1" "lfo2:2:LFO 2" "vca:2:=VCA" \
             "out:2:OUT" "resonator:3:RESONATOR" "additive:3:ADDITIVE" "fm6:4:FM 6"; do
     IFS=: read -r file row title <<<"$spec"
     modshot "$file.png" "$row" "$title"
@@ -240,7 +240,7 @@ p9 write params/vco1/fm 0.3
 p9 write params/lfo1/delay 1
 p9 write params/vca/tremolo 0.5
 shot lesson5-lfo1.png "LFO 1"
-shot lesson5-vca.png "VCA"
+shot lesson5-vca.png "=VCA"
 
 echo "Lesson 6: cables (LFO 2 -> VCF 1 Cut at 30 %)"
 p9 write preset "Tutorial 6"

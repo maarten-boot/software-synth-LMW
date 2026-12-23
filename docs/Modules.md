@@ -22,8 +22,8 @@ pictures show the *Default* sound.
 
 **Contents**
 - Synth tab: [VCO](#vco-1-vco-2-vco-3) · [NOISE](#noise) · [MIXER](#mixer) · [VCF](#vcf-1-vcf-2) ·
-  [FORMANT](#formant) · [MIX 2](#mix-2) · [MVCA](#mvca-1-mvca-2-mvca-3-mvca-4) · [SCOPE](#scope) · [KEYS](#keys) ·
-  [ENV](#env-1-env-2-env-3-env-4) · [LFO](#lfo-1-lfo-2) · [VCA](#vca) · [OUT](#out) · [SINES](#sines) ·
+  [FORMANT](#formant) · [MIX 2](#mix-2) · [MVCA](#mvca-1-mvca-2-mvca-3) · [SCOPE](#scope) · [KEYS](#keys) ·
+  [ENV](#env-1-env-2-env-3-env-4) · [LFO](#lfo-1-lfo-2) · [VCA](#vca-vca-2) · [OUT](#out) · [SINES](#sines) ·
   [OPERATOR](#operator) · [RESONATOR](#resonator) · [ADDITIVE](#additive) · [FM 6](#fm-6)
 - Playing: [SEQ and SEQ 2](#seq-and-seq-2) · [PLAYER](#player) · [DRUMS](#drums) · [STEPS](#steps)
 - [Additive tab](#additive-tab) · [FM 6 tab](#fm-6-tab)
@@ -196,24 +196,24 @@ the main sound, each input with its own level and [pan](Terms.md#pan).
 **Typical use**: raise Level 2 to hear the RESONATOR, Level 3 for ADDITIVE, Level 4 for FM 6; pan two sources apart for a wide
 sound. Tutorial: Lesson 2 and 9.
 
-### MVCA 1, MVCA 2, MVCA 3, MVCA 4
+### MVCA 1, MVCA 2, MVCA 3
 
 ![MVCA 1](images/modules/mvca.png)
 
-Four small [VCAs](Terms.md#mvca) for your own patches (MVCA 4 in the last row, after ENV 4): whatever goes in comes out times the CV and times Level.
+Three small [VCAs](Terms.md#mvca) for your own patches: whatever goes in comes out times the CV and times Level.
 Not connected, they do nothing (and cost nothing).
 
-<!-- modules:MVCA 1,MVCA 2,MVCA 3,MVCA 4 begin -->
+<!-- modules:MVCA 1,MVCA 2,MVCA 3 begin -->
 | Setting | Parameter | Range | Default | What it does |
 |---|---|---|---|---|
-| Level | `mvca1.level`<br>`mvca2.level`<br>`mvca3.level`<br>`mvca4.level` | 0 to 100 % | 100 % | How far the CV opens it: out = in x CV x Level (CV below 0 counts as 0); nothing at CV: Level alone, a fixed volume. E.g. VCO 2 Out -> In, ENV 2 -> CV, Out -> VCO 1 PM: the PM depth follows the envelope, Level sets its maximum. |
+| Level | `mvca1.level`<br>`mvca2.level`<br>`mvca3.level` | 0 to 100 % | 100 % | How far the CV opens it: out = in x CV x Level (CV below 0 counts as 0); nothing at CV: Level alone, a fixed volume. E.g. VCO 2 Out -> In, ENV 2 -> CV, Out -> VCO 1 PM: the PM depth follows the envelope, Level sets its maximum. |
 
 | Socket | In / out | Type | Normally | What it is for |
 |---|---|---|---|---|
-| `mvca1.in`<br>`mvca2.in`<br>`mvca3.in`<br>`mvca4.in` | in | audio | — | The signal to scale: audio or a control signal |
-| `mvca1.cv`<br>`mvca2.cv`<br>`mvca3.cv`<br>`mvca4.cv` | in | CV | — | How much passes, times the Level fader (0 = nothing). E.g. an envelope or the mod wheel (keys.mod) |
-| `mvca1.out`<br>`mvca2.out`<br>`mvca3.out`<br>`mvca4.out` | out | audio | — | The input times CV times Level |
-<!-- modules:MVCA 1,MVCA 2,MVCA 3,MVCA 4 end -->
+| `mvca1.in`<br>`mvca2.in`<br>`mvca3.in` | in | audio | — | The signal to scale: audio or a control signal |
+| `mvca1.cv`<br>`mvca2.cv`<br>`mvca3.cv` | in | CV | — | How much passes, times the Level fader (0 = nothing). E.g. an envelope or the mod wheel (keys.mod) |
+| `mvca1.out`<br>`mvca2.out`<br>`mvca3.out` | out | audio | — | The input times CV times Level |
+<!-- modules:MVCA 1,MVCA 2,MVCA 3 end -->
 
 **Typical use**: the mod wheel (keys.mod) into an MVCA's CV with LFO 2 into its In, and the Out into a VCF Cutoff:
 the wheel brings in the filter wobble. Tutorial: Lesson 8.
@@ -257,7 +257,7 @@ the bend range and the wheels are on the bar left of the keyboard:
 |---|---|---|---|---|
 | `keys.pitch` | out | CV | to vco1.pitch, vco2.pitch, vco3.pitch, additive.pitch, fm6.pitch | The pitch of the key played (with glide and pitch bend), per voice |
 | `keys.gate` | out | gate | to env1.gate, env2.gate, env3.gate, env4.gate, additive.gate, fm6.gate | On while the key is held (and the sustain pedal holds it) |
-| `keys.vel` | out | CV | to vca.vel | How hard the key was played, 0 to 1 |
+| `keys.vel` | out | CV | to vca.vel, vca2.vel | How hard the key was played, 0 to 1 |
 | `keys.mod` | out | CV | — | The mod wheel (MIDI CC 1), 0 to 1 |
 <!-- modules:KEYS end -->
 
@@ -279,8 +279,8 @@ hard notes. Tutorial: Lesson 1.
 ![ENV 1, page Basic](images/modules/env.png)
 
 The [envelopes](Terms.md#envelope): how a note starts, holds and ends ([ADSR](Terms.md#adsr)). ENV 1 sets the
-loudness (it drives the VCA), ENV 2 the tone (it moves the VCF cutoff). ENV 3 and ENV 4 (last row, after FM 6) are
-spare: they start with the key but go nowhere until you drag a cable from their Out; until then they cost nothing.
+loudness (it drives the VCA), ENV 2 the tone (it moves the VCF cutoff). ENV 3 and ENV 4 (last row) are
+spare: they start with the key; ENV 3 opens VCA 2 once that is patched, ENV 4 goes nowhere until you drag a cable from its Out. Until then they cost nothing.
 The note still ends with ENV 1. Each has three pages — click the page name under the title: Basic (A D S R), Shape (the curves, with a drawing) and Time (Delay, Vary):
 
 ![ENV 1, page Shape](images/modules/env-shape.png) ![ENV 1, page Time](images/modules/env-time.png)
@@ -301,12 +301,12 @@ The note still ends with ENV 1. Each has three pages — click the page name und
 | Socket | In / out | Type | Normally | What it is for |
 |---|---|---|---|---|
 | `env1.gate`<br>`env2.gate`<br>`env3.gate`<br>`env4.gate` | in | gate | from keys.gate | Starts the envelope while on, releases it when off. Normally the keys; SEQ's gate here plays it from the sequencer |
-| `env1.out`<br>`env2.out`<br>`env3.out`<br>`env4.out` | out | CV | to vca.cv<br>to vcf1.cutoff, vcf2.cutoff<br>—<br>— | The envelope, 0 to 1, per voice |
+| `env1.out`<br>`env2.out`<br>`env3.out`<br>`env4.out` | out | CV | to vca.cv<br>to vcf1.cutoff, vcf2.cutoff<br>to vca2.cv<br>— | The envelope, 0 to 1, per voice |
 <!-- modules:ENV 1 → VCA,ENV 2 → VCF,ENV 3,ENV 4 end -->
 
 **Typical use**: Attack 0, Decay 300 ms, Sustain 0 for a pluck; a slow Attack for strings and pads; a long
-Release for a piano-like tail. ENV 3 with an MVCA for a sound that comes in later or leaves earlier than the rest:
-*ADDITIVE Out → MVCA 4 In*, *ENV 3 Out → MVCA 4 CV*, *MVCA 4 Out → MIX 2 In 3*. Tutorial: Lesson 4.
+Release for a piano-like tail. ENV 3 with [VCA 2](#vca-vca-2) for a sound that comes in later or leaves earlier than the rest:
+*ADDITIVE Out → VCA 2 In*, *VCA 2 Out → MIX 2 In 3* (ENV 3 opens VCA 2 without a cable). Tutorial: Lesson 4.
 
 ### LFO 1, LFO 2
 
@@ -330,36 +330,40 @@ each note ([delayed vibrato](Terms.md#delayed-vibrato)).
 |---|---|---|---|---|
 | `lfo1.shape`<br>`lfo2.shape` | in | CV | — | Added to the Shape fader |
 | `lfo1.rate`<br>`lfo2.rate` | in | CV | — | Changes the rate: +1.0 doubles it, -1.0 halves it |
-| `lfo1.out`<br>`lfo2.out` | out | CV | to vco1.fm, vco2.fm, vco3.fm<br>to vca.mod | The slow wave (-1 to +1, or by Polarity), shared by all voices |
+| `lfo1.out`<br>`lfo2.out` | out | CV | to vco1.fm, vco2.fm, vco3.fm<br>to vca.mod, vca2.mod | The slow wave (-1 to +1, or by Polarity), shared by all voices |
 <!-- modules:LFO 1,LFO 2 end -->
 
 **Typical use**: VCO FM 0.2 semitones at Rate 5 Hz with Delay 0.5 s for a violin vibrato; LFO 2 into a VCF
 Cutoff (a cable) for a wah. Tutorial: Lesson 5.
 
-### VCA
+### VCA, VCA 2
 
 ![VCA](images/modules/vca.png)
 
 The [VCA](Terms.md#vca) sets the loudness of each voice: ENV 1 into its CV makes each note start and end; LFO 2
 into Mod gives tremolo; keys.vel into Vel makes hard notes louder.
+VCA 2 (last row) is a second one for your own patches: a cable to its In and one from its Out put it to work, and ENV 3
+opens it without a cable. Its Velocity starts at 0 %, as the main VCA after it already follows the keys. Unpatched it
+costs nothing. It is mono (per note); to place a sound left or right, go on into MIX 2.
 
-<!-- modules:VCA begin -->
+<!-- modules:VCA,VCA 2 begin -->
 | Setting | Parameter | Range | Default | What it does |
 |---|---|---|---|---|
-| Initial | `vca.initial` | 0 to 100 % | 0 % | Gain = Initial + CV (0..1). Above 0, notes keep sounding after release. |
-| Tremolo | `vca.tremolo` | 0 to 100 % | 0 % | Tremolo depth: vca.mod swings the gain down by up to this much (0 = off) |
-| Velocity | `vca.velocity` | 0 to 100 % | 100 % | How much the note velocity (vca.vel, normally keys.vel) sets the loudness: 100 % = soft notes quiet, 0 % = every note full |
+| Initial | `vca.initial`<br>`vca2.initial` | 0 to 100 % | 0 % | *VCA*: Gain = Initial + CV (0..1). Above 0, notes keep sounding after release.<br>*VCA 2*: Gain = Initial + CV (0..1). A cable at In and one from Out put VCA 2 to work |
+| Tremolo | `vca.tremolo`<br>`vca2.tremolo` | 0 to 100 % | 0 % | *VCA*: Tremolo depth: vca.mod swings the gain down by up to this much (0 = off)<br>*VCA 2*: Tremolo depth: vca2.mod swings the gain down by up to this much (0 = off) |
+| Velocity | `vca.velocity`<br>`vca2.velocity` | 0 to 100 % | 100 % (`vca2.velocity` 0 %) | *VCA*: How much the note velocity (vca.vel, normally keys.vel) sets the loudness: 100 % = soft notes quiet, 0 % = every note full<br>*VCA 2*: How much the note velocity (vca2.vel, normally keys.vel) sets the loudness: 100 % = soft notes quiet, 0 % = every note full (the main VCA follows it too) |
 
 | Socket | In / out | Type | Normally | What it is for |
 |---|---|---|---|---|
-| `vca.in` | in | audio | from mix2.out | The sound whose loudness the VCA sets. Normally MIX 2 |
-| `vca.cv` | in | CV | from env1.out | The loudness: 0 = silent, 1 = full, added to Initial. Normally ENV 1 (the note's loudness over time) |
-| `vca.mod` | in | CV | from lfo2.out | Tremolo: moves the loudness, by the Tremolo fader. Normally LFO 2 |
-| `vca.vel` | in | CV | from keys.vel | Velocity: how hard the key was played, by the Velocity fader. Normally keys.vel |
-| `vca.out` | out | audio | to out.in | The sound at its loudness |
-<!-- modules:VCA end -->
+| `vca.in`<br>`vca2.in` | in | audio | from mix2.out<br>— | The sound whose loudness the VCA sets. Normally MIX 2 |
+| `vca.cv`<br>`vca2.cv` | in | CV | from env1.out<br>from env3.out | The loudness: 0 = silent, 1 = full, added to Initial. Normally ENV 1 (the note's loudness over time) |
+| `vca.mod`<br>`vca2.mod` | in | CV | from lfo2.out | Tremolo: moves the loudness, by the Tremolo fader. Normally LFO 2 |
+| `vca.vel`<br>`vca2.vel` | in | CV | from keys.vel | Velocity: how hard the key was played, by the Velocity fader. Normally keys.vel |
+| `vca.out`<br>`vca2.out` | out | audio | to out.in<br>— | The sound at its loudness |
+<!-- modules:VCA,VCA 2 end -->
 
-**Typical use**: Velocity 0 % for an organ (every note equally loud); Tremolo 30 % for a vibraphone feel. Tutorial: Lesson 4 and 5.
+**Typical use**: Velocity 0 % for an organ (every note equally loud); Tremolo 30 % for a vibraphone feel. VCA 2: one part of
+a sound with its own loudness, *ADDITIVE Out → VCA 2 In*, *VCA 2 Out → MIX 2 In 3*. Tutorial: Lesson 4 and 5.
 
 ### OUT
 

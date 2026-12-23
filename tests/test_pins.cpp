@@ -308,13 +308,14 @@ int main()
         CHECK(gateIn == 6 && gateOut == 7 &&
               alsoAudio == 8);  // S5.53: + env3-4.gate; S5.50: + fm6.gate, fm6.fm; S5.49: + 4 gate out (stepsN.gate);
                                 // S5.44: additive.gate, additive.fm
-        CHECK(cvIn == 41 && audioIn == 23 && cvOut == 26 &&
+        CHECK(cvIn == 43 && audioIn == 23 && cvOut == 26 &&
               audioOut ==
-                  22);  // S5.53: + mvca4 (1 CV, 1 audio in, 1 audio out), env3-4.out; S5.50: + 3 CV in, + 1 audio out
-                        // (fm6.*); S5.49: + 12 CV out (stepsN.pitch, velocity, cv); S5.48: + 3 CV (vcoN.index); S5.44
-                        // I: + 2 CV (additive.bright, mix); S5.44: + 2 CV (additive.pitch, fm), + 1 audio out
-                        // (additive.out)   // S6.32: + 1 CV (scope.in); S5.32: + 3 CV (mvcaN.cv), + 3 audio in / out
-                        // (mvcaN.in, .out); 26 / 17 / 8 / 15 before   // 25 CV inputs since S5.28 (five Shape inputs)
+                  22);  // S5.54: vca2 (3 CV) for mvca4 (1 CV); S5.53: + mvca4 (1 CV, 1 audio in, 1 audio out),
+                        // env3-4.out; S5.50: + 3 CV in, + 1 audio out (fm6.*); S5.49: + 12 CV out (stepsN.pitch,
+                        // velocity, cv); S5.48: + 3 CV (vcoN.index); S5.44 I: + 2 CV (additive.bright, mix); S5.44: + 2
+                        // CV (additive.pitch, fm), + 1 audio out (additive.out)   // S6.32: + 1 CV (scope.in); S5.32: +
+                        // 3 CV (mvcaN.cv), + 3 audio in / out (mvcaN.in, .out); 26 / 17 / 8 / 15 before   // 25 CV
+                        // inputs since S5.28 (five Shape inputs)
                         // // + MIX 2 (S5.26), + keys.mod (S6.24)   // 20 CV inputs since S5.25 (out.pan)
         CHECK(typeOf(In::Vco1Fm) == SignalType::Cv && typeOf(In::MixIn1) == SignalType::Audio &&
               typeOf(In::Env2Gate) == SignalType::Gate);

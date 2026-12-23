@@ -121,6 +121,9 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     }
     r.tremolo = get(P::vcaTremolo);
     r.vcaVelocity = get(P::vcaVelocity);
+    r.vca2Initial = get(P::vca2Initial);  // S5.54
+    r.vca2Tremolo = get(P::vca2Tremolo);
+    r.vca2Velocity = get(P::vca2Velocity);
     r.revMix = get(P::reverbMix);
     r.revSize = get(P::reverbSize);
     r.revDamping = get(P::reverbDamping);
@@ -790,6 +793,12 @@ lmw::dsp::UseParams LMWSynthProcessor::useParams() const
     set(In::FormantRes, v(raw.formantMix));  // Spec S5.29: as the vowel input, nothing at Mix 0
     set(In::VcaMod, v(raw.tremolo));
     set(In::VcaVel, v(raw.vcaVelocity));
+    {  // Spec S5.54: VCA 2's CV, Mod and Vel count while something is at its In
+        const float at = currentPatch().isPatched(In::Vca2In) ? 1.0f : 0.0f;
+        set(In::Vca2Cv, at);
+        set(In::Vca2Mod, at * v(raw.vca2Tremolo));
+        set(In::Vca2Vel, at * v(raw.vca2Velocity));
+    }
     // Spec S5.32 (Phase 55b: out = in x CV x Level): a mini VCA's In counts while its Level is above 0; its CV while
     // In has a cable and Level is above 0 (nothing at In or Level 0: nothing to scale).
     {

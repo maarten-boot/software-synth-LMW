@@ -80,6 +80,9 @@ inline constexpr const char* formantMix = "formant.mix";
 inline constexpr const char* vcaInitial = "vca.initial";
 inline constexpr const char* vcaTremolo = "vca.tremolo";    // Spec S5.12
 inline constexpr const char* vcaVelocity = "vca.velocity";  // Spec S5.22
+inline constexpr const char* vca2Initial = "vca2.initial";  // Spec S5.54
+inline constexpr const char* vca2Tremolo = "vca2.tremolo";
+inline constexpr const char* vca2Velocity = "vca2.velocity";
 // Spec S5.43: per ENV Delay, Vary and the three curves (added last).
 inline constexpr std::array<const char*, 4> envDelay{"env1.delay", "env2.delay", "env3.delay", "env4.delay"};
 inline constexpr std::array<const char*, 4> envVary{"env1.vary", "env2.vary", "env3.vary", "env4.vary"};
@@ -123,9 +126,8 @@ inline constexpr const char* spreadMode = "out.spreadmode";
 inline constexpr std::array<const char*, 4> mix2Level{"mix2.level1", "mix2.level2", "mix2.level3",
                                                       "mix2.level4"};  // Spec S5.26, S5.40
 inline constexpr std::array<const char*, 4> mix2Pan{"mix2.pan1", "mix2.pan2", "mix2.pan3", "mix2.pan4"};
-inline constexpr std::array<const char*, 4> mvcaLevel{"mvca1.level", "mvca2.level", "mvca3.level",
-                                                      "mvca4.level"};  // Spec S5.32
-inline constexpr auto scopeTime = "scope.time";                        // Spec S6.32
+inline constexpr std::array<const char*, 3> mvcaLevel{"mvca1.level", "mvca2.level", "mvca3.level"};  // Spec S5.32
+inline constexpr auto scopeTime = "scope.time";                                                      // Spec S6.32
 // Spec S7.4: Effects tab, reverb after the voices (and the soft limiter), before the output.
 inline constexpr const char* reverbMix = "reverb.mix";
 inline constexpr const char* reverbSize = "reverb.size";
@@ -1397,8 +1399,9 @@ private:
         std::array<std::atomic<float>*, 16> seqNote{}, seqGate{}, seqAccent{};
         std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};  // Spec S5.36
         std::array<std::atomic<float>*, 2> cutoff{}, resonance{}, vcfEnv{}, vcfKey{}, vcfSlope{}, vcfType{};
-        std::array<std::atomic<float>*, 4> mix2Level{}, mix2Pan{};  // Spec S5.26, S5.40
-        std::array<std::atomic<float>*, 4> mvcaLevel{};             // Spec S5.32
+        std::array<std::atomic<float>*, 4> mix2Level{}, mix2Pan{};          // Spec S5.26, S5.40
+        std::atomic<float>*vca2Initial{}, *vca2Tremolo{}, *vca2Velocity{};  // Spec S5.54
+        std::array<std::atomic<float>*, 3> mvcaLevel{};                     // Spec S5.32
         std::array<std::atomic<float>*, 3> wave{}, fm{}, pm{}, octave{}, tune{}, mixVco{}, shape{};
         std::array<std::atomic<float>*, 3> opRatio{}, opFine{}, opIndex{}, opFeedback{};  // Spec S5.48
         std::atomic<float>*stepsOn{}, *stepsMode{}, *stepsSwing{}, *stepsGateScale{};     // Spec S5.49

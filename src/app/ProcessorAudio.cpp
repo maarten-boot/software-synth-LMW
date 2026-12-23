@@ -590,6 +590,9 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     }
     m.tremolo = r.tremolo->load();
     m.vcaVelocity = r.vcaVelocity->load();
+    m.vca2Initial = r.vca2Initial->load();  // S5.54
+    m.vca2Tremolo = r.vca2Tremolo->load();
+    m.vca2Velocity = r.vca2Velocity->load();
     m.noiseColour = static_cast<lmw::dsp::NoiseColour>(static_cast<int>(r.noiseColour->load()));
     m.randRate = r.noiseRate->load();
     m.randSmooth = r.noiseSmooth->load();

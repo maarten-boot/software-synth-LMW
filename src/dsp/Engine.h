@@ -106,11 +106,11 @@ struct ModParams
     float spread = 0.0f;                              // out.spread, 0 .. 1
     SpreadMode spreadMode = SpreadMode::Keys;         // out.spreadmode
     bool modular = false;                             // patch.modular (Spec S5.47)
-    std::array<float, 4> mix2Level{1.0f, 0.0f, 0.0f, 0.0f};         // mix2.level1..4 (Spec S5.26, S5.40)
-    std::array<float, numMvcas> mvcaLevel{1.0f, 1.0f, 1.0f, 1.0f};  // mvca1..4.level, 0..1 [1] (Spec S5.32, Phase 55b)
-    std::array<float, 4> mix2Pan{};                                 // mix2.pan1..4, -1 .. +1
-    float glide = 0.0f;                                             // keys.glide (s, Spec S5.27): 0 = off
-    GlideMode glideMode = GlideMode::Always;                        // keys.glidemode
+    std::array<float, 4> mix2Level{1.0f, 0.0f, 0.0f, 0.0f};   // mix2.level1..4 (Spec S5.26, S5.40)
+    std::array<float, numMvcas> mvcaLevel{1.0f, 1.0f, 1.0f};  // mvca1..3.level, 0..1 [1] (Spec S5.32, Phase 55b)
+    std::array<float, 4> mix2Pan{};                           // mix2.pan1..4, -1 .. +1
+    float glide = 0.0f;                                       // keys.glide (s, Spec S5.27): 0 = off
+    GlideMode glideMode = GlideMode::Always;                  // keys.glidemode
     std::array<SineBank, 3> sines;  // Spec S5.34, S5.42: VCO 1-3's registrations (Link resolved)
     std::array<OpFm, 3> opfm{};     // Spec S5.48: VCO 1-3's OPERATOR (vcoN.ratio, fine, index, feedback)
     ResParams res;                  // Spec S5.38: RESONATOR
@@ -132,7 +132,9 @@ struct ModParams
         return false;
     }
 
-    float tremolo = 0.0f;                          // vca.tremolo: depth of vca.mod, 0..1 (0 = off)
+    float tremolo = 0.0f;                                               // vca.tremolo: depth of vca.mod, 0..1 (0 = off)
+    float vca2Initial = 0.0f, vca2Tremolo = 0.0f, vca2Velocity = 0.0f;  // vca2.* (S5.54), as vca.*, 0..1
+    bool vca2Used = false;                                              // S5.54: it runs (Modular.h)
     float vcaVelocity = 1.0f;                      // vca.velocity (S5.22): how much vca.vel sets the gain, 0..1
     NoiseColour noiseColour = NoiseColour::White;  // noise.colour (Spec S5.15)
     float randRate = 4.0f;                         // noise.rate: sample & hold steps per second
@@ -402,6 +404,28 @@ public:
         bend = semitones;
     }
 
+    struct VcaGains
+    {
+        float level, velocity;
+    };
+
+    // The gain law of VCA and VCA 2 (S5.54); the inputs Mod and Vel follow `cv` in the port order.
+    VcaGains vcaGains(float initial, float tremolo, float amount, In cv, const GlobalSignals& g,
+                      const Patch& patch) const noexcept
+    {
+        const In modIn = static_cast<In>(static_cast<int>(cv) + 1), velIn = static_cast<In>(static_cast<int>(cv) + 2);
+        float gain = std::clamp(initial + read(cv, g, patch), 0.0f, 1.0f);  // Spec S5.5
+        // Spec S5.12: tremolo. vca.mod (+-1) scales the gain between 1 (mod +1) and 1 - depth (mod -1);
+        // depth 0 leaves the gain exactly as it is.
+        if (tremolo > 0.0f)
+        {
+            gain *= 1.0f - tremolo * 0.5f * (1.0f - std::clamp(read(modIn, g, patch), -1.0f, 1.0f));
+        }
+        // Spec S5.22: gain x (1 - amount + amount x vca.vel); vca.vel is keys.vel unless cabled. At 100 % with the
+        // normal connection this is gain x velocity exactly (1 - 1 = 0, 0 + 1 x v = v), as before.
+        return {gain, std::clamp(1.0f - amount + amount * read(velIn, g, patch), 0.0f, 1.0f)};
+    }
+
     // One sample through the voice's modules, in order KEYS, ENV1, ENV2, VCO 1-3, MIX, VCF 1, VCF 2, FORMANT, VCA.
     // `vcoUsed`: VCOs whose output is heard or patched somewhere (others are not computed).
     // Returns this voice's contribution to out.in (only meaningful for per-voice sources).
@@ -474,6 +498,13 @@ public:
                 }
             }
             out[o(mvcaOut(n))] = y;
+        }
+        // Spec S5.54: VCA 2, at the same place for the same reason; 0 while it does not run.
+        out[o(Out::Vca2)] = 0.0f;
+        if (mp.vca2Used)
+        {
+            const auto gain = vcaGains(mp.vca2Initial, mp.vca2Tremolo, mp.vca2Velocity, In::Vca2Cv, g, patch);
+            out[o(Out::Vca2)] = read(In::Vca2In, g, patch) * gain.level * gain.velocity;
         }
 
         for (int n = 0; n < numVcos; ++n)
@@ -693,17 +724,7 @@ public:
         }
         out[o(Out::Mix2)] = panned ? 0.5f * (mixL + mixR) : mono;
 
-        float vcaGain = std::clamp(mp.vcaInitial + read(In::VcaCv, g, patch), 0.0f, 1.0f);  // Spec S5.5
-        // Spec S5.12: tremolo. vca.mod (+-1) scales the gain between 1 (mod +1) and 1 - depth (mod -1);
-        // depth 0 leaves the gain exactly as it is.
-        if (mp.tremolo > 0.0f)
-        {
-            vcaGain *= 1.0f - mp.tremolo * 0.5f * (1.0f - std::clamp(read(In::VcaMod, g, patch), -1.0f, 1.0f));
-        }
-        // Spec S5.22: gain x (1 - amount + amount x vca.vel); vca.vel is keys.vel unless cabled. At 100 % with the
-        // normal connection this is gain x velocity exactly (1 - 1 = 0, 0 + 1 x v = v), as before.
-        const float a = mp.vcaVelocity;
-        const float velGain = std::clamp(1.0f - a + a * read(In::VcaVel, g, patch), 0.0f, 1.0f);
+        const auto [vcaGain, velGain] = vcaGains(mp.vcaInitial, mp.tremolo, mp.vcaVelocity, In::VcaCv, g, patch);
         out[o(Out::Vca)] = read(In::VcaIn, g, patch) * vcaGain * velGain;
         // S5.26: the stereo voice goes on through the VCA to OUT while vca.in reads only mix2.out and out.in only
         // vca.out (normalled, or one cable from them at its level); otherwise it is mono from that point.
@@ -1497,6 +1518,7 @@ private:
                     v.setAdditive(mod.additive);  // the table into the envelopes
                 }
             }
+            mod.vca2Used = use.vca2;  // S5.54
             mod.fm6Used = use.fm6;
             if (mod.fm6Used)
             {
