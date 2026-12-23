@@ -93,9 +93,9 @@ struct Block
     }
 };
 
-// The synth page (4 below for the legend): 188 x 70 since S6.31 (EFFECTS after OUT, the effects row gone); 168 x 84
-// with the effects row at the bottom (2026-11-26), 72 before.
-inline constexpr float canvasWidth = 188.0f, canvasHeight = 70.0f;
+// The synth page (4 below for the legend): 188 x 80 since S5.53 (ENV 3, ENV 4, MVCA 4 below); 188 x 70 since S6.31
+// (EFFECTS after OUT, the effects row gone); 168 x 84 with the effects row at the bottom (2026-11-26), 72 before.
+inline constexpr float canvasWidth = 188.0f, canvasHeight = 80.0f;
 // Spec S6.31: the effects page (one row, room below it for cables that sag under the row, then the legend; as wide as
 // the legend).
 inline constexpr float fxCanvasWidth = 172.0f, fxCanvasHeight = 30.0f;
@@ -127,9 +127,9 @@ inline std::string panelOfBlock(std::string_view block)
     {
         return "ENV 2 \xe2\x86\x92 VCF";
     }
-    for (const auto* name :
-         {"KEYS", "LFO 1", "LFO 2",  "VCO 1",  "VCO 2",  "VCO 3", "NOISE", "VCF 1", "VCF 2",     "FORMANT",  "MIX 2",
-          "VCA",  "OUT",   "MVCA 1", "MVCA 2", "MVCA 3", "SCOPE", "SEQ",   "SEQ 2", "RESONATOR", "ADDITIVE", "FM 6"})
+    for (const auto* name : {"KEYS",    "LFO 1", "LFO 2", "VCO 1", "VCO 2",     "VCO 3",    "NOISE",  "VCF 1",  "VCF 2",
+                             "FORMANT", "MIX 2", "VCA",   "OUT",   "MVCA 1",    "MVCA 2",   "MVCA 3", "MVCA 4", "ENV 3",
+                             "ENV 4",   "SCOPE", "SEQ",   "SEQ 2", "RESONATOR", "ADDITIVE", "FM 6"})
     {
         if (block == name)
         {
@@ -189,13 +189,17 @@ inline const std::vector<Block>& blocks()
          {In::OutIn, In::OutPan},
          {Out::OutOut}},                                         // S7.6: feeds the effects; S5.25: pan
         {"EFFECTS", Shape::Effects, {168, 20, 16, 14}, {}, {}},  // S6.31: the effects in their order, to MAIN
-        {"ENV 1", Shape::Adsr, {50, 58, 12, 8}, {In::Env1Gate}, {Out::Env1}},
-        {"ENV 2", Shape::Adsr, {50, 45, 12, 8}, {In::Env2Gate}, {Out::Env2}},
+        {"ENV 1", Shape::Adsr, {50, 59, 12, 8}, {In::Env1Gate}, {Out::Env1}},
+        {"ENV 2", Shape::Adsr, {50, 41, 12, 8}, {In::Env2Gate}, {Out::Env2}},
         {"LFO 2", Shape::Triangle, {110, 49, 10, 12}, {In::Lfo2Rate, In::Lfo2Shape}, {Out::Lfo2}},
         // Spec S5.32: the mini VCAs, in the left column under KEYS.
         {"MVCA 1", Shape::Triangle, {2, 37, 10, 9}, {In::Mvca1In, In::Mvca1Cv}, {Out::Mvca1}},
         {"MVCA 2", Shape::Triangle, {2, 47, 10, 9}, {In::Mvca2In, In::Mvca2Cv}, {Out::Mvca2}},
         {"MVCA 3", Shape::Triangle, {2, 57, 10, 9}, {In::Mvca3In, In::Mvca3Cv}, {Out::Mvca3}},
+        // Spec S5.53: MVCA 4 under MVCA 3; the four ENVs one stack (ENV 2, 3, 1, 4)
+        {"MVCA 4", Shape::Triangle, {2, 67, 10, 9}, {In::Mvca4In, In::Mvca4Cv}, {Out::Mvca4}},
+        {"ENV 3", Shape::Adsr, {50, 50, 12, 8}, {In::Env3Gate}, {Out::Env3}},
+        {"ENV 4", Shape::Adsr, {50, 68, 12, 8}, {In::Env4Gate}, {Out::Env4}},
         {"SCOPE", Shape::Box, {136, 48, 12, 7}, {In::ScopeIn}, {}},  // Spec S6.32: the oscilloscope, one input
         {"SEQ", Shape::Box, {14, 56, 10, 10}, {}, {Out::SeqPitch, Out::SeqGate, Out::SeqAccent}},       // Spec S5.35
         {"SEQ 2", Shape::Box, {14, 42, 10, 10}, {}, {Out::Seq2Pitch, Out::Seq2Gate, Out::Seq2Accent}},  // Spec S5.36
@@ -622,12 +626,12 @@ public:
         const auto later = [](std::string_view name)
         {  // blocks added after Phase 12c
             return name == "FORMANT" || name == "COMB" || name == "ENSEMBLE" || name == "DELAY" || name == "REVERB" ||
-                   name == "MAIN" || name == "MIX 2"        // S5.26
-                   || name == "EFFECTS" || name == "SYNTH"  // S6.31
-                   || name.starts_with("MVCA")              // S5.32
-                   || name == "SCOPE"                       // S6.32
-                   || name == "STEPS"                       // S5.49 (Phase 108)
-                   || name == "FM 6";                       // S5.50
+                   name == "MAIN" || name == "MIX 2"                         // S5.26
+                   || name == "EFFECTS" || name == "SYNTH"                   // S6.31
+                   || name.starts_with("MVCA")                               // S5.32, S5.53
+                   || name == "ENV 3" || name == "ENV 4" || name == "SCOPE"  // S6.32
+                   || name == "STEPS"                                        // S5.49 (Phase 108)
+                   || name == "FM 6";                                        // S5.50
         };
         for (std::size_t i = 0; i < l.pos.size(); ++i)
         {  // the others: inside, not on each other
@@ -657,13 +661,24 @@ public:
             }
             bool placed = false;
             const auto c = canvasSize(blocks()[i].page);
-            for (int y = 0; y <= static_cast<int>(c.y) && !placed; ++y)
+            // The free place nearest to its default one (S5.53; the first free one from the top left before).
+            const Point home{blocks()[i].box.x, blocks()[i].box.y};
+            Point best{};
+            float nearest = 1e9f;
+            for (int y = 0; y <= static_cast<int>(c.y); ++y)
             {
-                for (int x = 0; x <= static_cast<int>(c.x) && !placed; ++x)
+                for (int x = 0; x <= static_cast<int>(c.x); ++x)
                 {
-                    placed = l.move(i, {static_cast<float>(x), static_cast<float>(y)});
+                    const Point p{static_cast<float>(x), static_cast<float>(y)};
+                    const float d = (p.x - home.x) * (p.x - home.x) + (p.y - home.y) * (p.y - home.y);
+                    if (d < nearest && l.fits(i, p))
+                    {
+                        nearest = d;
+                        best = p;
+                    }
                 }
             }
+            placed = nearest < 1e9f && l.move(i, best);
             if (!placed)
             {  // a full canvas: below every block of its page
                 float bottom = 0.0f;

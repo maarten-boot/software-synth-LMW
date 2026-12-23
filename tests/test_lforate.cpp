@@ -62,8 +62,9 @@ int main()
     CHECK(normalled[static_cast<std::size_t>(In::Lfo1Rate)] == noSource &&
           normalled[static_cast<std::size_t>(In::Lfo2Rate)] == noSource);
     CHECK(inputNames[static_cast<std::size_t>(In::Lfo1Rate)] == "lfo1.rate" &&
-          numInputs == 66);  // 66 since S5.50, 62 since S5.48, 59 since S5.44 I, 57 since S5.44, 54 before; 51 since
-                             // S5.32, 45 before; 44 since S5.28   // 39 since S5.26,   // 36 since S5.25, 33 since S7.8
+          numInputs ==
+              70);  // 70 since S5.53, 66 since S5.50, 62 since S5.48, 59 since S5.44 I, 57 since S5.44, 54 before; 51
+                    // since S5.32, 45 before; 44 since S5.28   // 39 since S5.26,   // 36 since S5.25, 33 since S7.8
     // Unpatched = the fader's rate (5 Hz: 10 cycles in 2 s); plugging and unplugging leaves it exactly so.
     {
         Engine a = makeEngine(5.0f), b = makeEngine(5.0f);

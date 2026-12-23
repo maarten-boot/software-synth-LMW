@@ -227,7 +227,7 @@ private:
              R"({"type":"object","properties":{"name":{"type":"string"}},"required":["name"]})"},
             {"apply_module_preset",
              "Set one module to a preset, e.g. module vcf1 name Oboe, module formant name "
-             "Bass O, module delay name Ping-pong. Module: env1, env2, vcf1, vcf2, vco1-vco3, "
+             "Bass O, module delay name Ping-pong. Module: env1-env4, vcf1, vcf2, vco1-vco3, "
              "formant, comb, delay, reverb. Name Default sets the module's defaults.",
              R"({"type":"object","properties":{"module":{"type":"string"},"name":{"type":"string"}},"required":["module","name"]})"},
             {"play", "Play MIDI notes (0-127, 60 = middle C) together for some seconds, so the sound can be heard.",
@@ -650,10 +650,14 @@ private:
                 out += "\n";
             }
             using presets::Kind;
-            const std::pair<Kind, const char*> kinds[] = {
-                {Kind::Env, "env1, env2"},  {Kind::Vcf, "vcf1, vcf2"}, {Kind::Vco, "vco1, vco2, vco3"},
-                {Kind::Formant, "formant"}, {Kind::Comb, "comb"},      {Kind::Ensemble, "ensemble"},
-                {Kind::Delay, "delay"},     {Kind::Reverb, "reverb"}};
+            const std::pair<Kind, const char*> kinds[] = {{Kind::Env, "env1, env2, env3, env4"},
+                                                          {Kind::Vcf, "vcf1, vcf2"},
+                                                          {Kind::Vco, "vco1, vco2, vco3"},
+                                                          {Kind::Formant, "formant"},
+                                                          {Kind::Comb, "comb"},
+                                                          {Kind::Ensemble, "ensemble"},
+                                                          {Kind::Delay, "delay"},
+                                                          {Kind::Reverb, "reverb"}};
             out += "Module presets (apply_module_preset; every module also has Default):\n";
             for (const auto& [k, modules] : kinds)
             {
@@ -746,7 +750,7 @@ private:
             if (!kind)
             {
                 return text("no module \"" + str("module") +
-                                "\" with presets (env1, env2, vcf1, vcf2, vco1-vco3, formant, comb, delay, reverb)",
+                                "\" with presets (env1-env4, vcf1, vcf2, vco1-vco3, formant, comb, delay, reverb)",
                             true);
             }
             const auto want = lower(str("name"));

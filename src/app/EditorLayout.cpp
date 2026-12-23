@@ -399,7 +399,7 @@ void LMWSynthEditor::PageButton::clicked()
 
 void LMWSynthEditor::setEnvPage(int env, int page)
 {
-    if (env < 0 || env > 1)
+    if (env < 0 || env >= static_cast<int>(envGroups.size()))
     {
         return;
     }
@@ -438,14 +438,9 @@ void LMWSynthEditor::EnvDrawing::update()
 {
     namespace P = lmw::param;
     const auto k = static_cast<std::size_t>(env);
-    const std::array<const char*, 8> ids{P::envDelay[k],
-                                         env == 0 ? P::env1Attack : P::env2Attack,
-                                         env == 0 ? P::env1Decay : P::env2Decay,
-                                         env == 0 ? P::env1Sustain : P::env2Sustain,
-                                         env == 0 ? P::env1Release : P::env2Release,
-                                         P::envAttackCurve[k],
-                                         P::envDecayCurve[k],
-                                         P::envReleaseCurve[k]};
+    const std::array<const char*, 8> ids{P::envDelay[k],      P::envAttack[k],      P::envDecay[k],
+                                         P::envSustain[k],    P::envRelease[k],     P::envAttackCurve[k],
+                                         P::envDecayCurve[k], P::envReleaseCurve[k]};
     std::array<float, 8> now{};
     for (std::size_t i = 0; i < ids.size(); ++i)
     {

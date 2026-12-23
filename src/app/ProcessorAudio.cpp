@@ -401,7 +401,12 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
     p.env2Decay = r.e2d->load();
     p.env2Sustain = r.e2s->load();
     p.env2Release = r.e2r->load();
-    for (std::size_t k = 0; k < 2; ++k)  // S5.43: the curves -100..+100 % as -1..+1
+    for (std::size_t k = 0; k < p.env34.size(); ++k)
+    {  // S5.53
+        p.env34[k] = {r.env34Attack[k]->load(), r.env34Decay[k]->load(), r.env34Sustain[k]->load(),
+                      r.env34Release[k]->load()};
+    }
+    for (std::size_t k = 0; k < p.envShape.size(); ++k)  // S5.43: the curves -100..+100 % as -1..+1
     {
         p.envShape[k] = {r.envDelay[k]->load(), r.envVary[k]->load(), r.envAttackCurve[k]->load(),
                          r.envDecayCurve[k]->load(), r.envReleaseCurve[k]->load()};
@@ -471,7 +476,7 @@ void LMWSynthProcessor::pullParameters(lmw::dsp::Engine& e, const RawParams& r, 
         m.mix2Level[k] = r.mix2Level[k]->load();
         m.mix2Pan[k] = r.mix2Pan[k]->load();
     }  // S5.26, S5.40
-    for (std::size_t k = 0; k < 3; ++k)
+    for (std::size_t k = 0; k < m.mvcaLevel.size(); ++k)
     {
         m.mvcaLevel[k] = r.mvcaLevel[k]->load();  // S5.32
     }

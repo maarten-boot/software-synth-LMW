@@ -216,14 +216,15 @@ int main()
     CHECK(normalled[static_cast<std::size_t>(In::Mix2In1)] == Out::Formant &&
           normalled[static_cast<std::size_t>(In::VcaIn)] == Out::Mix2);
     CHECK(normalled[static_cast<std::size_t>(In::FormantVowel)] == noSource);
-    CHECK(numInputs == 66 &&
+    CHECK(numInputs == 70 &&
           numOutputs ==
-              52);  // 66 / 52 since S5.50 (fm6.pitch, fm, gate, index; fm6.out); 51 since S5.49 (steps1-4.pitch, gate,
-                    // velocity, cv); 62 since S5.48 (vco1-3.index); 59 since S5.44 I (additive.bright, mix); 57 / 35
-                    // since S5.44 (additive.pitch, fm, gate, out); 54 / 34 before; 53 / 34 since S5.38 (res.in,
-                    // res.out);   // 33 since S5.36 (seq2.*); 30 outputs since S5.35 (seq.pitch, gate, accent);   // 52
-                    // since S6.32 (scope.in); 51 / 27 since S5.32 (mvca1-3); 45 / 24 before; 44 inputs since S5.28
-                    // (vco1-3.shape, lfo1-2.shape)   // 24 outputs since S6.24 (keys.mod); 39 / 23 since S5.26 (MIX 2);
+              55);  // 70 / 55 since S5.53 (env3-4, mvca4); 66 / 52 since S5.50 (fm6.pitch, fm, gate, index; fm6.out);
+                    // 51 since S5.49 (steps1-4.pitch, gate, velocity, cv); 62 since S5.48 (vco1-3.index); 59 since
+                    // S5.44 I (additive.bright, mix); 57 / 35 since S5.44 (additive.pitch, fm, gate, out); 54 / 34
+                    // before; 53 / 34 since S5.38 (res.in, res.out);   // 33 since S5.36 (seq2.*); 30 outputs since
+                    // S5.35 (seq.pitch, gate, accent);   // 52 since S6.32 (scope.in); 51 / 27 since S5.32 (mvca1-3);
+                    // 45 / 24 before; 44 inputs since S5.28 (vco1-3.shape, lfo1-2.shape)   // 24 outputs since S6.24
+                    // (keys.mod); 39 / 23 since S5.26 (MIX 2);
                     // // 36 since S5.25 (out.pan); 33 / 21 since S7.8 (delay ports)
 
     std::printf(failures ? "%d FAILED\n" : "all passed\n", failures);

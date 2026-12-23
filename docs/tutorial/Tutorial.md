@@ -166,13 +166,17 @@ the key is let go.
    swell of a flute — and *Time*: *Delay* 300 ms (the note waits), *Vary* 30 % (every note a little different).
 4. Choose *ENV 1 › Presets › Piano*, then *Pad (slow)*: the panel's presets set all four faders at
    once; the title bar shows the preset name, with "\*" once you change a fader.
-5. **See it** ([scope](../Terms.md#scope)): *Menu › Scope* (or *SCOPE › On*), a cable *ENV 1 › Out →
+5. **A spare envelope**: *ENV 3* and *ENV 4* (last row, after FM 6) go nowhere until you patch them. A vibrato that
+   comes in late, as a violinist plays it: cables *LFO 1 › Out → MVCA 4 › In*, *ENV 3 › Out → MVCA 4 › CV* and
+   *MVCA 4 › Out → VCO 1 › FM*; *VCO 1 › FM* 0.5, *ENV 3 › Attack* 1.5 s, *Sustain* 100 %. Hold a note: it starts
+   still, then begins to sing. Remove the cables when you are done.
+6. **See it** ([scope](../Terms.md#scope)): *Menu › Scope* (or *SCOPE › On*), a cable *ENV 1 › Out →
    SCOPE › In*, *SCOPE › Time* 1 s. Play a short note: the screen draws the rise, the fall to the
    sustain level, the level while you hold the key and the release. Change the faders and watch the
    shape change. Remove the cable and switch the scope off when you are done.
 
    ![The SCOPE panel: ENV 1 at Time 1 s, a note held 0.3 s](../images/lesson4-scope.png)
-6. **Let it play itself** ([sequencer](../Terms.md#sequencer)): the **SEQ** panel (4th row) holds 16
+7. **Let it play itself** ([sequencer](../Terms.md#sequencer)): the **SEQ** panel (4th row) holds 16
    [steps](../Terms.md#step). *SEQ › Presets › Bass line*, then *Run* (or Space): the steps play the sound
    you are shaping. Now move *ENV 1 › Decay* and *VCF 1 › Cutoff* while it runs. Each step has a note
    fader, a gate button (On, [Tie](../Terms.md#tie): held into the next step, — : a rest) and an

@@ -132,7 +132,7 @@ void MatrixView::syncSlider()
 
 bool MatrixView::isGate(int input) noexcept
 {
-    return input == static_cast<int>(lmw::dsp::In::Env1Gate) || input == static_cast<int>(lmw::dsp::In::Env2Gate);
+    return input >= static_cast<int>(lmw::dsp::In::Env1Gate) && input <= static_cast<int>(lmw::dsp::In::Env4Gate);
 }
 
 // Spec S6.25: the ports a view shows.

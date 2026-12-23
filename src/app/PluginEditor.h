@@ -903,10 +903,10 @@ private:
     bool shownOsDark = false;  // Spec S6.29: the OS dark mode the theme was made for
     int systemThemeTick = 0;
     Metrics m = normalMetrics;
-    std::array<Fader, 159>
-        faders;  // exactly the faders made (159 since S5.50: FM 6 Level, Feedback; 157 since S5.48: OPERATOR Fine,
-                 // Index, Feedback; 154 since S5.45: PLAYER BPM; 153 since S5.44: ADDITIVE Level; 152 since S5.43: ENV
-                 // pages; 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
+    std::array<Fader, 178> faders;  // exactly the faders made (178 since S5.53: ENV 3, ENV 4, MVCA 4; 159 since S5.50:
+                                    // FM 6 Level, Feedback; 157 since S5.48: OPERATOR Fine, Index, Feedback; 154 since
+                                    // S5.45: PLAYER BPM; 153 since S5.44: ADDITIVE Level; 152 since S5.43: ENV pages;
+                                    // 142 since S5.38: RESONATOR; 134 since S5.37: PLAYER)
     std::array<Choice, 45>
         choices;  // 45 since S5.50 (FM 6 On, Algorithm), 43 since S5.48 (OPERATOR VCO, Ratio), 41 since S5.45 (PLAYER
                   // Overdub, Click, Count-in, Record), 32 since S5.37 (PLAYER Loop, Target), 34 since S5.38 (RESONATOR
@@ -1012,14 +1012,15 @@ private:
     int scopeGroup = -1;                         // the SCOPE panel's group
     int sinesGroup = -1;                         // Spec S5.34: SINES
     // Spec S5.43: the ENV panels' groups, their drawings; the page shown (kept in the config file).
-    std::array<int, 2> envGroups{-1, -1};
-    std::array<std::unique_ptr<EnvDrawing>, 2> envDrawings;
+    std::array<int, 4> envGroups{-1, -1, -1, -1};  // ENV 3, 4: S5.53
+    std::array<std::unique_ptr<EnvDrawing>, 4> envDrawings;
     static constexpr std::array<const char*, 3> envPageTitles{"Basic", "Shape", "Time"};
     void setEnvPage(int env, int page);
 
     int envOfGroup(int group) const
     {
-        return group == envGroups[0] ? 0 : group == envGroups[1] ? 1 : -1;
+        const auto it = std::find(envGroups.begin(), envGroups.end(), group);
+        return group < 0 || it == envGroups.end() ? -1 : static_cast<int>(it - envGroups.begin());
     }
 
     // Spec S5.35: SEQ — 16 note faders (half a column each) with a Gate (On / Tie / Off) and an Accent button under

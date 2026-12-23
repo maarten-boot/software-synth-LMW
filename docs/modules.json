@@ -967,6 +967,35 @@
    ]
   },
   {
+   "title": "MVCA 4",
+   "tab": "Synth",
+   "row": 1,
+   "settings": [
+    {
+     "id": "mvca4.level",
+     "label": "Level",
+     "tip": "\nHow far the CV opens it: out = in x CV x Level (CV below 0 counts as 0); nothing at CV: Level alone, a fixed volume. E.g. VCO 2 Out -> In, ENV 2 -> CV, Out -> VCO 1 PM: the PM depth follows the envelope, Level sets its maximum.\nScale: linear"
+    }
+   ],
+   "sockets": [
+    {
+     "name": "mvca4.in",
+     "dir": "in",
+     "use": "The signal to scale: audio or a control signal"
+    },
+    {
+     "name": "mvca4.cv",
+     "dir": "in",
+     "use": "How much passes, times the Level fader (0 = nothing). E.g. an envelope or the mod wheel (keys.mod)"
+    },
+    {
+     "name": "mvca4.out",
+     "dir": "out",
+     "use": "The input times CV times Level"
+    }
+   ]
+  },
+  {
    "title": "SCOPE",
    "tab": "Synth",
    "row": 1,
@@ -2170,6 +2199,134 @@
      "name": "fm6.out",
      "dir": "out",
      "use": "The six operators' carriers summed"
+    }
+   ]
+  },
+  {
+   "title": "ENV 3",
+   "tab": "Synth",
+   "row": 4,
+   "settings": [
+    {
+     "id": "env3.attack",
+     "label": "Attack",
+     "tip": "Attack: the time from the key to full level (0 = at once)\nScale: curved, more travel at small values (half way = 500 ms)"
+    },
+    {
+     "id": "env3.decay",
+     "label": "Decay",
+     "tip": "Decay: the time from full level down to Sustain (0 = at once)\nScale: curved, more travel at small values (half way = 500 ms)"
+    },
+    {
+     "id": "env3.sustain",
+     "label": "Sustain",
+     "tip": "Sustain: the level held while the key stays down\nScale: linear"
+    },
+    {
+     "id": "env3.release",
+     "label": "Release",
+     "tip": "Release: the time from the key let go to silence (0 = at once)\nScale: curved, more travel at small values (half way = 1.00 s)"
+    },
+    {
+     "id": "env3.attackcurve",
+     "label": "A curve",
+     "tip": "Attack Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast.\n+ : the soft swell of flutes and recorders.\nScale: linear around 0"
+    },
+    {
+     "id": "env3.decaycurve",
+     "label": "D curve",
+     "tip": "Decay Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast.\nScale: linear around 0"
+    },
+    {
+     "id": "env3.releasecurve",
+     "label": "R curve",
+     "tip": "Release Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast.\n- : a long natural tail.\nScale: linear around 0"
+    },
+    {
+     "id": "env3.delay",
+     "label": "Delay",
+     "tip": "Time from the key to the attack. A key let go in the delay plays nothing.\nScale: curved, more travel at small values (half way = 500 ms)"
+    },
+    {
+     "id": "env3.vary",
+     "label": "Vary",
+     "tip": "Each note its own Attack, Decay and Release: up to +-25 % at 100 %.\nScale: linear"
+    }
+   ],
+   "sockets": [
+    {
+     "name": "env3.gate",
+     "dir": "in",
+     "use": "Starts the envelope while on, releases it when off. Normally the keys; SEQ's gate here plays it from the sequencer"
+    },
+    {
+     "name": "env3.out",
+     "dir": "out",
+     "use": "The envelope, 0 to 1, per voice"
+    }
+   ]
+  },
+  {
+   "title": "ENV 4",
+   "tab": "Synth",
+   "row": 4,
+   "settings": [
+    {
+     "id": "env4.attack",
+     "label": "Attack",
+     "tip": "Attack: the time from the key to full level (0 = at once)\nScale: curved, more travel at small values (half way = 500 ms)"
+    },
+    {
+     "id": "env4.decay",
+     "label": "Decay",
+     "tip": "Decay: the time from full level down to Sustain (0 = at once)\nScale: curved, more travel at small values (half way = 500 ms)"
+    },
+    {
+     "id": "env4.sustain",
+     "label": "Sustain",
+     "tip": "Sustain: the level held while the key stays down\nScale: linear"
+    },
+    {
+     "id": "env4.release",
+     "label": "Release",
+     "tip": "Release: the time from the key let go to silence (0 = at once)\nScale: curved, more travel at small values (half way = 1.00 s)"
+    },
+    {
+     "id": "env4.attackcurve",
+     "label": "A curve",
+     "tip": "Attack Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast.\n+ : the soft swell of flutes and recorders.\nScale: linear around 0"
+    },
+    {
+     "id": "env4.decaycurve",
+     "label": "D curve",
+     "tip": "Decay Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast.\nScale: linear around 0"
+    },
+    {
+     "id": "env4.releasecurve",
+     "label": "R curve",
+     "tip": "Release Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast.\n- : a long natural tail.\nScale: linear around 0"
+    },
+    {
+     "id": "env4.delay",
+     "label": "Delay",
+     "tip": "Time from the key to the attack. A key let go in the delay plays nothing.\nScale: curved, more travel at small values (half way = 500 ms)"
+    },
+    {
+     "id": "env4.vary",
+     "label": "Vary",
+     "tip": "Each note its own Attack, Decay and Release: up to +-25 % at 100 %.\nScale: linear"
+    }
+   ],
+   "sockets": [
+    {
+     "name": "env4.gate",
+     "dir": "in",
+     "use": "Starts the envelope while on, releases it when off. Normally the keys; SEQ's gate here plays it from the sequencer"
+    },
+    {
+     "name": "env4.out",
+     "dir": "out",
+     "use": "The envelope, 0 to 1, per voice"
     }
    ]
   },
@@ -12143,6 +12300,204 @@
    "default": 0.0,
    "unit": "%",
    "scale": "pm"
+  },
+  {
+   "id": "env3.attack",
+   "name": "Env3 Attack",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.01,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "env3.decay",
+   "name": "Env3 Decay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.3,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "env3.sustain",
+   "name": "Env3 Sustain",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "env3.release",
+   "name": "Env3 Release",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.3,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "env3.delay",
+   "name": "Env3 Delay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.0,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "env3.vary",
+   "name": "Env3 Vary",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "env3.attackcurve",
+   "name": "Env3 Attack curve",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "env3.decaycurve",
+   "name": "Env3 Decay curve",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "env3.releasecurve",
+   "name": "Env3 Release curve",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "env4.attack",
+   "name": "Env4 Attack",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.01,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "env4.decay",
+   "name": "Env4 Decay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.3,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "env4.sustain",
+   "name": "Env4 Sustain",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "env4.release",
+   "name": "Env4 Release",
+   "kind": "float",
+   "min": 0.0,
+   "max": 10.0,
+   "default": 0.3,
+   "unit": "s",
+   "centre": 1.0,
+   "scale": "curve"
+  },
+  {
+   "id": "env4.delay",
+   "name": "Env4 Delay",
+   "kind": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "default": 0.0,
+   "unit": "s",
+   "centre": 0.5,
+   "scale": "curve"
+  },
+  {
+   "id": "env4.vary",
+   "name": "Env4 Vary",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "env4.attackcurve",
+   "name": "Env4 Attack curve",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "env4.decaycurve",
+   "name": "Env4 Decay curve",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "env4.releasecurve",
+   "name": "Env4 Release curve",
+   "kind": "float",
+   "min": -1.0,
+   "max": 1.0,
+   "default": 0.0,
+   "unit": "%",
+   "scale": "pm"
+  },
+  {
+   "id": "mvca4.level",
+   "name": "MVCA 4 Level",
+   "kind": "float",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "unit": "%",
+   "scale": "lin"
   }
  ],
  "ports": {
@@ -12197,6 +12552,16 @@
    "type": "gate"
   },
   "env2.gate": {
+   "dir": "in",
+   "normal": "keys.gate",
+   "type": "gate"
+  },
+  "env3.gate": {
+   "dir": "in",
+   "normal": "keys.gate",
+   "type": "gate"
+  },
+  "env4.gate": {
    "dir": "in",
    "normal": "keys.gate",
    "type": "gate"
@@ -12381,6 +12746,16 @@
    "normal": "none",
    "type": "cv"
   },
+  "mvca4.in": {
+   "dir": "in",
+   "normal": "none",
+   "type": "audio"
+  },
+  "mvca4.cv": {
+   "dir": "in",
+   "normal": "none",
+   "type": "cv"
+  },
   "scope.in": {
    "dir": "in",
    "normal": "none",
@@ -12528,6 +12903,14 @@
    "dir": "out",
    "type": "cv"
   },
+  "env3.out": {
+   "dir": "out",
+   "type": "cv"
+  },
+  "env4.out": {
+   "dir": "out",
+   "type": "cv"
+  },
   "mix.out": {
    "dir": "out",
    "type": "audio"
@@ -12561,6 +12944,10 @@
    "type": "audio"
   },
   "mvca3.out": {
+   "dir": "out",
+   "type": "audio"
+  },
+  "mvca4.out": {
    "dir": "out",
    "type": "audio"
   },

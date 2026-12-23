@@ -423,7 +423,7 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
                                                            name + "Same as VCO 1", juce::StringArray{"Off", "On"}, 1));
     }
     // Spec S5.43: per ENV Delay, Vary and the curves (added last; 0 = as before).
-    for (std::size_t k = 0; k < 2; ++k)
+    const auto envShape = [&](std::size_t k)
     {
         const juce::String n = "Env" + juce::String(static_cast<int>(k) + 1);
         l.add(f(P::envDelay[k], (n + " Delay").toRawUTF8(), time(5.0f), 0.0f, seconds),
@@ -431,7 +431,9 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
               f(P::envAttackCurve[k], (n + " Attack curve").toRawUTF8(), Range(-1.0f, 1.0f), 0.0f, percent),
               f(P::envDecayCurve[k], (n + " Decay curve").toRawUTF8(), Range(-1.0f, 1.0f), 0.0f, percent),
               f(P::envReleaseCurve[k], (n + " Release curve").toRawUTF8(), Range(-1.0f, 1.0f), 0.0f, percent));
-    }
+    };
+    envShape(0);
+    envShape(1);
     {  // Spec S5.44: ADDITIVE (added last)
         l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::additiveOn, 1}, "Additive On",
                                                            juce::StringArray{"Off", "On"}, 0));
@@ -600,5 +602,14 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
                   f(P::fm6KeyScale[k], (name + "Key scale").toRawUTF8(), Range(-1.0f, 1.0f), o.keyScale, percent));
         }
     }
+    // Spec S5.53: ENV 3, ENV 4 (starting as ENV 2) and MVCA 4 (added last)
+    for (std::size_t k = 2; k < 4; ++k)
+    {
+        const std::string n = "Env" + std::to_string(k + 1);
+        envelope(l, P::envAttack[k], P::envDecay[k], P::envSustain[k], P::envRelease[k], n.c_str(), 0.01f, 0.3f, 0.0f,
+                 0.3f);
+        envShape(k);
+    }
+    l.add(f(P::mvcaLevel[3], "MVCA 4 Level", Range(0.0f, 1.0f), 1.0f, percent));
     return l;
 }

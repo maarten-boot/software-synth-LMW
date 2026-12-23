@@ -670,28 +670,29 @@ int main(int argc, char* argv[])
         }
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects ==
-              551);  // 551 since S5.50 (fm6.*: 7 + 6 x 12), 472 472 since S5.49 (steps.on, mode, swing, gatescale,
-                     // target1-4, mute1-4, transpose1-4), 456 since S5.48 (vco1-3.ratio, fine, index, feedback), 444
-                     // since S5.47 (patch.modular), 443 since S5.45 (player.record, overdub, click, countin, bpm), 438
-                     // since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath, breathtone,
-                     // breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since S5.44 H
-                     // (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since S5.44
-                     // (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43 (env1-2.delay,
-                     // vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set,
-                     // chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296
-                     // since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244
-                     // since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level),
-                     // 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16,
-                     // gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target,
-                     // seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing,
-                     // gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33
-                     // (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32
-                     // (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape),
-                     // 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24
-                     // (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79
-                     // since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*),
-                     // 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(
+            objects ==
+            570);  // 570 since S5.53 (env3-4: 9 each, mvca4.level), 551 since S5.50 (fm6.*: 7 + 6 x 12), 472 472 since
+                   // S5.49 (steps.on, mode, swing, gatescale, target1-4, mute1-4, transpose1-4), 456 since S5.48
+                   // (vco1-3.ratio, fine, index, feedback), 444 since S5.47 (patch.modular), 443 since S5.45
+                   // (player.record, overdub, click, countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428
+                   // since S5.44 I (additive.breath, breathtone, breathwidth, breathattack, breathdecay, breathsustain,
+                   // breathrelease, fill), 420 since S5.44 H (additive.spread, chiff, keytilt, velocity, vary,
+                   // vibdepth, vibdelay, vibrate), 412 since S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x
+                   // 9 table), 333 since S5.43 (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since
+                   // S5.42 (sines2 / sines3 level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since
+                   // S5.40 (mix2.level4, mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute
+                   // 1-8, on, rate, swing, level), 244 since S5.38 (res.model, tune, key, decay, damping, spread,
+                   // position, strike, hardness, level), 234 since S5.37 (player.tempo, loop, transpose, target), 230
+                   // since S5.36 (seq2.note1-16, gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on,
+                   // chain, seq.target, seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length,
+                   // tempo, rate, swing, gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107
+                   // since S5.33 (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since
+                   // S5.32 (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape,
+                   // lfo1-2.shape), 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88
+                   // since S6.24 (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3,
+                   // mix2.pan1-3), 79 since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11
+                   // (ensemble.*), 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find(
                   "{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                   "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") !=
@@ -796,7 +797,7 @@ int main(int argc, char* argv[])
         // 4f. Module presets (Spec S7.5): every value of every built-in preset is valid for the real parameter:
         //     written over 9P (as the panel menu sets it) it is accepted and reads back as written.
         int presetValues = 0, presetExact = 0;
-        for (const char* module : {"env2", "vcf2", "vco3", "reverb", "formant", "comb", "delay"})
+        for (const char* module : {"env2", "env3", "env4", "vcf2", "vco3", "reverb", "formant", "comb", "delay"})
         {
             const auto kind = *lmw::presets::kindOf(module);
             for (const auto& preset : lmw::presets::builtIn(kind))
@@ -2204,6 +2205,51 @@ int main(int argc, char* argv[])
             CHECK(read9P(sock, {"params", "fm6", "on"}) == "Off\n" &&
                   read9P(sock, {"params", "fm6", "level1"}) == "1\n");
         }
+        // T-S5.53-units: ENV 3, ENV 4 and MVCA 4: start values, ports, and a sound through them.
+        {
+            for (const char* env : {"env3", "env4"})
+            {
+                CHECK(read9P(sock, {"params", env, "attack"}) == read9P(sock, {"params", "env2", "attack"}) &&
+                      read9P(sock, {"params", env, "decay"}) == read9P(sock, {"params", "env2", "decay"}) &&
+                      read9P(sock, {"params", env, "sustain"}) == "0\n" &&
+                      read9P(sock, {"params", env, "release"}) == read9P(sock, {"params", "env2", "release"}) &&
+                      read9P(sock, {"params", env, "delay"}).rfind("0", 0) == 0);
+            }
+            CHECK(read9P(sock, {"params", "mvca4", "level"}) == "1\n");
+            const auto units = read9P(sock, {"ports"});
+            CHECK(units.find("input  keys.gate -> env3.gate  gate\n") != std::string::npos &&
+                  units.find("input  keys.gate -> env4.gate  gate\n") != std::string::npos);
+            const auto level = [&](const char* cables)
+            {  // the level over the third fifth of a second of a held note
+                CHECK(write9P(sock, {"patch"},
+                              std::string("# LMW-Synth patch\nformat = 1\nname = Units\n\n[parameters]\n"
+                                          "env3.decay = 0.1\nenv4.sustain = 1\n\n[cables]\n") +
+                                  cables)
+                          .empty());
+                a->releaseResources();
+                a->prepareToPlay(sampleRate, blockSize);
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                float peak = 0.0f;
+                const int blocks = static_cast<int>(0.6 * sampleRate / blockSize);
+                for (int blk = 0; blk < blocks; ++blk)
+                {
+                    juce::MidiBuffer midi;
+                    if (blk == 0)
+                    {
+                        midi.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 0);
+                    }
+                    buffer.clear();
+                    a->processBlock(buffer, midi);
+                    peak = 3 * blk >= 2 * blocks ? std::max(peak, buffer.getMagnitude(0, 0, blockSize)) : 0.0f;
+                }
+                return peak;
+            };
+            const float gone = level("mvca4.in = mix2.out\nmvca4.cv = env3.out\nvca.in = mvca4.out\n"),
+                        held = level("mvca4.in = mix2.out\nmvca4.cv = env4.out\nvca.in = mvca4.out\n");
+            std::printf("MVCA 4 by ENV 3 (decayed) %.6f, by ENV 4 (sustain 1) %.4f\n", gone, held);
+            CHECK(gone < 1e-3f && held > 0.01f);
+            CHECK(write9P(sock, {"patch"}, "# LMW-Synth patch\nformat = 1\nname = Default\n\n[parameters]\n").empty());
+        }
         // T-S5.43-envshape: defaults 0; ENV 1 Delay 0.2 s: the first 0.15 s of a note silent, then sound; a key let go
         // in the delay: nothing.
         CHECK(read9P(sock, {"params", "env1", "delay"}).rfind("0", 0) == 0 &&
@@ -3063,6 +3109,10 @@ int main(int argc, char* argv[])
                         CHECK(v2.find("\nedit_buttons presets page=Time\n") != std::string::npos &&
                               v2.find("\nedit ENV 2 \xe2\x86\x92 VCF\n") != std::string::npos);
                         CHECK(write9P(sockA, {"view"}, "env 2 basic").empty());
+                        // S5.53: ENV 3 / ENV 4 have the pages too
+                        CHECK(write9P(sockA, {"view"}, "env 4 shape").empty() &&
+                              write9P(sockA, {"view"}, "env 4 basic").empty() &&
+                              !write9P(sockA, {"view"}, "env 5 basic").empty());
                     }
                     CHECK(write9P(sockA, {"view"}, "edit Piano").find("unknown panel") != std::string::npos);
                     CHECK(write9P(sockA, {"view"}, "edit none").empty() &&

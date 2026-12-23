@@ -4,7 +4,7 @@
 //   contrast       = AA | AAA | Max | Custom
 //   contrast_ratio = 1 .. 21            (used with Custom; Spec S6.42: below 4.5 allowed, 1 = no correction)
 //   terms_window, changes_window, lesson_window = W x H   (Spec S6.42: size of the text windows; at least 420 x 320)
-//   env1_page, env2_page = basic | shape | time   (Spec S5.43: the page each ENV panel shows)
+//   env1_page .. env4_page = basic | shape | time   (Spec S5.43: the page each ENV panel shows)
 //   compact        = large | no | h | v | yes   (Spec S6.34: view size for a new window; a saved state overrides it;
 //                                       the old true / false read as yes / no)
 //   gap            = 0 | 2 | 5 | 10        (Spec S6.34: space between panels and rack rows, px; default 5)
@@ -48,7 +48,7 @@ struct Settings
     double customRatio = 7.0;
     // Spec S6.42 (D a): sizes of the text windows (Terms, Change history, Tutorial lesson); 0 x 0 = never resized.
     std::array<std::pair<int, int>, 3> textWindow{};
-    std::array<int, 2> envPage{};     // Spec S5.43: 0 Basic, 1 Shape, 2 Time
+    std::array<int, 4> envPage{};     // Spec S5.43: 0 Basic, 1 Shape, 2 Time
     std::optional<ViewSize> compact;  // Spec S6.34: the view size (S6.4: Compact)
     int gap = defaultPanelGap;        // Spec S6.34: panel gap, px (2, 5, 10)
     std::optional<bool> keyboard;     // Spec S6.12: shown (true) / hidden
@@ -225,7 +225,7 @@ inline constexpr std::array<std::string_view, 3> textWindowKeys{"terms_window", 
 inline constexpr int textWindowMinW = 420, textWindowMinH = 320;
 // Spec S5.43: the ENV panel pages, and their config keys (Settings::envPage).
 inline constexpr std::array<std::string_view, 3> envPageNames{"basic", "shape", "time"};
-inline constexpr std::array<std::string_view, 2> envPageKeys{"env1_page", "env2_page"};
+inline constexpr std::array<std::string_view, 4> envPageKeys{"env1_page", "env2_page", "env3_page", "env4_page"};
 
 // "760 x 640" / "760x640" -> size (each at least the minimum, at most 10000); anything else nothing.
 inline std::optional<std::pair<int, int>> parseWindowSize(std::string_view v)

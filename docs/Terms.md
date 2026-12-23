@@ -421,7 +421,7 @@ See also: [Slope](#slope), [Volume](#volume)
 
 ### Envelope
 A shape that runs once per note: it rises when the key goes down and falls when it is released. ENV 1 shapes
-the loudness (into the VCA), ENV 2 the filter.
+the loudness (into the VCA), ENV 2 the filter; ENV 3 and ENV 4 are free, for whatever you patch them to.
 
 Each ENV panel has three pages (the button at the left of its title, or right-click › Page):
 - Basic: Attack, Decay, Sustain, Release;
@@ -432,7 +432,7 @@ Each ENV panel has three pages (the button at the left of its title, or right-cl
 Curve 0 is a straight line; + rises fast and then slowly (the soft swell of flutes and recorders), − starts
 slowly; on a fall − gives a long tail.
 
-Where: the ENV 1 → VCA and ENV 2 → VCF panels; every setting: [module reference](Modules.md#env-1-env-2).
+Where: the ENV 1 → VCA, ENV 2 → VCF, ENV 3 and ENV 4 panels; every setting: [module reference](Modules.md#env-1-env-2-env-3-env-4).
 
 See also: [ADSR](#adsr), [VCA](#vca), [Cutoff](#cutoff), [Gate](#gate)
 
@@ -524,9 +524,9 @@ CV times Level: the CV opens it (from 0 to 100 %), Level sets how far; with noth
 a fixed volume. Use it to let an envelope or LFO control how much
 of something goes somewhere: VCO 2 Out → MVCA 1 In, ENV 2 Out → MVCA 1 CV, MVCA 1 Out → VCO 1 PM, and
 the PM (the brightness) follows the envelope — a bright attack that mellows, as in FM bells. There are
-three, independent, per note. Nothing is connected until you patch them.
+four, independent, per note. Nothing is connected until you patch them.
 
-Where: the MVCA 1, MVCA 2 and MVCA 3 panels (before MIXER); every setting: [module reference](Modules.md#mvca-1-mvca-2-mvca-3).
+Where: the MVCA 1 to MVCA 3 panels (before MIXER) and MVCA 4 (last row, after ENV 4); every setting: [module reference](Modules.md#mvca-1-mvca-2-mvca-3-mvca-4).
 
 See also: [VCA](#vca), [PM](#pm), [Envelope](#envelope)
 

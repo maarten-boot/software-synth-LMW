@@ -110,7 +110,7 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.glide = get(P::glide);
     r.glideMode = get(P::glideMode);
     r.bendRange = get(P::bendRange);
-    for (std::size_t k = 0; k < 3; ++k)
+    for (std::size_t k = 0; k < r.mvcaLevel.size(); ++k)
     {
         r.mvcaLevel[k] = get(P::mvcaLevel[k]);  // Spec S5.32
     }
@@ -186,6 +186,13 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.sinesSet = get(P::sinesSet);
     r.sinesChain = get(P::sinesChain);
     for (std::size_t k = 0; k < 2; ++k)
+    {  // S5.53
+        r.env34Attack[k] = get(P::envAttack[k + 2]);
+        r.env34Decay[k] = get(P::envDecay[k + 2]);
+        r.env34Sustain[k] = get(P::envSustain[k + 2]);
+        r.env34Release[k] = get(P::envRelease[k + 2]);
+    }
+    for (std::size_t k = 0; k < r.envDelay.size(); ++k)
     {  // S5.43
         r.envDelay[k] = get(P::envDelay[k]);
         r.envVary[k] = get(P::envVary[k]);

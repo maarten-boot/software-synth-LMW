@@ -1476,9 +1476,9 @@ std::string LMWSynthEditor::applyView(const std::string& text)
         {  // Spec S7.18: an ENV panel's page (pictures)
             int n = 0;
             char page[16] = {};
-            if (std::sscanf(value.c_str(), "%d %15s", &n, page) != 2 || n < 1 || n > 2)
+            if (std::sscanf(value.c_str(), "%d %15s", &n, page) != 2 || n < 1 || n > 4)
             {
-                return "bad env: " + value + " (1|2 basic|shape|time)";
+                return "bad env: " + value + " (1|2|3|4 basic|shape|time)";
             }
             const auto it = std::find_if(envPageTitles.begin(), envPageTitles.end(),
                                          [&](const char* t)
@@ -1487,7 +1487,7 @@ std::string LMWSynthEditor::applyView(const std::string& text)
                                          });
             if (it == envPageTitles.end())
             {
-                return "bad env: " + value + " (1|2 basic|shape|time)";
+                return "bad env: " + value + " (1|2|3|4 basic|shape|time)";
             }
             setEnvPage(n - 1, static_cast<int>(it - envPageTitles.begin()));
         }
@@ -1583,10 +1583,12 @@ std::string gainName(lmw::dsp::In i)
         case In::FormantRes: return "FORMANT Mix";
         case In::Mvca1In:
         case In::Mvca2In:
-        case In::Mvca3In: return "MVCA Level";  // S5.32: and nothing at CV
+        case In::Mvca3In:
+        case In::Mvca4In: return "MVCA Level";  // S5.32: and nothing at CV
         case In::Mvca1Cv:
         case In::Mvca2Cv:
-        case In::Mvca3Cv: return "MVCA In cables or Level";  // S5.32: nothing to scale
+        case In::Mvca3Cv:
+        case In::Mvca4Cv: return "MVCA In cables or Level";  // S5.32: nothing to scale
         case In::VcaMod: return "Tremolo";
         case In::VcaVel: return "Velocity";
         default: return "level";

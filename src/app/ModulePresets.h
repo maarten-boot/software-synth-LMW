@@ -46,10 +46,10 @@ struct Preset
     std::vector<std::pair<std::string, std::string>> values;  // key ("attack") -> value text ("0.08")
 };
 
-// The module kind of a parameter prefix: env1/env2, vcf1/vcf2, vco1-vco3, reverb.
+// The module kind of a parameter prefix: env1-env4 (S5.53), vcf1/vcf2, vco1-vco3, reverb.
 inline std::optional<Kind> kindOf(std::string_view module)
 {
-    if (module == "env1" || module == "env2")
+    if (module == "env1" || module == "env2" || module == "env3" || module == "env4")
     {
         return Kind::Env;
     }

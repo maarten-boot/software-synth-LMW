@@ -589,7 +589,8 @@ public:
         source.setJustificationType(juce::Justification::centredRight);
         value.setJustificationType(juce::Justification::centredRight);
         const auto i = static_cast<lmw::dsp::In>(in);
-        gate = i == lmw::dsp::In::Env1Gate || i == lmw::dsp::In::Env2Gate;
+        gate = i == lmw::dsp::In::Env1Gate || i == lmw::dsp::In::Env2Gate || i == lmw::dsp::In::Env3Gate ||
+               i == lmw::dsp::In::Env4Gate;
         fader.setSliderStyle(juce::Slider::LinearHorizontal);
         fader.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
         fader.setRange(lmw::dsp::bipolar(i) ? -100.0 : 0.0, 100.0, 1.0);

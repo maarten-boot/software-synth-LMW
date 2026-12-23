@@ -22,8 +22,8 @@ pictures show the *Default* sound.
 
 **Contents**
 - Synth tab: [VCO](#vco-1-vco-2-vco-3) · [NOISE](#noise) · [MIXER](#mixer) · [VCF](#vcf-1-vcf-2) ·
-  [FORMANT](#formant) · [MIX 2](#mix-2) · [MVCA](#mvca-1-mvca-2-mvca-3) · [SCOPE](#scope) · [KEYS](#keys) ·
-  [ENV](#env-1-env-2) · [LFO](#lfo-1-lfo-2) · [VCA](#vca) · [OUT](#out) · [SINES](#sines) ·
+  [FORMANT](#formant) · [MIX 2](#mix-2) · [MVCA](#mvca-1-mvca-2-mvca-3-mvca-4) · [SCOPE](#scope) · [KEYS](#keys) ·
+  [ENV](#env-1-env-2-env-3-env-4) · [LFO](#lfo-1-lfo-2) · [VCA](#vca) · [OUT](#out) · [SINES](#sines) ·
   [OPERATOR](#operator) · [RESONATOR](#resonator) · [ADDITIVE](#additive) · [FM 6](#fm-6)
 - Playing: [SEQ and SEQ 2](#seq-and-seq-2) · [PLAYER](#player) · [DRUMS](#drums) · [STEPS](#steps)
 - [Additive tab](#additive-tab) · [FM 6 tab](#fm-6-tab)
@@ -196,24 +196,24 @@ the main sound, each input with its own level and [pan](Terms.md#pan).
 **Typical use**: raise Level 2 to hear the RESONATOR, Level 3 for ADDITIVE, Level 4 for FM 6; pan two sources apart for a wide
 sound. Tutorial: Lesson 2 and 9.
 
-### MVCA 1, MVCA 2, MVCA 3
+### MVCA 1, MVCA 2, MVCA 3, MVCA 4
 
 ![MVCA 1](images/modules/mvca.png)
 
-Three small [VCAs](Terms.md#mvca) for your own patches: whatever goes in comes out times the CV and times Level.
+Four small [VCAs](Terms.md#mvca) for your own patches (MVCA 4 in the last row, after ENV 4): whatever goes in comes out times the CV and times Level.
 Not connected, they do nothing (and cost nothing).
 
-<!-- modules:MVCA 1,MVCA 2,MVCA 3 begin -->
+<!-- modules:MVCA 1,MVCA 2,MVCA 3,MVCA 4 begin -->
 | Setting | Parameter | Range | Default | What it does |
 |---|---|---|---|---|
-| Level | `mvca1.level`<br>`mvca2.level`<br>`mvca3.level` | 0 to 100 % | 100 % | How far the CV opens it: out = in x CV x Level (CV below 0 counts as 0); nothing at CV: Level alone, a fixed volume. E.g. VCO 2 Out -> In, ENV 2 -> CV, Out -> VCO 1 PM: the PM depth follows the envelope, Level sets its maximum. |
+| Level | `mvca1.level`<br>`mvca2.level`<br>`mvca3.level`<br>`mvca4.level` | 0 to 100 % | 100 % | How far the CV opens it: out = in x CV x Level (CV below 0 counts as 0); nothing at CV: Level alone, a fixed volume. E.g. VCO 2 Out -> In, ENV 2 -> CV, Out -> VCO 1 PM: the PM depth follows the envelope, Level sets its maximum. |
 
 | Socket | In / out | Type | Normally | What it is for |
 |---|---|---|---|---|
-| `mvca1.in`<br>`mvca2.in`<br>`mvca3.in` | in | audio | — | The signal to scale: audio or a control signal |
-| `mvca1.cv`<br>`mvca2.cv`<br>`mvca3.cv` | in | CV | — | How much passes, times the Level fader (0 = nothing). E.g. an envelope or the mod wheel (keys.mod) |
-| `mvca1.out`<br>`mvca2.out`<br>`mvca3.out` | out | audio | — | The input times CV times Level |
-<!-- modules:MVCA 1,MVCA 2,MVCA 3 end -->
+| `mvca1.in`<br>`mvca2.in`<br>`mvca3.in`<br>`mvca4.in` | in | audio | — | The signal to scale: audio or a control signal |
+| `mvca1.cv`<br>`mvca2.cv`<br>`mvca3.cv`<br>`mvca4.cv` | in | CV | — | How much passes, times the Level fader (0 = nothing). E.g. an envelope or the mod wheel (keys.mod) |
+| `mvca1.out`<br>`mvca2.out`<br>`mvca3.out`<br>`mvca4.out` | out | audio | — | The input times CV times Level |
+<!-- modules:MVCA 1,MVCA 2,MVCA 3,MVCA 4 end -->
 
 **Typical use**: the mod wheel (keys.mod) into an MVCA's CV with LFO 2 into its In, and the Out into a VCF Cutoff:
 the wheel brings in the filter wobble. Tutorial: Lesson 8.
@@ -256,7 +256,7 @@ the bend range and the wheels are on the bar left of the keyboard:
 | Socket | In / out | Type | Normally | What it is for |
 |---|---|---|---|---|
 | `keys.pitch` | out | CV | to vco1.pitch, vco2.pitch, vco3.pitch, additive.pitch, fm6.pitch | The pitch of the key played (with glide and pitch bend), per voice |
-| `keys.gate` | out | gate | to env1.gate, env2.gate, additive.gate, fm6.gate | On while the key is held (and the sustain pedal holds it) |
+| `keys.gate` | out | gate | to env1.gate, env2.gate, env3.gate, env4.gate, additive.gate, fm6.gate | On while the key is held (and the sustain pedal holds it) |
 | `keys.vel` | out | CV | to vca.vel | How hard the key was played, 0 to 1 |
 | `keys.mod` | out | CV | — | The mod wheel (MIDI CC 1), 0 to 1 |
 <!-- modules:KEYS end -->
@@ -274,37 +274,39 @@ The bar left of the keyboard:
 **Typical use**: Voices 1 with Glide and Legato for a monophonic lead; keys.vel into a VCF Cutoff for brighter
 hard notes. Tutorial: Lesson 1.
 
-### ENV 1, ENV 2
+### ENV 1, ENV 2, ENV 3, ENV 4
 
 ![ENV 1, page Basic](images/modules/env.png)
 
 The [envelopes](Terms.md#envelope): how a note starts, holds and ends ([ADSR](Terms.md#adsr)). ENV 1 sets the
-loudness (it drives the VCA), ENV 2 the tone (it moves the VCF cutoff). Each has three pages — click the page name
-under the title: Basic (A D S R), Shape (the curves, with a drawing) and Time (Delay, Vary):
+loudness (it drives the VCA), ENV 2 the tone (it moves the VCF cutoff). ENV 3 and ENV 4 (last row, after FM 6) are
+spare: they start with the key but go nowhere until you drag a cable from their Out; until then they cost nothing.
+The note still ends with ENV 1. Each has three pages — click the page name under the title: Basic (A D S R), Shape (the curves, with a drawing) and Time (Delay, Vary):
 
 ![ENV 1, page Shape](images/modules/env-shape.png) ![ENV 1, page Time](images/modules/env-time.png)
 
-<!-- modules:ENV 1 → VCA,ENV 2 → VCF begin -->
+<!-- modules:ENV 1 → VCA,ENV 2 → VCF,ENV 3,ENV 4 begin -->
 | Setting | Parameter | Range | Default | What it does |
 |---|---|---|---|---|
-| Attack | `env1.attack`<br>`env2.attack` | 0 to 5 seconds | 10 ms | Attack: the time from the key to full level (0 = at once) |
-| Decay | `env1.decay`<br>`env2.decay` | 0 to 5 seconds | 200 ms (`env2.decay` 300 ms) | Decay: the time from full level down to Sustain (0 = at once) |
-| Sustain | `env1.sustain`<br>`env2.sustain` | 0 to 100 % | 70 % (`env2.sustain` 0 %) | Sustain: the level held while the key stays down |
-| Release | `env1.release`<br>`env2.release` | 0 to 10 seconds | 300 ms | Release: the time from the key let go to silence (0 = at once) |
-| A curve | `env1.attackcurve`<br>`env2.attackcurve` | -100 to 100 % | 0 % | Attack Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast. + : the soft swell of flutes and recorders. |
-| D curve | `env1.decaycurve`<br>`env2.decaycurve` | -100 to 100 % | 0 % | Decay Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast. |
-| R curve | `env1.releasecurve`<br>`env2.releasecurve` | -100 to 100 % | 0 % | Release Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast. - : a long natural tail. |
-| Delay | `env1.delay`<br>`env2.delay` | 0 to 5 seconds | 0 seconds | Time from the key to the attack. A key let go in the delay plays nothing. |
-| Vary | `env1.vary`<br>`env2.vary` | 0 to 100 % | 0 % | Each note its own Attack, Decay and Release: up to +-25 % at 100 %. |
+| Attack | `env1.attack`<br>`env2.attack`<br>`env3.attack`<br>`env4.attack` | 0 to 5 seconds | 10 ms | Attack: the time from the key to full level (0 = at once) |
+| Decay | `env1.decay`<br>`env2.decay`<br>`env3.decay`<br>`env4.decay` | 0 to 5 seconds | 300 ms (`env1.decay` 200 ms) | Decay: the time from full level down to Sustain (0 = at once) |
+| Sustain | `env1.sustain`<br>`env2.sustain`<br>`env3.sustain`<br>`env4.sustain` | 0 to 100 % | 0 % (`env1.sustain` 70 %) | Sustain: the level held while the key stays down |
+| Release | `env1.release`<br>`env2.release`<br>`env3.release`<br>`env4.release` | 0 to 10 seconds | 300 ms | Release: the time from the key let go to silence (0 = at once) |
+| A curve | `env1.attackcurve`<br>`env2.attackcurve`<br>`env3.attackcurve`<br>`env4.attackcurve` | -100 to 100 % | 0 % | Attack Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast. + : the soft swell of flutes and recorders. |
+| D curve | `env1.decaycurve`<br>`env2.decaycurve`<br>`env3.decaycurve`<br>`env4.decaycurve` | -100 to 100 % | 0 % | Decay Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast. |
+| R curve | `env1.releasecurve`<br>`env2.releasecurve`<br>`env3.releasecurve`<br>`env4.releasecurve` | -100 to 100 % | 0 % | Release Curve: 0 a straight line; + fast at first, then slow; - slow at first, then fast. - : a long natural tail. |
+| Delay | `env1.delay`<br>`env2.delay`<br>`env3.delay`<br>`env4.delay` | 0 to 5 seconds | 0 seconds | Time from the key to the attack. A key let go in the delay plays nothing. |
+| Vary | `env1.vary`<br>`env2.vary`<br>`env3.vary`<br>`env4.vary` | 0 to 100 % | 0 % | Each note its own Attack, Decay and Release: up to +-25 % at 100 %. |
 
 | Socket | In / out | Type | Normally | What it is for |
 |---|---|---|---|---|
-| `env1.gate`<br>`env2.gate` | in | gate | from keys.gate | Starts the envelope while on, releases it when off. Normally the keys; SEQ's gate here plays it from the sequencer |
-| `env1.out`<br>`env2.out` | out | CV | to vca.cv<br>to vcf1.cutoff, vcf2.cutoff | The envelope, 0 to 1, per voice |
-<!-- modules:ENV 1 → VCA,ENV 2 → VCF end -->
+| `env1.gate`<br>`env2.gate`<br>`env3.gate`<br>`env4.gate` | in | gate | from keys.gate | Starts the envelope while on, releases it when off. Normally the keys; SEQ's gate here plays it from the sequencer |
+| `env1.out`<br>`env2.out`<br>`env3.out`<br>`env4.out` | out | CV | to vca.cv<br>to vcf1.cutoff, vcf2.cutoff<br>—<br>— | The envelope, 0 to 1, per voice |
+<!-- modules:ENV 1 → VCA,ENV 2 → VCF,ENV 3,ENV 4 end -->
 
 **Typical use**: Attack 0, Decay 300 ms, Sustain 0 for a pluck; a slow Attack for strings and pads; a long
-Release for a piano-like tail. Tutorial: Lesson 4.
+Release for a piano-like tail. ENV 3 with an MVCA for a sound that comes in later or leaves earlier than the rest:
+*ADDITIVE Out → MVCA 4 In*, *ENV 3 Out → MVCA 4 CV*, *MVCA 4 Out → MIX 2 In 3*. Tutorial: Lesson 4.
 
 ### LFO 1, LFO 2
 

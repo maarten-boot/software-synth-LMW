@@ -42,7 +42,15 @@ struct VoiceParams
         float delay = 0.0f, vary = 0.0f, attackCurve = 0.0f, decayCurve = 0.0f, releaseCurve = 0.0f;
     };
 
-    std::array<EnvShape, 2> envShape{};
+    std::array<EnvShape, 4> envShape{};
+
+    // Spec S5.53: ENV 3 and ENV 4 (as ENV 2).
+    struct EnvTimes
+    {
+        float attack = 0.01f, decay = 0.3f, sustain = 0.0f, release = 0.3f;
+    };
+
+    std::array<EnvTimes, 2> env34{};
 };
 
 // Spec S5.27: glide on every new note, or only while another key is held (legato).
@@ -98,11 +106,11 @@ struct ModParams
     float spread = 0.0f;                              // out.spread, 0 .. 1
     SpreadMode spreadMode = SpreadMode::Keys;         // out.spreadmode
     bool modular = false;                             // patch.modular (Spec S5.47)
-    std::array<float, 4> mix2Level{1.0f, 0.0f, 0.0f, 0.0f};   // mix2.level1..4 (Spec S5.26, S5.40)
-    std::array<float, numMvcas> mvcaLevel{1.0f, 1.0f, 1.0f};  // mvca1..3.level, 0..1 [1] (Spec S5.32, Phase 55b)
-    std::array<float, 4> mix2Pan{};                           // mix2.pan1..4, -1 .. +1
-    float glide = 0.0f;                                       // keys.glide (s, Spec S5.27): 0 = off
-    GlideMode glideMode = GlideMode::Always;                  // keys.glidemode
+    std::array<float, 4> mix2Level{1.0f, 0.0f, 0.0f, 0.0f};         // mix2.level1..4 (Spec S5.26, S5.40)
+    std::array<float, numMvcas> mvcaLevel{1.0f, 1.0f, 1.0f, 1.0f};  // mvca1..4.level, 0..1 [1] (Spec S5.32, Phase 55b)
+    std::array<float, 4> mix2Pan{};                                 // mix2.pan1..4, -1 .. +1
+    float glide = 0.0f;                                             // keys.glide (s, Spec S5.27): 0 = off
+    GlideMode glideMode = GlideMode::Always;                        // keys.glidemode
     std::array<SineBank, 3> sines;  // Spec S5.34, S5.42: VCO 1-3's registrations (Link resolved)
     std::array<OpFm, 3> opfm{};     // Spec S5.48: VCO 1-3's OPERATOR (vcoN.ratio, fine, index, feedback)
     ResParams res;                  // Spec S5.38: RESONATOR
@@ -193,6 +201,14 @@ public:
         }
         env1.setSampleRate(sr);
         env2.setSampleRate(sr);
+        for (auto& e : env34)
+        {
+            e.setSampleRate(sr);
+            e.reset();
+        }
+        env34Used = {};
+        env34GateWasOn = {};
+        env34KeyGated = {true, true};
         vcf.setSampleRate(sr);
         vcf2.setSampleRate(sr);
         formant.setSampleRate(sr);
@@ -206,6 +222,8 @@ public:
             const auto seed = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(this) >> 4) * 2654435761u;
             env1.setSeed(seed);
             env2.setSeed(seed ^ 0x5bd1e995u);
+            env34[0].setSeed(seed ^ 0x27d4eb2fu);  // S5.53
+            env34[1].setSeed(seed ^ 0x165667b1u);
         }
         resonator.prepare(sr);  // Spec S5.38
         additive.prepare(sr);   // Spec S5.44
@@ -237,6 +255,33 @@ public:
         {  // S5.43
             const auto& s = p.envShape[k];
             (k == 0 ? env1 : env2).setShape(s.delay, s.vary, s.attackCurve, s.decayCurve, s.releaseCurve);
+        }
+        for (std::size_t k = 0; k < env34.size(); ++k)
+        {  // S5.53
+            const auto& t = p.env34[k];
+            const auto& s = p.envShape[k + 2];
+            env34[k].setParameters(t.attack, t.decay, t.sustain, t.release);
+            env34[k].setShape(s.delay, s.vary, s.attackCurve, s.decayCurve, s.releaseCurve);
+        }
+    }
+
+    // Spec S5.53: ENV 3 / 4 run only while a cable reads them. One patched in while a key is held starts then.
+    void setEnv34Used(const std::array<bool, 2>& used, const Patch& patch) noexcept
+    {
+        for (std::size_t k = 0; k < env34.size(); ++k)
+        {
+            if (used[k] == env34Used[k])
+            {
+                continue;
+            }
+            env34Used[k] = used[k];
+            env34[k].reset();
+            env34GateWasOn[k] = false;
+            env34KeyGated[k] = true;
+            if (used[k] && gate && keyGated(env34Gate(k), patch))
+            {
+                env34[k].noteOn();
+            }
         }
     }
 
@@ -296,6 +341,13 @@ public:
         {
             env2.noteOn();
         }
+        for (std::size_t k = 0; k < env34.size(); ++k)
+        {  // S5.53
+            if (env34Used[k] && keyGated(env34Gate(k), patch))
+            {
+                env34[k].noteOn();
+            }
+        }
         if (keyGated(In::AdditiveGate, patch))
         {
             additive.noteOn(vel);  // S5.44 (H: velocity)
@@ -317,6 +369,13 @@ public:
         if (keyGated(In::Env2Gate, patch))
         {
             env2.noteOff();
+        }
+        for (std::size_t k = 0; k < env34.size(); ++k)
+        {  // S5.53
+            if (env34Used[k] && keyGated(env34Gate(k), patch))
+            {
+                env34[k].noteOff();
+            }
         }
         if (keyGated(In::AdditiveGate, patch))
         {
@@ -388,6 +447,14 @@ public:
         followGate(env2, In::Env2Gate, env2GateWasOn, env2KeyGated, g, patch);
         out[o(Out::Env1)] = env1.next();
         out[o(Out::Env2)] = env2.next();
+        for (std::size_t k = 0; k < env34.size(); ++k)
+        {  // S5.53: 0 while nothing reads it
+            if (env34Used[k])
+            {
+                followGate(env34[k], env34Gate(k), env34GateWasOn[k], env34KeyGated[k], g, patch);
+            }
+            out[o(k == 0 ? Out::Env3 : Out::Env4)] = env34Used[k] ? env34[k].next() : 0.0f;
+        }
 
         // Spec S5.32: the mini VCAs, after the envelopes and before the VCOs (an ENV at CV scales e.g. a VCO's PM in
         // the same sample): out = in x clamp(cv, 0, 1) x Level (Phase 55b; nothing at CV: cv = 1); 0 while nothing is
@@ -747,6 +814,11 @@ private:
         return static_cast<std::size_t>(x);
     }
 
+    static constexpr In env34Gate(std::size_t k) noexcept
+    {
+        return k == 0 ? In::Env3Gate : In::Env4Gate;
+    }
+
     static bool keyGated(In gateIn, const Patch& patch) noexcept
     {
         return patch.onlySource(gateIn, Out::KeysGate);
@@ -894,6 +966,8 @@ private:
 
     std::array<Oscillator, numVcos> osc;
     Adsr env1, env2;
+    std::array<Adsr, 2> env34;  // Spec S5.53: ENV 3, ENV 4
+    std::array<bool, 2> env34Used{}, env34GateWasOn{}, env34KeyGated{true, true};
     Ladder vcf, vcf2;
     float vcf2Wet = 0.0f, vcf2WetStep = 1.0f / 960.0f;  // 0 = VCF 2 bypassed (open)
     FormantFilter formant;                              // Spec S5.16
@@ -1430,6 +1504,10 @@ private:
                 {
                     v.setFm6(mod.fm6);
                 }
+            }
+            for (auto& v : voices)
+            {
+                v.setEnv34Used(use.env34, patch);  // S5.53
             }
             vcoUsed = use.vco;
         }

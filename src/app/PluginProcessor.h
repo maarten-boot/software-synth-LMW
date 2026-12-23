@@ -81,11 +81,14 @@ inline constexpr const char* vcaInitial = "vca.initial";
 inline constexpr const char* vcaTremolo = "vca.tremolo";    // Spec S5.12
 inline constexpr const char* vcaVelocity = "vca.velocity";  // Spec S5.22
 // Spec S5.43: per ENV Delay, Vary and the three curves (added last).
-inline constexpr std::array<const char*, 2> envDelay{"env1.delay", "env2.delay"};
-inline constexpr std::array<const char*, 2> envVary{"env1.vary", "env2.vary"};
-inline constexpr std::array<const char*, 2> envAttackCurve{"env1.attackcurve", "env2.attackcurve"};
-inline constexpr std::array<const char*, 2> envDecayCurve{"env1.decaycurve", "env2.decaycurve"};
-inline constexpr std::array<const char*, 2> envReleaseCurve{"env1.releasecurve", "env2.releasecurve"};
+inline constexpr std::array<const char*, 4> envDelay{"env1.delay", "env2.delay", "env3.delay", "env4.delay"};
+inline constexpr std::array<const char*, 4> envVary{"env1.vary", "env2.vary", "env3.vary", "env4.vary"};
+inline constexpr std::array<const char*, 4> envAttackCurve{"env1.attackcurve", "env2.attackcurve", "env3.attackcurve",
+                                                           "env4.attackcurve"};
+inline constexpr std::array<const char*, 4> envDecayCurve{"env1.decaycurve", "env2.decaycurve", "env3.decaycurve",
+                                                          "env4.decaycurve"};
+inline constexpr std::array<const char*, 4> envReleaseCurve{"env1.releasecurve", "env2.releasecurve",
+                                                            "env3.releasecurve", "env4.releasecurve"};
 inline constexpr const char* env1Attack = "env1.attack";
 inline constexpr const char* env1Decay = "env1.decay";
 inline constexpr const char* env1Sustain = "env1.sustain";
@@ -94,6 +97,11 @@ inline constexpr const char* env2Attack = "env2.attack";
 inline constexpr const char* env2Decay = "env2.decay";
 inline constexpr const char* env2Sustain = "env2.sustain";
 inline constexpr const char* env2Release = "env2.release";
+// Spec S5.53: the four envelopes' A D S R (ENV 3 and ENV 4 added last).
+inline constexpr std::array<const char*, 4> envAttack{"env1.attack", "env2.attack", "env3.attack", "env4.attack"};
+inline constexpr std::array<const char*, 4> envDecay{"env1.decay", "env2.decay", "env3.decay", "env4.decay"};
+inline constexpr std::array<const char*, 4> envSustain{"env1.sustain", "env2.sustain", "env3.sustain", "env4.sustain"};
+inline constexpr std::array<const char*, 4> envRelease{"env1.release", "env2.release", "env3.release", "env4.release"};
 // Spec S5.12: LFO 1 (vibrato, normalled to the VCO FM inputs) and LFO 2 (tremolo, normalled to vca.mod).
 inline constexpr const char* lfoRate = "lfo1.rate";
 inline constexpr const char* lfoWave = "lfo1.wave";
@@ -115,8 +123,9 @@ inline constexpr const char* spreadMode = "out.spreadmode";
 inline constexpr std::array<const char*, 4> mix2Level{"mix2.level1", "mix2.level2", "mix2.level3",
                                                       "mix2.level4"};  // Spec S5.26, S5.40
 inline constexpr std::array<const char*, 4> mix2Pan{"mix2.pan1", "mix2.pan2", "mix2.pan3", "mix2.pan4"};
-inline constexpr std::array<const char*, 3> mvcaLevel{"mvca1.level", "mvca2.level", "mvca3.level"};  // Spec S5.32
-inline constexpr auto scopeTime = "scope.time";                                                      // Spec S6.32
+inline constexpr std::array<const char*, 4> mvcaLevel{"mvca1.level", "mvca2.level", "mvca3.level",
+                                                      "mvca4.level"};  // Spec S5.32
+inline constexpr auto scopeTime = "scope.time";                        // Spec S6.32
 // Spec S7.4: Effects tab, reverb after the voices (and the soft limiter), before the output.
 inline constexpr const char* reverbMix = "reverb.mix";
 inline constexpr const char* reverbSize = "reverb.size";
@@ -1360,7 +1369,8 @@ private:
         std::array<std::atomic<float>*, 8> drumSound{}, drumTune{}, drumDecay{}, drumLevel{}, drumPan{}, drumMute{};
         std::array<std::atomic<float>*, 9> sinesLevel{};
         std::array<std::array<std::atomic<float>*, 9>, 2> sinesLevelX{};  // Spec S5.42: VCO 2, VCO 3
-        std::array<std::atomic<float>*, 2> envDelay{}, envVary{}, envAttackCurve{}, envDecayCurve{},
+        std::array<std::atomic<float>*, 2> env34Attack{}, env34Decay{}, env34Sustain{}, env34Release{};  // S5.53
+        std::array<std::atomic<float>*, 4> envDelay{}, envVary{}, envAttackCurve{}, envDecayCurve{},
             envReleaseCurve{};                                                                  // S5.43
         std::atomic<float>*additiveOn{}, *additiveLevel{}, *additiveSet{}, *additiveLfoRate{};  // Spec S5.44
         std::array<std::atomic<float>*, 3> additiveCurve{};
@@ -1382,7 +1392,7 @@ private:
         std::array<std::atomic<float>*, 16> seq2Note{}, seq2Gate{}, seq2Accent{};  // Spec S5.36
         std::array<std::atomic<float>*, 2> cutoff{}, resonance{}, vcfEnv{}, vcfKey{}, vcfSlope{}, vcfType{};
         std::array<std::atomic<float>*, 4> mix2Level{}, mix2Pan{};  // Spec S5.26, S5.40
-        std::array<std::atomic<float>*, 3> mvcaLevel{};             // Spec S5.32
+        std::array<std::atomic<float>*, 4> mvcaLevel{};             // Spec S5.32
         std::array<std::atomic<float>*, 3> wave{}, fm{}, pm{}, octave{}, tune{}, mixVco{}, shape{};
         std::array<std::atomic<float>*, 3> opRatio{}, opFine{}, opIndex{}, opFeedback{};  // Spec S5.48
         std::atomic<float>*stepsOn{}, *stepsMode{}, *stepsSwing{}, *stepsGateScale{};     // Spec S5.49

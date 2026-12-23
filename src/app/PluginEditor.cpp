@@ -556,11 +556,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                    envTip("Release: the time from the key let go to silence (0 = at once)"))},
          {}});
     groups.back().morePages = envPages(1);
-    envGroups = {static_cast<int>(env1Panel), static_cast<int>(env2Panel)};
-    for (std::size_t k = 0; k < 2; ++k)
-    {
-        groups[static_cast<std::size_t>(envGroups[k])].page = std::clamp(settings.envPage[k], 0, 2);
-    }
+    envGroups[0] = static_cast<int>(env1Panel);
+    envGroups[1] = static_cast<int>(env2Panel);
     const std::size_t lfo2Panel = groups.size();
     groups.push_back(
         {"LFO 2",
@@ -675,8 +672,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         }
         groups.push_back({"MIX 2", 1, std::move(items), {}});
     }
-    // Spec S5.32: three mini VCAs, one column each (Level; In | CV | Out under it). Created last as MIX 2 was: saved
-    // layouts keep their panel numbers (they join row 2).
+    // Spec S5.32: the mini VCAs (four since S5.53), one column each (Level; In | CV | Out under it). Created last as
+    // MIX 2 was: saved layouts keep their panel numbers (they join row 2).
     std::array<std::size_t, lmw::dsp::numMvcas> mvcaPanel{};
     for (int n = 0; n < lmw::dsp::numMvcas; ++n)
     {
@@ -1388,6 +1385,28 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
              4});
     }
 
+    // Spec S5.53: ENV 3 and ENV 4, as ENV 2 but wired to nothing (created last: saved layouts keep their panel
+    // numbers).
+    for (std::size_t k = 2; k < 4; ++k)
+    {
+        envGroups[k] = static_cast<int>(groups.size());
+        groups.push_back(
+            {"ENV " + juce::String(static_cast<int>(k) + 1),
+             4,
+             {addFader(P::envAttack[k], "Attack", envTip("Attack: the time from the key to full level (0 = at once)")),
+              addFader(P::envDecay[k], "Decay",
+                       envTip("Decay: the time from full level down to Sustain (0 = at once)")),
+              addFader(P::envSustain[k], "Sustain", envTip("Sustain: the level held while the key stays down")),
+              addFader(P::envRelease[k], "Release",
+                       envTip("Release: the time from the key let go to silence (0 = at once)"))},
+             {}});
+        groups.back().morePages = envPages(k);
+    }
+    for (std::size_t k = 0; k < envGroups.size(); ++k)
+    {
+        groups[static_cast<std::size_t>(envGroups[k])].page = std::clamp(settings.envPage[k], 0, 2);
+    }
+
     // Spec S6.5, S6.16: rack. A row holds as many columns as fit on the widest screen (at least the widest
     // default row); panels can be moved into up to kMaxRows rows (10, S6.44). The layout is remembered.
     {
@@ -1414,8 +1433,9 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                  "SCOPE"},                                                // S5.32: the mini VCAs first; S6.32
                 {"MIX 2", "ENV 2", "ENV 1", "VCA", "OUT"},                // S5.40: LFO 2 to row 4 (MIX 2 wider)
                 {"SINES", "OPERATOR", "RESONATOR", "ADDITIVE", "LFO 2"},  // S5.34, S5.48, S5.38, S5.44: a 4th row
-                {"SEQ", "SEQ 2", "PLAYER", "STEPS", "FM 6"}};  // S5.50: FM 6 here, row 4 is as wide as a 1920 screen;
-                                                               // S5.35-S5.37: the sequencers, a 5th row
+                {"SEQ", "SEQ 2", "PLAYER", "STEPS", "FM 6", "ENV 3", "ENV 4",
+                 "MVCA 4"}};  // S5.53: MVCA 4 here, row 2 is full; S5.50: FM 6 here, row 4 is as wide as a 1920 screen;
+                              // S5.35-S5.37: the sequencers, a 5th row
             std::vector<bool> placed(groups.size(), false);
             lmw::ui::RackLayout::Rows rows(std::max(defaultRows.size(), order.size()));
             for (std::size_t r = 0; r < order.size(); ++r)
@@ -1542,6 +1562,12 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
             ports.push_back({g, 0, false, in(lmw::dsp::mvcaIn(n)), "In"});
             ports.push_back({g, 0, false, in(lmw::dsp::mvcaCv(n)), "CV"});
             ports.push_back({g, 0, true, out(lmw::dsp::mvcaOut(n)), "Out"});
+        }
+        for (std::size_t k = 2; k < 4; ++k)
+        {  // Spec S5.53
+            const auto g = static_cast<std::size_t>(envGroups[k]);
+            ports.push_back({g, 0, false, in(k == 2 ? In::Env3Gate : In::Env4Gate), "Gate"});
+            ports.push_back({g, 3, true, out(k == 2 ? Out::Env3 : Out::Env4), "Out"});
         }
         ports.push_back({static_cast<std::size_t>(scopeGroup), 0, false, in(In::ScopeIn), "In"});     // Spec S6.32
         ports.push_back({static_cast<std::size_t>(seqGroup), 9, true, out(Out::SeqPitch), "Pitch"});  // Spec S5.35

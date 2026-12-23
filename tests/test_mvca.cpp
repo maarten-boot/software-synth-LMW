@@ -78,7 +78,7 @@ static std::vector<float> render(const Setup& s)
     e.setGain(1.0f);
     e.setParams(s.voice);
     ModParams m = s.mod;
-    m.mvcaLevel = {s.level, 0.0f, 0.0f};
+    m.mvcaLevel = {s.level, 0.0f, 0.0f, 0.0f};
     e.setModParams(m);
     e.setVoiceCount(1);
     for (const auto& [in, out, lvl] : s.pins)
@@ -248,7 +248,7 @@ int main()
                 mo = k;
             }
         }
-        CHECK(m1 + 6 == mix1 && mo + 3 == mixOut);  // just before MIXER, as in the rack
+        CHECK(m1 + 8 == mix1 && mo + 4 == mixOut);  // just before MIXER, as in the rack
     }
     // Default patch: the mini VCAs are not connected, so they are no effect (S6.26).
     {

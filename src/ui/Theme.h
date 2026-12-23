@@ -101,7 +101,7 @@ inline constexpr Unit unitOf(std::string_view name) noexcept
     }
     if (k == "vca" || k == "mvc")
     {
-        return Unit::Vca;  // MVCA 1-3 (S5.32): the VCA green
+        return Unit::Vca;  // MVCA 1-4 (S5.32): the VCA green
     }
     if (k == "env")
     {

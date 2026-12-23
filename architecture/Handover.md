@@ -14,16 +14,17 @@
   107 committed before the u24 binary (20:52) was ready — not yet tried by the user.
 - Ubuntu 24 binary of 107: build-u24/Standalone/LMW-Synth (20:52, 77/77 tests in the container).
 - Phase 105 does not exist: L66 became Phase 107 (the matrix phase, 106, went first).
-- Pushed up to 3fe8725; CI run 51393892849: Windows failed (test_engine, test_keys, test_pan: stack overflow, engines of 150 KB on 1 MB of stack), macOS cancelled by it, Ubuntu / Fedora green. Fix with 112: /STACK:8388608 for the tests (MSVC); proof only at the next push.
-- Phase 112 (S5.51 eight sounds, S7.21 range line, World A–Z) committed 2026-12-23, not pushed, not yet heard by the user.
-- The user's order: commit 114 (S5.53 MVCA 4, ENV 3 / 4) when all tests pass, then 113 (S5.52 Custom algorithm), commit when all pass.
+- Pushed up to 4f88a2b (Phase 112); CI run 51402361542 all green: the Windows stack fix (/STACK:8388608 for the tests) and the uninstaller retry work.
+- Phase 112 (S5.51 eight sounds, S7.21 range line, World A–Z) pushed; Ubuntu 24 binary of 112 in build-u24 (78/78 in the container); not yet heard by the user.
+- Phase 114 (S5.53 MVCA 4, ENV 3, ENV 4) committed 2026-12-23, not pushed; 79/79, host test passed. The README / tutorial pictures of the Schematic and Matrix still show the page before it: full scripts/pictures.sh with 113.
+- Next by the user's order: Phase 113 (S5.52 Custom algorithm), commit when all pass.
 
 ## Next steps
 - Watch CI after the push (Windows: first run with the uninstaller retry and the formatted #if code); Open: L67, L68.
 - To discuss later: L67 (STEPS record durations). On request: L6, L17; later: 22e.
 
 ## How to run / test
-- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (78 tests; new: T-S5.50-fm6).
+- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (79 tests; new: T-S5.53-units).
 - Host test: `cmake --build build-host -j2`, own Xvfb `:141`, HOME in the scratchpad (CLAUDE.md); "T-S9.2-host: all passed".
   A header change rebuilds a lot: give builds more than 10 minutes (run them in the background).
 - Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh` (most pictures change by noise: restore all but the ones

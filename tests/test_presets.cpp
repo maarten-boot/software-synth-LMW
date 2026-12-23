@@ -20,7 +20,8 @@ static int failures = 0;
 
 int main()
 {
-    CHECK(kindOf("env1") == Kind::Env && kindOf("env2") == Kind::Env);
+    CHECK(kindOf("env1") == Kind::Env && kindOf("env2") == Kind::Env && kindOf("env3") == Kind::Env &&
+          kindOf("env4") == Kind::Env && !kindOf("env5"));
     CHECK(kindOf("vcf2") == Kind::Vcf && kindOf("vco3") == Kind::Vco && kindOf("reverb") == Kind::Reverb);
     CHECK(kindOf("formant") == Kind::Formant && kindName(Kind::Formant) == "formant" &&
           folderName(Kind::Formant) == "FORMANT");
