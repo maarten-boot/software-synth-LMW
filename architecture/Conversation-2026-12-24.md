@@ -10,3 +10,6 @@
 - User: "i need to reboot, we will take a break" → state in Handover.md; the release run not finished yet.
 - Release run 51535879567 (attempt 2) green, 1.20.0 published 10:49 UTC with 7 assets; three releases → deleting 1.18.0 proposed (tag kept).
 - User: "deleted 1.18.0 and the old artifacts, commit" → releases 1.20.0, 1.19.0; 7 CI artifacts of 2026-12-10 deleted; log and handover committed.
+- User: "continue" → nothing open; offered L70, L67, L68, L71.
+- User: "write the spec for scales per patch and the window size fix" → S5.55 and S6.49 proposed.
+- User: "all recommended, start with the window size fix" → both confirmed, spec committed; Phase 116 started.

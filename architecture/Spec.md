@@ -77,6 +77,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S5.52 FM 6 own algorithms: Custom, wired in the drawing; operator sockets as a choice (A–G, Phase 113)
 - S5.53 MVCA 4, ENV 3 and ENV 4 (A–D, Phase 114)
 - S5.54 VCA 2 in place of MVCA 4, normalled to ENV 3; 6th row (A–F, Phase 115)
+- S5.55 Scales per patch: built-in scales, Scala files, Root, A4 (A–L, Phase 117)
 
 ## S5a Parameters → spec/S5a.md
 - S5a.1 Parameter IDs are dotted paths that map 1:1 to 9P files
@@ -137,6 +138,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S6.46 Header and colours (OUT as MIXER, SINES as VCO; Menu left, Effects / Sound routing buttons; title, Hide unused, Reset layout to the Menu)
 - S6.47 Effects tab: the SYNTH panel opens the Synth tab; SYNTH block double-click opens the synth Schematic
 - S6.48 Matrix tab: collapsed unused groups and scrolling (A–H, Phase 106)
+- S6.49 Plugin window size: fits the screen, a dragged size is kept (A–C, Phase 116)
 
 ## S7 Persistence → spec/S7.md
 - S7.1 Save/load patches
