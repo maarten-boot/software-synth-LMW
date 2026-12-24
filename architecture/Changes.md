@@ -3,6 +3,9 @@
 Changes between releases.
 
 ## Unreleased
+
+## 1.20.0 (2026-12-24)
+- 2026-12-24: Patches and saved settings from 1.19.0 load unchanged and sound the same. The other way: a patch saved in 1.20.0 opens in 1.19.0 only if no cable goes to one of the new sockets (FM 6, ENV 3, ENV 4, VCA 2), and FM 6 is then missing from its sound (E-piano (FM 6) or Celesta stay silent); symbols you moved on the Schematic are back at their standard places there.
 - 2026-12-23: FM 6: make your own algorithm. On the FM 6 tab "Edit as Custom" copies the algorithm you see; then drag from an operator to the one it should bend, down to Out to hear it, or back to itself for the feedback, and click a line to remove it. Every step can be undone; "Wire" offers the same as a menu. A modulator may be heard too, operators that lead nowhere are drawn dashed and cost nothing. Your wiring is saved with the patch and with your own FM 6 presets; copying an operator takes its connections along. The 32 algorithms stay as they are.
 - 2026-12-23: Two more envelopes and a second VCA, in a new row at the bottom of the Synth tab: ENV 3 and ENV 4 work as ENV 2, with the same three pages and presets; VCA 2 works as VCA (Initial, Tremolo, Velocity). ENV 3 already opens VCA 2, so a part of a sound gets its own envelope with two cables: one to VCA 2 In, one from its Out, e.g. to MIX 2. Until then they change nothing and cost no CPU. Also on the Schematic (a new bottom row) and in the Matrix. Patches made before sound the same; a patch with a cable to one of the new sockets does not open in 1.19.0.
 - 2026-12-23: Eight new instruments: Celesta, Harmonium (Keyboards), Balafon, Santur (Plucked & mallets), Singing bowl, Timpani (Percussion), Ney, Cor anglais (Woodwinds); Balafon, Harmonium, Santur, Singing bowl and Ney are also in World. They use FM 6 alone or together with the RESONATOR, ADDITIVE Breath or a filter as the instrument's body. Their FM 6 part is in the Presets of the FM 6 tab too.

@@ -1,29 +1,19 @@
-# Handover (snapshot 2026-12-23, release 1.19.0 out)
+# Handover (snapshot 2026-12-24, release 1.20.0 prepared)
 
 ## State
-- main: Phase 104 (STEPS live record, Effects SYNTH links; 3965b86), 106 (Matrix tab collapsed groups and scrolling;
-  0ebc558), 107 (9P /gesture: a Python GUI slider drag is one undo step; 15c9fcc) pushed; CI runs 50820749543,
-  50874084145, 50883493718 green. Crosscheck 2026-12-21 evening: matches (deviations in As built, Plan.md line).
-- Release 1.19.0 published 2026-12-21 (run 50890276577, 7 assets); releases 1.19.0, 1.18.0 (1.17.0 deleted, tag kept).
-- Phase 108 (S5.49 108-A … H; 05d73ed) pushed 2026-12-23; CI run 51290706994 green (attempt 2; attempt 1 failed on one installer check, a shortcut left behind).
-- Phase 109 (FM 6 engine, parameters, sockets, panel; S5.50) with the uninstaller retry and the Steps tab background: committed 2026-12-23 (ee71172), not pushed; not yet tried by the user.
-- L69 C++ formatting committed (da074d6), not pushed: layout only, app machine code identical on Linux (compared without LTO; the build's own objects are LTO, objdump shows nothing there).
-- Phase 110 (FM 6 tab; src/app/Fm6View.h, src/ui/Fm6Drawing.h) committed 2026-12-23 (af0d32e), not pushed.
-- Phase 111 (src/app/Fm6Presets.h: ten FM 6 sounds + Init, ten instruments "… (FM 6)", /preset "fm6 …") built and tested 2026-12-23 (78/78, host test passed), committed 2026-12-23, not pushed.
-- User-tested: 104 (u24, "yep works" for the SYNTH double-click). 106 committed after the u24 binary was handed over;
-  107 committed before the u24 binary (20:52) was ready — not yet tried by the user.
-- Ubuntu 24 binary of 107: build-u24/Standalone/LMW-Synth (20:52, 77/77 tests in the container).
-- Phase 105 does not exist: L66 became Phase 107 (the matrix phase, 106, went first).
-- Pushed up to 4f88a2b (Phase 112); CI run 51402361542 all green: the Windows stack fix (/STACK:8388608 for the tests) and the uninstaller retry work.
-- Phase 112 (S5.51 eight sounds, S7.21 range line, World A–Z) pushed; Ubuntu 24 binary of 112 in build-u24 (78/78 in the container); not yet heard by the user.
-- Phase 114 (S5.53 MVCA 4, ENV 3, ENV 4; e6e0614) pushed; CI run 51416102402 all green. No Ubuntu 24 binary of it: the container kept a stale host test (see Gotchas); the one of 113 contains it.
-- Phase 113 (S5.52 FM 6 Custom algorithm; tests/test_fm6route.cpp) done 2026-12-23, pushed (b4e12f5, CI run 51436866172); dragging in the drawing not yet tried by the user.
-- No phase is confirmed after 115.
-- Phase 115 (S5.54 VCA 2 in place of MVCA 4, 6th Synth row) committed 2026-12-23, not pushed; not yet tried by the user.
+- Release 1.20.0 prepared and committed 2026-12-24 (version, Changes with the upgrade note, S6.10, Plan rows; 80/80 tests,
+  host test); the user pushes and tags v1.20.0 (the release workflow builds and publishes).
+- In it since 1.19.0: Phases 108–115 (STEPS panel, FM 6 with tab, presets and Custom algorithms, eight instruments and the
+  range line, ENV 3 / ENV 4, VCA 2) and the C++ formatting (L69). All pushed (ad2b1fa); CI run 51524372699 all green.
+- Crosscheck 2026-12-24: matches (Plan.md line). 1.19.0 patches sound the same (measured with the release build).
+- Releases out: 1.19.0, 1.18.0. After 1.20.0 there are three: propose deleting 1.18.0 (keep the tag).
+- Ubuntu 24 binary: build-u24/Standalone/LMW-Synth = Phase 115 (still named 1.19.0; same code as 1.20.0).
+- Not yet tried by the user by hand: dragging in the FM 6 tab, VCA 2, the eight instruments by ear.
 
 ## Next steps
-- Watch CI after the push (Windows: first run with the uninstaller retry and the formatted #if code); Open: L67, L68.
-- To discuss later: L67 (STEPS record durations). On request: L6, L17; later: 22e.
+- After the tag: watch the release run, check the 7 assets, propose the cleanup.
+- No phase confirmed. To discuss: L67 (STEPS record durations), L68 (plugin window's first size), L70 (scales),
+  L71 (FM 6 operator sockets). On request: L6, L17; later: 22e.
 
 ## How to run / test
 - Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (80 tests; new: T-S5.53-units, T-S5.52-route).
@@ -34,6 +24,7 @@
 - Ubuntu 24 binary: `scripts/build-ubuntu24.sh` in the background → build-u24/Standalone/LMW-Synth.
 
 ## Gotchas
+- Comparing two versions' sound: "LMWHostTest <vst3> render …" with the same patch is bit-identical, except ADDITIVE Breath (random noise, also between two runs of one version).
 - Ubuntu 24 build from a snapshot: a file edited while an earlier container build ran looks older than its object and is not rebuilt (host test of 114 expected 551 parameters): `touch` the changed sources in the snapshot first.
 - Matrix: lanes are display positions (ports or bands); hover / pinned are lane indices; rebuild() runs on every
   refresh and opens a collapsed group that got a cable. The effects matrix never collapses (groupsCollapse false).
@@ -41,8 +32,8 @@
   inside a 9P gesture gesture.writing stops that (gestureSet).
 - Live record: a key in the first block after Run is not stamped; scripts wait ~0.5 s after `steps run`.
 - Moving a Plan row to Plan-done: insert into the table (above the "—" rows), never write the file anew; check
-  `wc -l architecture/Plan-done.md` (236 lines now).
+  `wc -l architecture/Plan-done.md` (237 lines now).
 - Tests must build with MSVC (no setenv, no unistd.h). `git fetch` over ssh fails here: read the remote with `gh api`.
 
 ## Files to read first
-- architecture/Plan.md, this file; spec/S6.md S6.47 / S6.48, spec/S5.md S5.49 (Phase 104), spec/S8-S12.md S10.16.
+- architecture/Plan.md, this file; spec/S5.md S5.49 … S5.54, spec/S7.md S7.21.
