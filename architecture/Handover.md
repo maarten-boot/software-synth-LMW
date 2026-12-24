@@ -1,17 +1,17 @@
-# Handover (snapshot 2026-12-24, release 1.20.0 prepared)
+# Handover (snapshot 2026-12-24, release 1.20.0 out)
 
 ## State
 - Release 1.20.0 prepared and committed 2026-12-24 (version, Changes with the upgrade note, S6.10, Plan rows; 80/80 tests,
-  host test); the user pushes and tags v1.20.0 (the release workflow builds and publishes).
+  host test): d31ed7a, pushed and tagged v1.20.0; main build 51535830907 green.
+- Release 1.20.0 published 2026-12-24 10:49 UTC (run 51535879567, attempt 2: attempt 1 got no macOS runner; 7 assets).
 - In it since 1.19.0: Phases 108–115 (STEPS panel, FM 6 with tab, presets and Custom algorithms, eight instruments and the
   range line, ENV 3 / ENV 4, VCA 2) and the C++ formatting (L69). All pushed (ad2b1fa); CI run 51524372699 all green.
 - Crosscheck 2026-12-24: matches (Plan.md line). 1.19.0 patches sound the same (measured with the release build).
-- Releases out: 1.19.0, 1.18.0. After 1.20.0 there are three: propose deleting 1.18.0 (keep the tag).
+- Releases out: 1.20.0, 1.19.0 (1.18.0 deleted 2026-12-24, tag kept).
 - Ubuntu 24 binary: build-u24/Standalone/LMW-Synth = Phase 115 (still named 1.19.0; same code as 1.20.0).
 - Not yet tried by the user by hand: dragging in the FM 6 tab, VCA 2, the eight instruments by ear.
 
 ## Next steps
-- After the tag: watch the release run, check the 7 assets, propose the cleanup.
 - No phase confirmed. To discuss: L67 (STEPS record durations), L68 (plugin window's first size), L70 (scales),
   L71 (FM 6 operator sockets). On request: L6, L17; later: 22e.
 
