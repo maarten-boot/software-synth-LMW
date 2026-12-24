@@ -248,6 +248,25 @@ private:
         LMWSynthEditor& editor;
     };
 
+    // Spec S5.55 G: the Scale button in the second column of KEYS: the scale, its Root and A4; a click opens the menu.
+    class ScaleButton final : public juce::Button
+    {
+    public:
+        explicit ScaleButton(LMWSynthEditor& e);
+        void paintButton(juce::Graphics&, bool highlighted, bool down) override;
+        void clicked() override;
+        juce::String getTooltip() override;
+
+    private:
+        LMWSynthEditor& editor;
+    };
+
+    void showScaleMenu(juce::Component& at);
+    void loadScaleFile();
+    void askA4();
+    juce::String shownScale;  // what the button shows (the timer repaints it on a change)
+    juce::String scaleShown() const;
+
     // Spec S5.43: the page button of an ENV panel ("Basic", "Shape", "Time" and a right arrow): a click shows the next
     // page.
     class PageButton final : public juce::Button
@@ -500,6 +519,7 @@ private:
         std::unique_ptr<PageButton> pageButton;  // Spec S6.45: the title-bar buttons of the Synth tab panel
         std::unique_ptr<ModularButton> modularButton;
         std::unique_ptr<ScopeView> scope;
+        std::unique_ptr<ScaleButton> scale;  // Spec S5.55
         juce::ToggleButton scopeOn{"On"};
         juce::TextButton synthTab{"Synth tab"}, close{juce::String::fromUTF8("\xc3\x97")};
         juce::ComponentDragger dragger;
@@ -1096,6 +1116,8 @@ private:
 
         juce::TextButton button{"Edit..."};
     } additiveEdit, fm6Edit;  // S5.44, S5.50: open the Additive and the FM 6 tab
+
+    std::unique_ptr<ScaleButton> scaleButton;  // S5.55
 
     // Spec S5.49 (Phase 108): the STEPS panel — a box per track (its number filled while it plays a step; the 16
     // sockets lie on top), Run and Edit... at the right; a double-click opens the Steps tab at that track.

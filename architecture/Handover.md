@@ -1,4 +1,4 @@
-# Handover (snapshot 2026-12-24, release 1.20.0 out)
+# Handover (snapshot 2026-12-25, Phase 117 done)
 
 ## State
 - Release 1.20.0 prepared and committed 2026-12-24 (version, Changes with the upgrade note, S6.10, Plan rows; 80/80 tests,
@@ -12,11 +12,13 @@
 - Not yet tried by the user by hand: dragging in the FM 6 tab, VCA 2, the eight instruments by ear.
 
 ## Next steps
-- Phase 116 (S6.49 plugin window size) done and committed 2026-12-24, not pushed. Phase 117 (S5.55 scales) confirmed, in progress.
+- Phase 116 (S6.49 plugin window size) pushed; CI 51681685560: macOS red (the test expected 1400 x 800 on a small screen), the
+  test is fixed in the 117 commit. Phase 117 (S5.55 scales) done 2026-12-25: after the push watch CI (macOS!).
+- User to try: the Scale menu, a Scala file, the six tuned instruments by ear; the plugin window in a DAW (116).
 - To discuss: L67 (STEPS record durations), L71 (FM 6 operator sockets). On request: L6, L17; later: 22e.
 
 ## How to run / test
-- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (80 tests; new: T-S5.53-units, T-S5.52-route).
+- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (81 tests; new: T-S5.55-scale).
 - Host test: `cmake --build build-host -j2`, own Xvfb `:141`, HOME in the scratchpad (CLAUDE.md); "T-S9.2-host: all passed".
   A header change rebuilds a lot: give builds more than 10 minutes (run them in the background).
 - Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh` (most pictures change by noise: restore all but the ones
@@ -32,8 +34,10 @@
   inside a 9P gesture gesture.writing stops that (gestureSet).
 - Live record: a key in the first block after Run is not stamped; scripts wait ~0.5 s after `steps run`.
 - Moving a Plan row to Plan-done: insert into the table (above the "—" rows), never write the file anew; check
-  `wc -l architecture/Plan-done.md` (238 lines now).
+  `wc -l architecture/Plan-done.md` (239 lines now).
+- tests/test_scale.cpp is the fader scale (S6.17), tests/test_tuning.cpp the key scales (S5.55).
+- After a change of docs/Terms.md run ctest -R terms (unique names, each with Where and See also).
 - Tests must build with MSVC (no setenv, no unistd.h). `git fetch` over ssh fails here: read the remote with `gh api`.
 
 ## Files to read first
-- architecture/Plan.md, this file; spec/S5.md S5.49 … S5.54, spec/S7.md S7.21.
+- architecture/Plan.md, this file; spec/S5.md S5.49 … S5.55, spec/S7.md S7.21.

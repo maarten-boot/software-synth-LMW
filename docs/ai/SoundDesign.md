@@ -14,6 +14,12 @@ Voices (alternating; one voice stays centred); a cable into `out.pan` (e.g. lfo2
 Width before the effects makes ENSEMBLE, DELAY and REVERB sound wider; keep solo instruments centred.
 Glide: `keys.glide` 0-2 s [0] with `keys.glidemode` Always / Legato (portamento; 30-80 ms Legato for solo winds,
 strings and voices); `keys.bendrange` 1 / 2 / 7 / 12 semitones; `keys.mod` is the mod wheel as a patchable output.
+Scales (Spec S5.55): `keys.scale` Off / On [Off], `keys.root` C … B, `keys.a4` 400-480 Hz [440, also with Scale Off]. Choose with
+9P /preset `scale Maqam Rast` (Just intonation, Pythagorean, Meantone, Werckmeister III, Vallotti, Maqam Rast / Bayati /
+Hijaz / Saba / Sikah, Dastgah Shur, Slendro, Pelog, Indian just, Equal 7-tone, Quarter-tone keys; it sets the usual root) or
+write a whole .scl file to /scale; /scale also takes `on`, `off`, `root D`, `a4 415`. 7-note scales lie on the white keys,
+slendro on the black ones (root F#). An instrument preset brings its own scale or switches it off: choose the scale after it.
+Tuned instruments: Gamelan (slendro), Gamelan (pelog), Balafon (7-tone), Santur (Shur), Ney (Rast), Harpsichord (meantone).
 World presets (`list_presets`, `apply_instrument_preset`): Shakuhachi, Bansuri, Pan flute, Duduk, Erhu, Shamisen, Koto,
 Sitar, Oud, Kalimba, Gamelan, Steel pan, Didgeridoo — good starting points for non-western timbres.
 `list_presets` gives every preset by family (Woodwinds, Brass, Strings, Keyboards, Plucked & mallets, Voices, Synth).

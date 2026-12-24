@@ -4,6 +4,7 @@
 // endpoints (S10.5), 9P changes answering "busy" while the message thread is blocked (S10.12), and - when a
 // display exists - the editor. Usage: LMWHostTest <path to .vst3>
 #include "ninep/Transport.h"
+#include "ui/ViewSize.h"
 #include "app/ModulePresets.h"
 #include "app/InstrumentPresets.h"
 #include "dsp/MidiFile.h"
@@ -670,30 +671,31 @@ int main(int argc, char* argv[])
         }
         std::printf("/info: %zu bytes, %d parameters\n", info.size(), objects);
         CHECK(info.rfind("[\n", 0) == 0 && info.size() > 2 && info.substr(info.size() - 2) == "]\n");
-        CHECK(objects ==
-              580);  // 580 since S5.54 (vca2.initial, tremolo, velocity for mvca4.level), 578 since S5.52
-                     // (fm6.route1-6, feedbackfrom, feedbackto), 570 since S5.53 (env3-4: 9 each, mvca4.level), 551
-                     // since S5.50 (fm6.*: 7 + 6 x 12), 472 472 since S5.49 (steps.on, mode, swing, gatescale,
-                     // target1-4, mute1-4, transpose1-4), 456 since S5.48 (vco1-3.ratio, fine, index, feedback), 444
-                     // since S5.47 (patch.modular), 443 since S5.45 (player.record, overdub, click, countin, bpm), 438
-                     // since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath, breathtone,
-                     // breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since S5.44 H
-                     // (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since S5.44
-                     // (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43 (env1-2.delay,
-                     // vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3 level1-9, set,
-                     // chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4, mix2.pan4), 296
-                     // since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing, level), 244
-                     // since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness, level),
-                     // 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16,
-                     // gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target,
-                     // seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing,
-                     // gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33
-                     // (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32
-                     // (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape),
-                     // 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24
-                     // (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79
-                     // since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*),
-                     // 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
+        CHECK(
+            objects ==
+            583);  // 583 since S5.55 (keys.scale, root, a4), 580 since S5.54 (vca2.initial, tremolo, velocity for
+                   // mvca4.level), 578 since S5.52 (fm6.route1-6, feedbackfrom, feedbackto), 570 since S5.53 (env3-4: 9
+                   // each, mvca4.level), 551 since S5.50 (fm6.*: 7 + 6 x 12), 472 472 since S5.49 (steps.on, mode,
+                   // swing, gatescale, target1-4, mute1-4, transpose1-4), 456 since S5.48 (vco1-3.ratio, fine, index,
+                   // feedback), 444 since S5.47 (patch.modular), 443 since S5.45 (player.record, overdub, click,
+                   // countin, bpm), 438 since S5.44 O (additive.custom, ratio1-9), 428 since S5.44 I (additive.breath,
+                   // breathtone, breathwidth, breathattack, breathdecay, breathsustain, breathrelease, fill), 420 since
+                   // S5.44 H (additive.spread, chiff, keytilt, velocity, vary, vibdepth, vibdelay, vibrate), 412 since
+                   // S5.44 (additive.on, level, set, lforate, 3 curves, the 8 x 9 table), 333 since S5.43
+                   // (env1-2.delay, vary, attackcurve, decaycurve, releasecurve), 323 since S5.42 (sines2 / sines3
+                   // level1-9, set, chain, link), 299 since S5.41 (drums.keystart), 298 since S5.40 (mix2.level4,
+                   // mix2.pan4), 296 since S5.39 (drums.sound / tune / decay / level / pan / mute 1-8, on, rate, swing,
+                   // level), 244 since S5.38 (res.model, tune, key, decay, damping, spread, position, strike, hardness,
+                   // level), 234 since S5.37 (player.tempo, loop, transpose, target), 230 since S5.36 (seq2.note1-16,
+                   // gate1-16, accent1-16, length, rate, swing, gatelength, humanize, on, chain, seq.target,
+                   // seq2.target), 173 since S5.35 (seq.note1-16, gate1-16, accent1-16, length, tempo, rate, swing,
+                   // gatelength, mode, humanize), 118 since S5.34 (sines.level1-9, set, chain), 107 since S5.33
+                   // (layer.level, transpose, detune, mode, split), 102 since S6.32 (scope.time), 101 since S5.32
+                   // (mvca1-3.level), 98 since S5.30 (lfo1-2.polarity), 96 since S5.28 (vco1-3.shape, lfo1-2.shape),
+                   // 91 since S7.15 (reverb.type, reverb.predelay), 89 since S7.14 (effects.order), 88 since S6.24
+                   // (keys.glide, keys.glidemode, keys.bendrange), 85 since S5.26 (mix2.level1-3, mix2.pan1-3), 79
+                   // since S5.25 (out.pan, out.spread, out.spreadmode), 76 since S5.24, 74 since S7.11 (ensemble.*),
+                   // 70 with S5.22 (vca.velocity), 69 with S7.8 (delay.*), 64 with S7.6, 59 with S5.20
         CHECK(info.find(
                   "{\"id\": \"vcf1.cutoff\", \"name\": \"VCF 1 Cutoff\", \"kind\": \"float\", \"min\": 20.0, "
                   "\"max\": 18000.0, \"default\": 18000.0, \"unit\": \"Hz\", \"centre\": 600.0, \"scale\": \"log\"}") !=
@@ -849,6 +851,161 @@ int main(int argc, char* argv[])
         CHECK(instrumentValues > 300 && instrumentExact == instrumentValues);
         CHECK(write9P(sock, {"effects"}, "comb ensemble delay reverb")
                   .empty());  // S7.16: Shimmer space changed the order
+
+        // T-S5.55-scales: every module that plays the keys follows the scale, the Root and A4 (the note's frequency
+        // against the same note without a scale); the pitch sockets; patch, state, undo; bad input.
+        {
+            const std::string empty = "# LMW-Synth patch\nformat = 1\nstate_version = 6\nname = Main\n\n[parameters]\n";
+            const auto notePitch = [&](int note, double around)
+            {  // Hz: the strongest partial within a semitone and a half of `around`, 0.2 to 1.2 s
+                a->releaseResources();
+                a->prepareToPlay(sampleRate, blockSize);
+                std::vector<double> x;
+                juce::AudioBuffer<float> buffer(2, blockSize);
+                const int blocks = static_cast<int>(1.2 * sampleRate / blockSize);
+                for (int blk = 0; blk < blocks; ++blk)
+                {
+                    juce::MidiBuffer midi;
+                    if (blk == 0 && note >= 0)
+                    {
+                        midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100)), 0);
+                    }
+                    buffer.clear();
+                    a->processBlock(buffer, midi);
+                    for (int i = 0; i < blockSize && blk >= blocks / 6; ++i)
+                    {
+                        x.push_back(static_cast<double>(buffer.getSample(0, i) + buffer.getSample(1, i)));
+                    }
+                }
+                const auto power = [&](double hz)
+                {
+                    const double w = 2.0 * juce::MathConstants<double>::pi * hz / sampleRate, c = 2.0 * std::cos(w);
+                    double s1 = 0.0, s2 = 0.0;
+                    for (std::size_t i = 0; i < x.size(); ++i)
+                    {
+                        const double hann =
+                            0.5 - 0.5 * std::cos(2.0 * juce::MathConstants<double>::pi * static_cast<double>(i) /
+                                                 static_cast<double>(x.size()));
+                        const double s0 = x[i] * hann + c * s1 - s2;
+                        s2 = s1;
+                        s1 = s0;
+                    }
+                    return s1 * s1 + s2 * s2 - c * s1 * s2;
+                };
+                double best = 0.0, at = 0.0;
+                for (double cents = -150.0; cents <= 150.0; cents += 2.0)
+                {
+                    const double hz = around * std::pow(2.0, cents / 1200.0);
+                    if (const double p = power(hz); p > best)
+                    {
+                        best = p;
+                        at = hz;
+                    }
+                }
+                return at;
+            };
+            const auto cents = [](double hz, double from)
+            {
+                return hz > 0.0 && from > 0.0 ? 1200.0 * std::log2(hz / from) : 9999.0;
+            };
+            const double e4 = 329.6276;
+            const std::string dry = "vcf1.cutoff = 18000\nenv1.sustain = 1\n";
+
+            struct Source
+            {
+                const char* name;
+                std::string values;
+            };
+
+            const std::vector<Source> sources{
+                {"VCO 1", ""},
+                {"SINES", "vco1.wave = Sines\n"},
+                {"ADDITIVE", "additive.on = On\nmix2.level3 = 1\nmix.vco1 = 0\n"},
+                {"FM 6", "fm6.on = On\nmix2.level4 = 1\nmix.vco1 = 0\n"},
+            };
+            const std::string rast = "Maqam Rast";
+            for (const auto& s : sources)
+            {
+                CHECK(write9P(sock, {"patch"}, empty + dry + s.values).empty());
+                const double plain = notePitch(64, e4);
+                CHECK(write9P(sock, {"scale"}, rast).empty());
+                const double tuned = notePitch(64, e4);
+                std::printf("scale: %-9s E4 %.2f Hz, Rast %+.1f cents\n", s.name, plain, cents(tuned, plain));
+                CHECK(std::fabs(cents(plain, e4)) < 6.0 && std::fabs(cents(tuned, plain) + 49.0) < 4.5);
+            }
+            // whole instruments: the RESONATOR, a filtered and a breath sound
+            for (const char* name : {"Marimba (resonator)", "Flute", "Santur"})
+            {
+                std::string text = empty, cables;
+                for (const auto& ins : lmw::instruments::builtIn())
+                {
+                    if (ins.name == name)
+                    {
+                        for (const auto& [id, value] : ins.values)
+                        {
+                            text += id + " = " + value + "\n";
+                        }
+                        cables = ins.cables;
+                    }
+                }
+                for (auto& c : cables)
+                {
+                    c = c == ';' ? '\n' : c;
+                }
+                CHECK(write9P(sock, {"patch"}, text + "\n[cables]\n" + cables + "\n").empty());
+                const double plain = notePitch(76, 2.0 * e4);
+                CHECK(write9P(sock, {"scale"}, rast).empty());
+                const double tuned = notePitch(76, 2.0 * e4);
+                std::printf("scale: %-20s E5 %.2f Hz, Rast %+.1f cents\n", name, plain, cents(tuned, plain));
+                CHECK(std::fabs(cents(tuned, plain) + 49.0) < 8.5);
+            }
+            // Root D: E is the second step (a whole tone of 204); A4 = 415 moves all, with the scale off too
+            CHECK(write9P(sock, {"patch"}, empty + dry).empty());
+            const double plain = notePitch(64, e4);
+            CHECK(write9P(sock, {"scale"}, rast + "\nroot D").empty());
+            CHECK(std::fabs(cents(notePitch(64, e4), plain) - 4.0) < 2.5);
+            CHECK(write9P(sock, {"scale"}, "off\na4 415").empty());
+            const double low = notePitch(64, e4);
+            std::printf("scale: A4 = 415 Hz: %+.1f cents\n", cents(low, plain));
+            CHECK(std::fabs(cents(low, plain) + 101.3) < 2.5);
+            // the pitch socket of STEPS: VCO 1 from steps1.pitch, a STEPS track on E4
+            CHECK(write9P(sock, {"patch"}, empty + dry).empty() && write9P(sock, {"scale"}, rast).empty());
+            CHECK(write9P(sock, {"cables"}, "vco1.pitch=steps1.pitch").empty() &&
+                  write9P(sock, {"steps"}, "t1 = E4/1").empty() && write9P(sock, {"steps"}, "run").empty());
+            const double socket = notePitch(-1, e4);
+            std::printf("scale: steps1.pitch E4 %+.1f cents\n", cents(socket, plain));
+            CHECK(std::fabs(cents(socket, plain) + 49.0) < 4.5);
+            CHECK(write9P(sock, {"steps"}, "stop").empty() && write9P(sock, {"steps"}, "clear").empty() &&
+                  write9P(sock, {"cables"}, "clear").empty());
+            // patch, state, undo
+            CHECK(write9P(sock, {"scale"}, "Slendro").empty() && write9P(sock, {"scale"}, "a4 442").empty());
+            const auto scale = read9P(sock, {"scale"}), patch = read9P(sock, {"patch"});
+            CHECK(scale.rfind("on\nroot F#\na4 442\nname = Slendro\nkeys = by scale\nscl = ", 0) == 0 &&
+                  patch.find("\n[scale]\nname = Slendro\n") != std::string::npos);
+            juce::MemoryBlock kept;
+            a->getStateInformation(kept);
+            CHECK(write9P(sock, {"undo"}, "").empty() &&
+                  read9P(sock, {"scale"}).rfind("on\nroot F#\na4 440\n", 0) == 0);
+            CHECK(write9P(sock, {"undo"}, "").empty() &&
+                  read9P(sock, {"scale"}).find("name = Maqam Rast") != std::string::npos);
+            CHECK(write9P(sock, {"patch"}, empty).empty() && read9P(sock, {"scale"}) == "off\nroot C\na4 440\n");
+            CHECK(read9P(sock, {"patch"}).find("[scale]") == std::string::npos);
+            a->setStateInformation(kept.getData(), static_cast<int>(kept.getSize()));
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+            CHECK(read9P(sock, {"scale"}) == scale);
+            CHECK(write9P(sock, {"patch"}, empty).empty() && write9P(sock, {"patch"}, patch).empty() &&
+                  read9P(sock, {"scale"}) == scale);
+            // a Scala file as it is; bad ones change nothing; a patch with a bad scale loads, and says so
+            CHECK(write9P(sock, {"scale"}, "! five.scl\nMy five\n 5\n!\n 200.0\n 400.0\n 3/2\n 900.\n 2/1\n").empty() &&
+                  read9P(sock, {"scale"}).find("name = My five\n") != std::string::npos);
+            CHECK(!write9P(sock, {"scale"}, "root H").empty() && !write9P(sock, {"scale"}, "a4 900").empty() &&
+                  !write9P(sock, {"scale"}, "Kazoo").empty() &&
+                  read9P(sock, {"scale"}).find("name = My five\n") != std::string::npos);
+            CHECK(write9P(sock, {"patch"}, empty + "\n[scale]\nname = Bad\nscl = Bad\nscl = 2\nscl = x\n")
+                          .find("equal temperament") != std::string::npos &&
+                  read9P(sock, {"scale"}) == "off\nroot C\na4 440\n");
+            CHECK(write9P(sock, {"patch"}, empty).empty());
+        }
 
         // 4h-1b. T-S5.33-layer: LAYER over 9P. Off by default; a preset adds a second sound; Off again is bit-identical
         // to no layer; Split low leaves a note above the split key to the main sound alone (bit-identical); copy, swap
@@ -2677,11 +2834,13 @@ int main(int argc, char* argv[])
                       editor->getHeight() <= std::max(720, screen.getHeight() * 9 / 10));
                 if (!sockA.empty())
                 {  // a chosen size stays at a View size change and comes back with the project
+                    // (1400 x 800, less on a small screen: the macOS CI runner)
+                    const auto kept = lmw::ui::keptWindow({1400, 800}, {screen.getWidth(), screen.getHeight()});
                     const int w = editor->getWidth(), h = editor->getHeight();
                     CHECK(write9P(sockA, {"view"}, "size 1400 800\ncompact on\ngap 10").empty());
-                    CHECK(editor->getWidth() == 1400 && editor->getHeight() == 800);
+                    CHECK(editor->getWidth() == kept.w && editor->getHeight() == kept.h);
                     CHECK(write9P(sockA, {"view"}, "compact off\ngap 5").empty());
-                    CHECK(editor->getWidth() == 1400 && editor->getHeight() == 800);
+                    CHECK(editor->getWidth() == kept.w && editor->getHeight() == kept.h);
                     juce::MemoryBlock project;
                     a->getStateInformation(project);
                     auto c = vst3.createInstanceFromDescription(desc, sampleRate, blockSize, error);
@@ -2691,7 +2850,7 @@ int main(int argc, char* argv[])
                         c->setStateInformation(project.getData(), static_cast<int>(project.getSize()));
                         juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
                         std::unique_ptr<juce::AudioProcessorEditor> again(c->createEditorAndMakeActive());
-                        CHECK(again != nullptr && again->getWidth() == 1400 && again->getHeight() == 800);
+                        CHECK(again != nullptr && again->getWidth() == kept.w && again->getHeight() == kept.h);
                         if (again != nullptr)
                         {
                             std::printf("editor after save and load: %d x %d\n", again->getWidth(), again->getHeight());
@@ -2712,6 +2871,18 @@ int main(int argc, char* argv[])
                 CHECK(write9P(sockA, {"preset"}, "flute").empty());
                 CHECK(read9P(sockA, {"params", "voice", "count"}) == "1\n" &&
                       read9P(sockA, {"params", "lfo1", "delay"}) == "0.4\n");
+                // T-S5.55-scales: an instrument brings its scale, or Off; with Keep scale it leaves the user's
+                CHECK(write9P(sockA, {"preset"}, "Santur (Shur)").empty() &&
+                      read9P(sockA, {"scale"}).rfind("on\nroot D\na4 440\nname = Dastgah Shur\n", 0) == 0);
+                CHECK(write9P(sockA, {"preset"}, "flute").empty() &&
+                      read9P(sockA, {"scale"}) == "off\nroot C\na4 440\n");
+                CHECK(write9P(sockA, {"preset"}, "scale rast").empty() &&
+                      write9P(sockA, {"view"}, "keep_scale on").empty());
+                CHECK(write9P(sockA, {"preset"}, "Santur (Shur)").empty() &&
+                      read9P(sockA, {"scale"}).rfind("on\nroot C\na4 440\nname = Maqam Rast\n", 0) == 0);
+                CHECK(write9P(sockA, {"view"}, "keep_scale off").empty() &&
+                      write9P(sockA, {"preset"}, "flute").empty());
+                CHECK(write9P(sockA, {"preset"}, "scale Kazoo").find("no scale named") != std::string::npos);
                 CHECK(write9P(sockA, {"preset"}, "vcf2 Flute").empty());
                 CHECK(write9P(sockA, {"preset"}, "Tutorial 3").empty() &&
                       read9P(sockA, {"params", "vcf1", "cutoff"}) == "1000\n");

@@ -110,6 +110,8 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size)
         const auto takeText = tree.getProperty(takeProp).toString();                  // Spec S5.45: an unsaved take
         const auto drumText = tree.getProperty(drumsProp).toString().toStdString();   // Spec S5.39
         const auto stepsText = tree.getProperty(stepsProp).toString().toStdString();  // Spec S5.49
+        const auto scale = lmw::dsp::parseScaleText(tree.getProperty(scaleProp).toString().toStdString())
+                               .value_or(lmw::dsp::Scale{});  // Spec S5.55
         apvts.replaceState(tree);
         // An unreadable cable list is ignored (no cables) rather than failing the whole state.
         // Cable changes go through the message thread (single producer of the cable queue, Spec
@@ -143,12 +145,13 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size)
             restorePlayer(*this, playerPath);
             setDrumPattern(lmw::dsp::parseDrumPattern(drumText));
             setStepsPattern(lmw::dsp::stepsParsePattern(stepsText, {}).value_or(lmw::dsp::StepsPattern{}));
+            setScale(scale);
         }
         else
         {
             juce::MessageManager::callAsync(
                 [weak = juce::WeakReference<LMWSynthProcessor>(this), cables, layerSound, playerPath, restorePlayer,
-                 drumText, stepsText]
+                 drumText, stepsText, scale]
                 {
                     if (auto* p = weak.get())
                     {
@@ -158,6 +161,7 @@ void LMWSynthProcessor::setStateInformation(const void* data, int size)
                         p->setDrumPattern(lmw::dsp::parseDrumPattern(drumText));
                         p->setStepsPattern(
                             lmw::dsp::stepsParsePattern(stepsText, {}).value_or(lmw::dsp::StepsPattern{}));
+                        p->setScale(scale);
                     }
                 });
         }
@@ -494,6 +498,7 @@ juce::String LMWSynthProcessor::patchText(const juce::String& name) const
     {
         p.steps = lmw::dsp::stepsPatternText(stepsPat);  // Spec S5.49
     }
+    p.scale = lmw::dsp::scaleText(guiScale);  // Spec S5.55
     if (layer)
     {                                                     // Spec S5.33
         const auto l = swapped ? mainAsLayer() : *layer;  // S6.38: Synth 2's data is the layer
@@ -541,9 +546,25 @@ bool LMWSynthProcessor::loadPatchText(const juce::String& text, juce::String& er
     {
         values[lmw::param::reverbType] = "Classic";  // S7.15: older patch files keep Freeverb
     }
-    if (!applySound(juce::String::fromUTF8(p->name.c_str()), values, lmw::migration::cables(version, cableText), error))
+    // Spec S5.55: the patch's scale; an unreadable one is named in the error and the keys are equal-tempered. An own
+    // instrument preset leaves the scale alone while Keep scale is on.
+    const bool keep = soundOnly && keepScale;
+    std::string scaleError;
+    const auto newScale = lmw::dsp::parseScaleText(p->scale, &scaleError).value_or(lmw::dsp::Scale{});
+    if (!applySound(juce::String::fromUTF8(p->name.c_str()), values, lmw::migration::cables(version, cableText), error,
+                    keep))
     {
         return false;
+    }
+    if (!keep)
+    {
+        setScale(newScale);
+        recordSound();  // the "*" (S7.7) counts the scale too
+        if (!scaleError.empty())
+        {
+            error = "loaded, but its scale cannot be read (" + juce::String::fromUTF8(scaleError.c_str()) +
+                    "): equal temperament";
+        }
     }
     // Spec S6.7: the schematic as saved; without a [schematic] section (or an unreadable one) the default. An own
     // instrument preset (soundOnly) restores it only when its file has one (user 2026-11-24), else it stays.
@@ -594,7 +615,7 @@ bool LMWSynthProcessor::loadPatchText(const juce::String& text, juce::String& er
 }
 
 bool LMWSynthProcessor::applySound(const juce::String& name, const std::map<std::string, std::string>& values,
-                                   const std::string& cablesText, juce::String& error)
+                                   const std::string& cablesText, juce::String& error, bool scaleStays)
 {
     const auto cables = lmw::dsp::patchFromText(cablesText);
     if (!cables)
@@ -608,6 +629,11 @@ bool LMWSynthProcessor::applySound(const juce::String& name, const std::map<std:
         if (r == nullptr)
         {
             continue;
+        }
+        if (const auto id = r->paramID.toStdString();
+            scaleStays && (id == lmw::param::scaleOn || id == lmw::param::scaleRoot || id == lmw::param::a4))
+        {
+            continue;  // S5.55 J: Keep scale
         }
         float normalised = r->getDefaultValue();  // missing or unreadable: default
         if (const auto it = values.find(r->paramID.toStdString()); it != values.end())
@@ -625,6 +651,75 @@ bool LMWSynthProcessor::applySound(const juce::String& name, const std::map<std:
     return true;
 }
 
+bool LMWSynthProcessor::applyInstrument(const juce::String& name, const std::map<std::string, std::string>& values,
+                                        const std::string& cablesText, const std::string& scaleName,
+                                        juce::String& error)
+{
+    if (!applySound(name, values, cablesText, error, keepScale))
+    {
+        return false;
+    }
+    if (!keepScale)
+    {
+        const auto* b = lmw::dsp::findBuiltInScale(scaleName);
+        setScale(b != nullptr ? lmw::dsp::makeScale(*b) : lmw::dsp::Scale{});
+        recordSound();
+    }
+    return true;
+}
+
+// Spec S5.55: a new scale (message thread): its tables to the audio thread (double buffer), its text into the state.
+bool LMWSynthProcessor::setScale(const lmw::dsp::Scale& s, std::string* why)
+{
+    if (s == guiScale)
+    {
+        return true;
+    }
+    if (s.empty())
+    {
+        guiScale = {};
+        scaleActive.store(-1, std::memory_order_release);
+        apvts.state.removeProperty(scaleProp, nullptr);
+        noteChange();
+        return true;
+    }
+    const auto t = lmw::dsp::scaleTables(s, why);
+    if (!t)
+    {
+        return false;
+    }
+    guiScale = s;
+    scaleNext = 1 - scaleNext;
+    scaleBuffers[static_cast<std::size_t>(scaleNext)] = *t;
+    scaleActive.store(scaleNext, std::memory_order_release);
+    apvts.state.setProperty(scaleProp, juce::String::fromUTF8(lmw::dsp::scaleText(s).c_str()), nullptr);
+    noteChange();
+    return true;
+}
+
+void LMWSynthProcessor::setScaleParameter(const char* id, float value)
+{
+    if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(apvts.getParameter(id)))
+    {
+        setNormalised(*r, r->convertTo0to1(value));
+    }
+}
+
+bool LMWSynthProcessor::chooseScale(const lmw::dsp::Scale& s, int root, std::string* why)
+{
+    const ScopedStep step(*this, "scale " + juce::String::fromUTF8(s.name.c_str()));
+    if (!setScale(s, why))
+    {
+        return false;
+    }
+    setScaleParameter(lmw::param::scaleOn, s.empty() ? 0.0f : 1.0f);
+    if (root >= 0 && root < 12)
+    {
+        setScaleParameter(lmw::param::scaleRoot, static_cast<float>(root));
+    }
+    return true;
+}
+
 // Every parameter's value (normalised, exact) and the cables: equal exactly when the sound is the same.
 std::string LMWSynthProcessor::soundSignature() const
 {
@@ -639,7 +734,8 @@ std::string LMWSynthProcessor::soundSignature() const
         std::snprintf(buf, sizeof buf, "%.9g;", static_cast<double>(param->getValue()));
         s += buf;
     }
-    return s + "|" + lmw::dsp::patchToText(guiPatch) + "|" + layerToText(layer);  // S5.33: the layer too
+    s += "|" + lmw::dsp::patchToText(guiPatch) + "|" + layerToText(layer);  // S5.33: the layer too
+    return guiScale.empty() ? s : s + "|" + lmw::dsp::scaleText(guiScale);  // S5.55
 }
 
 // Spec S6.14: the sound as keys and texts for the undo history.
@@ -677,6 +773,7 @@ lmw::ui::History::State LMWSynthProcessor::soundState() const
         unsavedTake ? apvts.state.getProperty(takeProp).toString().toStdString() : std::string();  // S5.45 (base64)
     s["drums"] = lmw::dsp::drumPatternText(drums);                                                 // Spec S5.39
     s["steps"] = lmw::dsp::stepsPatternText(stepsPat);                                             // Spec S5.49
+    s["scale"] = lmw::dsp::scaleText(guiScale);                                                    // Spec S5.55
     for (int i = 0; i < apvts.state.getNumProperties(); ++i)
     {
         const auto id = apvts.state.getPropertyName(i).toString();
@@ -751,6 +848,10 @@ void applyState(LMWSynthProcessor& p, const lmw::ui::History::State& changes)
         else if (key == "steps")
         {  // Spec S5.49
             p.setStepsPattern(lmw::dsp::stepsParsePattern(text, {}).value_or(lmw::dsp::StepsPattern{}));
+        }
+        else if (key == "scale")
+        {  // Spec S5.55
+            p.setScale(lmw::dsp::parseScaleText(text).value_or(lmw::dsp::Scale{}));
         }
         else if (key == "player")
         {  // Spec S5.37

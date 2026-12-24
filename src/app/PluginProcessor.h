@@ -122,6 +122,9 @@ inline constexpr const char* outSpread = "out.spread";
 inline constexpr const char* glide = "keys.glide";  // Spec S6.24, S5.27
 inline constexpr const char* glideMode = "keys.glidemode";
 inline constexpr const char* bendRange = "keys.bendrange";
+inline constexpr const char* scaleOn = "keys.scale";  // Spec S5.55
+inline constexpr const char* scaleRoot = "keys.root";
+inline constexpr const char* a4 = "keys.a4";
 inline constexpr const char* spreadMode = "out.spreadmode";
 inline constexpr std::array<const char*, 4> mix2Level{"mix2.level1", "mix2.level2", "mix2.level3",
                                                       "mix2.level4"};  // Spec S5.26, S5.40
@@ -534,7 +537,36 @@ public:
     // Spec S7.7: sets the whole sound — every parameter (`values` by id; missing: default) and the cables —
     // and the patch name; keeps notes and the schematic. Message thread.
     bool applySound(const juce::String& name, const std::map<std::string, std::string>& values,
-                    const std::string& cablesText, juce::String& error);
+                    const std::string& cablesText, juce::String& error, bool keepScale = false);
+    // Spec S5.55 J: an instrument preset: its sound and its scale (a built-in name; "" = none) — or, with Keep scale
+    // on, the user's scale, Root and A4 stay.
+    bool applyInstrument(const juce::String& name, const std::map<std::string, std::string>& values,
+                         const std::string& cablesText, const std::string& scaleName, juce::String& error);
+
+    // Spec S5.55: the patch's scale (message thread); it sounds while keys.scale is On.
+    const lmw::dsp::Scale& scale() const noexcept
+    {
+        return guiScale;
+    }
+
+    bool setScale(const lmw::dsp::Scale& s, std::string* why = nullptr);  // false: unreadable, nothing changed
+    // One undo step: the scale, keys.scale On and (root 0 .. 11) keys.root.
+    bool chooseScale(const lmw::dsp::Scale& s, int root, std::string* why = nullptr);
+    void setScaleParameter(const char* id, float value);  // keys.scale, keys.root, keys.a4: in the parameter's units
+
+    std::string scaleReport() const;                                    // 9P /scale, read
+    std::string scaleCommand(const std::string& text);                  // 9P /scale, written: "" or what is wrong
+    static const lmw::dsp::BuiltInScale* scaleNamed(std::string name);  // "maqam rast", also "rast"
+
+    bool keepsScale() const noexcept
+    {
+        return keepScale;
+    }
+
+    void setKeepScale(bool on) noexcept
+    {
+        keepScale = on;
+    }
 
     // Spec S7.7: "changed since": the sound (all parameter values, the cables) when the last preset or patch
     // was applied, loaded or saved, kept in the saved state; soundChanged() compares with it. Message thread.
@@ -1357,13 +1389,14 @@ private:
         std::atomic<float>*voices{}, *mixNoise{}, *vcaInitial{}, *e1a{}, *e1d{}, *e1s{}, *e1r{}, *e2a{}, *e2d{}, *e2s{},
             *e2r{}, *lfoRate{}, *lfoWave{}, *gain{}, *lfo2Rate{}, *lfo2Wave{}, *lfoDelay{}, *lfo2Delay{}, *lfoShape{},
             *lfo2Shape{}, *lfoPolarity{}, *lfo2Polarity{}, *outPan{}, *outSpread{}, *spreadMode{}, *glide{},
-            *glideMode{}, *bendRange{}, *tremolo{}, *vcaVelocity{}, *revType{}, *revPredelay{}, *revMix{}, *revSize{},
-            *revDamping{}, *revWidth{}, *noiseColour{}, *noiseRate{}, *noiseSmooth{}, *combFreq{}, *combKey{},
-            *combFeedback{}, *combDamping{}, *combMix{}, *delayTime{}, *delayFeedback{}, *delayDamping{},
-            *delaySpread{}, *delayMix{}, *ensembleDepth{}, *ensembleRate{}, *ensembleShimmer{}, *ensembleMix{},
-            *formantVowel{}, *formantVoice{}, *formantRes{}, *formantMix{}, *vcfRouting{}, *effectsOrder{},
-            *layerLevel{}, *layerTranspose{}, *layerDetune{}, *layerMode{}, *layerSplit{},  // Spec S5.33
-            *sinesSet{}, *sinesChain{},                                                     // Spec S5.34
+            *glideMode{}, *bendRange{}, *scaleOn{}, *scaleRoot{}, *a4{}, *tremolo{}, *vcaVelocity{}, *revType{},
+            *revPredelay{}, *revMix{}, *revSize{}, *revDamping{}, *revWidth{}, *noiseColour{}, *noiseRate{},
+            *noiseSmooth{}, *combFreq{}, *combKey{}, *combFeedback{}, *combDamping{}, *combMix{}, *delayTime{},
+            *delayFeedback{}, *delayDamping{}, *delaySpread{}, *delayMix{}, *ensembleDepth{}, *ensembleRate{},
+            *ensembleShimmer{}, *ensembleMix{}, *formantVowel{}, *formantVoice{}, *formantRes{}, *formantMix{},
+            *vcfRouting{}, *effectsOrder{}, *layerLevel{}, *layerTranspose{}, *layerDetune{}, *layerMode{},
+            *layerSplit{},               // Spec S5.33
+            *sinesSet{}, *sinesChain{},  // Spec S5.34
             *seqLength{}, *seqTempo{}, *seqRate{}, *seqSwing{}, *seqGateLen{}, *seqMode{},
             *seqHumanize{},  // Spec S5.35
             *seq2Length{}, *seq2Rate{}, *seq2Swing{}, *seq2GateLen{}, *seq2Humanize{}, *seq2On{},
@@ -1528,6 +1561,16 @@ private:
     std::array<std::atomic<int>, lmw::dsp::drumTracks> drumShown{};
     std::vector<float> drumBufL, drumBufR;
     inline static const juce::Identifier drumsProp{"drumsPattern"};
+    // Spec S5.55: scales.
+    lmw::dsp::Scale guiScale;                             // message thread
+    bool keepScale = false;                               // message thread; config keep_scale
+    std::array<lmw::dsp::RootTables, 2> scaleBuffers{};   // the audio thread reads scaleBuffers[scaleActive]
+    std::atomic<int> scaleActive{-1};                     // -1: no scale
+    int scaleNext = 0;                                    // message thread: the buffer last written
+    lmw::dsp::KeyTable keyTable = lmw::dsp::equalKeys();  // audio thread: the keys as they sound now
+    void updateKeyTable() noexcept;                       // audio thread, every block
+    float scaledPitch(float octaves) const noexcept;      // a sequencer's pitch (whole semitones) in the scale
+    inline static const juce::Identifier scaleProp{"scaleText"};
     // Spec S5.49: STEPS.
     lmw::dsp::StepsPattern stepsPat;                       // message thread
     std::array<lmw::dsp::StepsPattern, 2> stepsBuffers{};  // the audio thread reads stepsBuffers[stepsActive]

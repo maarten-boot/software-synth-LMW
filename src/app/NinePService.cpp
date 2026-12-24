@@ -480,7 +480,8 @@ void NinePService::build()
                            p.beginStep("patch");  // Spec S6.14
                            const bool ok = p.loadPatchText(juce::String::fromUTF8(copy.c_str()), error);
                            p.endStep();
-                           return ok ? std::string() : error.toStdString();
+                           juce::ignoreUnused(ok);  // S5.55: loaded, but an unreadable scale: said too
+                           return error.toStdString();
                        })
                 .value_or("busy");
         },
@@ -683,6 +684,30 @@ void NinePService::build()
                            const LMWSynthProcessor::ScopedStep step(p, "Drum pattern");
                            p.setDrumPattern(lmw::dsp::parseDrumPattern(t, p.drumPattern()));
                            return {};
+                       })
+                .value_or("busy");
+        });
+    // Spec S5.55: /scale — reads "on" or "off", "root D", "a4 440", then the scale ("name = ", "keys = by scale | in a
+    // row", its Scala files as "scl = " and "kbm = " lines); takes the same lines, a built-in scale's name, or a .scl
+    // file as it is.
+    tree.file(
+        "scale",
+        [this]
+        {
+            return onMessageThread(
+                       [](LMWSynthProcessor& p)
+                       {
+                           return p.scaleReport();
+                       })
+                .value_or("");
+        },
+        [this](std::string_view text) -> std::string
+        {
+            const std::string copy(text);
+            return onMessageThread(
+                       [copy](LMWSynthProcessor& p) -> std::string
+                       {
+                           return p.scaleCommand(copy);
                        })
                 .value_or("busy");
         });

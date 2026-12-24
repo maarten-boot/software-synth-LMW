@@ -98,6 +98,7 @@ if(LMW_BUILD_PLUGIN)
         src/app/EditorMenus.cpp
         src/app/EditorView.cpp
         src/app/EditorPresets.cpp
+        src/app/EditorScale.cpp
         src/app/EditorSession.cpp
         src/app/RoutingView.cpp
         src/app/MatrixView.cpp
@@ -417,6 +418,10 @@ if(LMW_BUILD_TESTS)
     target_include_directories(test_opfm PRIVATE src)
     target_link_libraries(test_opfm PRIVATE lmw_dsp)
     add_test(NAME T-S5.48-opfm COMMAND test_opfm)
+    add_executable(test_tuning tests/test_tuning.cpp)        # Spec S5.55: scales
+    target_include_directories(test_tuning PRIVATE src)
+    target_link_libraries(test_tuning PRIVATE lmw_dsp)
+    add_test(NAME T-S5.55-scale COMMAND test_tuning)
     add_executable(test_steps tests/test_steps.cpp)        # Spec S5.49: STEPS
     target_include_directories(test_steps PRIVATE src)
     target_link_libraries(test_steps PRIVATE lmw_dsp)

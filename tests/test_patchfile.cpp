@@ -66,6 +66,19 @@ int main()
         CHECK(h->cables.size() == 1 && h->cables[0].second == "noise.out");
         CHECK(h->notes.empty());
     }
+    {  // S5.55: a '#' inside a value stays ("F#"); the [scale] section is kept whole
+        const auto k =
+            parse("format = 1\n[parameters]\nkeys.root = F#\nkeys.a4 = 442\t# 442 Hz\n[scale]\nname = Five #1\n"
+                  "scl = ! a # b\nscl =  2/1\n\n[notes]\nn");
+        CHECK(k.has_value());
+        if (k)
+        {
+            CHECK(k->parameters.size() == 2 && k->parameters[0].value == "F#" && k->parameters[1].value == "442");
+            CHECK(k->scale == "name = Five #1\nscl = ! a # b\nscl =  2/1\n" && k->notes == "n");
+            const auto again = parse(write(*k));
+            CHECK(again.has_value() && again->scale == k->scale && again->parameters[0].value == "F#");
+        }
+    }
     // Not a patch / unsupported: no format line, a newer format, empty file.
     CHECK(!parse("vcf1.res = 0.4\n").has_value());
     CHECK(!parse("format = 2\n").has_value());

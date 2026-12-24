@@ -1491,15 +1491,17 @@ void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept
         sessionNote(ev.offset, sn);
     }
     if (ev.part < 2)
-    {                                                                 // S5.37: the PLAYER (part 2) has no outputs
-        engine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);  // S5.36: seq2.* for SEQ 2's steps
-        layerEngine.setSeqSignals(ev.pitch, ev.gate, ev.accent, ev.part);
+    {                                                              // S5.37: the PLAYER (part 2) has no outputs
+        const float pitch = scaledPitch(ev.pitch);                 // S5.55 H
+        engine.setSeqSignals(pitch, ev.gate, ev.accent, ev.part);  // S5.36: seq2.* for SEQ 2's steps
+        layerEngine.setSeqSignals(pitch, ev.gate, ev.accent, ev.part);
     }
     else if (stepsPart)
     {  // S5.49: stepsN.pitch, gate, velocity (accent), cv
         const int t = ev.part - lmw::dsp::stepsPartFirst;
-        engine.setStepsSignals(t, ev.pitch, ev.gate, ev.accent, ev.cv);
-        layerEngine.setStepsSignals(t, ev.pitch, ev.gate, ev.accent, ev.cv);
+        const float pitch = scaledPitch(ev.pitch);  // S5.55 H
+        engine.setStepsSignals(t, pitch, ev.gate, ev.accent, ev.cv);
+        layerEngine.setStepsSignals(t, pitch, ev.gate, ev.accent, ev.cv);
     }
     if (ev.kind == lmw::dsp::SeqEvent::Kind::Cv)
     {
@@ -1556,6 +1558,28 @@ void LMWSynthProcessor::applySeqEvent(const lmw::dsp::SeqEvent& ev) noexcept
     const int target = std::clamp(static_cast<int>(targetParam->load() + 0.5f), 0, 2);
     applyNoteEvent(e, true, target);  // S5.36: Main / Layer / Both
     audioToGui.push(e);               // the keyboard shows the sequencer's notes too
+}
+
+// Spec S5.55: the pitch of every key from the scale, Root and A4, to both engines (new notes take it).
+void LMWSynthProcessor::updateKeyTable() noexcept
+{
+    const int active = raw.scaleOn->load() >= 0.5f ? scaleActive.load(std::memory_order_acquire) : -1;
+    const auto root = static_cast<std::size_t>(std::clamp(static_cast<int>(raw.scaleRoot->load() + 0.5f), 0, 11));
+    const double offset = lmw::dsp::a4Offset(static_cast<double>(raw.a4->load()));
+    const auto equal = lmw::dsp::equalKeys();
+    const auto& from = active < 0 ? equal : scaleBuffers[static_cast<std::size_t>(active)][root];
+    for (std::size_t k = 0; k < keyTable.size(); ++k)
+    {
+        keyTable[k] = from[k] + offset;
+    }
+    engine.setKeyTable(keyTable);
+    layerEngine.setKeyTable(keyTable);
+}
+
+float LMWSynthProcessor::scaledPitch(float octaves) const noexcept
+{
+    const int key = static_cast<int>(std::lround(octaves * 12.0f)) + 60;
+    return static_cast<float>(keyTable[static_cast<std::size_t>(std::clamp(key, 0, 127))] / 12.0);
 }
 
 // Spec S3.4, S5.33: the bend (wheel x range) in both engines; the layer also its Detune (cents).
@@ -1694,6 +1718,7 @@ void LMWSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     // Spec S6.38: while Synth 2 is edited the data is swapped, so each engine reads the other source and keeps
     // its sound; during the swap itself (busy) both keep the values they have.
     const bool edit2 = editLayer.load(std::memory_order_acquire), swapBusy = editBusy.load(std::memory_order_acquire);
+    updateKeyTable();  // Spec S5.55
     if (!swapBusy)
     {
         if (edit2)

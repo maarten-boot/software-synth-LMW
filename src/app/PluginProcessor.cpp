@@ -110,6 +110,9 @@ void LMWSynthProcessor::bindRaw(RawParams& r, const std::function<std::atomic<fl
     r.glide = get(P::glide);
     r.glideMode = get(P::glideMode);
     r.bendRange = get(P::bendRange);
+    r.scaleOn = get(P::scaleOn);  // S5.55
+    r.scaleRoot = get(P::scaleRoot);
+    r.a4 = get(P::a4);
     for (std::size_t k = 0; k < r.mvcaLevel.size(); ++k)
     {
         r.mvcaLevel[k] = get(P::mvcaLevel[k]);  // Spec S5.32
@@ -416,7 +419,8 @@ bool LMWSynthProcessor::layerShared(std::string_view id)
     {
         return true;  // S5.35-S5.39, S5.49
     }
-    return id == lmw::param::glide || id == lmw::param::glideMode || id == lmw::param::bendRange;
+    return id == lmw::param::glide || id == lmw::param::glideMode || id == lmw::param::bendRange ||
+           id == lmw::param::scaleOn || id == lmw::param::scaleRoot || id == lmw::param::a4;  // S5.55 H
 }
 
 std::string LMWSynthProcessor::layerToText(const std::optional<LayerSound>& s)

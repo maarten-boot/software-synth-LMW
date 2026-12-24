@@ -1162,6 +1162,47 @@ Where: a MIDI keyboard.
 
 See also: [MIDI](#midi)
 
+### Scale (tuning)
+The pitch of every key. Normally all semitones are equal (equal temperament); with a scale the keys play just
+intonation, an old European tuning, a maqam, a gamelan tuning and so on. A new note takes the scale, a held one keeps
+its pitch. A scale of 7 notes lies on the white keys, one of 5 on the black keys (or on C D E G A, moved to the root);
+the keys between play the next lower note.
+
+Where: KEYS › Scale (the button and its menu); 9P /scale and /preset "scale Maqam Rast"; saved in the patch.
+
+See also: [Root](#root), [Concert pitch](#concert-pitch), [Cent](#cent), [Scala file](#scala-file)
+
+### Root
+The key a scale starts on. It keeps its normal pitch, the other keys are tuned from it: Maqam Rast on C has E and B
+half-flat, on D it has F sharp and C sharp half-flat.
+
+Where: KEYS › Scale › Root.
+
+See also: [Scale (tuning)](#scale-tuning)
+
+### Concert pitch
+The frequency of the A above middle C (A4): 440 Hz normally, 415 Hz for baroque music, 442 or 443 Hz in many
+orchestras. It moves all keys, with or without a scale.
+
+Where: KEYS › Scale › A4 (400 to 480 Hz).
+
+See also: [Hz](#hz), [Scale (tuning)](#scale-tuning)
+
+### Cent
+A hundredth of a semitone, the measure for small differences in pitch: 50 cents is a quarter tone, 1200 an octave.
+
+Where: the values in a Scala file.
+
+See also: [Scale (tuning)](#scale-tuning), [Tune](#tune)
+
+### Scala file
+A text file with a scale (.scl) or with the keys it lies on (.kbm), as the program Scala writes them; thousands of
+scales can be found in this form.
+
+Where: KEYS › Scale › Load Scala file.
+
+See also: [Scale (tuning)](#scale-tuning)
+
 ### Sustain pedal
 A pedal on a MIDI keyboard that holds the notes after the keys are released, as on a piano.
 

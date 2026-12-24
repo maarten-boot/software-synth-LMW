@@ -56,6 +56,7 @@ struct Settings
     bool socketRings = true;          // Spec S6.20: socket type rings (S6.19)
     bool panelGradient = false;       // Spec S6.30: panels fade from the unit colour to the page
     bool scope = false;               // Spec S6.32: the oscilloscope on (off by default)
+    bool keepScale = false;           // Spec S5.55 J: choosing an instrument leaves the scale alone
     std::string ninepTcp;             // Spec S10.4: "" = no TCP
     std::string layout;               // Spec S6.44: own default rack layout ("" = factory)
     std::optional<std::string>
@@ -461,10 +462,12 @@ inline Settings parseConfig(std::string_view text)
                 s.keyboard = false;
             }
         }
-        else if (key == "show_scales" || key == "socket_rings" || key == "panel_gradient" || key == "scope")
+        else if (key == "show_scales" || key == "socket_rings" || key == "panel_gradient" || key == "scope" ||
+                 key == "keep_scale")
         {  // S6.20, S6.30, S6.32
             const auto v = detail::lower(value);
             bool& b = key == "show_scales"    ? s.showScales
+                      : key == "keep_scale"   ? s.keepScale
                       : key == "socket_rings" ? s.socketRings
                       : key == "scope"        ? s.scope
                                               : s.panelGradient;
@@ -545,6 +548,8 @@ inline std::string writeConfig(const Settings& s)
     }
     out += "# scope: the oscilloscope (Menu > Scope), yes or no; for learning, switch it off while playing\n";
     out += std::string("scope = ") + (s.scope ? "yes" : "no") + "\n";
+    out += "# keep_scale: choosing an instrument leaves the scale, Root and A4 as they are (KEYS > Scale), yes or no\n";
+    out += std::string("keep_scale = ") + (s.keepScale ? "yes" : "no") + "\n";
     out += "# theme: Default, Soft, Vivid, Monochrome, Dark, DarkHC (dark, high contrast), System (Default or Dark as\n"
            "# the computer is light or dark) or Custom (the color_ lines below, on a light or dark base; every colour\n"
            "# is still raised to the contrast above)\n";

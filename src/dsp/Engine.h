@@ -14,6 +14,7 @@
 #include "dsp/Noise.h"
 #include "dsp/Oscillator.h"
 #include "dsp/Resonator.h"
+#include "dsp/Scale.h"
 #include "dsp/Patch.h"
 #include "dsp/Random.h"
 #include "dsp/Scope.h"
@@ -304,10 +305,11 @@ public:
     // (normalled or by cable) follows the key events directly, so a repeated note retriggers it;
     // an envelope gated by another signal follows that signal's edges in process() (Spec S5.8).
     // Spec S5.27: glideFrom = the pitch (semitones from C4) to slide from over glideSeconds; none: start on the note.
-    void noteOn(int n, float vel, const Patch& patch, std::optional<double> glideFrom = std::nullopt,
+    // Spec S5.55: keyPitch = the key's pitch in the scale (semitones from C4), kept while the note lasts.
+    void noteOn(int n, double keyPitch, float vel, const Patch& patch, std::optional<double> glideFrom = std::nullopt,
                 double glideSeconds = 0.0) noexcept
     {
-        const double target = static_cast<double>(n - keysPitchZeroNote);
+        const double target = keyPitch;
         if (glideFrom && glideSeconds > 0.0 && *glideFrom != target)
         {
             glidePitch = *glideFrom;
@@ -329,6 +331,7 @@ public:
             formant.reset();
         }
         note = n;
+        noteSemitones = keyPitch;
         velocity = vel;
         gate = true;
         keyDown = true;
@@ -446,7 +449,6 @@ public:
             ++sinceOn;
         }
         // Spec S5.27: the key pitch glides towards the note (exactly the note when there is no glide, as before).
-        const double noteSemitones = static_cast<double>(note - keysPitchZeroNote);
         if (glidePitch != noteSemitones)
         {
             if (glideStep <= 0.0)
@@ -795,12 +797,12 @@ public:
     // Spec S5.38: the resonator's tuning for this voice's note, and its strike at the note-on.
     void retuneResonator(const ResParams& p) noexcept
     {
-        resonator.tune(p, note);
+        resonator.tune(p, noteSemitones);
     }
 
     void strikeResonator(const ResParams& p, float velocity) noexcept
     {
-        resonator.tune(p, note);
+        resonator.tune(p, noteSemitones);
         resonator.strike(p, velocity);
     }
 
@@ -1002,6 +1004,7 @@ private:
     static inline const double maxCutoffLog2 = std::log2(Ladder::maxCutoff);
     std::array<float, numOutputs> out{};
     int note = 60;
+    double noteSemitones = 0.0;  // S5.55: its pitch, semitones from C4
     float velocity = 0.0f;
     double bend = 0.0;  // semitones
     std::array<double, numVcos> lastPitch{1e9, 1e9, 1e9};
@@ -1209,6 +1212,17 @@ public:
         voiceCount = n;
     }
 
+    // Spec S5.55: the pitch of every key (Scale.h), for the notes from now on; held notes keep theirs.
+    void setKeyTable(const KeyTable& t) noexcept
+    {
+        keyTable = t;
+    }
+
+    double keyPitch(int note) const noexcept
+    {
+        return keyTable[static_cast<std::size_t>(std::clamp(note, 0, 127))];
+    }
+
     int getVoiceCount() const noexcept
     {
         return voiceCount;
@@ -1232,7 +1246,8 @@ public:
             }
         }
         const int i = allocate(note);
-        voices[static_cast<std::size_t>(i)].noteOn(note, velocity, patch, from, static_cast<double>(mod.glide));
+        voices[static_cast<std::size_t>(i)].noteOn(note, keyPitch(note), velocity, patch, from,
+                                                   static_cast<double>(mod.glide));
         if (mod.resUsed)
         {
             voices[static_cast<std::size_t>(i)].strikeResonator(mod.res, velocity);  // Spec S5.38
@@ -1241,7 +1256,7 @@ public:
         {
             voices[static_cast<std::size_t>(i)].setAdditive(mod.additive);  // S5.44 H: this note's attacks
         }
-        lastNote = static_cast<double>(note - keysPitchZeroNote);  // the next note glides from here
+        lastNote = keyPitch(note);  // the next note glides from here
         order[static_cast<std::size_t>(i)] = ++counter;
         newestVoice = i;  // Spec S5.19: per-voice sources of the LFO rate inputs
     }
@@ -1683,6 +1698,7 @@ private:
     std::array<bool, numVcos> vcoUsed{true, false, false};
     float gain = 0.0f, targetGain = 1.0f, gainStep = 0.001f, modWheel = 0.0f;
     std::optional<double> lastNote;                           // S5.27: the newest note played (semitones from C4)
+    KeyTable keyTable = equalKeys();                          // Spec S5.55
     float panNow = 0.0f, spreadNow = 0.0f, panStep = 0.001f;  // Spec S5.25: glided Pan and Spread
     bool panPatched = false;                                  // out.pan has a cable
     double cutoffLog2 = std::log2(18000.0), cutoffTarget = std::log2(18000.0), cutoffStep = 0.01;

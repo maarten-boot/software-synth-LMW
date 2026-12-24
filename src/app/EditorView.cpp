@@ -708,6 +708,10 @@ std::string LMWSynthEditor::presetsText(const std::vector<std::string>& modules)
     {
         s += "fm6\tOwn\t" + f.getFileNameWithoutExtension().toStdString() + "\n";
     }
+    for (const auto& b : lmw::dsp::builtInScales())
+    {
+        s += "scale\t" + std::string(b.group) + "\t" + std::string(b.name) + "\n";  // S5.55
+    }
     return s;
 }
 
@@ -764,6 +768,22 @@ std::string LMWSynthEditor::runPreset(const std::string& text)
             }
         }
         return "no steps preset named " + rest;
+    }
+    if (sameText(first, "scale"))
+    {  // Spec S5.55: a built-in scale with its Root, or off
+        if (sameText(rest, "off"))
+        {
+            const LMWSynthProcessor::ScopedStep step(processor, "scale off");
+            processor.setScaleParameter(lmw::param::scaleOn, 0.0f);
+            return {};
+        }
+        const auto* b = LMWSynthProcessor::scaleNamed(rest);
+        if (b == nullptr)
+        {
+            return "no scale named " + rest;
+        }
+        std::string why;
+        return processor.chooseScale(lmw::dsp::makeScale(*b), b->root, &why) ? std::string() : why;
     }
     if (sameText(first, "fm6") && fm6View)
     {  // Spec S5.50 (Phase 111): an FM 6 preset (built-in or own); fm6.on stays
@@ -848,7 +868,7 @@ std::string LMWSynthEditor::runPreset(const std::string& text)
         if (sameText(t, "Default"))
         {
             processor.renameStep("preset Default");
-            ok = processor.applySound("Default", {}, {}, error);
+            ok = processor.applyInstrument("Default", {}, {}, {}, error);
             found = true;
         }
         for (const auto& ins : lmw::instruments::builtIn())
@@ -861,7 +881,8 @@ std::string LMWSynthEditor::runPreset(const std::string& text)
                 {
                     values[id] = value;
                 }
-                ok = processor.applySound(juce::String::fromUTF8(ins.name.c_str()), values, ins.cables, error);
+                ok = processor.applyInstrument(juce::String::fromUTF8(ins.name.c_str()), values, ins.cables, ins.scale,
+                                               error);
                 found = true;
             }
         }
@@ -903,6 +924,7 @@ std::string LMWSynthEditor::viewText() const
     s += std::string("rings ") + (settings.socketRings ? "on" : "off") + "\n";
     s += std::string("gradient ") + (settings.panelGradient ? "on" : "off") + "\n";  // Spec S6.30
     s += std::string("scope ") + (settings.scope ? "on" : "off") + "\n";             // Spec S6.32
+    s += std::string("keep_scale ") + (settings.keepScale ? "on" : "off") + "\n";    // Spec S5.55
     s += std::string("unused ") + (hideUnused ? "hide" : "show") + "\n";             // Spec S6.33
     if (matrix)
     {  // Spec S6.48
@@ -1357,6 +1379,16 @@ std::string LMWSynthEditor::applyView(const std::string& text)
             (key == "scales" ? settings.showScales : settings.socketRings) = value == "on";
             saveConfig();
             applyAids();
+        }
+        else if (key == "keep_scale")
+        {  // Spec S5.55 J (also saved to config.ini)
+            if (value != "on" && value != "off")
+            {
+                return "bad keep_scale: " + value + " (on or off)";
+            }
+            settings.keepScale = value == "on";
+            saveConfig();
+            processor.setKeepScale(settings.keepScale);
         }
         else if (key == "gradient")
         {  // Spec S6.30 (also saved to config.ini)

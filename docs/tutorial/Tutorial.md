@@ -508,6 +508,11 @@ Time 30 ms, Feedback 70 %: a short metallic repeat (a slap echo).
    jump to the next thing you changed, *Events* for the presets you loaded, *Go to* 1:30; *Stop* goes back to the
    start. *Exit* keeps the replayed sound; *Undo* "Replay" brings back yours. Switch it off again in the same menu if
    you do not want to keep sessions.
+7. *Presets › World › Ney (Rast)*: play C D E F G on the white keys. E sounds between E flat and E: a
+   [maqam](../Terms.md#scale-tuning), not a wrong note. The *Scale* button on KEYS shows it; click it › *Off* and play
+   the same keys, then choose *Maqam & Persian › Maqam Rast* again and another *Root*. *Gamelan (slendro)* has five
+   notes per octave, on the black keys. *Keep scale when choosing an instrument* plays any other sound in the scale
+   you chose.
 
    ![The header while a session replays: the red ▶ Replay button left of the CPU meter](../images/lesson10-lamp.png)
 

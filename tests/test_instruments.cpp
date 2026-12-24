@@ -126,17 +126,15 @@ int main()
             }
             CHECK(lower.size() == list.size());
         }
-        CHECK(
-            perFamily["Woodwinds"] ==
-                21 &&  // + Oboe, Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81), + Clarinet (additive) (user
-                       // 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
-            perFamily["Brass"] == 8 &&  // + Trumpet (additive), French horn (additive), Trombone (L61)
-            perFamily["Strings"] == 5 &&
-            perFamily["Keyboards"] == 18                // Strings + Erhu (additive) (L61, Phase 82)
-            && perFamily["Plucked & mallets"] == 19 &&  // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), +
-                                                        // Koto, Kalimba (additive) (L61, Phase 82)
-            perFamily["Percussion"] == 9 && perFamily["Voices"] == 2 &&
-            perFamily["Synth"] == 11);  // + the FM 6 ones (S5.50, Phase 111)
+        CHECK(perFamily["Woodwinds"] == 22 &&  // + Ney (Rast) (S5.55), + Oboe, Shakuhachi, Bansuri, Duduk (additive)
+                                               // (L61, Phase 81), + Clarinet (additive) (user 2026-12-13), + Pan flute
+                                               // (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
+              perFamily["Brass"] == 8 &&       // + Trumpet (additive), French horn (additive), Trombone (L61)
+              perFamily["Strings"] == 5 && perFamily["Keyboards"] == 19  // Strings + Erhu (additive) (L61, Phase 82)
+              && perFamily["Plucked & mallets"] == 23 &&  // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), +
+                                                          // Koto, Kalimba (additive) (L61, Phase 82)
+              perFamily["Percussion"] == 9 && perFamily["Voices"] == 2 &&
+              perFamily["Synth"] == 11);  // + the FM 6 ones (S5.50, Phase 111)
         auto value = [&](const std::string& name, const std::string& id)
         {
             for (const auto& i : list)
@@ -218,13 +216,32 @@ int main()
     CHECK(instruments::rangeText("Celesta").rfind("Celesta: most natural from C4 to C8.", 0) == 0);
     CHECK(instruments::rangeText("Default").empty() && instruments::rangeText("My patch").empty());
     std::printf("%zu built-in instrument presets\n", list.size());
-    CHECK(
-        list.size() ==
-        93);  // + eight of S5.51 (Phase 112), + ten FM 6 ones (S5.50, Phase 111), + Gamelan, Steel pan, Vibraphone
-              // (additive) (L61, Phase 84), + Koto, Kalimba, Erhu (additive) (L61, Phase 82), + 7 brass and woodwinds
-              // (additive) (L61, Phase 81), + Clarinet (additive), Organ (additive), Bells (additive) (user
-              // 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44)
-              // + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
+    CHECK(list.size() ==
+          99);  // + six in their own scale (S5.55, Phase 117), + eight of S5.51 (Phase 112), + ten FM 6 ones (S5.50,
+                // Phase 111), + Gamelan, Steel pan, Vibraphone (additive) (L61, Phase 84), + Koto, Kalimba, Erhu
+                // (additive) (L61, Phase 82), + 7 brass and woodwinds (additive) (L61, Phase 81), + Clarinet
+                // (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute (additive), Ocarina
+                // (S5.44 H), + Recorder (additive), Flute (additive) (S5.44)
+                // + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
+    {           // S5.55: the tuned ones name a built-in scale and switch it on
+        int scaled = 0;
+        for (const auto& i : list)
+        {
+            if (i.scale.empty())
+            {
+                continue;
+            }
+            ++scaled;
+            CHECK(dsp::findBuiltInScale(i.scale) != nullptr);
+            bool on = false;
+            for (const auto& [k, v] : i.values)
+            {
+                on = on || (k == "keys.scale" && v == "On");
+            }
+            CHECK(on);
+        }
+        CHECK(scaled == 6);
+    }
     {  // S7.13: the World group, 13 instruments; + Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81); + Koto,
        // Kalimba, Erhu (additive) (Phase 82); + Gamelan, Steel pan (additive) (Phase 84)
         int world = 0;
@@ -232,7 +249,8 @@ int main()
         {
             world += i.group == "World" ? 1 : 0;
         }
-        CHECK(world == 26);  // + Singing bowl, Balafon, Harmonium, Santur, Ney (S5.51)
+        CHECK(world == 31);  // + Gamelan (slendro, pelog), Balafon (7-tone), Santur (Shur), Ney (Rast) (S5.55), +
+                             // Singing bowl, Balafon, Harmonium, Santur, Ney (S5.51)
         for (const char* n : {"Shakuhachi",
                               "Bansuri",
                               "Pan flute",

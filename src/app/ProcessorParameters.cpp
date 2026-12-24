@@ -637,5 +637,16 @@ APVTS::ParameterLayout LMWSynthProcessor::createLayout(std::map<std::string, Flo
     l.add(f(P::vca2Initial, "VCA 2 Initial", Range(0.0f, 1.0f), 0.0f, percent),
           f(P::vca2Tremolo, "VCA 2 Tremolo", Range(0.0f, 1.0f), 0.0f, percent),
           f(P::vca2Velocity, "VCA 2 Velocity", Range(0.0f, 1.0f), 0.0f, percent));
+    {  // Spec S5.55: the scale on / off, its Root, the concert pitch (added last)
+        juce::StringArray roots;
+        for (const auto* n : lmw::dsp::rootNames)
+        {
+            roots.add(n);
+        }
+        l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::scaleOn, 1}, "Scale",
+                                                           juce::StringArray{"Off", "On"}, 0),
+              std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{P::scaleRoot, 1}, "Scale Root", roots, 0),
+              f(P::a4, "A4", Range(400.0f, 480.0f), 440.0f, hertz));
+    }
     return l;
 }

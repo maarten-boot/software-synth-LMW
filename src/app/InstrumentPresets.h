@@ -10,6 +10,8 @@
 #include "app/Fm6Presets.h"
 #include "app/ModulePresets.h"
 #include "dsp/Layer.h"  // noteName
+#include "dsp/Scale.h"
+#include <algorithm>
 #include <array>
 #include <string>
 #include <string_view>
@@ -26,6 +28,7 @@ struct Instrument
     std::string cables;                                       // cable text (PatchText.h); empty = none
     std::string group = {};                                   // "" = the main list, "World" = Presets > World (S7.13)
     std::string family = {};                                  // S7.16: Presets > <family> (world ones there too)
+    std::string scale = {};                                   // S5.55: its built-in scale; "" = equal temperament
 };
 
 // Spec S7.16: the families of the Presets menu, in menu order (World is its own submenu after them).
@@ -124,6 +127,19 @@ inline std::vector<std::pair<std::string, std::string>> join(std::vector<std::pa
 }  // namespace detail
 
 // Built-in instruments, in menu order. Starting points, not models of the real instruments.
+// Spec S5.55 J: an instrument in a scale of its own, made from another one.
+struct Tuned
+{
+    std::string_view name, from, scale, a4;
+};
+
+inline constexpr std::array<Tuned, 6> tuned{{{"Gamelan (slendro)", "Gamelan (additive)", "Slendro", ""},
+                                             {"Gamelan (pelog)", "Gamelan (additive)", "Pelog", ""},
+                                             {"Balafon (7-tone)", "Balafon", "Equal 7-tone", ""},
+                                             {"Santur (Shur)", "Santur", "Dastgah Shur", ""},
+                                             {"Ney (Rast)", "Ney", "Maqam Rast", ""},
+                                             {"Harpsichord (meantone)", "Harpsichord (FM 6)", "Meantone", "415"}}};
+
 inline const std::vector<Instrument>& builtIn()
 {
     using detail::fromModules;
@@ -1244,6 +1260,30 @@ inline const std::vector<Instrument>& builtIn()
                 }
             }
         }
+        // Spec S5.55 J (Phase 117): instruments in their own tuning, else as the one they are made from.
+        for (const auto& t : tuned)
+        {
+            const auto from = std::find_if(v.begin(), v.end(),
+                                           [&t](const Instrument& i)
+                                           {
+                                               return i.name == t.from;
+                                           });
+            if (from == v.end())
+            {
+                continue;
+            }
+            Instrument i = *from;
+            i.name = std::string(t.name);
+            i.scale = std::string(t.scale);
+            const auto* b = dsp::findBuiltInScale(t.scale);
+            i.values.emplace_back("keys.scale", "On");
+            i.values.emplace_back("keys.root", dsp::rootNames[static_cast<std::size_t>(b != nullptr ? b->root : 0)]);
+            if (!t.a4.empty())
+            {
+                i.values.emplace_back("keys.a4", std::string(t.a4));
+            }
+            v.push_back(std::move(i));
+        }
         return v;
     }();
     return list;
@@ -1314,6 +1354,13 @@ inline Range rangeOf(std::string_view name, std::string_view family) noexcept
                                                               {"Hand drum", {48, 72}},
                                                               {"Tabla", {48, 72}},
                                                               {"Wood block", {60, 84}}};
+    for (const auto& t : tuned)
+    {  // S5.55: as the instrument it is made from
+        if (t.name == name)
+        {
+            name = t.from;
+        }
+    }
     for (const auto& [n, r] : own)
     {
         if (n == name)
@@ -1352,7 +1399,14 @@ inline std::string rangeText(std::string_view name)
         {"Santur", "Fast repeated strokes; the strings ring on after key up."},
         {"Timpani", "One or two notes at a time; harder is brighter; repeat a key for a roll."},
         {"Ney", "One voice: legato lines; softer notes have more air; the mod wheel blows harder."},
-        {"Cor anglais", "One voice: legato lines; the mod wheel blows harder."}};
+        {"Cor anglais", "One voice: legato lines; the mod wheel blows harder."},
+        {"Gamelan (slendro)", "Slendro on the black keys, from F sharp."},
+        {"Gamelan (pelog)", "Pelog on the white keys, from C."},
+        {"Balafon (7-tone)", "Seven equal steps on the white keys."},
+        {"Santur (Shur)", "Shur on D: E is about a third of a tone low, A flat plays A koron."},
+        {"Ney (Rast)", "Rast on C: E and B are half-flat. Root moves it."},
+        {"Harpsichord (meantone)",
+         "A4 = 415 Hz, a semitone low; pure thirds from E flat to G sharp, best in C, G, D, F."}};
     for (const auto& i : builtIn())
     {
         if (i.name != name || i.family == "Synth")

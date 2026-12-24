@@ -461,6 +461,21 @@
      "id": "voice.count",
      "label": "Voices",
      "tip": "Number of voices. Keyboard, computer keys and MIDI play the voices;\nthe sockets below give each voice's pitch, gate and velocity."
+    },
+    {
+     "id": "keys.scale",
+     "label": "Scale",
+     "tip": "On: every key gets its pitch from the chosen scale (just intonation, maqam, slendro, a Scala file ...). Off: equal temperament. Held notes keep their pitch"
+    },
+    {
+     "id": "keys.root",
+     "label": "Root",
+     "tip": "The key the scale starts on; it keeps its normal pitch. Without effect with a key mapping (.kbm)"
+    },
+    {
+     "id": "keys.a4",
+     "label": "A4",
+     "tip": "Concert pitch: the frequency of A4 (415 Hz baroque, 442 Hz many orchestras); moves every key, also with Scale Off"
     }
    ],
    "sockets": [
@@ -12781,6 +12796,46 @@
    "max": 1.0,
    "default": 0.0,
    "unit": "%",
+   "scale": "lin"
+  },
+  {
+   "id": "keys.scale",
+   "name": "Scale",
+   "kind": "choice",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "default": "Off"
+  },
+  {
+   "id": "keys.root",
+   "name": "Scale Root",
+   "kind": "choice",
+   "choices": [
+    "C",
+    "C#",
+    "D",
+    "Eb",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "Ab",
+    "A",
+    "Bb",
+    "B"
+   ],
+   "default": "C"
+  },
+  {
+   "id": "keys.a4",
+   "name": "A4",
+   "kind": "float",
+   "min": 400.0,
+   "max": 480.0,
+   "default": 440.0,
+   "unit": "Hz",
    "scale": "lin"
   }
  ],

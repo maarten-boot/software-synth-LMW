@@ -243,7 +243,9 @@ Tutorial: Lesson 4.
 ![KEYS](images/modules/keys.png)
 
 Where the notes come from: the on-screen [keyboard](Terms.md#keyboard), the computer keys and MIDI. Its sockets
-give each voice's pitch, gate, velocity and the mod wheel. Voices sets the [polyphony](Terms.md#polyphony). Glide,
+give each voice's pitch, gate, velocity and the mod wheel. Voices sets the [polyphony](Terms.md#polyphony). The Scale
+button opens a menu with the [scales](Terms.md#scale-tuning), Load Scala file, the [root](Terms.md#root), the keys a short scale
+lies on, the [concert pitch](Terms.md#concert-pitch) A4 and "Keep scale when choosing an instrument". Glide,
 the bend range and the wheels are on the bar left of the keyboard:
 
 ![The keyboard bar](images/modules/keyboard.png)
@@ -252,6 +254,9 @@ the bend range and the wheels are on the bar left of the keyboard:
 | Setting | Parameter | Range | Default | What it does |
 |---|---|---|---|---|
 | Voices | `voice.count` | 1 to 32 | 8 | Number of voices. Keyboard, computer keys and MIDI play the voices; the sockets below give each voice's pitch, gate and velocity. |
+| Scale | `keys.scale` | Off / On | Off | On: every key gets its pitch from the chosen scale (just intonation, maqam, slendro, a Scala file ...). Off: equal temperament. Held notes keep their pitch |
+| Root | `keys.root` | C / C# / D / Eb / E / F / F# / G / Ab / A / Bb / B | C | The key the scale starts on; it keeps its normal pitch. Without effect with a key mapping (.kbm) |
+| A4 | `keys.a4` | 400 to 480 Hz | 440 Hz | Concert pitch: the frequency of A4 (415 Hz baroque, 442 Hz many orchestras); moves every key, also with Scale Off |
 
 | Socket | In / out | Type | Normally | What it is for |
 |---|---|---|---|---|

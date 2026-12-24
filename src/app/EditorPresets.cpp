@@ -430,6 +430,10 @@ void LMWSynthEditor::loadPatch()
                                      safe->showError("Load patch", file.getFileName() + ": " + error);
                                      return;
                                  }
+                                 if (error.isNotEmpty())
+                                 {  // S5.55: an unreadable scale
+                                     safe->showError("Load patch", file.getFileName() + ": " + error);
+                                 }
                                  if (safe->processor.patchName().isEmpty())
                                  {
                                      safe->processor.setPatchName(file.getFileNameWithoutExtension());
@@ -648,7 +652,7 @@ void LMWSynthEditor::showInstrumentMenu(juce::Component* target)
             if (result == 1)
             {
                 safe->processor.renameStep("preset Default");
-                ok = safe->processor.applySound("Default", {}, {}, error);
+                ok = safe->processor.applyInstrument("Default", {}, {}, {}, error);
             }
             else if (result == 2)
             {
@@ -667,13 +671,14 @@ void LMWSynthEditor::showInstrumentMenu(juce::Component* target)
                 {
                     values[id] = value;  // later entries win
                 }
-                ok = safe->processor.applySound(juce::String::fromUTF8(ins.name.c_str()), values, ins.cables, error);
+                ok = safe->processor.applyInstrument(juce::String::fromUTF8(ins.name.c_str()), values, ins.cables,
+                                                     ins.scale, error);
             }
             else if (result >= 1000 && result < 1000 + own.size())
             {
                 const auto file = own[result - 1000];
                 ok = safe->processor.loadPatchText(file.loadFileAsString(), error, true);
-                if (!ok)
+                if (error.isNotEmpty())
                 {
                     error = file.getFileName() + ": " + error;
                 }
@@ -683,9 +688,9 @@ void LMWSynthEditor::showInstrumentMenu(juce::Component* target)
                 safe->processor.renameStep("Lesson " + std::to_string(result - 2000));
                 ok = safe->applyLesson(result - 2000, error);
             }
-            if (!ok)
+            if (!ok || error.isNotEmpty())
             {
-                safe->showError("Cannot use this preset", error);
+                safe->showError(ok ? "Preset" : "Cannot use this preset", error);
             }
             safe->refreshPatchInfo();
             safe->repaint();
@@ -963,7 +968,7 @@ bool LMWSynthEditor::applyLesson(int number, juce::String& error)
         {
             values[id] = value;  // the lesson's changes win
         }
-        if (!processor.applySound(name, values, cables, error))
+        if (!processor.applyInstrument(name, values, cables, {}, error))
         {
             return false;
         }

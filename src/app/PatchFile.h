@@ -7,7 +7,7 @@
 //   name = Fat bass
 //
 //   [parameters]
-//   vcf1.cutoff = 1800        # 1.80 kHz      ('#' starts a comment outside [notes])
+//   vcf1.cutoff = 1800        # 1.80 kHz      ('#' at the start or after a space: a comment, not in [notes])
 //   vco1.wave = Saw
 //
 //   [cables]
@@ -23,6 +23,10 @@
 //
 //   [layer cables]
 //   vcf1.cutoff = lfo1.out@0.2
+//
+//   [scale]                       # Spec S5.55: the scale, its Scala files line by line (Scale.h)
+//   name = Maqam Rast
+//   scl = 351.
 //
 //   [notes]
 //   Free text, kept exactly - also lines that start with '#' or '['. Always the last section.
@@ -66,6 +70,7 @@ struct Patch
     std::string playerFile;      // Spec S5.37: the PLAYER's MIDI file (path), empty = none
     std::string drums;           // Spec S5.39: the DRUMS pattern ("t1 = x..." lines), empty = none
     std::string steps;           // Spec S5.49: the STEPS pattern ("t1 = C4/8 ..." lines), empty = none
+    std::string scale;           // Spec S5.55: the scale (Scale.h scaleText()), empty = none
     std::string notes;
 };
 
@@ -170,6 +175,10 @@ inline std::string write(const Patch& p)
     {
         out += "\n[steps]\n" + p.steps;  // S5.49 (its lines end with a newline)
     }
+    if (!p.scale.empty())
+    {
+        out += "\n[scale]\n" + p.scale;  // S5.55 (its lines end with a newline)
+    }
     out += "\n[notes]\n" + p.notes;
     return out;
 }
@@ -190,6 +199,7 @@ inline std::optional<Patch> parse(std::string_view text)
         LayerCables,
         Drums,
         Steps,
+        Scale,
         Unknown
     } section = Section::Header;
     while (!text.empty())
@@ -250,6 +260,19 @@ inline std::optional<Patch> parse(std::string_view text)
             section = Section::Steps;
             continue;
         }  // S5.49
+        if (line == "[scale]")
+        {
+            section = Section::Scale;
+            continue;
+        }  // S5.55
+        if (section == Section::Scale && !(line.size() >= 2 && line.front() == '['))
+        {  // S5.55: kept whole (a Scala line may hold a '#')
+            if (!line.empty() && line.front() != '#')
+            {
+                p.scale += std::string(raw) + "\n";
+            }
+            continue;
+        }
         if (section == Section::Steps)
         {  // S5.49: kept whole ("C#4" holds a '#')
             if (!line.empty() && line.front() != '#')
@@ -264,9 +287,13 @@ inline std::optional<Patch> parse(std::string_view text)
             continue;
         }  // newer: skipped
         std::string_view content = line;
-        if (const auto hash = content.find('#'); hash != std::string_view::npos)
-        {
-            content = content.substr(0, hash);
+        for (auto hash = content.find('#'); hash != std::string_view::npos; hash = content.find('#', hash + 1))
+        {  // S5.55: only at the start or after a space ("keys.root = F#")
+            if (hash == 0 || content[hash - 1] == ' ' || content[hash - 1] == '\t')
+            {
+                content = content.substr(0, hash);
+                break;
+            }
         }
         const auto eq = content.find('=');
         if (eq == std::string_view::npos)
@@ -316,6 +343,7 @@ inline std::optional<Patch> parse(std::string_view text)
                 break;
             case Section::LayerCables: p.layer->cables.emplace_back(key, value); break;
             case Section::Drums: p.drums += key + " = " + value + "\n"; break;
+            case Section::Scale:
             case Section::Unknown: break;
         }
     }

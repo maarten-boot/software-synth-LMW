@@ -474,6 +474,11 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                         routing)},
              {}});
     }
+    scaleButton = std::make_unique<ScaleButton>(*this);  // Spec S5.55
+    rackArea->addAndMakeVisible(*scaleButton);
+    processor.setKeepScale(settings.keepScale);
+    Item scaleItem;
+    scaleItem.custom = scaleButton.get();
     const std::size_t keysPanel = groups.size();  // Spec S5.8; 2 columns for 3 sockets
     groups.push_back({"KEYS",
                       2,
@@ -483,7 +488,8 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
                                     return juce::String(
                                         "Number of voices. Keyboard, computer keys and MIDI play the voices;\n"
                                         "the sockets below give each voice's pitch, gate and velocity.");
-                                })},
+                                }),
+                       scaleItem},
                       {},
                       2});
     // Spec S5.43: ENV pages Basic (A D S R), Shape (the three curves and the drawing), Time (Delay, Vary).
@@ -2792,6 +2798,15 @@ void LMWSynthEditor::timerCallback()
         fxSchematic->poll(processor.schematicLayout());  // S6.31
     }
     pollRackLayout();  // Spec S7.19 U
+    if (const auto now = scaleShown(); now != shownScale)
+    {  // Spec S5.55
+        shownScale = now;
+        scaleButton->repaint();
+        if (panelPopup)
+        {
+            panelPopup->repaint();
+        }
+    }
     if (++presetLabelTick >= 8)
     {
         presetLabelTick = 0;

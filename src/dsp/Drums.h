@@ -184,7 +184,7 @@ public:
         p.decay = std::max(0.02, p.decay * t.decay);
         toneLevel = p.level;
         p.level = 1.0;
-        res.tune(p, 60);
+        res.tune(p, 0.0);
         res.strike(p, velocity);
         noiseLevel = rec.noise * velocity;
         noiseEnv = noiseLevel > 0.0 ? 1.0 : 0.0;

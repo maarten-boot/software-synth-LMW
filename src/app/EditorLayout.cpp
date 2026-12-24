@@ -715,6 +715,12 @@ void LMWSynthEditor::PanelPopup::copyItem(const Item& src)
     i.choice2 = copyChoice(src.choice2);
     i.choice3 = copyChoice(src.choice3);
     i.boxOnTop = src.boxOnTop;
+    if (src.custom != nullptr && src.custom == editor.scaleButton.get())
+    {  // Spec S5.55
+        scale = std::make_unique<ScaleButton>(editor);
+        addAndMakeVisible(*scale);
+        i.custom = scale.get();
+    }
     items.push_back(i);
 }
 
@@ -1743,7 +1749,8 @@ void LMWSynthEditor::layoutItem(const Item& item, juce::Rectangle<int> column) c
     column.reduce(byW(4, 2), 0);
     if (item.custom != nullptr)
     {
-        item.custom->setBounds(column.reduced(0, m.gap / 2));
+        // S5.55: the Scale button's label at the height of the faders' labels
+        item.custom->setBounds(item.custom->getTitle() == "Scale" ? column : column.reduced(0, m.gap / 2));
         return;
     }  // S5.43
     if (item.fader != nullptr && item.choice != nullptr && item.boxOnTop)

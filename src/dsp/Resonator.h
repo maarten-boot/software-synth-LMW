@@ -75,11 +75,10 @@ public:
         excite = 0;
     }
 
-    // The coefficients for this note (call at the note-on and when the parameters change).
-    void tune(const ResParams& p, int note) noexcept
+    // The coefficients for this pitch in semitones from C4 (call at the note-on and when the parameters change).
+    void tune(const ResParams& p, double semitones) noexcept
     {
-        const double hz =
-            std::clamp(p.tune, 20.0, 2000.0) * std::exp2(std::clamp(p.key, 0.0, 1.0) * (note - 60) / 12.0);
+        const double hz = std::clamp(p.tune, 20.0, 2000.0) * std::exp2(std::clamp(p.key, 0.0, 1.0) * semitones / 12.0);
         const auto m = static_cast<std::size_t>(std::clamp(static_cast<int>(p.model), 0, 4));
         const double stretch =
             0.85 + 0.3 * std::clamp(p.spread, 0.0, 1.0);  // ratio^stretch: 0.5 -> exactly the model's

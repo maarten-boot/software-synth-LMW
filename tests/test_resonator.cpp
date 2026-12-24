@@ -27,7 +27,7 @@ static std::vector<float> ring(const ResParams& p, int note, float vel, int n)
 {
     Resonator r;
     r.prepare(sr);
-    r.tune(p, note);
+    r.tune(p, note - 60);
     r.strike(p, vel);
     std::vector<float> x(static_cast<std::size_t>(n));
     for (auto& v : x)
@@ -146,7 +146,7 @@ int main()
         p.strike = ResStrike::Click;
         Resonator r;
         r.prepare(sr);
-        r.tune(p, 60);
+        r.tune(p, 0.0);
         std::vector<float> x(9600);
         for (std::size_t i = 0; i < x.size(); ++i)
         {
