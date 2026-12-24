@@ -14,8 +14,7 @@ Last crosscheck 2026-12-20 (before release 1.18.0: S7.19 AI–AT Session button 
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
-| 116 | Plugin window size (Plan L68): the first window in a DAW fits the screen, a dragged size is kept with the project | S6.49 (A … C) | in progress |
-| 117 | Scales per patch (Plan L70): 16 built-in scales, Scala files, Root, A4, six instruments | S5.55 (A … L) | confirmed 2026-12-24, after 116 |
+| 117 | Scales per patch (Plan L70): 16 built-in scales, Scala files, Root, A4, six instruments | S5.55 (A … L) | in progress |
 | 22e | Later: OpenAI-compatible providers (base URL, model, key; e.g. Ollama locally, free and offline, weaker at tool use) | S12 | later |
 | L67 | STEPS record durations (user 2026-12-22: "later we will discuss the red button and the duration: allow relative time while recording, so the steps rec knows one key press is n times longer than the shortest press, and auto quantize into proper relative duration") | S5.49 | to discuss, after playing with STEPS |
 | L71 | FM 6: in / out sockets per operator (S5.52 choice A b), once Custom has been played with | S5.52 | open |

@@ -707,9 +707,11 @@ private:
     void setViewSize(lmw::ui::ViewSize v);  // Spec S6.34 (S6.4: setCompact)
     void setPanelGap(int px);               // Spec S6.34: Menu > Panel gap
     lmw::ui::ViewSize viewSize = lmw::ui::ViewSize::Normal;
-    // Window size from metrics and row count (Spec S6.16): the minimum the rack needs; the window grows to it,
-    // and with `shrink` (the plugin's Compact / keyboard toggles) is set to it.
+    // Window size from metrics and row count (Spec S6.16): the standalone grows to the minimum; with `shrink` (the
+    // plugin: opened, View size, gap, keyboard) the size the user dragged, else what fits the screen (S6.49).
     void updateSize(bool shrink = false);
+    lmw::ui::WindowPx screenSize() const;             // Spec S6.49
+    bool sizeReady = false, ownSize = false;          // S6.49: the constructor is done; updateSize sets the size itself
     int screenColumns(const Metrics& metrics) const;  // S6.16: columns that fit on the widest screen
     bool standalone() const;
     int defaultMaxColumns = 0;

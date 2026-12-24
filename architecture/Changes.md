@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-24: Plugin in a DAW: the window now opens at a size that fits your screen (at most 90 % of it; the rack scrolls), not as wide as all panels unfolded. Drag it to the size you like: that size is kept with the DAW project, also when you change the View size or the panel gap or hide the keyboard. The standalone still fills the screen.
 
 ## 1.20.0 (2026-12-24)
 - 2026-12-24: Patches and saved settings from 1.19.0 load unchanged and sound the same. The other way: a patch saved in 1.20.0 opens in 1.19.0 only if no cable goes to one of the new sockets (FM 6, ENV 3, ENV 4, VCA 2), and FM 6 is then missing from its sound (E-piano (FM 6) or Celesta stay silent); symbols you moved on the Schematic are back at their standard places there.

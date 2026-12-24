@@ -187,6 +187,19 @@ int LMWSynthEditor::screenColumns(const Metrics& metrics) const
     return widest > 0 ? (widest - 2 * (metrics.gap + 2) - 6 * metrics.gap) / metrics.colW : 0;
 }
 
+// Spec S6.49: the work area of the display the window is on, before it is shown the main one; 0 x 0 without a display.
+lmw::ui::WindowPx LMWSynthEditor::screenSize() const
+{
+    const auto& displays = juce::Desktop::getInstance().getDisplays();
+    const auto* d = getPeer() != nullptr ? displays.getDisplayForRect(getScreenBounds()) : displays.getPrimaryDisplay();
+    if (d == nullptr)
+    {
+        return {};
+    }
+    const auto area = d->userBounds.toNearestInt();
+    return {area.getWidth(), area.getHeight()};
+}
+
 void LMWSynthEditor::updateSize(bool shrink)
 {
     // Width of the widest row, at least that of the default layout, so moving panels never makes
@@ -196,7 +209,12 @@ void LMWSynthEditor::updateSize(bool shrink)
     {
         for (const auto& row : *rows)
         {
-            width = std::max(width, rack->rowColumns(row) * m.colW + (static_cast<int>(row.size()) - 1) * panelGap);
+            int w = (static_cast<int>(row.size()) - 1) * panelGap;
+            for (const int i : row)
+            {
+                w += groups[static_cast<std::size_t>(i)].columns() * m.colW;  // S6.49: a folded one as folded
+            }
+            width = std::max(width, w);
         }
     }
     const int rows = static_cast<int>(rack->rows().size());
@@ -223,7 +241,25 @@ void LMWSynthEditor::updateSize(bool shrink)
     }
 #endif
     const bool first = getWidth() == 0 || getHeight() == 0;
-    setSize(shrink || first ? fitW : std::max(getWidth(), minW), shrink || first ? fitH : std::max(getHeight(), minH));
+    lmw::ui::WindowPx size{std::max(getWidth(), minW), std::max(getHeight(), minH)};
+    if (standalone())
+    {
+        if (shrink || first)
+        {
+            size = {fitW, fitH};
+        }
+    }
+    else if (shrink || first)
+    {  // Spec S6.49: in a DAW the size the user dragged, else what fits the screen
+        const auto screen = screenSize();
+        const auto kept =
+            lmw::ui::parseWindow(processor.state().state.getProperty(kWindowProp).toString().toStdString());
+        size = kept ? lmw::ui::keptWindow(*kept, screen) : lmw::ui::firstWindow({fitW, fitH}, screen);
+    }
+    {
+        const juce::ScopedValueSetter<bool> own(ownSize, true);
+        setSize(size.w, size.h);
+    }
     resized();
     repaint();
 }
@@ -1753,6 +1789,11 @@ void LMWSynthEditor::resized()
     if (!rack)
     {
         return;
+    }
+    if (sizeReady && !ownSize && !standalone())
+    {  // Spec S6.49: dragged (or /view size): kept with the DAW project
+        processor.state().state.setProperty(kWindowProp, juce::String(lmw::ui::windowText({getWidth(), getHeight()})),
+                                            nullptr);
     }
     const int pad = m.gap + 2;
     auto area = getLocalBounds().reduced(pad);

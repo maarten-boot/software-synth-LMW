@@ -13,3 +13,4 @@
 - User: "continue" → nothing open; offered L70, L67, L68, L71.
 - User: "write the spec for scales per patch and the window size fix" → S5.55 and S6.49 proposed.
 - User: "all recommended, start with the window size fix" → both confirmed, spec committed; Phase 116 started.
+- User: "commit 116 when all pass, then start Phase 117" → 80/80 tests, host test, 93 of 93 loudness; 116 committed; 117 started.

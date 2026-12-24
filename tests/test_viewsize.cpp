@@ -98,6 +98,21 @@ int main()
         }
         CHECK(writeConfig(Settings{}).find("gap = 5") != std::string::npos);
     }
+    {  // T-S6.49-window: the plugin window's first size, a kept size, their text.
+        CHECK((firstWindow({1890, 1540}, {1920, 1080}) == WindowPx{1728, 972}));   // 90 % of the screen
+        CHECK((firstWindow({3964, 1540}, {1920, 1040}) == WindowPx{1728, 936}));   // unfolded: the same
+        CHECK((firstWindow({1890, 1540}, {3840, 2160}) == WindowPx{1890, 1540}));  // a large screen: the whole rack
+        CHECK((firstWindow({3964, 1540}, {3840, 2160}) == WindowPx{3456, 1540}));
+        CHECK((firstWindow({1890, 1540}, {1366, 768}) == WindowPx{1280, 720}));  // a small one: never below 1280 x 720
+        CHECK((firstWindow({900, 500}, {1920, 1080}) == WindowPx{1280, 720}));
+        CHECK((firstWindow({1890, 1540}, {}) == WindowPx{1890, 1540}));  // no display known
+        CHECK((keptWindow({1500, 900}, {1920, 1080}) == WindowPx{1500, 900}));
+        CHECK((keptWindow({3000, 1800}, {1920, 1080}) == WindowPx{1920, 1080}));  // from a larger screen
+        CHECK((keptWindow({600, 400}, {1920, 1080}) == WindowPx{1280, 720}));
+        CHECK((parseWindow(windowText({1500, 900})) == WindowPx{1500, 900}));
+        CHECK(!parseWindow("") && !parseWindow("1500") && !parseWindow("x y") && !parseWindow("0 900") &&
+              !parseWindow("1500 900 3") && !parseWindow("-5 900"));
+    }
     if (failures == 0)
     {
         std::printf("T-S6.34-view: all checks passed\n");

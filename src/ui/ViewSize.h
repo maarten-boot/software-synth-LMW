@@ -3,7 +3,9 @@
 // rows), Compact (both, the old Compact view of S6.4) and Large (every size x 1.25). The layout sizes of each mode
 // and their names in the config file, the saved state and 9P /view. Pure C++, no JUCE.
 #pragma once
+#include <algorithm>
 #include <array>
+#include <cstdio>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -150,6 +152,52 @@ inline constexpr int defaultPanelGap = 5;
 constexpr bool validPanelGap(int px)
 {
     return px == 0 || px == 2 || px == 5 || px == 10;
+}
+
+// Spec S6.49: the plugin's window in a DAW (px), at least 1280 x 720 (S6.21; the rack scrolls in it).
+struct WindowPx
+{
+    int w = 0, h = 0;
+    bool operator==(const WindowPx&) const = default;
+};
+
+inline constexpr WindowPx smallestWindow{1280, 720};
+
+// The first size: what the rack needs, at most 90 % of the screen's work area (an unknown screen, 0 x 0: no limit).
+constexpr WindowPx firstWindow(WindowPx need, WindowPx screen)
+{
+    const auto fit = [](int n, int s, int least)
+    {
+        return std::max(least, s > 0 ? std::min(n, s * 9 / 10) : n);
+    };
+    return {fit(need.w, screen.w, smallestWindow.w), fit(need.h, screen.h, smallestWindow.h)};
+}
+
+// A size the user chose, on this screen (a project may come from a larger one).
+constexpr WindowPx keptWindow(WindowPx kept, WindowPx screen)
+{
+    const auto fit = [](int n, int s, int least)
+    {
+        return std::max(least, s > 0 ? std::min(n, s) : n);
+    };
+    return {fit(kept.w, screen.w, smallestWindow.w), fit(kept.h, screen.h, smallestWindow.h)};
+}
+
+// The kept size in the saved state (uiWindow): "1400 900"; nothing for anything else.
+inline std::string windowText(WindowPx s)
+{
+    return std::to_string(s.w) + " " + std::to_string(s.h);
+}
+
+inline std::optional<WindowPx> parseWindow(const std::string& s)
+{
+    WindowPx r;
+    char rest = 0;
+    if (std::sscanf(s.c_str(), "%6d %6d%c", &r.w, &r.h, &rest) != 2 || r.w < 1 || r.h < 1)
+    {
+        return std::nullopt;
+    }
+    return r;
 }
 
 }  // namespace lmw::ui

@@ -2176,6 +2176,12 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     rackArea->addAndMakeVisible(*cables);
     cables->setBounds(rackArea->getLocalBounds());
     shownPatchVersion = p.patchVersion();
+    if (!standalone())
+    {  // Spec S6.49: the first size with the panels as they are shown, SEQ, SEQ 2, PLAYER and SINES folded
+        updateSeqCollapse();
+        updateSize(true);
+    }
+    sizeReady = true;
 
     refreshPatchInfo();  // patch name and notes from the saved state
     p.resetKeyboardDisplay();

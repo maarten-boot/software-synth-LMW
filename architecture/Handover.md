@@ -12,8 +12,8 @@
 - Not yet tried by the user by hand: dragging in the FM 6 tab, VCA 2, the eight instruments by ear.
 
 ## Next steps
-- No phase confirmed. To discuss: L67 (STEPS record durations), L68 (plugin window's first size), L70 (scales),
-  L71 (FM 6 operator sockets). On request: L6, L17; later: 22e.
+- Phase 116 (S6.49 plugin window size) done and committed 2026-12-24, not pushed. Phase 117 (S5.55 scales) confirmed, in progress.
+- To discuss: L67 (STEPS record durations), L71 (FM 6 operator sockets). On request: L6, L17; later: 22e.
 
 ## How to run / test
 - Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (80 tests; new: T-S5.53-units, T-S5.52-route).
@@ -32,7 +32,7 @@
   inside a 9P gesture gesture.writing stops that (gestureSet).
 - Live record: a key in the first block after Run is not stamped; scripts wait ~0.5 s after `steps run`.
 - Moving a Plan row to Plan-done: insert into the table (above the "—" rows), never write the file anew; check
-  `wc -l architecture/Plan-done.md` (237 lines now).
+  `wc -l architecture/Plan-done.md` (238 lines now).
 - Tests must build with MSVC (no setenv, no unistd.h). `git fetch` over ssh fails here: read the remote with `gh api`.
 
 ## Files to read first

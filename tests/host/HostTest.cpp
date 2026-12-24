@@ -2670,6 +2670,38 @@ int main(int argc, char* argv[])
         {
             std::printf("editor: %d x %d\n", editor->getWidth(), editor->getHeight());
             CHECK(editor->getWidth() > 600 && editor->getHeight() > 400);
+            {  // T-S6.49-window: the first window fits the screen (at least 1280 x 720).
+                const auto screen =
+                    juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userBounds.toNearestInt();
+                CHECK(editor->getWidth() <= std::max(1280, screen.getWidth() * 9 / 10) &&
+                      editor->getHeight() <= std::max(720, screen.getHeight() * 9 / 10));
+                if (!sockA.empty())
+                {  // a chosen size stays at a View size change and comes back with the project
+                    const int w = editor->getWidth(), h = editor->getHeight();
+                    CHECK(write9P(sockA, {"view"}, "size 1400 800\ncompact on\ngap 10").empty());
+                    CHECK(editor->getWidth() == 1400 && editor->getHeight() == 800);
+                    CHECK(write9P(sockA, {"view"}, "compact off\ngap 5").empty());
+                    CHECK(editor->getWidth() == 1400 && editor->getHeight() == 800);
+                    juce::MemoryBlock project;
+                    a->getStateInformation(project);
+                    auto c = vst3.createInstanceFromDescription(desc, sampleRate, blockSize, error);
+                    CHECK(c != nullptr);
+                    if (c != nullptr)
+                    {
+                        c->setStateInformation(project.getData(), static_cast<int>(project.getSize()));
+                        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+                        std::unique_ptr<juce::AudioProcessorEditor> again(c->createEditorAndMakeActive());
+                        CHECK(again != nullptr && again->getWidth() == 1400 && again->getHeight() == 800);
+                        if (again != nullptr)
+                        {
+                            std::printf("editor after save and load: %d x %d\n", again->getWidth(), again->getHeight());
+                        }
+                        again.reset();
+                        c.reset();
+                    }
+                    CHECK(write9P(sockA, {"view"}, "size " + std::to_string(w) + " " + std::to_string(h)).empty());
+                }
+            }
             // T-S6.16-window: in a host the editor opens at the size the rack needs (normal view, keyboard shown:
             // 1496 x 874 without the standalone title bar) and can be resized.
             std::printf("editor resizable: %d\n", editor->isResizable() ? 1 : 0);
