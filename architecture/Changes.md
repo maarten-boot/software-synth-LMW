@@ -3,9 +3,11 @@
 Changes between releases.
 
 ## Unreleased
+
+## 1.21.0 (2026-12-25)
+- 2026-12-25: Patches and saved settings from 1.20.0 load unchanged and sound the same. The other way: a patch saved in 1.21.0 opens in 1.20.0 too, without its scale, Root and A4: it plays there in equal temperament at 440 Hz.
 - 2026-12-24: Scales: the new Scale button on the KEYS panel tunes the keys. Choose just intonation, Pythagorean, meantone, Werckmeister III, Vallotti, the maqamat Rast, Bayati, Hijaz, Saba and Sikah, Persian Shur, gamelan slendro and pelog, Indian just, seven equal steps or quarter-tone keys, or load a Scala file (.scl, .kbm). Set the Root key and the concert pitch A4 (400 to 480 Hz, also without a scale). Everything that plays the keys follows, SEQ, STEPS, PLAYER and Synth 2 too; the scale is saved in the patch. With Scale Off and A4 at 440 Hz everything sounds as before.
 - 2026-12-24: Six instruments in their own tuning: Gamelan (slendro), Gamelan (pelog), Balafon (7-tone), Santur (Shur), Ney (Rast) and Harpsichord (meantone, A4 = 415 Hz). An instrument brings its scale, the others play equal temperament; "Keep scale when choosing an instrument" in the Scale menu keeps yours.
-- 2026-12-24: A patch with a scale opens in 1.20.0 too, but plays in equal temperament there.
 - 2026-12-24: Plugin in a DAW: the window now opens at a size that fits your screen (at most 90 % of it; the rack scrolls), not as wide as all panels unfolded. Drag it to the size you like: that size is kept with the DAW project, also when you change the View size or the panel gap or hide the keyboard. The standalone still fills the screen.
 
 ## 1.20.0 (2026-12-24)

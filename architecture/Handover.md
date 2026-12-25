@@ -1,21 +1,21 @@
-# Handover (snapshot 2026-12-25, Phase 117 done)
+# Handover (snapshot 2026-12-25, release 1.21.0 prepared)
 
 ## State
-- Release 1.20.0 prepared and committed 2026-12-24 (version, Changes with the upgrade note, S6.10, Plan rows; 80/80 tests,
-  host test): d31ed7a, pushed and tagged v1.20.0; main build 51535830907 green.
-- Release 1.20.0 published 2026-12-24 10:49 UTC (run 51535879567, attempt 2: attempt 1 got no macOS runner; 7 assets).
-- In it since 1.19.0: Phases 108–115 (STEPS panel, FM 6 with tab, presets and Custom algorithms, eight instruments and the
-  range line, ENV 3 / ENV 4, VCA 2) and the C++ formatting (L69). All pushed (ad2b1fa); CI run 51524372699 all green.
-- Crosscheck 2026-12-24: matches (Plan.md line). 1.19.0 patches sound the same (measured with the release build).
-- Releases out: 1.20.0, 1.19.0 (1.18.0 deleted 2026-12-24, tag kept).
-- Ubuntu 24 binary: build-u24/Standalone/LMW-Synth = Phase 115 (still named 1.19.0; same code as 1.20.0).
-- Not yet tried by the user by hand: dragging in the FM 6 tab, VCA 2, the eight instruments by ear.
+- Release 1.21.0 prepared and committed 2026-12-25 (version, Changes with the upgrade note, S6.10, Plan rows; 81/81 tests,
+  host test): the user pushes and tags v1.21.0 (release.yml builds and publishes).
+- In it since 1.20.0: Phase 116 (plugin window size, S6.49) and Phase 117 (scales per patch, S5.55). Both pushed (43d3e3a);
+  CI run 51772971383 all green, macOS too.
+- Crosscheck 2026-12-25: matches (Plan.md line). 1.20.0 patches sound the same (measured with the release build).
+- Releases out: 1.20.0, 1.19.0. After 1.21.0 there are three: propose deleting 1.19.0 (keep the tag) and the CI artifacts
+  older than 14 days; the daily cleanup workflow does it by itself only for releases older than 14 days.
+- Ubuntu 24 binary: build-u24/ (standalone, VST3) = Phase 117 (still named 1.20.0; same code as 1.21.0).
+- Not yet tried by the user by hand: the Scale menu, Load Scala file, the six tuned instruments by ear (Bayati, Hijaz, Saba,
+  Sikah partly derived), the plugin window in a DAW; dragging in the FM 6 tab, VCA 2, the eight instruments of 112.
 
 ## Next steps
-- Phase 116 (S6.49 plugin window size) pushed; CI 51681685560: macOS red (the test expected 1400 x 800 on a small screen), the
-  test is fixed in the 117 commit. Phase 117 (S5.55 scales) done 2026-12-25: after the push watch CI (macOS!).
-- User to try: the Scale menu, a Scala file, the six tuned instruments by ear; the plugin window in a DAW (116).
-- To discuss: L67 (STEPS record durations), L71 (FM 6 operator sockets). On request: L6, L17; later: 22e.
+- After the tag: watch the release run (macOS runners were short for 1.20.0), check the 7 assets, propose the cleanup.
+- No phase confirmed. To discuss: L67 (STEPS record durations), L71 (FM 6 operator sockets). On request: L6, L17; later:
+  22e, MTS-ESP and a scale editor (S5.55 Later).
 
 ## How to run / test
 - Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (81 tests; new: T-S5.55-scale).
