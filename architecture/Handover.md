@@ -1,19 +1,19 @@
-# Handover (snapshot 2026-12-25, release 1.21.0 prepared)
+# Handover (snapshot 2026-12-25, release 1.21.0 published)
 
 ## State
 - Release 1.21.0 prepared and committed 2026-12-25 (version, Changes with the upgrade note, S6.10, Plan rows; 81/81 tests,
-  host test): the user pushes and tags v1.21.0 (release.yml builds and publishes).
+  host test): 94fe30a, pushed and tagged v1.21.0; main build 51789019039 green.
+- Release 1.21.0 published 2026-12-25 13:24 UTC (run 51789045081, first attempt; 7 assets).
 - In it since 1.20.0: Phase 116 (plugin window size, S6.49) and Phase 117 (scales per patch, S5.55). Both pushed (43d3e3a);
   CI run 51772971383 all green, macOS too.
 - Crosscheck 2026-12-25: matches (Plan.md line). 1.20.0 patches sound the same (measured with the release build).
-- Releases out: 1.20.0, 1.19.0. After 1.21.0 there are three: propose deleting 1.19.0 (keep the tag) and the CI artifacts
-  older than 14 days; the daily cleanup workflow does it by itself only for releases older than 14 days.
+- Releases out: 1.21.0, 1.20.0 (1.19.0 deleted 2026-12-25, tag kept); no CI artifacts older than 14 days.
 - Ubuntu 24 binary: build-u24/ (standalone, VST3) = Phase 117 (still named 1.20.0; same code as 1.21.0).
 - Not yet tried by the user by hand: the Scale menu, Load Scala file, the six tuned instruments by ear (Bayati, Hijaz, Saba,
   Sikah partly derived), the plugin window in a DAW; dragging in the FM 6 tab, VCA 2, the eight instruments of 112.
 
 ## Next steps
-- After the tag: watch the release run (macOS runners were short for 1.20.0), check the 7 assets, propose the cleanup.
+- The user tries 1.21.0 by hand (list above); fix what is found.
 - No phase confirmed. To discuss: L67 (STEPS record durations), L71 (FM 6 operator sockets). On request: L6, L17; later:
   22e, MTS-ESP and a scale editor (S5.55 Later).
 
