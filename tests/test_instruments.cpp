@@ -47,7 +47,9 @@ int main(int argc, char** argv)
             std::ifstream f(argv[1], std::ios::binary);
             std::stringstream b;
             b << f.rdbuf();
-            const bool same = b.str() == md;
+            auto text = b.str();  // a Windows checkout may have CR LF line ends
+            text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
+            const bool same = text == md;
             std::printf(same ? "T-S7.21-info: %s as generated\n" : "FAIL: %s differs; write it with --write\n",
                         argv[1]);
             return same ? 0 : 1;
