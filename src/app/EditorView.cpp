@@ -14,6 +14,7 @@
 #include <sys/stat.h>
 #endif
 #include "ThemeDialog.h"
+#include "app/InstrumentInfo.h"
 #include "app/InstrumentPresets.h"
 #include "app/Tutorial.h"
 #include "ui/Theme.h"
@@ -460,14 +461,37 @@ void LMWSynthEditor::refreshPatchInfo()
 // Spec S7.21: one line above the notes while a built-in instrument is loaded; the notes themselves are the user's.
 void LMWSynthEditor::showRangeLine()
 {
-    const auto text = lmw::instruments::rangeText(processor.patchName().toStdString());
-    rangeLine.setText(juce::String::fromUTF8(text.c_str()), juce::dontSendNotification);
+    const auto name = processor.patchName().toStdString();
+    auto text = lmw::instruments::rangeText(name);
+    if (!text.empty())
+    {  // S7.21 B: origin, history, how played
+        if (const auto info = lmw::instruments::infoText(name); !info.empty())
+        {
+            text += "\n" + info;
+        }
+    }
     rangeLine.setFont(juce::FontOptions(m.labelFont + 1.0f));
+    rangeLine.applyFontToAllText(juce::FontOptions(m.labelFont + 1.0f));
+    for (const auto id : {juce::TextEditor::textColourId, juce::TextEditor::backgroundColourId,
+                          juce::TextEditor::outlineColourId, juce::TextEditor::focusedOutlineColourId})
+    {
+        rangeLine.setColour(id, notesEditor.findColour(id));
+    }
+    if (rangeLine.getText().toStdString() != text)
+    {
+        rangeLine.setText(juce::String::fromUTF8(text.c_str()), false);
+    }
     rangeLine.setVisible(currentTab == 3 && !text.empty());
     auto area = notesArea;
     if (!text.empty())
-    {
-        rangeLine.setBounds(area.removeFromTop(juce::roundToInt(2.8f * (m.labelFont + 1.0f))));  // two lines of text
+    {  // as high as its text, at most half the notes area (then it scrolls)
+        juce::AttributedString as;
+        as.append(juce::String::fromUTF8(text.c_str()), juce::FontOptions(m.labelFont + 1.0f));
+        juce::TextLayout layout;
+        layout.createLayout(as, static_cast<float>(area.getWidth() - 24));  // less the margins and a scroll bar
+        const int h = juce::jmin(area.getHeight() / 2, juce::roundToInt(layout.getHeight()) + 14);
+        rangeLine.setBounds(area.removeFromTop(h));
+        area.removeFromTop(4);
     }
     notesEditor.setBounds(area);
 }
@@ -568,7 +592,7 @@ void LMWSynthEditor::showPresetMenu(PresetButton& button)
     menu.setLookAndFeel(&lookAndFeel);  // black on white (Spec S6.2); no greyed-out items
     menu.addSectionHeader(button.panelTitle + " presets");
     menu.addItem(1, "Default");
-    for (std::size_t i = 0; i < builtIn.size(); ++i)
+    for (const auto i : lmw::presetorder::sorted(builtIn))  // S7.22: A–Z
     {
         menu.addItem(100 + static_cast<int>(i), juce::String::fromUTF8(builtIn[i].name.c_str()));
     }
@@ -941,7 +965,13 @@ std::string LMWSynthEditor::viewText() const
          "\n";  // S6.21
     if (currentTab == 3 && rangeLine.isVisible())
     {
-        s += "instrument " + rangeLine.getText().toStdString() + "\n";  // Spec S7.21 (read only)
+        auto lines = juce::StringArray::fromLines(rangeLine.getText());  // Spec S7.21 (read only); B: origin ...
+        s += "instrument " + lines[0].toStdString() + "\n";
+        for (int i = 1; i < lines.size(); ++i)
+        {  // "Origin: x" -> "instrument_origin x"
+            s += "instrument_" + lines[i].upToFirstOccurrenceOf(":", false, false).toLowerCase().toStdString() + " " +
+                 lines[i].fromFirstOccurrenceOf(": ", false, false).toStdString() + "\n";
+        }
     }
     if (currentTab == 0 || currentTab == 1)
     {

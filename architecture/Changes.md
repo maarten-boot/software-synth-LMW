@@ -3,6 +3,9 @@
 Changes between releases.
 
 ## Unreleased
+- 2026-12-30: Presets and the LAYER sound choice open a pane that stays open: the groups on the left (the instrument families, World, Additive, FM 6, All, your own presets, the Tutorial), the chosen group's instruments on the right. Click a group to see its instruments, click an instrument to use it; moving the mouse closes nothing. Esc or a click outside closes the pane. Default, Save as instrument preset... and the other actions are buttons in the pane; the arrow keys, Enter and typing a first letter work too. The group you used last opens again next time.
+- 2026-12-30: All preset lists are in alphabetical order: the instrument families, the presets of every panel and of the Additive, FM 6, Drums and Steps tabs (Init stays first). New groups Additive and FM 6: every instrument that uses that module, also the ones without it in their name (Celesta, Ney and more).
+- 2026-12-30: Notes tab: under the natural range, where the loaded instrument comes from, a line of its history and how it is normally played — handy for the less familiar world instruments. Your own notes are not touched. All the texts are also in docs/Instruments.md.
 
 ## 1.21.0 (2026-12-25)
 - 2026-12-25: Patches and saved settings from 1.20.0 load unchanged and sound the same. The other way: a patch saved in 1.21.0 opens in 1.20.0 too, without its scale, Root and A4: it plays there in equal temperament at 440 Hz.

@@ -410,6 +410,7 @@ if(LMW_BUILD_TESTS)
     target_include_directories(test_instruments PRIVATE src ${CMAKE_BINARY_DIR}/generated)
     target_link_libraries(test_instruments PRIVATE lmw_dsp)
     add_test(NAME T-S7.7-instruments COMMAND test_instruments)
+    add_test(NAME T-S7.21-info COMMAND test_instruments ${CMAKE_SOURCE_DIR}/docs/Instruments.md)  # Phase 119
     add_executable(test_loudness tests/test_loudness.cpp)   # Spec S7.20: K-weighted loudness, instrument ranges
     target_include_directories(test_loudness PRIVATE src ${CMAKE_BINARY_DIR}/generated)
     target_link_libraries(test_loudness PRIVATE lmw_dsp)

@@ -105,7 +105,9 @@ See also: [Instrument preset](#instrument-preset), [Module preset](#module-prese
 The keys between which an instrument preset sounds most like the real instrument. All other keys play too, but a real
 celesta or timpani does not go there, so it sounds less true.
 
-Where: the line above the notes on the Notes tab, while an instrument preset is loaded (not for the Synth family).
+Where: the line above the notes on the Notes tab, while an instrument preset is loaded (not for the Synth family);
+under it where the instrument comes from, a line of its history and how it is normally played (also in
+[Instruments](Instruments.md)).
 
 See also: [Instrument preset](#instrument-preset)
 
@@ -1238,10 +1240,10 @@ Where: header › Save..., Load...; Documents/LMW-Synth Patches.
 See also: [Patch](#patch)
 
 ### Instrument preset
-A whole sound in the header's Presets menu: the built-in instruments, grouped by family (Woodwinds,
-Brass, Strings, Keyboards, Plucked & mallets, Voices, Synth; the world instruments also under World;
-all of them A–Z under All),
-and your own (Save as instrument preset...).
+A whole sound in the header's Presets pane: the built-in instruments, grouped by family (Woodwinds,
+Brass, Strings, Keyboards, Plucked & mallets, Voices, Synth; the world instruments also under World; those that use
+ADDITIVE or FM 6 also under Additive and FM 6; all of them under All), each group A–Z, and your own (Save as instrument
+preset...). The pane stays open until you pick an instrument, press Esc or click outside it.
 
 Where: header › Presets.
 

@@ -9,6 +9,7 @@
 #include "app/AdditivePresets.h"
 #include "app/Fm6Presets.h"
 #include "app/ModulePresets.h"
+#include "app/PresetOrder.h"
 #include "dsp/Layer.h"  // noteName
 #include "dsp/Scale.h"
 #include <algorithm>
@@ -1425,6 +1426,68 @@ inline std::string rangeText(std::string_view name)
         return s;
     }
     return {};
+}
+
+// Spec S7.22 (Phase 118): does the instrument switch module `on` ("additive.on", "fm6.on") on?
+inline bool uses(const Instrument& i, std::string_view on)
+{
+    for (const auto& [key, value] : i.values)
+    {
+        if (key == on)
+        {
+            return value == "On";
+        }
+    }
+    return false;
+}
+
+// Spec S7.22: one submenu of the Presets and LAYER menus. In a family the world instruments follow a separator.
+struct Submenu
+{
+    std::string title;
+    std::vector<std::size_t> items;  // indexes into builtIn(), A–Z ignoring case
+    std::vector<std::size_t> world;  // a family's world instruments (below a separator), A–Z
+};
+
+// The submenus in menu order: the families, then World, Additive, FM 6 and All (every built-in once).
+inline std::vector<Submenu> menu()
+{
+    const auto& list = builtIn();
+    const auto order = presetorder::sorted(list);
+    std::vector<Submenu> m;
+    for (const auto family : families)
+    {
+        Submenu s{std::string(family), {}, {}};
+        for (const auto i : order)
+        {
+            if (list[i].family == family)
+            {
+                (list[i].group == "World" ? s.world : s.items).push_back(i);
+            }
+        }
+        m.push_back(std::move(s));
+    }
+    Submenu world{"World", {}, {}}, additive{"Additive", {}, {}}, fm6{"FM 6", {}, {}}, all{"All", order, {}};
+    for (const auto i : order)
+    {
+        if (list[i].group == "World")
+        {
+            world.items.push_back(i);
+        }
+        if (uses(list[i], "additive.on"))
+        {
+            additive.items.push_back(i);
+        }
+        if (uses(list[i], "fm6.on"))
+        {
+            fm6.items.push_back(i);
+        }
+    }
+    m.push_back(std::move(world));
+    m.push_back(std::move(additive));
+    m.push_back(std::move(fm6));
+    m.push_back(std::move(all));
+    return m;
 }
 
 // Spec S7.7: own instrument presets are patch files in Documents/LMW-Synth Presets/INSTRUMENT.

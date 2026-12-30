@@ -1866,8 +1866,11 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
         processor.setNotes(notesEditor.getText());
     };
     addChildComponent(notesEditor);
-    rangeLine.setTitle("Natural range of this instrument");
-    rangeLine.setMinimumHorizontalScale(0.6f);
+    rangeLine.setTitle("About this instrument");  // S7.21, B: range, origin, history, how played (read only)
+    rangeLine.setMultiLine(true, true);
+    rangeLine.setReadOnly(true);
+    rangeLine.setScrollbarsShown(true);
+    rangeLine.setCaretVisible(false);
     addChildComponent(rangeLine);
     // Spec S6.8: the Matrix tab edits the same patch as the cables (through connect(), which reports
     // an input that is full).

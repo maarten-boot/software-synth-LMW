@@ -1250,6 +1250,7 @@ private:
     std::uint32_t shownLayerVersion = 0;
     int shownSplitKey = -1;
     void showLayerMenu(juce::Component* target = nullptr);  // S6.39: from the Sound routing page
+    int instrumentPaneGroup = 0, layerPaneGroup = 0;        // S7.22 F: the group the preset panes show first
     void swapLayer();
     juce::String layerLabel() const;
     juce::Label patchLabel;
@@ -1259,7 +1260,8 @@ private:
     void updateLoadLabel();
     void showAbout();
     juce::TextEditor notesEditor;
-    juce::Label rangeLine;           // Spec S7.21: where the loaded instrument sounds most natural, above the notes
+    juce::TextEditor rangeLine;  // Spec S7.21: where the loaded instrument sounds most natural, above the notes; B:
+                                 // origin, history, how played (read only)
     juce::Rectangle<int> notesArea;  // both together
     void showRangeLine();
     int currentTab = 0;

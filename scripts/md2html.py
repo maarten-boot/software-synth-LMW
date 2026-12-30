@@ -19,7 +19,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_URL = "https://github.com/maarten-boot/software-synth-LMW/blob/main/"
 DOCS = {"README.md": "README.html", "docs/tutorial/Tutorial.md": "Tutorial.html", "THIRD_PARTY.md": "THIRD_PARTY.html",
-        "docs/Terms.md": "Terms.html", "docs/Modules.md": "Modules.html"}   # Spec S7.10, S7.18
+        "docs/Terms.md": "Terms.html", "docs/Modules.md": "Modules.html",   # Spec S7.10, S7.18
+        "docs/Instruments.md": "Instruments.html"}                          # Spec S7.21 B
 IMAGES = "docs/images"
 
 STYLE = """

@@ -14,6 +14,7 @@
 #include <sys/stat.h>
 #endif
 #include "ThemeDialog.h"
+#include "app/ChoicePane.h"
 #include "app/InstrumentPresets.h"
 #include "app/Tutorial.h"
 #include "ui/Theme.h"
@@ -33,6 +34,48 @@ juce::String moduleTitle(const juce::String& module)
         t = t.dropLastCharacters(1) + " " + juce::String::charToString(t.getLastCharacter());
     }
     return t;
+}
+
+// Spec S7.22 (Phase 118): the built-in instruments as groups of the preset pane (families, World, Additive, FM 6,
+// All), item id 100 + index; shared by Presets and LAYER.
+void addInstrumentGroups(lmw::choice::Model& model)
+{
+    const auto& builtIn = lmw::instruments::builtIn();
+    const auto item = [&](std::size_t i)
+    {
+        return lmw::choice::Item{100 + static_cast<int>(i), juce::String::fromUTF8(builtIn[i].name.c_str())};
+    };
+    for (const auto& s : lmw::instruments::menu())
+    {
+        lmw::choice::Group g{juce::String::fromUTF8(s.title.c_str()), {}};
+        for (const auto i : s.items)
+        {
+            g.items.push_back(item(i));
+        }
+        if (!s.world.empty())
+        {
+            g.items.push_back({0, "World", false, true});
+            for (const auto i : s.world)
+            {
+                g.items.push_back(item(i));
+            }
+        }
+        model.groups.push_back(std::move(g));
+    }
+}
+
+// Own instrument presets (patch files), id 1000 + index.
+void addOwnGroup(lmw::choice::Model& model, const juce::Array<juce::File>& own)
+{
+    if (!own.isEmpty())
+    {
+        lmw::choice::Group g{"Your presets", {}};
+        for (int i = 0; i < own.size(); ++i)
+        {
+            g.items.push_back({1000 + i, own[i].getFileNameWithoutExtension()});
+        }
+        model.groups.push_back(std::move(g));
+    }
 }
 }  // namespace
 
@@ -540,7 +583,6 @@ juce::File LMWSynthEditor::instrumentFolder()
 
 void LMWSynthEditor::showInstrumentMenu(juce::Component* target)
 {
-    const auto& builtIn = lmw::instruments::builtIn();
     const auto folder = instrumentFolder();
     auto own = folder.findChildFiles(juce::File::findFiles, false, "*.lmwpatch");
     std::sort(own.begin(), own.end(),
@@ -548,93 +590,29 @@ void LMWSynthEditor::showInstrumentMenu(juce::Component* target)
               {
                   return a.getFileNameWithoutExtension().compareNatural(b.getFileNameWithoutExtension()) < 0;
               });
-    juce::PopupMenu menu;
-    menu.setLookAndFeel(&lookAndFeel);  // black on white (Spec S6.2)
-    menu.addSectionHeader("Instrument presets");
-    menu.addItem(1, "Default");
-    // Spec S7.16: one submenu per family; the world instruments also in theirs, below a separator (same ids: the
-    // same preset). Then Presets > World (S7.13).
-    for (const auto family : lmw::instruments::families)
-    {
-        juce::PopupMenu sub;
-        sub.setLookAndFeel(&lookAndFeel);
-        for (std::size_t i = 0; i < builtIn.size(); ++i)
-        {
-            if (builtIn[i].family == family && builtIn[i].group != "World")
-            {
-                sub.addItem(100 + static_cast<int>(i), juce::String::fromUTF8(builtIn[i].name.c_str()));
-            }
-        }
-        bool separated = false;
-        for (std::size_t i = 0; i < builtIn.size(); ++i)
-        {
-            if (builtIn[i].family == family && builtIn[i].group == "World")
-            {
-                if (!separated)
-                {
-                    sub.addSeparator();
-                    separated = true;
-                }
-                sub.addItem(100 + static_cast<int>(i), juce::String::fromUTF8(builtIn[i].name.c_str()));
-            }
-        }
-        menu.addSubMenu(juce::String(family.data(), family.size()), sub);
-    }
-    // A-Z ignoring case: Presets > World (S7.13; sorted since 2026-12-23) and Presets > All, every built-in once
-    // (S7.16, user 2026-11-27), with the same ids.
-    std::vector<std::size_t> order(builtIn.size());
-    for (std::size_t i = 0; i < order.size(); ++i)
-    {
-        order[i] = i;
-    }
-    std::sort(order.begin(), order.end(),
-              [&](std::size_t a, std::size_t b)
-              {
-                  return juce::String::fromUTF8(builtIn[a].name.c_str())
-                             .compareIgnoreCase(juce::String::fromUTF8(builtIn[b].name.c_str())) < 0;
-              });
-    juce::PopupMenu world, all;
-    world.setLookAndFeel(&lookAndFeel);
-    all.setLookAndFeel(&lookAndFeel);
-    for (const auto i : order)
-    {
-        const auto name = juce::String::fromUTF8(builtIn[i].name.c_str());
-        if (builtIn[i].group == "World")
-        {
-            world.addItem(100 + static_cast<int>(i), name);
-        }
-        all.addItem(100 + static_cast<int>(i), name);
-    }
-    menu.addSubMenu("World", world);
-    menu.addSubMenu("All", all);
-    if (!own.isEmpty())
-    {
-        menu.addSectionHeader("Your presets");
-        for (int i = 0; i < own.size(); ++i)
-        {
-            menu.addItem(1000 + i, own[i].getFileNameWithoutExtension());
-        }
-    }
+    // Spec S7.22 F: a pane that stays open until a pick, Esc or a click outside (S7.16 / S7.22 groups, A–Z).
+    lmw::choice::Model menu;
+    menu.title = "Instrument presets";
+    menu.top.push_back({1, "Default"});
+    addInstrumentGroups(menu);
+    addOwnGroup(menu, own);
     {  // Spec S7.9: tutorial lessons (their steps go into the notes)
-        juce::PopupMenu lessons;
-        lessons.setLookAndFeel(&lookAndFeel);
+        lmw::choice::Group lessons{"Tutorial", {}};
         for (const auto& l : lmw::tutorial::lessons())
         {
-            lessons.addItem(2000 + l.number, "Lesson " + juce::String(l.number) + " " +
-                                                 juce::String::fromUTF8("\xe2\x80\x94 ") +
-                                                 juce::String::fromUTF8(lmw::tutorial::title(l.number).c_str()));
+            lessons.items.push_back(
+                {2000 + l.number, "Lesson " + juce::String(l.number) + " " + juce::String::fromUTF8("\xe2\x80\x94 ") +
+                                      juce::String::fromUTF8(lmw::tutorial::title(l.number).c_str())});
         }
-        menu.addSeparator();
-        menu.addSubMenu("Tutorial (steps in the Notes tab)", lessons);
+        menu.groups.push_back(std::move(lessons));
     }
-    menu.addSeparator();
-    menu.addItem(2, "Save as instrument preset...");
+    menu.bottom.push_back({2, "Save as instrument preset..."});
     if (folder.isDirectory())
     {
-        menu.addItem(3, "Show presets folder");
+        menu.bottom.push_back({3, "Show presets folder"});
     }
-    menu.showMenuAsync(
-        juce::PopupMenu::Options().withTargetComponent(target != nullptr ? target : &instrumentButton),
+    lmw::choice::Pane::show(
+        std::move(menu), lookAndFeel, instrumentPaneGroup, target != nullptr ? *target : instrumentButton,
         [safe = juce::Component::SafePointer<LMWSynthEditor>(this), own, folder, focus = focusNow()](int result)
         {
             if (safe != nullptr)
@@ -720,44 +698,22 @@ void LMWSynthEditor::swapLayer()
 
 void LMWSynthEditor::showLayerMenu(juce::Component* target)
 {
-    const auto& builtIn = lmw::instruments::builtIn();
     auto own = instrumentFolder().findChildFiles(juce::File::findFiles, false, "*.lmwpatch");
     std::sort(own.begin(), own.end(),
               [](const juce::File& a, const juce::File& b)
               {
                   return a.getFileNameWithoutExtension().compareNatural(b.getFileNameWithoutExtension()) < 0;
               });
-    juce::PopupMenu menu;
-    menu.setLookAndFeel(&lookAndFeel);
-    menu.addSectionHeader("Layer sound");
-    menu.addItem(1, "Off", true, !processor.layerSound().has_value());
-    menu.addItem(2, "Copy main sound");
-    menu.addItem(3, "Default");
-    for (const auto family : lmw::instruments::families)
-    {  // as Presets (S7.16): one submenu per family
-        juce::PopupMenu sub;
-        sub.setLookAndFeel(&lookAndFeel);
-        for (std::size_t i = 0; i < builtIn.size(); ++i)
-        {
-            if (builtIn[i].family == family)
-            {
-                sub.addItem(100 + static_cast<int>(i), juce::String::fromUTF8(builtIn[i].name.c_str()));
-            }
-        }
-        menu.addSubMenu(juce::String(family.data(), family.size()), sub);
-    }
-    if (!own.isEmpty())
-    {
-        menu.addSectionHeader("Your presets");
-        for (int i = 0; i < own.size(); ++i)
-        {
-            menu.addItem(1000 + i, own[i].getFileNameWithoutExtension());
-        }
-    }
-    menu.addSeparator();
-    menu.addItem(4, "Load patch file...");
-    menu.showMenuAsync(
-        juce::PopupMenu::Options().withTargetComponent(target != nullptr ? target : &instrumentButton),
+    lmw::choice::Model menu;  // Spec S7.22 F: as Presets
+    menu.title = "Layer sound";
+    menu.top.push_back({1, "Off", !processor.layerSound().has_value()});
+    menu.top.push_back({2, "Copy main sound"});
+    menu.top.push_back({3, "Default"});
+    addInstrumentGroups(menu);
+    addOwnGroup(menu, own);
+    menu.bottom.push_back({4, "Load patch file..."});
+    lmw::choice::Pane::show(
+        std::move(menu), lookAndFeel, layerPaneGroup, target != nullptr ? *target : instrumentButton,
         [safe = juce::Component::SafePointer<LMWSynthEditor>(this), own, focus = focusNow()](int result)
         {
             if (safe != nullptr)

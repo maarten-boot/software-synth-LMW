@@ -47,7 +47,8 @@ class Nesting(HTMLParser):
 
 out = sys.argv[1]
 subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "md2html.py"), out], check=True)
-for name in ("README.html", "Tutorial.html", "THIRD_PARTY.html", "Terms.html", "Modules.html"):   # Modules: S7.18
+for name in ("README.html", "Tutorial.html", "THIRD_PARTY.html", "Terms.html", "Modules.html",
+             "Instruments.html"):   # Modules: S7.18; Instruments: S7.21 B
     path = os.path.join(out, name)
     check(os.path.isfile(path), name + " written")
     if not os.path.isfile(path):

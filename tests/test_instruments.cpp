@@ -3,6 +3,7 @@
 // (the ENV list) is there, plus the voice and FM extras; each preset names voice.count and a reverb; the
 // module-based ones carry their ENV 1/ENV 2/VCF 1/VCO 1 module presets; every id is module.key; cable texts
 // parse. The values themselves are checked against the real parameters by the host test (4h, over 9P).
+#include "app/InstrumentInfo.h"
 #include "app/InstrumentPresets.h"
 #include "dsp/PatchText.h"
 #include <cstdio>
@@ -10,6 +11,8 @@
 #include <map>
 #include <set>
 #include <cctype>
+#include <fstream>
+#include <sstream>
 
 static int failures = 0;
 #define CHECK(cond)                                                                                                    \
@@ -22,10 +25,34 @@ static int failures = 0;
         }                                                                                                              \
     } while (0)
 
-int main()
+int main(int argc, char** argv)
 {
     using namespace lmw;
     const auto& list = instruments::builtIn();
+    {  // T-S7.21-info (Phase 119): docs/Instruments.md as generated; --write <file> writes it
+        std::vector<std::string> names;
+        for (const auto& i : list)
+        {
+            names.push_back(i.name);
+        }
+        std::sort(names.begin(), names.end());
+        const auto md = instruments::infoMarkdown(names);
+        if (argc == 3 && std::string(argv[1]) == "--write")
+        {
+            std::ofstream(argv[2], std::ios::binary) << md;
+            return 0;
+        }
+        if (argc == 2)
+        {
+            std::ifstream f(argv[1], std::ios::binary);
+            std::stringstream b;
+            b << f.rdbuf();
+            const bool same = b.str() == md;
+            std::printf(same ? "T-S7.21-info: %s as generated\n" : "FAIL: %s differs; write it with --write\n",
+                        argv[1]);
+            return same ? 0 : 1;
+        }
+    }
     std::set<std::string> names;
     for (const auto& i : list)
     {
@@ -306,6 +333,116 @@ int main()
               valueIn("Vibraphone (additive)", "additive.ratio3") == "10");
         CHECK(valueIn("Kalimba (additive)", "additive.ratio3") == "6.27");
         CHECK(valueIn("Koto (additive)", "additive.custom").empty());  // the others keep the Set
+    }
+    {  // T-S7.22-menus (Phase 118): every submenu A–Z ignoring case; Additive / FM 6 by the module switched on
+        const auto m = instruments::menu();
+        CHECK(m.size() == instruments::families.size() + 4);
+        const auto az = [&](const std::vector<std::size_t>& v)
+        {
+            for (std::size_t k = 1; k < v.size(); ++k)
+            {
+                if (presetorder::lessIgnoreCase(list[v[k]].name, list[v[k - 1]].name))
+                {
+                    return false;
+                }
+            }
+            return true;
+        };
+        std::size_t inFamilies = 0;
+        for (std::size_t f = 0; f < instruments::families.size(); ++f)
+        {
+            CHECK(m[f].title == instruments::families[f]);
+            CHECK(az(m[f].items) && az(m[f].world));
+            for (const auto i : m[f].items)
+            {
+                CHECK(list[i].family == m[f].title && list[i].group != "World");
+            }
+            for (const auto i : m[f].world)
+            {
+                CHECK(list[i].family == m[f].title && list[i].group == "World");
+            }
+            inFamilies += m[f].items.size() + m[f].world.size();
+        }
+        CHECK(inFamilies == list.size());
+        const auto& world = m[m.size() - 4];
+        const auto& additive = m[m.size() - 3];
+        const auto& fm6 = m[m.size() - 2];
+        const auto& all = m[m.size() - 1];
+        CHECK(world.title == "World" && additive.title == "Additive" && fm6.title == "FM 6" && all.title == "All");
+        CHECK(az(world.items) && az(additive.items) && az(fm6.items) && az(all.items));
+        CHECK(all.items.size() == list.size());
+        std::size_t nWorld = 0, nAdd = 0, nFm = 0;
+        for (const auto& i : list)
+        {
+            nWorld += i.group == "World";
+            nAdd += instruments::uses(i, "additive.on");
+            nFm += instruments::uses(i, "fm6.on");
+            if (i.name.find("(additive)") != std::string::npos)
+            {
+                CHECK(instruments::uses(i, "additive.on"));
+            }
+            if (i.name.find("(FM 6)") != std::string::npos)
+            {
+                CHECK(instruments::uses(i, "fm6.on"));
+            }
+        }
+        CHECK(world.items.size() == nWorld && additive.items.size() == nAdd && fm6.items.size() == nFm);
+        std::printf("menus: World %zu, Additive %zu, FM 6 %zu, All %zu\n", nWorld, nAdd, nFm, list.size());
+        // module and tab presets: A–Z, Init first
+        CHECK(presetorder::lessIgnoreCase("bass", "Bells") && !presetorder::lessIgnoreCase("Bells", "bass"));
+        const auto& ap = additive::presets();
+        const auto ao = presetorder::sorted(ap);
+        CHECK(ap[ao.front()].name == "Init");
+        for (std::size_t k = 2; k < ao.size(); ++k)
+        {
+            CHECK(!presetorder::lessIgnoreCase(ap[ao[k]].name, ap[ao[k - 1]].name));
+        }
+        const auto& env = presets::builtIn(presets::Kind::Env);
+        const auto eo = presetorder::sorted(env);
+        CHECK(eo.size() == env.size());
+        for (std::size_t k = 1; k < eo.size(); ++k)
+        {
+            CHECK(!presetorder::lessIgnoreCase(env[eo[k]].name, env[eo[k - 1]].name));
+        }
+    }
+    {  // T-S7.21-info: every built-in but Synth has its origin, history and how played; each text short
+        for (const auto& i : list)
+        {
+            const auto* info = instruments::infoOf(i.name);
+            CHECK((info != nullptr) == (i.family != "Synth"));
+            if (info == nullptr && i.family != "Synth")
+            {
+                std::printf("no info: %s\n", i.name.c_str());
+            }
+            if (info != nullptr)
+            {
+                for (const auto t : {info->origin, info->history, info->played})
+                {
+                    CHECK(!t.empty() && t.size() <= 200);
+                    if (t.size() > 200)
+                    {
+                        std::printf("too long (%zu): %s\n", t.size(), std::string(t).c_str());
+                    }
+                }
+                CHECK(instruments::infoText(i.name).rfind("Origin: ", 0) == 0);
+            }
+        }
+        CHECK(instruments::infoText("Default").empty() && instruments::infoText("Acid bass").empty());
+        CHECK(instruments::infoBase("Gamelan (pelog)") == "Gamelan" &&
+              instruments::infoBase("DX piano") == "Electric piano");
+        for (const auto& b : instruments::infos)
+        {  // no text without a preset
+            bool used = false;
+            for (const auto& i : list)
+            {
+                used = used || instruments::infoBase(i.name) == b.name;
+            }
+            CHECK(used);
+            if (!used)
+            {
+                std::printf("unused info: %s\n", std::string(b.name).c_str());
+            }
+        }
     }
     std::printf(failures ? "%d FAILED\n" : "T-S7.7-instruments: all passed\n", failures);
     return failures ? 1 : 0;

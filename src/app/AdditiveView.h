@@ -558,7 +558,7 @@ private:
         namespace tp = lmw::tabpresets;
         juce::PopupMenu m;
         const auto& list = presetList();
-        for (std::size_t i = 0; i < list.size(); ++i)
+        for (const auto i : lmw::presetorder::sorted(list))  // S7.22: A–Z, Init first
         {
             m.addItem(static_cast<int>(i) + 1, juce::String(list[i].name));
         }

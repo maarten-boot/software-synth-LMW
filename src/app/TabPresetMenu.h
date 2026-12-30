@@ -6,6 +6,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "app/PluginProcessor.h"
 #include "app/ModulePresets.h"
+#include "app/PresetOrder.h"
 #include "app/TabPresets.h"
 #include <algorithm>
 #include <functional>
