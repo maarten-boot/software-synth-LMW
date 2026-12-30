@@ -161,7 +161,8 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S7.18 Module reference
 - S7.19 Session recorder (AI–AO: the Session button in the header, Phase 99; AP–AT: Replay this session, Phase 100)
 - S7.20 Perceptual loudness of the instrument presets (K-weighted, three notes in range)
-- S7.21 Natural range of an instrument, a line above the notes (Phase 112)
+- S7.21 Natural range of an instrument, a line above the notes (Phase 112); B: origin, history, how played (Phase 119)
+- S7.22 Preset menus sorted, Additive and FM 6 submenus (Phase 118)
 
 ## S8 Licence → spec/S8-S12.md
 - S8.1 Project code is licensed AGPL-3.0-or-later
