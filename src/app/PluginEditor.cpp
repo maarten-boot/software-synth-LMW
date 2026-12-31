@@ -1710,6 +1710,10 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     {
         restoreFocus(c);
     };
+    fm6View->gradient = [this]
+    {
+        return settings.panelGradient;  // Phase 120: the operators' Pitch, Level and ENV boxes as the panels
+    };
     addChildComponent(*fm6View);
     stepsView = std::make_unique<StepsView>(processor);  // Spec S5.49 (Phase 102)
     stepsView->refocus = [this](juce::Component::SafePointer<juce::Component> c)

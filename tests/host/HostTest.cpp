@@ -2974,6 +2974,16 @@ int main(int argc, char* argv[])
                     v = read9P(sockA, {"view"});
                     CHECK(v.find("\nfm6_operator 4\n") != std::string::npos);
                     CHECK(!write9P(sockA, {"view"}, "fm6_operator 7").empty());
+                    // T-S5.50-columns (Phase 120): an ENV preset onto one operator's five times, one undo step.
+                    CHECK(write9P(sockA, {"view"}, "fm6_env 2 piano").empty());
+                    CHECK(read9P(sockA, {"params", "fm6", "attack2"}) == "0.002\n" &&
+                          read9P(sockA, {"params", "fm6", "decay2"}) == "3\n" &&
+                          read9P(sockA, {"params", "fm6", "sustain2"}) == "0\n" &&
+                          read9P(sockA, {"params", "fm6", "release2"}) == "0.5\n" &&
+                          read9P(sockA, {"params", "fm6", "attack1"}) != "0.002\n");
+                    CHECK(write9P(sockA, {"undo"}, "").empty() && read9P(sockA, {"params", "fm6", "decay2"}) != "3\n");
+                    CHECK(!write9P(sockA, {"view"}, "fm6_env 2 Nonsense").empty() &&
+                          !write9P(sockA, {"view"}, "fm6_env 9 Piano").empty());
                     // T-S5.50-host (Phase 111): /preset "fm6 <name>" sets the plan and the operators, not On; one undo
                     // step; Init after it leaves nothing of it; /presets lists them.
                     CHECK(write9P(sockA, {"preset"}, "fm6 E-piano").empty());

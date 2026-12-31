@@ -233,7 +233,7 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   higher one). Easier over 9P: /view `fm6 route 6>5 5>3 3>out fb 6>6` sets all of it; with `tab FM 6` /view shows the present one, also of
   1-32. Nothing to Out: silent. Init: operator 1 alone,
   a sine. ENV 1 closes the VCA: sustain 1 and a release at least the carriers'. Sockets: fm6.pitch (keys.pitch), fm6.fm (1.0 = an
-  octave), fm6.gate (keys.gate), fm6.index (all modulator depths x (1 + CV)), fm6.out. The FM 6 tab draws the plan and has a box per operator (`/view`: `tab FM 6`, `fm6_operator 1`-`6` selects one). Presets (Phase 111):
+  octave), fm6.gate (keys.gate), fm6.index (all modulator depths x (1 + CV)), fm6.out. The FM 6 tab draws the plan and has a box per operator (`/view`: `tab FM 6`, `fm6_operator 1`-`6` selects one; `fm6_env 2 Piano` puts an ENV preset on operator 2's delay … release). Presets (Phase 111):
   9P /preset `fm6 <name>` sets every fm6 value but `fm6.on`: Init, E-piano, Tubular bells, Brass, Bass, Marimba, Harpsichord,
   Clavinet, Organ, Glass pad, Log drum — a quick start to edit from (then `fm6.on` On, `mix2.level4` 1, `mix.vco1` 0, ENV 1
   sustain 1 and its release at least the operators'). The instruments E-piano (FM 6) ... Log drum (FM 6) have all that set.

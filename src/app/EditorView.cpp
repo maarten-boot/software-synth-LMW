@@ -1354,6 +1354,20 @@ std::string LMWSynthEditor::applyView(const std::string& text)
             }
             fm6View->select(n - 1);
         }
+        else if (key == "fm6_env")
+        {  // Spec S5.50 (Phase 120): "fm6_env 2 Piano": an ENV preset onto operator 2's Delay … Release
+            const int n = std::atoi(value.c_str());
+            const auto space = value.find(' ');
+            const auto name = space == std::string::npos ? std::string() : value.substr(space + 1);
+            if (n < 1 || n > lmw::dsp::fm6Ops || fm6View == nullptr || name.empty())
+            {
+                return "bad fm6_env: " + value + " (operator 1 to 6, then an ENV preset name)";
+            }
+            if (!fm6View->applyEnvPresetNamed(n - 1, juce::String::fromUTF8(name.c_str())))
+            {
+                return "no ENV preset " + name;
+            }
+        }
         else if (key == "fm6")
         {  // Spec S5.52: "fm6 route 6>5 5>3 3>out fb 6>6": the algorithm Custom, wired so
             const auto p = value.rfind("route ", 0) == 0 ? lmw::ui::fm6::parseRoute(value.substr(6)) : std::nullopt;

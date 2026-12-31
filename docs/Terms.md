@@ -435,7 +435,10 @@ Each ENV panel has three pages (the button at the left of its title, or right-cl
 Curve 0 is a straight line; + rises fast and then slowly (the soft swell of flutes and recorders), − starts
 slowly; on a fall − gives a long tail.
 
-Where: the ENV 1 → VCA, ENV 2 → VCF, ENV 3 and ENV 4 panels; every setting: [module reference](Modules.md#env-1-env-2-env-3-env-4).
+Each FM 6 operator has an envelope of its own too: the blue ENV box in its column on the FM 6 tab, with the same
+Delay, Attack, Decay, Sustain and Release; its Presets takes the ENV presets.
+
+Where: the ENV 1 → VCA, ENV 2 → VCF, ENV 3 and ENV 4 panels, the ENV box of each operator on the FM 6 tab; every setting: [module reference](Modules.md#env-1-env-2-env-3-env-4).
 
 See also: [ADSR](#adsr), [VCA](#vca), [Cutoff](#cutoff), [Gate](#gate)
 

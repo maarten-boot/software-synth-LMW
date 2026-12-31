@@ -668,8 +668,11 @@ bottom are heard, the others bend the operators below them, the loop is the feed
 *Edit as Custom* copies the algorithm so you can wire it yourself: drag from an operator to a lower number to bend it,
 to *Out* to hear it (a modulator may be heard too), to itself (out and back) or a higher number for the one feedback;
 click a line to remove it, or use *Wire* for the selected operator. Dashed boxes reach Out nowhere and cost nothing.
-Right a box per operator with its settings and its envelope (the key held 1 second). A click on a box selects that
-operator: *Copy* and *Paste* carry all its settings to another one. *Presets* sets all of FM 6 but On: Init, E-piano,
+Right the six operators side by side, each a column with three small modules — *Pitch* (Ratio, Fine, Fixed, Frequency;
+pink as the VCOs), *Level* (Level, Velocity, Key scale; green as the VCAs) and *ENV* (blue as the ENV panels: its curve,
+the key held 1 second, and Delay, Attack, Decay, Sustain, Release as faders; its *Presets* puts an ENV preset, built-in
+or your own, on that operator's five times). The three curves at the top are shared by all six. A click in a column
+selects that operator: *Copy* and *Paste* carry all its settings to another one. *Presets* sets all of FM 6 but On: Init, E-piano,
 Tubular bells, Brass, Bass, Marimba, Harpsichord, Clavinet, Organ, Glass pad, Log drum,
 Celesta, Singing bowl, Balafon, Harmonium, Santur, Timpani, Ney, Cor anglais, and your own. Each but Init is
 also an instrument, e.g. *Presets › Keyboards › E-piano (FM 6)*, with the envelope, mixer and effects that go with it.

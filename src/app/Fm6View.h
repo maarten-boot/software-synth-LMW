@@ -2,17 +2,21 @@
 // Spec S5.50 (Phase 110, choice M a): the FM 6 tab — on top On, Level, Feedback and Presets; the shared curves; left
 // the algorithm drawn as boxes (carriers at the bottom with a thick frame, the feedback loop; a click selects an
 // operator), Copy / Paste of the selected one; right a box per operator with its settings and its envelope. Scrolls
-// when the window is smaller than the page.
+// when the window is smaller than the page. Phase 120 (Plan L72): the six operators side by side as tall columns, each
+// with a "Pitch" box (VCO colour), a "Level" box (VCA colour) and an "ENV" box (ENV colour: five vertical faders, the
+// curve, the ENV presets).
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "app/PluginProcessor.h"
 #include "app/BoxFrame.h"
 #include "app/Fm6Presets.h"
 #include "app/Fm6Text.h"
+#include "app/ModulePresets.h"
 #include "app/ParamTag.h"  // Spec S7.18
 #include "app/TabPresetMenu.h"
 #include "app/ThemeInk.h"
 #include "dsp/Fm6.h"
+#include "ui/Theme.h"
 #include "ui/Fm6Drawing.h"
 #include <algorithm>
 #include <array>
@@ -60,10 +64,25 @@ public:
                 }
                 else
                 {
-                    slider(o.sliders[s], id, t.label, t.tip);
+                    slider(o.sliders[s], id, t.label, t.tip, isEnv(s));
                 }
                 addLabel(o.labels[s], t.label);
+                if (isEnv(s))
+                {
+                    o.labels[s].setJustificationType(juce::Justification::centred);
+                    o.labels[s].setMinimumHorizontalScale(0.7f);
+                }
             }
+            auto& o = operators[static_cast<std::size_t>(n)];
+            o.envPresets.setTooltip("ENV presets for operator " + juce::String(n + 1) +
+                                    ": they set its Delay, Attack, Decay, Sustain and Release (the curves are "
+                                    "shared by all six, at the top)");
+            o.envPresets.onClick = [this, n]
+            {
+                select(n);
+                showEnvPresets(n);
+            };
+            page.addAndMakeVisible(o.envPresets);
         }
         const auto stepButton = [this](juce::TextButton& b, int by, const char* tip)
         {
@@ -246,15 +265,63 @@ public:
 
     // S3.2: a closed popup menu leaves the focus nowhere; the editor gives it back (its restoreFocus).
     std::function<void(juce::Component::SafePointer<juce::Component>)> refocus;
+    // S6.30: Menu › Panel gradient, for the Pitch, Level and ENV boxes (Phase 120).
+    std::function<bool()> gradient;
+
+    // Phase 120 (S5.50 D a): an ENV module preset (built-in or the user's own) onto operator `op`'s Delay, Attack,
+    // Decay, Sustain and Release; one undo step. The preset's curves and Vary are not used (the curves are shared).
+    void applyEnvPreset(int op, const lmw::presets::Preset& preset)
+    {
+        if (op < 0 || op >= lmw::dsp::fm6Ops)
+        {
+            return;
+        }
+        namespace P = lmw::param;
+        const auto n = static_cast<std::size_t>(op);
+        const LMWSynthProcessor::ScopedStep step(proc, "FM 6 operator " + juce::String(op + 1) + " ENV preset " +
+                                                           juce::String::fromUTF8(preset.name.c_str()));
+        const std::array<std::pair<const char*, const char*>, 5> keys{{{"delay", P::fm6Delay[n]},
+                                                                       {"attack", P::fm6Attack[n]},
+                                                                       {"decay", P::fm6Decay[n]},
+                                                                       {"sustain", P::fm6Sustain[n]},
+                                                                       {"release", P::fm6Release[n]}}};
+        for (const auto& [key, id] : keys)
+        {
+            auto* p = parameter(id);
+            if (p == nullptr)
+            {
+                continue;
+            }
+            float v = p->getDefaultValue();  // a key the preset has not (an older one: no Delay) is the default
+            for (const auto& [k, text] : preset.values)
+            {
+                if (k == key)
+                {
+                    if (const auto parsed = LMWSynthProcessor::parseValue(*p, juce::String::fromUTF8(text.c_str())))
+                    {
+                        v = *parsed;
+                    }
+                }
+            }
+            LMWSynthProcessor::setNormalised(*p, v);
+        }
+    }
 
 private:
     using State = juce::AudioProcessorValueTreeState;
     static constexpr std::size_t settings = 12, ratioAt = 0, fixedAt = 2;  // fm6Texts from [3]
-    static constexpr int pageW = 1200, pageH = 664;                        // smaller windows scroll
+    static constexpr std::size_t delayAt = 5, releaseAt = 9, levelAt = 4, velocityAt = 10, keyScaleAt = 11;
+    static constexpr int pageW = 1760, pageH = 664;  // smaller windows scroll (Phase 120: six columns side by side)
+    static constexpr int bandH = 16;                 // the title band of a Pitch / Level / ENV box
 
     static bool isChoice(std::size_t s) noexcept
     {
         return s == ratioAt || s == fixedAt;
+    }
+
+    static bool isEnv(std::size_t s) noexcept
+    {
+        return s >= delayAt && s <= releaseAt;
     }
 
     struct Fader
@@ -274,7 +341,8 @@ private:
         std::array<Fader, settings> sliders;  // two of them unused (Ratio, Fixed are choices)
         std::array<Choice, 2> choices;
         std::array<juce::Label, settings> labels;
-        juce::Rectangle<int> frame, envelope;
+        juce::Rectangle<int> frame, envelope, pitchBox, levelBox, envBox;
+        juce::TextButton envPresets{juce::String::fromUTF8("Presets \xe2\x96\xbe")};
     };
 
     // The page the settings stand on: boxes, titles and the envelopes.
@@ -645,10 +713,11 @@ private:
                 "FM 6 wire operator " + juce::String(from + 1));
     }
 
-    void slider(Fader& f, const juce::String& id, const juce::String& title, const juce::String& tip)
+    void slider(Fader& f, const juce::String& id, const juce::String& title, const juce::String& tip,
+                bool vertical = false)
     {
-        f.slider.setSliderStyle(juce::Slider::LinearHorizontal);
-        f.slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 56, 20);
+        f.slider.setSliderStyle(vertical ? juce::Slider::LinearVertical : juce::Slider::LinearHorizontal);
+        f.slider.setTextBoxStyle(vertical ? juce::Slider::TextBoxBelow : juce::Slider::TextBoxRight, false, 56, 20);
         f.slider.setTooltip(tip);
         f.slider.setTitle(title);
         f.attachment = std::make_unique<State::SliderAttachment>(proc.state(), id, f.slider);
@@ -687,7 +756,7 @@ private:
             line.removeFromLeft(4);
         };
         auto r = page.getLocalBounds().reduced(8, 6);
-        r = r.withWidth(std::min(r.getWidth(), 1500)).withHeight(std::min(r.getHeight(), 760));
+        r = r.withWidth(std::min(r.getWidth(), 2200)).withHeight(std::min(r.getHeight(), 900));
         boxes.clear();
         const auto box = [&](juce::Rectangle<int> area, const juce::String& title)
         {
@@ -728,24 +797,43 @@ private:
         take(wiring, wire, 150);
         hint.setBounds(left.removeFromTop(std::min(left.getHeight(), 90)).reduced(2, 4));
         r.removeFromLeft(6);
-        // Two columns of three: 1 2 / 3 4 / 5 6.
-        const int w = (r.getWidth() - 6) / 2, h = (r.getHeight() - 8) / 3;
+        // Phase 120 (S5.50 A a): six columns side by side; in each Pitch, Level and ENV.
+        constexpr int gap = 6, line = 40, labelH = 16;
+        const int w = (r.getWidth() - 5 * gap) / 6;
+        const auto rows = [&](juce::Rectangle<int> area, std::initializer_list<std::size_t> list, Operator& o)
+        {
+            for (const auto s : list)
+            {
+                auto cell = area.removeFromTop(line);
+                o.labels[s].setBounds(cell.removeFromTop(labelH));
+                juce::Component& c = isChoice(s) ? static_cast<juce::Component&>(o.choices[s == ratioAt ? 0 : 1].box)
+                                                 : o.sliders[s].slider;
+                c.setBounds(cell.reduced(1, 1));
+            }
+        };
         for (int n = 0; n < lmw::dsp::fm6Ops; ++n)
         {
             auto& o = operators[static_cast<std::size_t>(n)];
-            o.frame = {r.getX() + (n % 2) * (w + 6), r.getY() + (n / 2) * (h + 4), w, h};
-            auto inner = lmw::app::boxInner(o.frame).reduced(2, 0);
-            o.envelope = inner.removeFromRight(std::max(80, inner.getWidth() / 5)).reduced(4, 4);
-            const int half = inner.getWidth() / 2,
-                      line = std::min(34, inner.getHeight() / static_cast<int>(settings / 2));
-            for (std::size_t s = 0; s < settings; ++s)
+            o.frame = {r.getX() + n * (w + gap), r.getY(), w, r.getHeight()};
+            auto inner = lmw::app::boxInner(o.frame);
+            inner.removeFromTop(2);
+            o.pitchBox = inner.removeFromTop(bandH + 4 * line + 4);
+            inner.removeFromTop(4);
+            o.levelBox = inner.removeFromTop(bandH + 3 * line + 4);
+            inner.removeFromTop(4);
+            o.envBox = inner;
+            rows(o.pitchBox.withTrimmedTop(bandH + 2).reduced(4, 0), {ratioAt, 1, fixedAt, 3}, o);
+            rows(o.levelBox.withTrimmedTop(bandH + 2).reduced(4, 0), {levelAt, velocityAt, keyScaleAt}, o);
+            auto e = o.envBox.withTrimmedTop(bandH + 2).reduced(4, 0).withTrimmedBottom(4);
+            o.envPresets.setBounds(e.removeFromTop(26).reduced(0, 1));
+            o.envelope = e.removeFromTop(juce::jlimit(40, 90, e.getHeight() / 3)).reduced(0, 3);
+            const int fw = e.getWidth() / 5;
+            for (auto s = delayAt; s <= releaseAt; ++s)
             {
-                auto cell = juce::Rectangle<int>(inner.getX() + static_cast<int>(s % 2) * half,
-                                                 inner.getY() + static_cast<int>(s / 2) * line, half, line);
-                take(cell, o.labels[s], 62);
-                juce::Component& c = isChoice(s) ? static_cast<juce::Component&>(o.choices[s == ratioAt ? 0 : 1].box)
-                                                 : o.sliders[s].slider;
-                c.setBounds(cell.withSizeKeepingCentre(cell.getWidth(), 26).reduced(2, 2));
+                auto column = s == releaseAt ? e : e.removeFromLeft(fw);
+                o.labels[s].setBounds(column.removeFromTop(labelH));
+                o.sliders[s].slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, column.getWidth() - 2, 20);
+                o.sliders[s].slider.setBounds(column);
             }
         }
         page.repaint();
@@ -768,6 +856,12 @@ private:
             g.fillRect(b.area.withTrimmedTop(lmw::app::boxTitleH / 2));
         }
         lmw::app::drawBoxes(g, all, fontPx);
+        for (auto& o : operators)
+        {
+            paintUnitBox(g, o.pitchBox, "Pitch", lmw::ui::theme::Unit::Vco);
+            paintUnitBox(g, o.levelBox, "Level", lmw::ui::theme::Unit::Vca);
+            paintUnitBox(g, o.envBox, "ENV", lmw::ui::theme::Unit::Env);
+        }
         g.setColour(kFg);
         const auto& chosen = all[boxes.size() + static_cast<std::size_t>(selected)];
         auto frame = chosen.area.withTrimmedTop(lmw::app::boxTitleH / 2);
@@ -778,6 +872,37 @@ private:
         {
             paintEnvelope(g, static_cast<std::size_t>(n));
         }
+    }
+
+    // Phase 120 (S5.50 B a, C a): a small module inside an operator as the rack's panels: a title band in the unit's
+    // colour (text black or white, whichever keeps the contrast), with Panel gradient the fade below it, a frame.
+    void paintUnitBox(juce::Graphics& g, juce::Rectangle<int> area, const juce::String& title, lmw::ui::theme::Unit u)
+    {
+        using lmw::app::kFg;
+        const auto& pal = lmw::ui::theme::current();
+        const auto fill = pal.unitColour(u);
+        g.setColour(lmw::app::kBg);
+        g.fillRect(area);
+        if (gradient && gradient())
+        {
+            if (const auto top = pal.gradientTop(u))
+            {
+                const auto body = area.withTrimmedTop(bandH);
+                g.setGradientFill(juce::ColourGradient(lmw::app::toJuce(*top), 0.0f, static_cast<float>(body.getY()),
+                                                       lmw::app::kBg, 0.0f, static_cast<float>(body.getBottom()),
+                                                       false));
+                g.fillRect(body);
+            }
+        }
+        const auto band = area.withHeight(bandH);
+        g.setColour(lmw::app::toJuce(fill));
+        g.fillRect(band);
+        g.setColour(lmw::app::toJuce(pal.textOn(fill)));
+        g.setFont(juce::FontOptions(fontPx, juce::Font::bold));
+        g.drawText(title, band, juce::Justification::centred, false);
+        g.setColour(kFg);
+        g.drawRect(area, 1);
+        g.drawHorizontalLine(band.getBottom(), static_cast<float>(area.getX()), static_cast<float>(area.getRight()));
     }
 
     // The operator's level over time with the real envelope code: the key held 1 s (the dashed line), then let go.
@@ -908,6 +1033,106 @@ private:
                                                   (static_cast<unsigned>(route & 1) << selected));
             setPlan(now, "FM 6 paste to operator " + juce::String(selected + 1));
         }
+    }
+
+public:
+    // Phase 120: 9P /view "fm6_env <n> <name>": the ENV preset `name` (built-in or own, case ignored; "Default") onto
+    // operator n (0-based here). False when there is no such preset.
+    bool applyEnvPresetNamed(int op, const juce::String& name)
+    {
+        namespace mp = lmw::presets;
+        if (name.equalsIgnoreCase("Default"))
+        {
+            applyEnvPreset(op, mp::Preset{"Default", {}});
+            return true;
+        }
+        for (const auto& p : mp::builtIn(mp::Kind::Env))
+        {
+            if (name.equalsIgnoreCase(juce::String::fromUTF8(p.name.c_str())))
+            {
+                applyEnvPreset(op, p);
+                return true;
+            }
+        }
+        for (const auto& f : lmw::tabpresets::ownFiles(lmw::tabpresets::folder("ENV")))
+        {
+            if (name.equalsIgnoreCase(f.getFileNameWithoutExtension()))
+            {
+                if (auto p = mp::parse(mp::Kind::Env, f.loadFileAsString().toStdString()))
+                {
+                    applyEnvPreset(op, *p);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+private:
+    // Phase 120 (S5.50 D a): ENV module presets for one operator: Default (the operator's defaults), the built-in ones
+    // A–Z, the user's own ENV presets (Documents/LMW-Synth Presets/ENV, shared with the ENV panels).
+    void showEnvPresets(int op)
+    {
+        namespace mp = lmw::presets;
+        const auto& list = mp::builtIn(mp::Kind::Env);
+        juce::PopupMenu m;
+        m.addSectionHeader("Operator " + juce::String(op + 1) + " ENV");
+        m.addItem(1, "Default");
+        for (const auto i : lmw::presetorder::sorted(list))
+        {
+            m.addItem(static_cast<int>(i) + 2, juce::String::fromUTF8(list[i].name.c_str()));
+        }
+        const auto dir = lmw::tabpresets::folder("ENV");
+        const auto own = lmw::tabpresets::ownFiles(dir);
+        if (!own.isEmpty())
+        {
+            m.addSectionHeader("Your presets");
+            for (int i = 0; i < own.size(); ++i)
+            {
+                m.addItem(lmw::tabpresets::ownBase + i, own[i].getFileNameWithoutExtension());
+            }
+        }
+        const juce::Component::SafePointer<juce::Component> back(juce::Component::getCurrentlyFocusedComponent());
+        m.showMenuAsync(
+            juce::PopupMenu::Options().withTargetComponent(&operators[static_cast<std::size_t>(op)].envPresets),
+            [safe = juce::Component::SafePointer<Fm6View>(this), back, own, op](int r)
+            {
+                if (safe == nullptr)
+                {
+                    return;
+                }
+                const auto& builtIn = mp::builtIn(mp::Kind::Env);
+                if (r == 1)
+                {
+                    safe->applyEnvPreset(op, mp::Preset{"Default", {}});
+                }
+                else if (r >= 2 && r < 2 + static_cast<int>(builtIn.size()))
+                {
+                    safe->applyEnvPreset(op, builtIn[static_cast<std::size_t>(r - 2)]);
+                }
+                else if (r >= lmw::tabpresets::ownBase && r < lmw::tabpresets::ownBase + own.size())
+                {
+                    const auto file = own[r - lmw::tabpresets::ownBase];
+                    std::string error;
+                    if (auto p = mp::parse(mp::Kind::Env, file.loadFileAsString().toStdString(), &error))
+                    {
+                        if (p->name.empty())
+                        {
+                            p->name = file.getFileNameWithoutExtension().toStdString();
+                        }
+                        safe->applyEnvPreset(op, *p);
+                    }
+                    else
+                    {
+                        lmw::tabpresets::showError(safe.getComponent(), "Preset not loaded",
+                                                   juce::String::fromUTF8(error.c_str()));
+                    }
+                }
+                if (safe->refocus)
+                {
+                    safe->refocus(back);
+                }
+            });
     }
 
     void showPresets()

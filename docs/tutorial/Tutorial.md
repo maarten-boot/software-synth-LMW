@@ -382,6 +382,8 @@ that you hear new overtones instead of vibrato.
    *Level* 25 %, *Decay* 0.8 s, *Sustain* 10 % — bright at the strike, then mellow. Choose *Algorithm* 5: three such
    pairs. In the second, operator 3 *Level* 70 %, operator 4 *Ratio* 14, *Level* 15 %, *Decay* 0.2 s, *Sustain* 0: the
    tine of an electric piano. *ENV 1* closes the sound at the end: *Sustain* 100 %.
+   Each operator is a column: *Pitch*, *Level* and its own *ENV*, coloured as the panels of the same kind. *Presets* in
+   an operator's ENV box gives it the times of an ENV preset: *Piano* on operator 2 makes the strike ring out for 3 s.
    Finished ones: *Presets* on the FM 6 tab, or whole instruments such as *Presets › Keyboards › E-piano (FM 6)* and
    *Presets › Percussion › Log drum (FM 6)*; open the tab to see how each is made.
 
