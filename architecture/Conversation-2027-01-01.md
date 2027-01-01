@@ -7,3 +7,6 @@
 - pushed, watch the CI run → no run for 0e1959d (architecture/ only, paths-ignore)
 - crosscheck, no release yet → crosscheck 120, 121: matches; As built 120 fixed (15 ENV presets, not 16); Plan line, Handover
 - commit → crosscheck committed
+- now that we have a fm-6 vco could we add additional woodwind instruments (flute, recorder, clarinet , ...) → spec proposal S5.56 (withdrawn: see next line)
+- ignore the fm-6 line, wrong session → proposal dropped, nothing changed
+- commit; A:c, D:b, E:b, → log committed; letters: asked which proposal
