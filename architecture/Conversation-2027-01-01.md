@@ -4,3 +4,6 @@
 - User: "pushed, watch the CI run" → run 53063911912 (11bde80): all four builds and three .deb installs green.
 - build the ubuntu 24 binary so i can test → build-u24 started
 - commit → log committed
+- pushed, watch the CI run → no run for 0e1959d (architecture/ only, paths-ignore)
+- crosscheck, no release yet → crosscheck 120, 121: matches; As built 120 fixed (15 ENV presets, not 16); Plan line, Handover
+- commit → crosscheck committed

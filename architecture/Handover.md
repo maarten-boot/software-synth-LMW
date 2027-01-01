@@ -1,33 +1,38 @@
-# Handover (snapshot 2026-12-31, after the crosscheck of Phases 118, 119; no release)
+# Handover (snapshot 2027-01-01, after the crosscheck of Phases 120, 121; no release)
 
 ## State
-- Phases 118 (S7.22: preset menus A–Z, Additive / FM 6 groups, Presets and LAYER as a pane that stays open) and 119
-  (S7.21 B: origin, history, how played in the Notes tab; docs/Instruments.md) committed ca8b2ae, CI fix 93f32d2
-  (T-S7.21-info ignores CR); CI run 52934923282 all green. Unreleased (Changes.md "Unreleased"); version still 1.21.0.
-- Crosscheck 2026-12-31: matches (Plan.md line); Tests.md S7 index repaired (44).
-- Ubuntu 24 binary in build-u24/ = Phase 118 + 119 (before the CR test fix; same app). User tested: "commit".
+- Phase 120 (S5.50, Plan L72: FM 6 operators as six columns, Pitch / Level / ENV boxes in the unit colours, ENV
+  Presets ▾ per operator, /view fm6_env) committed 6a8b19f; Phase 121 (S5.50: compact FM 6 tab following View size,
+  fits 1280 × 720 in Compact, /view fm6_page) committed 11bde80. CI run 53063911912 all green. Log commit 0e1959d
+  (architecture/ only: CI skips it, paths-ignore).
+- Unreleased (Changes.md "Unreleased" has 118–121); version still 1.21.0.
+- Crosscheck 2027-01-01: matches (Plan.md line); As built 120 fixed: 15 built-in ENV presets (not 16).
+- Ubuntu 24 binary in build-u24/ = 11bde80 (Phase 121). User has it to test.
 - User: "no release yet".
 
 ## Next steps
-- L72 (user 2026-12-31): FM 6 tab operators drawn taller, the DADSR envelope as a sub-module inside each operator
-  coloured as ENV (blue, Theme.h Unit::Env). Spec choices proposed in the conversation; wait for the user's letters.
-  Code: src/app/Fm6View.h layout() (2 x 3 operator boxes, 12 settings as horizontal sliders, envelope curve at the right),
-  paintPage / paintEnvelope; pageW / pageH 1200 x 664 (scrolls).
+- Wait for the user's test of the FM 6 columns, ENV Presets and Compact view.
 - Open: the user reads docs/Instruments.md (texts from general knowledge); a picture of the preset pane for the docs.
-- To discuss: L67, L71; on request L6, L17; later 22e.
+- To discuss: L71 (FM 6 sockets per operator), L67 (STEPS record durations); on request L6, L17; later 22e.
+- Release 1.22.0 when the user asks: crosscheck again + `gh run list` green just before; version in CMakeLists.txt,
+  Changes "Unreleased" → 1.22.0; after it releases > 2 → propose deleting the oldest (never tags).
 
 ## How to run / test
-- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (82 tests; new T-S7.21-info).
-- docs/Instruments.md: `build/test_instruments --write docs/Instruments.md` after changing src/app/InstrumentInfo.h.
-- Host test: `cmake --build build-host -j2`, own Xvfb :141, HOME in the scratchpad (CLAUDE.md).
-- Pane by hand on Xvfb: Presets button at about (1582, 30) on 1920 x 1080; xdotool clicks; /view tab notes shows
-  instrument_origin / _history / _played.
+- Build + test: `cmake --build build -j2 && (cd build && ctest -j2)` (82 tests).
+- Host test: `cmake --build build-host -j2`, own Xvfb :141, HOME in the scratchpad (CLAUDE.md); prints
+  "fm6 page: normal 1760 x 664, compact 1236 x 528".
+- Pictures: `LMW_PICTURES_DISPLAY=:141 scripts/pictures.sh` — it rewrites ~36 unrelated pictures (pixel noise): keep
+  only the ones meant, `git checkout` the rest.
 - Ubuntu 24 binary: `scripts/build-ubuntu24.sh` in the background → build-u24/Standalone/LMW-Synth.
 
 ## Gotchas
-- The preset pane is a juce::CallOutBox on the desktop: on Xvfb (no compositor) its shadow area is black.
+- Fm6View page size: pageWidth() / pageHeight() are the minimum; the real page grows with the window (/view reports
+  the minimum, so host checks are exact).
+- docs/Modules.md prose must not contain the literal "modules:" (T-S9.8-html reads it as a leftover marker).
+- Compact ENV fader values: font 2 px smaller, min horizontal scale 0.6, label border 0 — else "400 ..." cut.
 - A full build at -j2 takes more than 10 minutes: run it in the background.
-- Comparing two versions' sound: ADDITIVE Breath differs by its random noise only.
+- The preset pane is a juce::CallOutBox: on Xvfb (no compositor) its shadow area is black.
 
 ## Files to read first
-- architecture/Plan.md (L72 row), architecture/spec/S7.md (S7.21 B, S7.22), src/app/Fm6View.h, src/ui/Theme.h (unit colours).
+- architecture/Plan.md (open rows), architecture/spec/S5.md (S5.50 Phases 120, 121), src/app/Fm6View.h
+  (layout(), paintUnitBox, setViewMode), src/ui/Theme.h (unit colours).
