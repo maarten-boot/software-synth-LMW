@@ -2984,6 +2984,27 @@ int main(int argc, char* argv[])
                     CHECK(write9P(sockA, {"undo"}, "").empty() && read9P(sockA, {"params", "fm6", "decay2"}) != "3\n");
                     CHECK(!write9P(sockA, {"view"}, "fm6_env 2 Nonsense").empty() &&
                           !write9P(sockA, {"view"}, "fm6_env 9 Piano").empty());
+                    // T-S5.50-compact (Phase 121): the page follows View size; narrow fits a 1280 window's tab.
+                    const auto fm6Page = [&]
+                    {
+                        const auto t = read9P(sockA, {"view"});
+                        const auto at = t.find("\nfm6_page ");
+                        int w = 0, h = 0;
+                        if (at != std::string::npos)
+                        {
+                            std::sscanf(t.c_str() + at, "\nfm6_page %d %d", &w, &h);
+                        }
+                        return std::pair<int, int>{w, h};
+                    };
+                    const auto normalPage = fm6Page();
+                    CHECK(write9P(sockA, {"view"}, "compact on").empty());
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(200);
+                    const auto compactPage = fm6Page();
+                    std::printf("fm6 page: normal %d x %d, compact %d x %d\n", normalPage.first, normalPage.second,
+                                compactPage.first, compactPage.second);
+                    CHECK(normalPage == std::make_pair(1760, 664) && compactPage == std::make_pair(1236, 528));
+                    CHECK(write9P(sockA, {"view"}, "compact off").empty());
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(200);
                     // T-S5.50-host (Phase 111): /preset "fm6 <name>" sets the plan and the operators, not On; one undo
                     // step; Init after it leaves nothing of it; /presets lists them.
                     CHECK(write9P(sockA, {"preset"}, "fm6 E-piano").empty());

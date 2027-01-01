@@ -8,3 +8,4 @@
 - (Phase 120 built: FM 6 operators as six columns with Pitch / Level / ENV boxes, ENV presets per operator, /view fm6_env; 82/82, host test, picture; Ubuntu 24 build started.)
 - User: "commit; could we add a compact view to the fm-6 ?" → Phase 120 committed (Plan-done 120); compact view spec proposed (choices open).
 - User: "all recommended" (FM 6 compact) → spec S5.50 Phase 121 A a … D a committed; implementing.
+- (Phase 121 built: compact FM 6 tab; 82/82, host test, picture fm6-tab-compact.png; Ubuntu 24 build.)

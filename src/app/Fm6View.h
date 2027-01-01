@@ -151,6 +151,7 @@ public:
     {
         view.setBounds(getLocalBounds());
         const int bar = view.getScrollBarThickness();
+        const int pageW = pageWidth(), pageH = pageHeight();
         const bool tall = getHeight() < pageH, wide = getWidth() < pageW;
         page.setSize(std::max(pageW, getWidth() - (tall ? bar : 0)), std::max(pageH, getHeight() - (wide ? bar : 0)));
         layout();
@@ -168,7 +169,29 @@ public:
         {
             l->setFont(juce::FontOptions(px));
         }
+        if (!page.getBounds().isEmpty())
+        {
+            layout();  // Phase 121: the faders' value fonts
+        }
         page.repaint();
+    }
+
+    // Phase 121 (S5.50 A a): Menu › View size — Compact / Compact H narrow, Compact / Compact V short.
+    void setViewMode(bool isNarrow, bool isShort)
+    {
+        if (isNarrow == narrow && isShort == shortRows)
+        {
+            return;
+        }
+        narrow = isNarrow;
+        shortRows = isShort;
+        resized();
+    }
+
+    // For 9P /view "fm6_page W H" (T-S5.50-compact): the smallest tab area that shows the page without scrolling.
+    juce::Point<int> pageMinimum() const noexcept
+    {
+        return {pageWidth(), pageHeight()};
     }
 
     int selectedOperator() const noexcept
@@ -311,8 +334,29 @@ private:
     using State = juce::AudioProcessorValueTreeState;
     static constexpr std::size_t settings = 12, ratioAt = 0, fixedAt = 2;  // fm6Texts from [3]
     static constexpr std::size_t delayAt = 5, releaseAt = 9, levelAt = 4, velocityAt = 10, keyScaleAt = 11;
-    static constexpr int pageW = 1760, pageH = 664;  // smaller windows scroll (Phase 120: six columns side by side)
-    static constexpr int bandH = 16;                 // the title band of a Pitch / Level / ENV box
+
+    // Smaller windows scroll. Phase 120: six columns side by side, 1760 wide; Phase 121 (S5.50 C a): narrow fits a
+    // 1280 window without sideways scrolling (its tab area 1256, less the scroll bar), short a 1280 × 720 one nearly.
+    int pageWidth() const noexcept
+    {
+        return narrow ? 1236 : 1760;
+    }
+
+    int pageHeight() const noexcept
+    {
+        return shortRows ? 528 : 664;
+    }
+
+    bool compact() const noexcept
+    {
+        return narrow || shortRows;
+    }
+
+    // The title band of a Pitch / Level / ENV box; compact: room for the ENV box's Presets in it.
+    int bandH() const noexcept
+    {
+        return compact() ? 20 : 16;
+    }
 
     static bool isChoice(std::size_t s) noexcept
     {
@@ -410,7 +454,8 @@ private:
             const auto& at = d.place[static_cast<std::size_t>(op)];
             const float x = a.getCentreX() + (at.column - d.columns * 0.5f) * cw;
             const float y = a.getBottom() - (static_cast<float>(at.row) + 0.5f) * rh;
-            return juce::Rectangle<float>(30.0f, 26.0f).withCentre({x, y});
+            return juce::Rectangle<float>(std::min(30.0f, cw - 4.0f), std::min(26.0f, rh - 6.0f))
+                .withCentre({x, y});  // Phase 121: smaller in the narrow Algorithm box
         }
 
         float outY(const lmw::ui::fm6::Drawing& d) const
@@ -765,13 +810,13 @@ private:
         };
         constexpr int topH = lmw::app::boxTitleH + 30 + lmw::app::boxPad;
         auto top = r.removeFromTop(topH);
-        auto first = box(top.removeFromLeft(670), "FM 6");
+        auto first = box(top.removeFromLeft(narrow ? 600 : 670), "FM 6");
         take(first, onL, 26);
         take(first, on.box, 68);
         take(first, levelL, 40);
-        take(first, level.slider, 165);
+        take(first, level.slider, narrow ? 140 : 165);
         take(first, feedbackL, 62);
-        take(first, feedback.slider, 165);
+        take(first, feedback.slider, narrow ? 140 : 165);
         take(first, presets, 96);
         top.removeFromLeft(6);
         auto second = box(top, "Curves (all six)");
@@ -782,15 +827,19 @@ private:
             take(second, curves[c].slider, curveW);
         }
         r.removeFromTop(4);
-        auto left = box(r.removeFromLeft(286), "Algorithm").reduced(4, 0);
+        auto left = box(r.removeFromLeft(narrow ? 200 : 286), "Algorithm").reduced(4, 0);
         auto pick = left.removeFromTop(30);
         take(pick, previous, 36);
-        take(pick, algorithm.box, 100);
+        take(pick, algorithm.box, narrow ? 92 : 100);
         take(pick, following, 36);
-        drawing.setBounds(left.removeFromTop(std::min(left.getHeight() - 36, 290)));
+        drawing.setBounds(left.removeFromTop(std::min(left.getHeight() - 36, shortRows ? 240 : 290)));
         left.removeFromTop(6);
         auto buttons = left.removeFromTop(30);
         take(buttons, copy, 100);
+        if (narrow)
+        {  // Phase 121 (B a): stacked
+            buttons = left.removeFromTop(30);
+        }
         take(buttons, paste, 110);
         left.removeFromTop(6);
         auto wiring = left.removeFromTop(30);
@@ -798,16 +847,22 @@ private:
         hint.setBounds(left.removeFromTop(std::min(left.getHeight(), 90)).reduced(2, 4));
         r.removeFromLeft(6);
         // Phase 120 (S5.50 A a): six columns side by side; in each Pitch, Level and ENV.
-        constexpr int gap = 6, line = 40, labelH = 16;
+        // Phase 121 (B a): compact — the label on the line of its control, smaller paddings.
+        const int gap = narrow ? 4 : 6, line = compact() ? 28 : 40, labelH = 16, pad = narrow ? 2 : 4, band = bandH(),
+                  labelW = narrow ? 52 : 66;
         const int w = (r.getWidth() - 5 * gap) / 6;
         const auto rows = [&](juce::Rectangle<int> area, std::initializer_list<std::size_t> list, Operator& o)
         {
             for (const auto s : list)
             {
                 auto cell = area.removeFromTop(line);
-                o.labels[s].setBounds(cell.removeFromTop(labelH));
+                o.labels[s].setBounds(compact() ? cell.removeFromLeft(labelW) : cell.removeFromTop(labelH));
                 juce::Component& c = isChoice(s) ? static_cast<juce::Component&>(o.choices[s == ratioAt ? 0 : 1].box)
                                                  : o.sliders[s].slider;
+                if (!isChoice(s))
+                {  // Phase 121: a narrower value box, a longer track
+                    o.sliders[s].slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, narrow ? 46 : 56, 20);
+                }
                 c.setBounds(cell.reduced(1, 1));
             }
         };
@@ -817,23 +872,40 @@ private:
             o.frame = {r.getX() + n * (w + gap), r.getY(), w, r.getHeight()};
             auto inner = lmw::app::boxInner(o.frame);
             inner.removeFromTop(2);
-            o.pitchBox = inner.removeFromTop(bandH + 4 * line + 4);
+            o.pitchBox = inner.removeFromTop(band + 4 * line + 4);
             inner.removeFromTop(4);
-            o.levelBox = inner.removeFromTop(bandH + 3 * line + 4);
+            o.levelBox = inner.removeFromTop(band + 3 * line + 4);
             inner.removeFromTop(4);
             o.envBox = inner;
-            rows(o.pitchBox.withTrimmedTop(bandH + 2).reduced(4, 0), {ratioAt, 1, fixedAt, 3}, o);
-            rows(o.levelBox.withTrimmedTop(bandH + 2).reduced(4, 0), {levelAt, velocityAt, keyScaleAt}, o);
-            auto e = o.envBox.withTrimmedTop(bandH + 2).reduced(4, 0).withTrimmedBottom(4);
-            o.envPresets.setBounds(e.removeFromTop(26).reduced(0, 1));
-            o.envelope = e.removeFromTop(juce::jlimit(40, 90, e.getHeight() / 3)).reduced(0, 3);
-            const int fw = e.getWidth() / 5;
+            rows(o.pitchBox.withTrimmedTop(band + 2).reduced(pad, 0), {ratioAt, 1, fixedAt, 3}, o);
+            rows(o.levelBox.withTrimmedTop(band + 2).reduced(pad, 0), {levelAt, velocityAt, keyScaleAt}, o);
+            auto e = o.envBox.withTrimmedTop(band + 2).reduced(pad, 0).withTrimmedBottom(4);
+            if (compact())
+            {  // Phase 121 (B a): in the title band, right of "ENV"
+                o.envPresets.setBounds(o.envBox.withHeight(band).withTrimmedLeft(40).reduced(2, 1));
+            }
+            else
+            {
+                o.envPresets.setBounds(e.removeFromTop(26).reduced(0, 1));
+            }
+            o.envelope = e.removeFromTop(juce::jlimit(36, 90, e.getHeight() / (shortRows ? 4 : 3))).reduced(0, 3);
+            const int fw = e.getWidth() / 5, valueH = narrow ? 16 : 20;
             for (auto s = delayAt; s <= releaseAt; ++s)
             {
                 auto column = s == releaseAt ? e : e.removeFromLeft(fw);
                 o.labels[s].setBounds(column.removeFromTop(labelH));
-                o.sliders[s].slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, column.getWidth() - 2, 20);
-                o.sliders[s].slider.setBounds(column);
+                auto& slider = o.sliders[s].slider;
+                slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, column.getWidth() - 2, valueH);
+                slider.setBounds(column);
+                for (auto* c : slider.getChildren())
+                {  // Phase 121 (B a): narrow: the values in a smaller font ("500 ms" in 30 px)
+                    if (auto* value = dynamic_cast<juce::Label*>(c))
+                    {
+                        value->setFont(juce::FontOptions(narrow ? fontPx - 2.0f : fontPx));
+                        value->setMinimumHorizontalScale(narrow ? 0.6f : 0.8f);
+                        value->setBorderSize({1, 0, 1, 0});
+                    }
+                }
             }
         }
         page.repaint();
@@ -887,19 +959,26 @@ private:
         {
             if (const auto top = pal.gradientTop(u))
             {
-                const auto body = area.withTrimmedTop(bandH);
+                const auto body = area.withTrimmedTop(bandH());
                 g.setGradientFill(juce::ColourGradient(lmw::app::toJuce(*top), 0.0f, static_cast<float>(body.getY()),
                                                        lmw::app::kBg, 0.0f, static_cast<float>(body.getBottom()),
                                                        false));
                 g.fillRect(body);
             }
         }
-        const auto band = area.withHeight(bandH);
+        const auto band = area.withHeight(bandH());
         g.setColour(lmw::app::toJuce(fill));
         g.fillRect(band);
         g.setColour(lmw::app::toJuce(pal.textOn(fill)));
         g.setFont(juce::FontOptions(fontPx, juce::Font::bold));
-        g.drawText(title, band, juce::Justification::centred, false);
+        if (compact() && u == lmw::ui::theme::Unit::Env)
+        {  // Phase 121: its Presets on the right of the band
+            g.drawText(title, band.withTrimmedLeft(6), juce::Justification::centredLeft, false);
+        }
+        else
+        {
+            g.drawText(title, band, juce::Justification::centred, false);
+        }
         g.setColour(kFg);
         g.drawRect(area, 1);
         g.drawHorizontalLine(band.getBottom(), static_cast<float>(area.getX()), static_cast<float>(area.getRight()));
@@ -1196,6 +1275,7 @@ private:
     LMWSynthProcessor& proc;
     float fontPx = 13.0f;
     int selected = 0;
+    bool narrow = false, shortRows = false;  // Phase 121: View size Compact (H / V)
     std::vector<float> shown;
     std::vector<lmw::app::Box> boxes;
     std::vector<juce::Label*> allLabels;

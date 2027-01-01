@@ -671,7 +671,11 @@ click a line to remove it, or use *Wire* for the selected operator. Dashed boxes
 Right the six operators side by side, each a column with three small modules — *Pitch* (Ratio, Fine, Fixed, Frequency;
 pink as the VCOs), *Level* (Level, Velocity, Key scale; green as the VCAs) and *ENV* (blue as the ENV panels: its curve,
 the key held 1 second, and Delay, Attack, Decay, Sustain, Release as faders; its *Presets* puts an ENV preset, built-in
-or your own, on that operator's five times). The three curves at the top are shared by all six. A click in a column
+or your own, on that operator's five times). The three curves at the top are shared by all six. In *View size*
+Compact the tab fits a 1280-wide window: labels beside their controls, the ENV box's Presets in its title band, smaller
+values (Compact H only narrower, Compact V only shorter).
+
+![The FM 6 tab in Compact view, 1280 × 720](images/modules/fm6-tab-compact.png) A click in a column
 selects that operator: *Copy* and *Paste* carry all its settings to another one. *Presets* sets all of FM 6 but On: Init, E-piano,
 Tubular bells, Brass, Bass, Marimba, Harpsichord, Clavinet, Organ, Glass pad, Log drum,
 Celesta, Singing bowl, Balafon, Harmonium, Santur, Timpani, Ney, Cor anglais, and your own. Each but Init is

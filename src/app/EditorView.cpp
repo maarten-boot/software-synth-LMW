@@ -1015,6 +1015,8 @@ std::string LMWSynthEditor::viewText() const
         s += "area " + rect(fm6View->getBounds()) + " fm6\nfm6_operator " +
              std::to_string(fm6View->selectedOperator() + 1) + "\nfm6 route " +
              lmw::ui::fm6::routeText(fm6View->plan()) + "\n";  // S5.52: the algorithm as connections
+        s += "fm6_page " + std::to_string(fm6View->pageMinimum().x) + " " + std::to_string(fm6View->pageMinimum().y) +
+             "\n";  // S5.50 Phase 121: below it the tab scrolls
     }
     if (currentTab == stepsTab && stepsView != nullptr)  // S5.49 102-G: the tab and the selected step
     {

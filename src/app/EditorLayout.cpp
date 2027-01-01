@@ -1894,8 +1894,11 @@ void LMWSynthEditor::resized()
     }  // Spec S5.39
     if (fm6View)
     {
-        fm6View->setBounds(area);
+        using lmw::ui::ViewSize;  // Phase 121: Compact / Compact H narrow, Compact / Compact V short
+        fm6View->setViewMode(viewSize == ViewSize::Compact || viewSize == ViewSize::CompactH,
+                             viewSize == ViewSize::Compact || viewSize == ViewSize::CompactV);
         fm6View->setFontSize(m.labelFont - 1.0f);
+        fm6View->setBounds(area);
     }  // Spec S5.50
     if (stepsView)
     {

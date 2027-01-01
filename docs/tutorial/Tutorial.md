@@ -384,6 +384,7 @@ that you hear new overtones instead of vibrato.
    tine of an electric piano. *ENV 1* closes the sound at the end: *Sustain* 100 %.
    Each operator is a column: *Pitch*, *Level* and its own *ENV*, coloured as the panels of the same kind. *Presets* in
    an operator's ENV box gives it the times of an ENV preset: *Piano* on operator 2 makes the strike ring out for 3 s.
+   On a small screen choose *View size › Compact* (top right): the tab then fits 1280 px wide.
    Finished ones: *Presets* on the FM 6 tab, or whole instruments such as *Presets › Keyboards › E-piano (FM 6)* and
    *Presets › Percussion › Log drum (FM 6)*; open the tab to see how each is made.
 

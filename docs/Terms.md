@@ -436,7 +436,8 @@ Curve 0 is a straight line; + rises fast and then slowly (the soft swell of flut
 slowly; on a fall − gives a long tail.
 
 Each FM 6 operator has an envelope of its own too: the blue ENV box in its column on the FM 6 tab, with the same
-Delay, Attack, Decay, Sustain and Release; its Presets takes the ENV presets.
+Delay, Attack, Decay, Sustain and Release; its Presets takes the ENV presets (in Compact view in the box's blue
+title band).
 
 Where: the ENV 1 → VCA, ENV 2 → VCF, ENV 3 and ENV 4 panels, the ENV box of each operator on the FM 6 tab; every setting: [module reference](Modules.md#env-1-env-2-env-3-env-4).
 

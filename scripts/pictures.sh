@@ -184,6 +184,9 @@ fm6/sustain4 0
 fm6/feedback 0.2
 ' | while read -r id v; do p9 write "params/$id" "$v" </dev/null; done                 # S5.50: something to see
 p9 write view "tab FM 6";          out=$mod shot fm6-tab.png fm6
+p9 write view "compact on"; p9 write view "size 1280 720"; sleep 0.8   # S5.50 Phase 121: compact, no sideways scroll
+out=$mod shot fm6-tab-compact.png fm6
+p9 write view "compact off"; p9 write view "size 1920 1000"; sleep 0.8
 p9 write preset "Default"
 p9 write view "tab Sound routing"; out=$mod shot routing.png routing
 p9 write view "tab Matrix";        out=$mod shot matrix.png
