@@ -10,3 +10,4 @@
 - now that we have a fm-6 vco could we add additional woodwind instruments (flute, recorder, clarinet , ...) → spec proposal S5.56 (withdrawn: see next line)
 - ignore the fm-6 line, wrong session → proposal dropped, nothing changed
 - commit; A:c, D:b, E:b, → log committed; letters: asked which proposal
+- (answer) Yes, start S5.56 here → spec S5.56 committed (A c, B a, C a, D b, E b, F a, G a); Plan 122; T-S5.56-woodwinds planned
