@@ -11,3 +11,5 @@
 - ignore the fm-6 line, wrong session → proposal dropped, nothing changed
 - commit; A:c, D:b, E:b, → log committed; letters: asked which proposal
 - (answer) Yes, start S5.56 here → spec S5.56 committed (A c, B a, C a, D b, E b, F a, G a); Plan 122; T-S5.56-woodwinds planned
+- continue → Phase 122 built: 13 FM 6 woodwinds, out.gain measured; ctest 81 + host test passed (112 of 112 within ±2 dB); docs; Ubuntu 24 binary started
+- commit → Phase 122 committed

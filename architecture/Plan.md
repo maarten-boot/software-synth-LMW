@@ -20,7 +20,6 @@ Last crosscheck 2026-12-20 (before release 1.18.0: S7.19 AI–AT Session button 
 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
-| 122 | FM 6 woodwinds (user 2027-01-01): 13 woodwind instruments played by FM 6 (Flute, Recorder, Clarinet, Oboe, Bassoon, Piccolo, Alto sax, Tenor sax, Bass clarinet, Shakuhachi, Bansuri, Duduk, Pan flute), ADDITIVE Breath, 8 voices, all "(FM 6)", also as FM 6 tab presets | S5.56 | spec committed |
 | 22e | Later: OpenAI-compatible providers (base URL, model, key; e.g. Ollama locally, free and offline, weaker at tool use) | S12 | later |
 | L67 | STEPS record durations (user 2026-12-22: "later we will discuss the red button and the duration: allow relative time while recording, so the steps rec knows one key press is n times longer than the shortest press, and auto quantize into proper relative duration") | S5.49 | to discuss, after playing with STEPS |
 | L71 | FM 6: in / out sockets per operator (S5.52 choice A b), once Custom has been played with | S5.52 | open |

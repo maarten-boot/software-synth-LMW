@@ -322,9 +322,11 @@ int main()
     }
     {  // Phase 111: the module presets — heard, never above 1, gone after the release; the struck and plucked ones fade
        // while held, the others hold; a hard note at least as bright as a soft one.
-        const std::set<std::string> held{"Init",      "Brass",     "Bass", "Organ",
-                                         "Glass pad", "Harmonium", "Ney",  "Cor anglais"};
-        CHECK(lmw::fm6presets::presets().size() == 19);
+        const std::set<std::string> held{
+            "Init",     "Brass",     "Bass",     "Organ",     "Glass pad",  "Harmonium", "Ney",      "Cor anglais",
+            "Flute",    "Piccolo",   "Recorder", "Pan flute", "Shakuhachi", "Bansuri",   "Clarinet", "Bass clarinet",
+            "Alto sax", "Tenor sax", "Oboe",     "Bassoon",   "Duduk"};  // + the woodwinds (S5.56)
+        CHECK(lmw::fm6presets::presets().size() == 32);                  // + 13 woodwinds (S5.56, Phase 122)
         for (const auto& preset : lmw::fm6presets::presets())
         {
             const std::string name = preset.name;

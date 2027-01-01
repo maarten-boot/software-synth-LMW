@@ -678,8 +678,10 @@ values (Compact H only narrower, Compact V only shorter).
 ![The FM 6 tab in Compact view, 1280 × 720](images/modules/fm6-tab-compact.png) A click in a column
 selects that operator: *Copy* and *Paste* carry all its settings to another one. *Presets* sets all of FM 6 but On: Init, E-piano,
 Tubular bells, Brass, Bass, Marimba, Harpsichord, Clavinet, Organ, Glass pad, Log drum,
-Celesta, Singing bowl, Balafon, Harmonium, Santur, Timpani, Ney, Cor anglais, and your own. Each but Init is
-also an instrument, e.g. *Presets › Keyboards › E-piano (FM 6)*, with the envelope, mixer and effects that go with it.
+Celesta, Singing bowl, Balafon, Harmonium, Santur, Timpani, Ney, Cor anglais, the woodwinds Flute, Piccolo, Recorder,
+Pan flute, Shakuhachi, Bansuri, Clarinet, Bass clarinet, Alto sax, Tenor sax, Oboe, Bassoon, Duduk, and your own. Each but
+Init is also an instrument, e.g. *Presets › Keyboards › E-piano (FM 6)* or *Presets › Woodwinds › Alto sax (FM 6)*, with
+the envelope, mixer and effects that go with it (the woodwinds: their breath from ADDITIVE, 8 voices).
 
 <!-- modules:FM 6 tab begin -->
 | Setting | Parameter | Range | Default | What it does |

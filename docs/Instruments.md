@@ -2,6 +2,14 @@
 
 Where the built-in instruments come from, a line of history and how they are normally played: the text the Notes tab shows under the natural range (Spec S7.21 B). Generated from src/app/InstrumentInfo.h (`build/test_instruments --write docs/Instruments.md`); the test T-S7.21-info checks that it matches.
 
+## Alto sax
+
+Presets: Alto sax (FM 6)
+
+- Origin: Belgium / France, 1840s, invented by Adolphe Sax.
+- History: First for military bands; in jazz from the 1920s, the voice of Charlie Parker; also in pop and classical music.
+- Played: A single reed on a metal body with a conical bore; strong, singing lines, bends and growls.
+
 ## Balafon
 
 Presets: Balafon, Balafon (7-tone)
@@ -12,15 +20,23 @@ Presets: Balafon, Balafon (7-tone)
 
 ## Bansuri
 
-Presets: Bansuri, Bansuri (additive)
+Presets: Bansuri, Bansuri (FM 6), Bansuri (additive)
 
 - Origin: India; a bamboo flute linked to Krishna.
 - History: Pannalal Ghosh and later Hariprasad Chaurasia brought the long bansuri into Hindustani classical music.
 - Played: Held sideways; six or seven holes, no keys; slides and bends between notes with half-covered holes; a drone behind it.
 
+## Bass clarinet
+
+Presets: Bass clarinet (FM 6)
+
+- Origin: Europe, late 18th century; the modern form from Adolphe Sax in the 1830s.
+- History: An octave below the clarinet; used by Wagner and in modern jazz (Eric Dolphy).
+- Played: A single reed; a curved neck and an upturned bell, played sitting or on a peg; a warm, dark low register.
+
 ## Bassoon
 
-Presets: Bassoon
+Presets: Bassoon, Bassoon (FM 6)
 
 - Origin: Europe, 17th century, from the dulcian.
 - History: The bass of the woodwinds; its long tube is folded in two.
@@ -76,7 +92,7 @@ Presets: Church organ
 
 ## Clarinet
 
-Presets: Clarinet, Clarinet (additive)
+Presets: Clarinet, Clarinet (FM 6), Clarinet (additive)
 
 - Origin: Germany (Nuremberg), around 1700, by Johann Christoph Denner, from the chalumeau.
 - History: Mozart wrote some of its best-known music; central in orchestra, wind band, klezmer and early jazz.
@@ -108,7 +124,7 @@ Presets: Didgeridoo
 
 ## Duduk
 
-Presets: Duduk, Duduk (additive)
+Presets: Duduk, Duduk (FM 6), Duduk (additive)
 
 - Origin: Armenia; apricot wood.
 - History: Played for well over a thousand years; on UNESCO's list of intangible heritage; known from film scores.
@@ -132,7 +148,7 @@ Presets: Erhu, Erhu (additive)
 
 ## Flute
 
-Presets: Flute, Flute (additive)
+Presets: Flute, Flute (FM 6), Flute (additive)
 
 - Origin: Europe; flutes of bone are among the oldest instruments known (about 40 000 years).
 - History: The modern metal flute with its key system is Theobald Boehm's design of the 1840s.
@@ -276,7 +292,7 @@ Presets: Ney, Ney (Rast)
 
 ## Oboe
 
-Presets: Oboe, Oboe (additive)
+Presets: Oboe, Oboe (FM 6), Oboe (additive)
 
 - Origin: France, around 1650, from the louder shawm.
 - History: Built by the Hotteterre family for the court of Louis XIV; the orchestra tunes to its A.
@@ -308,7 +324,7 @@ Presets: Oud
 
 ## Pan flute
 
-Presets: Pan flute, Pan flute (additive)
+Presets: Pan flute, Pan flute (FM 6), Pan flute (additive)
 
 - Origin: Many cultures: the Andes (siku), Romania (nai), Melanesia, ancient Greece (syrinx).
 - History: Named after the Greek god Pan; Romanian nai players made it known in the 1970s.
@@ -322,9 +338,17 @@ Presets: Piano
 - History: Its loud-and-soft by touch replaced the harpsichord; the home instrument of the 19th century.
 - Played: Hammers strike the strings; harder is louder and brighter; the right pedal lets the strings ring on.
 
+## Piccolo
+
+Presets: Piccolo (FM 6)
+
+- Origin: Europe, 18th century: a flute half the size, an octave higher.
+- History: In the orchestra from the early 19th century (Beethoven); the bright top of marches and wind bands.
+- Played: Held and blown as the flute; the highest notes pierce through the whole orchestra, so it is used sparingly.
+
 ## Recorder
 
-Presets: Recorder, Recorder (additive)
+Presets: Recorder, Recorder (FM 6), Recorder (additive)
 
 - Origin: Europe, from the Middle Ages.
 - History: Much loved in the Renaissance and Baroque, then forgotten; revived in the 20th century, now often the first school instrument.
@@ -340,7 +364,7 @@ Presets: Santur, Santur (Shur)
 
 ## Shakuhachi
 
-Presets: Shakuhachi, Shakuhachi (additive)
+Presets: Shakuhachi, Shakuhachi (FM 6), Shakuhachi (additive)
 
 - Origin: Japan, from a Chinese flute of the Tang era.
 - History: Played by komuso monks of the Fuke sect as meditation (suizen) from the 17th century.
@@ -393,6 +417,14 @@ Presets: Tabla
 - Origin: North India, 18th century.
 - History: The drum pair of Hindustani music; players learn spoken syllables (bols) for each stroke.
 - Played: A pair: the small wooden dayan tuned to the music, the metal bayan for bass that the wrist bends; fingers and palms.
+
+## Tenor sax
+
+Presets: Tenor sax (FM 6)
+
+- Origin: Belgium / France, 1840s, invented by Adolphe Sax.
+- History: A fourth below the alto; the classic jazz tenor of Coleman Hawkins, Lester Young and John Coltrane; rock and R&B.
+- Played: Held across the body on a neck strap; a full, husky tone, from soft breathy ballads to loud solos.
 
 ## Timpani
 

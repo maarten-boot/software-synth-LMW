@@ -1094,6 +1094,46 @@ inline const std::vector<Instrument>& builtIn()
                   {"lfo1.rate", "5.2"},
                   {"lfo1.delay", "0.4"}},
                  "vcf1.in=fm6.out;fm6.fm=lfo1.out@0.007;fm6.index=keys.mod@0.6");
+        // Spec S5.56 (Phase 122): woodwinds played by FM 6, 8 voices; the air from ADDITIVE Breath as in Ney (its sines
+        // silent, MIX 2 In 3): `breath` 0..1, strong for the flutes, weak for the reeds; vibrato after the attack, the
+        // mod wheel brightens.
+        const auto fm6Wind = [&](std::string_view preset, std::string_view release, std::string_view breath,
+                                 std::string_view tone, std::string_view width, std::string_view vibratoDepth,
+                                 bool world)
+        {
+            fm6(preset, "8", release,
+                join({spread,
+                      byVoices,
+                      vibrato,
+                      delayed,
+                      {"vca.velocity", "0.5"},
+                      {"mix2.level3", "1"},
+                      {"additive.on", "On"},
+                      {"additive.level1", "0"},
+                      {"additive.breath", std::string(breath)},
+                      {"additive.breathtone", std::string(tone)},
+                      {"additive.breathwidth", std::string(width)},
+                      {"additive.breathattack", "0.015"},
+                      {"additive.breathdecay", "0.12"},
+                      {"additive.breathsustain", "0.4"},
+                      {"additive.breathrelease", "0.1"}},
+                     reverb("Chamber")),
+                "fm6.fm=lfo1.out@" + std::string(vibratoDepth) + ";fm6.index=keys.mod@0.6");
+            v.back().group = world ? "World" : "";
+        };
+        fm6Wind("Flute", "0.12", "0.8", "2", "1.5", "0.006", false);
+        fm6Wind("Piccolo", "0.1", "0.6", "2", "1.5", "0.005", false);
+        fm6Wind("Recorder", "0.08", "0.5", "2", "2", "0.004", false);
+        fm6Wind("Pan flute", "0.12", "1", "2", "1.2", "0.005", true);
+        fm6Wind("Shakuhachi", "0.15", "1", "2", "1", "0.009", true);
+        fm6Wind("Bansuri", "0.15", "0.8", "2", "1.5", "0.008", true);
+        fm6Wind("Clarinet", "0.1", "0.2", "3", "3", "0.004", false);
+        fm6Wind("Bass clarinet", "0.12", "0.2", "3", "3", "0.004", false);
+        fm6Wind("Alto sax", "0.1", "0.25", "3", "2", "0.007", false);
+        fm6Wind("Tenor sax", "0.12", "0.25", "3", "2", "0.007", false);
+        fm6Wind("Oboe", "0.08", "0.15", "4", "3", "0.006", false);
+        fm6Wind("Bassoon", "0.1", "0.15", "3", "3", "0.005", false);
+        fm6Wind("Duduk", "0.15", "0.3", "2", "2", "0.008", true);
         // Spec S7.16: every instrument's family (world ones by how they are played).
         const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> byFamily{
             {"Woodwinds",
@@ -1117,7 +1157,20 @@ inline const std::vector<Instrument>& builtIn()
               "Bansuri (additive)",
               "Duduk (additive)",
               "Ney",
-              "Cor anglais"}},  // L61 (Phase 81)
+              "Cor anglais",
+              "Flute (FM 6)",
+              "Piccolo (FM 6)",
+              "Recorder (FM 6)",
+              "Pan flute (FM 6)",
+              "Shakuhachi (FM 6)",
+              "Bansuri (FM 6)",
+              "Clarinet (FM 6)",
+              "Bass clarinet (FM 6)",
+              "Alto sax (FM 6)",
+              "Tenor sax (FM 6)",
+              "Oboe (FM 6)",
+              "Bassoon (FM 6)",
+              "Duduk (FM 6)"}},  // L61 (Phase 81); S5.56 (Phase 122)
             {"Brass",
              {"Trumpet", "French horn", "Didgeridoo", "Trumpet (additive)", "French horn (additive)", "Trombone",
               "FM brass", "Brass (FM 6)"}},  // L61 (Phase 81)
@@ -1237,7 +1290,20 @@ inline const std::vector<Instrument>& builtIn()
             {"Santur", "0.962"},
             {"Timpani", "0.967"},
             {"Ney", "0.631"},
-            {"Cor anglais", "0.408"}};  // FM 6: S5.50 (measured in Phase 111)
+            {"Cor anglais", "0.408"},   // FM 6: S5.50 (measured in Phase 111)
+            {"Flute (FM 6)", "0.327"},  // S5.56 (measured in Phase 122)
+            {"Piccolo (FM 6)", "0.251"},
+            {"Recorder (FM 6)", "0.300"},
+            {"Pan flute (FM 6)", "0.316"},
+            {"Shakuhachi (FM 6)", "0.363"},
+            {"Bansuri (FM 6)", "0.317"},
+            {"Clarinet (FM 6)", "0.228"},
+            {"Bass clarinet (FM 6)", "0.245"},
+            {"Alto sax (FM 6)", "0.362"},
+            {"Tenor sax (FM 6)", "0.377"},
+            {"Oboe (FM 6)", "0.401"},
+            {"Bassoon (FM 6)", "0.372"},
+            {"Duduk (FM 6)", "0.400"}};
         for (auto& i : v)
         {
             for (const auto& [name, gain] : volume)
@@ -1299,62 +1365,75 @@ struct Range
 
 inline Range rangeOf(std::string_view name, std::string_view family) noexcept
 {
-    static constexpr std::pair<std::string_view, Range> own[]{{"Bassoon", {34, 72}},
-                                                              {"Didgeridoo", {36, 48}},
-                                                              {"Trombone", {40, 72}},
-                                                              {"French horn", {41, 77}},
-                                                              {"French horn (additive)", {41, 77}},
-                                                              {"Recorder", {72, 96}},
-                                                              {"Recorder (additive)", {72, 96}},
-                                                              {"Pan flute", {67, 96}},
-                                                              {"Pan flute (additive)", {67, 96}},
-                                                              {"Ocarina", {72, 91}},
-                                                              {"Duduk", {55, 79}},
-                                                              {"Duduk (additive)", {55, 79}},
-                                                              {"String section", {43, 88}},
-                                                              {"Erhu", {62, 93}},
-                                                              {"Erhu (additive)", {62, 93}},
-                                                              {"Tubular bells", {60, 77}},
-                                                              {"Tubular bells (FM)", {60, 77}},
-                                                              {"FM bass", {28, 55}},
-                                                              {"Bass (FM 6)", {28, 55}},
-                                                              {"Tubular bells (FM 6)", {60, 77}},
-                                                              {"Log drum (FM 6)", {36, 72}},
-                                                              // S7.21: real instruments where the family's range is off
-                                                              {"Clarinet", {50, 91}},
-                                                              {"Clarinet (additive)", {50, 91}},
-                                                              {"Oboe", {58, 91}},
-                                                              {"Oboe (additive)", {58, 91}},
-                                                              {"Trumpet", {54, 84}},
-                                                              {"Trumpet (additive)", {54, 84}},
-                                                              {"Guitar (plucked)", {40, 83}},
-                                                              {"Harpsichord", {29, 89}},
-                                                              {"Harpsichord (FM 6)", {29, 89}},
-                                                              {"Vibraphone (additive)", {53, 89}},
-                                                              {"Shakuhachi", {62, 93}},
-                                                              {"Shakuhachi (additive)", {62, 93}},
-                                                              {"Kalimba", {60, 88}},
-                                                              {"Kalimba (additive)", {60, 88}},
-                                                              {"Steel pan", {60, 91}},
-                                                              {"Steel pan (additive)", {60, 91}},
-                                                              {"Celesta", {60, 108}},
-                                                              {"Singing bowl", {48, 72}},
-                                                              {"Balafon", {48, 84}},
-                                                              {"Harmonium", {48, 84}},
-                                                              {"Santur", {52, 89}},
-                                                              {"Timpani", {38, 60}},
-                                                              {"Ney", {62, 91}},
-                                                              {"Cor anglais", {52, 81}},
-                                                              {"Glockenspiel", {79, 108}},
-                                                              {"Music box", {60, 96}},
-                                                              {"Gamelan gong", {36, 60}},
-                                                              {"Male voice (ooo)", {41, 67}},
-                                                              {"Choir (aah)", {48, 81}},
-                                                              {"Acid bass", {28, 55}},
-                                                              {"Church organ", {36, 96}},
-                                                              {"Hand drum", {48, 72}},
-                                                              {"Tabla", {48, 72}},
-                                                              {"Wood block", {60, 84}}};
+    static constexpr std::pair<std::string_view, Range> own[]{
+        {"Bassoon", {34, 72}},
+        {"Didgeridoo", {36, 48}},
+        {"Trombone", {40, 72}},
+        {"French horn", {41, 77}},
+        {"French horn (additive)", {41, 77}},
+        {"Recorder", {72, 96}},
+        {"Recorder (additive)", {72, 96}},
+        {"Pan flute", {67, 96}},
+        {"Pan flute (additive)", {67, 96}},
+        {"Ocarina", {72, 91}},
+        {"Duduk", {55, 79}},
+        {"Duduk (additive)", {55, 79}},
+        {"String section", {43, 88}},
+        {"Erhu", {62, 93}},
+        {"Erhu (additive)", {62, 93}},
+        {"Tubular bells", {60, 77}},
+        {"Tubular bells (FM)", {60, 77}},
+        {"FM bass", {28, 55}},
+        {"Bass (FM 6)", {28, 55}},
+        {"Tubular bells (FM 6)", {60, 77}},
+        {"Log drum (FM 6)", {36, 72}},
+        // S7.21: real instruments where the family's range is off
+        {"Clarinet", {50, 91}},
+        {"Clarinet (additive)", {50, 91}},
+        {"Oboe", {58, 91}},
+        {"Oboe (additive)", {58, 91}},
+        {"Trumpet", {54, 84}},
+        {"Trumpet (additive)", {54, 84}},
+        {"Guitar (plucked)", {40, 83}},
+        {"Harpsichord", {29, 89}},
+        {"Harpsichord (FM 6)", {29, 89}},
+        {"Vibraphone (additive)", {53, 89}},
+        {"Shakuhachi", {62, 93}},
+        {"Shakuhachi (additive)", {62, 93}},
+        {"Kalimba", {60, 88}},
+        {"Kalimba (additive)", {60, 88}},
+        {"Steel pan", {60, 91}},
+        {"Steel pan (additive)", {60, 91}},
+        {"Celesta", {60, 108}},
+        {"Singing bowl", {48, 72}},
+        {"Balafon", {48, 84}},
+        {"Harmonium", {48, 84}},
+        {"Santur", {52, 89}},
+        {"Timpani", {38, 60}},
+        {"Ney", {62, 91}},
+        {"Cor anglais", {52, 81}},
+        // S5.56: the FM 6 woodwinds as the plain ones, the new by their range
+        {"Recorder (FM 6)", {72, 96}},
+        {"Pan flute (FM 6)", {67, 96}},
+        {"Duduk (FM 6)", {55, 79}},
+        {"Clarinet (FM 6)", {50, 91}},
+        {"Oboe (FM 6)", {58, 91}},
+        {"Shakuhachi (FM 6)", {62, 93}},
+        {"Bassoon (FM 6)", {34, 72}},
+        {"Piccolo (FM 6)", {74, 108}},
+        {"Alto sax (FM 6)", {49, 80}},
+        {"Tenor sax (FM 6)", {44, 75}},
+        {"Bass clarinet (FM 6)", {38, 77}},
+        {"Glockenspiel", {79, 108}},
+        {"Music box", {60, 96}},
+        {"Gamelan gong", {36, 60}},
+        {"Male voice (ooo)", {41, 67}},
+        {"Choir (aah)", {48, 81}},
+        {"Acid bass", {28, 55}},
+        {"Church organ", {36, 96}},
+        {"Hand drum", {48, 72}},
+        {"Tabla", {48, 72}},
+        {"Wood block", {60, 84}}};
     for (const auto& t : tuned)
     {  // S5.55: as the instrument it is made from
         if (t.name == name)

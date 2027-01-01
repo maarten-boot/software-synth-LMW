@@ -240,7 +240,11 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   Phase 112 adds (module preset and instrument) Celesta (C4-C8), Singing bowl (C3-C5), Balafon and Harmonium (C3-C6), and combined
   ones: Santur (E3-F6; FM 6 strikes the string: `res.in=fm6.out@0.01`, `res.model` String, both in MIX 2), Timpani (D2-C4; the
   resonator's membrane is the stick's thump), Ney (D4-G6; `additive.breath` for the air, all additive levels 0), Cor anglais
-  (E3-A5; a fixed body: `vcf1.in=fm6.out`, VCF 1 Bandpass 1000 Hz with Key 0, plus some direct FM 6). Keep to an instrument's natural
+  (E3-A5; a fixed body: `vcf1.in=fm6.out`, VCF 1 Bandpass 1000 Hz with Key 0, plus some direct FM 6).
+  Phase 122 (S5.56) adds 13 woodwinds, module preset and instrument "<name> (FM 6)", 8 voices: Flute, Piccolo, Recorder, Pan flute,
+  Shakuhachi, Bansuri (flutes: `additive.breath` 0.5-1, a short chiff from operator 6 on 5), Clarinet, Bass clarinet (modulator
+  ratio 2 = odd harmonics), Alto sax, Tenor sax (feedback 0.3-0.35), Oboe, Bassoon, Duduk (reeds: breath 0.15-0.3); all algorithm 5,
+  `fm6.fm=lfo1.out` delayed vibrato, `fm6.index=keys.mod@0.6` the mod wheel brightens. Keep to an instrument's natural
   range for realism: /view on the tab Notes gives it (`instrument Celesta: most natural from C4 to C8. ...`).
   Two carriers a Fine of 0.003 apart beat: give the second at most half the level, else the sound nearly vanishes at each beat.
   The VCA already follows velocity (`vca.velocity`): on carriers `fm6.velocityN` 0, on modulators 0.4-0.8.
