@@ -16,3 +16,7 @@
 - pushed, watch the CI run → watching
 - crosscheck, no release yet → crosscheck 122
 - commit → crosscheck 122 committed (CI 53173745676 still queued)
+- pushed, watch the CI run → 593602d architecture/ only (no run); watching 53173745676 (b423be0)
+  - CI 53173745676 (b423be0): ubuntu-24.04, fedora-45, windows success; macos cancelled after 15 min without a runner (no step ran), deb installs skipped → user re-runs
+- re-run started, watch the CI run → watching 53173745676 attempt 2
+- commit → log committed
