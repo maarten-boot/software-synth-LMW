@@ -31,3 +31,6 @@
 - pushed, watch the CI run → watching
 - is there only one additive and one fm6 or one per synth layer? … back button from the edit view → answered + spec proposal S6.51
 - all recommended → S6.51 A a … E a; spec committed, Phase 126
+- Drums and steps are similar or only one ? → one each, shared by both sounds (layerShared: drums., steps., seq., player., effects)
+- can we add a toplevel makefile … and a make clean → spec proposal S2.6 A–F
+- all recommended → S2.6 spec committed, Phase 127 (after 126)

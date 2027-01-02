@@ -12,6 +12,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S2.3 CI and other external build steps
 - S2.4 Build dependencies
 - S2.5 Small files
+- S2.6 Top-level Makefile: one place for every build, make clean (A–F, Phase 127)
 
 ## S3 Audio & MIDI → spec/S1-S4.md
 - S3.1 Audio output via JUCE audio device layer
