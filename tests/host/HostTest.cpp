@@ -380,6 +380,41 @@ int renderPatch(juce::AudioPluginInstance& plugin, int argc, char* argv[])
     return out.good() ? 0 : 1;
 }
 
+// Finding crashes (after a pluginval "Fuzz parameters" segfault in CI, 2027-01-02), no test: "LMWHostTest <plugin>
+// fuzz <seed> <rounds>": every round sets every parameter to a random value (as pluginval does), then plays blocks
+// with notes on and off.
+int fuzzParameters(juce::AudioPluginInstance& plugin, int argc, char* argv[])
+{
+    juce::Random random(static_cast<juce::int64>(std::strtoll(argv[3], nullptr, 0)));
+    const int rounds = argc > 4 ? std::atoi(argv[4]) : 20;
+    plugin.prepareToPlay(sampleRate, blockSize);
+    juce::AudioBuffer<float> buffer(2, blockSize);
+    auto params = plugin.getParameters();
+    for (int r = 0; r < rounds; ++r)
+    {
+        for (auto* p : params)
+        {
+            p->setValue(random.nextFloat());
+        }
+        for (int b = 0; b < 8; ++b)
+        {
+            juce::MidiBuffer midi;
+            const int note = 24 + random.nextInt(72);
+            midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(1 + random.nextInt(127))), 0);
+            if (b % 3 == 2)
+            {
+                midi.addEvent(juce::MidiMessage::allNotesOff(1), blockSize / 2);
+            }
+            buffer.clear();
+            plugin.processBlock(buffer, midi);
+        }
+        std::printf("round %d ok\n", r);
+        std::fflush(stdout);
+    }
+    plugin.releaseResources();
+    return 0;
+}
+
 int main(int argc, char* argv[])
 {
     if (argc < 2)
@@ -424,6 +459,10 @@ int main(int argc, char* argv[])
     CHECK(a->getTotalNumInputChannels() == 0 && a->getTotalNumOutputChannels() == 2);
     a->setPlayConfigDetails(0, 2, sampleRate, blockSize);
     a->prepareToPlay(sampleRate, blockSize);
+    if (argc >= 4 && std::string(argv[2]) == "fuzz")
+    {
+        return fuzzParameters(*a, argc, argv);
+    }
     if (argc >= 7 && std::string(argv[2]) == "render")
     {
         return renderPatch(*a, argc, argv);

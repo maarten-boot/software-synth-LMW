@@ -42,3 +42,8 @@
 - status ? → host test all passed (133 of 133 within ±2 dB, Classical guitar 0.358); u24 building
 - build the ubuntu 24 binary so i can test → was already building; ready
 - commit, what is still on the todolist → Phase 128 committed; todo listed
+- crosscheck, after that release → crosscheck: spec items 123–128 match the code, no parameter / DSP change since 1.21.0; CI run 53349772015 failed: pluginval segfault in Fuzz parameters (seed 0xe9284a, Ubuntu, no display); reproducing with a fuzz mode in the host test
+- side question: historical synth layouts menu (cs-80, arp 2600, Juno; brisbane for inspiration) → feasible (rows, cables, hide unused, Brisbane 40 models); offered L74
+- yes, park it as L74; hide or move to the bottom rows (hide restricts experimenting, good for teaching) → Plan L74 with both
+- we have problems with too many open files, i will have to restart this host → stopped own jobs (the host build had failed: Too many open files; fuzz not run); Handover.md written; uncommitted: L74, fuzz mode, log
+- commit → L74, fuzz mode (not built yet), Handover, log committed
