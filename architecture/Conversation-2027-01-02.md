@@ -47,3 +47,6 @@
 - yes, park it as L74; hide or move to the bottom rows (hide restricts experimenting, good for teaching) → Plan L74 with both
 - we have problems with too many open files, i will have to restart this host → stopped own jobs (the host build had failed: Too many open files; fuzz not run); Handover.md written; uncommitted: L74, fuzz mode, log
 - commit → L74, fuzz mode (not built yet), Handover, log committed
+- ok caches have been dropped you can continue → host build + fuzz
+- (fuzz: no crash in 6 seeds; pluginval built here (script used all CPUs: my mistake): 1 of 3 runs segfaults at unload, 0 of 8 under gdb; the same intermittent crash as 2026-12-11 / 12 → Plan L75; release waits for a green CI re-run)
+- commit → L75 and log committed
