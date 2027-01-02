@@ -1827,6 +1827,48 @@ int main(int argc, char* argv[])
                 std::printf("Cor anglais, key %d: centre %.0f Hz\n", note, weighted / sum);
                 CHECK(weighted / sum > 700 && weighted / sum < 1400);
             }
+            {  // T-S7.23-combined: an "(all)" with three engines per voice, 8 notes held: the render time of 2 s
+                const auto timeOf = [&](const char* name)
+                {
+                    for (const auto& ins : lmw::instruments::builtIn())
+                    {
+                        if (ins.name != name)
+                        {
+                            continue;
+                        }
+                        CHECK(write9P(sock, {"patch"}, patchTextOf(ins)).empty());
+                        a->releaseResources();
+                        a->prepareToPlay(sampleRate, blockSize);
+                        juce::AudioBuffer<float> buffer(2, blockSize);
+                        const int blocks = static_cast<int>(2.0 * sampleRate / blockSize);
+                        const auto t0 = std::chrono::steady_clock::now();
+                        for (int k = 0; k < blocks; ++k)
+                        {
+                            juce::MidiBuffer midi;
+                            if (k == 0)
+                            {
+                                for (const int note : {55, 59, 62, 65, 67, 71, 74, 77})
+                                {
+                                    midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100)), 0);
+                                }
+                            }
+                            buffer.clear();
+                            a->processBlock(buffer, midi);
+                        }
+                        return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / 2.0;
+                    }
+                    return 1.0;
+                };
+                double plain = 1e9, all = 1e9;
+                for (int k = 0; k < 3; ++k)
+                {
+                    plain = std::min(plain, timeOf("Clarinet"));
+                    all = std::min(all, timeOf("Clarinet (all)"));
+                }
+                std::printf("Clarinet, 8 notes: %.1f %% of real time; Clarinet (all): %.1f %%\n", 100 * plain,
+                            100 * all);
+                CHECK(all < 0.5);  // one core: half of it at most
+            }
             {  // Santur: a strike with upper harmonics that rings on after key up, then ends
                 const int note = 70;
                 const auto x = playOf("Santur", note, 0.3, 6.0);
@@ -3005,6 +3047,21 @@ int main(int argc, char* argv[])
                     CHECK(normalPage == std::make_pair(1760, 664) && compactPage == std::make_pair(1236, 528));
                     CHECK(write9P(sockA, {"view"}, "compact off").empty());
                     juce::MessageManager::getInstance()->runDispatchLoopUntil(200);
+                    // T-S5.50-feedback (Phase 124): /view says where the feedback goes, from -> to
+                    const auto fm6Feedback = [&](const char* algorithmText)
+                    {
+                        CHECK(write9P(sockA, {"params", "fm6", "algorithm"}, algorithmText).empty());
+                        const auto t = read9P(sockA, {"view"});
+                        const auto at = t.find("\nfm6_feedback ");
+                        return at == std::string::npos ? std::string()
+                                                       : t.substr(at + 14, t.find('\n', at + 1) - at - 14);
+                    };
+                    const auto fb1 = fm6Feedback("1"), fb2 = fm6Feedback("2"), fb4 = fm6Feedback("4"),
+                               fb6 = fm6Feedback("6"), fb32 = fm6Feedback("32");
+                    std::printf("fm6 feedback: 1: %s, 2: %s, 4: %s, 6: %s, 32: %s\n", fb1.c_str(), fb2.c_str(),
+                                fb4.c_str(), fb6.c_str(), fb32.c_str());
+                    CHECK(fb1 == "6 6" && fb2 == "2 2" && fb4 == "4 6" && fb6 == "5 6" && fb32 == "6 6");
+                    CHECK(fm6Feedback("1") == "6 6");
                     // T-S5.50-host (Phase 111): /preset "fm6 <name>" sets the plan and the operators, not On; one undo
                     // step; Init after it leaves nothing of it; /presets lists them.
                     CHECK(write9P(sockA, {"preset"}, "fm6 E-piano").empty());

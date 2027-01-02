@@ -14,6 +14,8 @@
 #include "dsp/Scale.h"
 #include <algorithm>
 #include <array>
+#include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -140,6 +142,8 @@ inline constexpr std::array<Tuned, 6> tuned{{{"Gamelan (slendro)", "Gamelan (add
                                              {"Santur (Shur)", "Santur", "Dastgah Shur", ""},
                                              {"Ney (Rast)", "Ney", "Maqam Rast", ""},
                                              {"Harpsichord (meantone)", "Harpsichord (FM 6)", "Meantone", "415"}}};
+
+inline bool uses(const Instrument& i, std::string_view on);  // S7.22, below
 
 inline const std::vector<Instrument>& builtIn()
 {
@@ -1303,7 +1307,27 @@ inline const std::vector<Instrument>& builtIn()
             {"Tenor sax (FM 6)", "0.377"},
             {"Oboe (FM 6)", "0.401"},
             {"Bassoon (FM 6)", "0.372"},
-            {"Duduk (FM 6)", "0.400"}};
+            {"Duduk (FM 6)", "0.400"},
+            {"Flute (all)", "0.164"},  // S7.23 (measured in Phase 123)
+            {"Recorder (all)", "0.153"},
+            {"Pan flute (all)", "0.143"},
+            {"Shakuhachi (all)", "0.181"},
+            {"Bansuri (all)", "0.134"},
+            {"Duduk (all)", "0.345"},
+            {"Clarinet (all)", "0.370"},
+            {"Oboe (all)", "0.573"},
+            {"Bassoon (all)", "0.790"},
+            {"Trumpet (all)", "1.467"},
+            {"French horn (all)", "0.742"},
+            {"Erhu (all)", "0.740"},
+            {"Koto (all)", "1.493"},
+            {"Kalimba (all)", "0.637"},
+            {"Steel pan (all)", "0.633"},
+            {"Gamelan (all)", "0.921"},
+            {"Marimba (all)", "4"},  // the most out.gain allows (-1.6 dB)
+            {"Organ (all)", "0.437"},
+            {"Harpsichord (all)", "0.899"},
+            {"Tubular bells (all)", "1.309"}};
         for (auto& i : v)
         {
             for (const auto& [name, gain] : volume)
@@ -1348,6 +1372,183 @@ inline const std::vector<Instrument>& builtIn()
             if (!t.a4.empty())
             {
                 i.values.emplace_back("keys.a4", std::string(t.a4));
+            }
+            v.push_back(std::move(i));
+        }
+        // Spec S7.23 (Phase 123): "<name> (all)" — the variants on different modules played together. They meet at
+        // MIX 2 (In 1 the VCO / VCF path, In 2 RESONATOR, In 3 ADDITIVE, In 4 FM 6): ENV 1, effects, LFO, VCA from the
+        // plain one; each other part brings only its own module's values and its cables; each part's MIX 2 level x its
+        // own out.gain / the largest, so each sounds as loud as alone; one Breath (the stronger); 8 voices, no glide.
+        struct Combo
+        {
+            std::string_view name;
+            std::vector<std::string_view> parts;  // the plain one first
+        };
+        const std::vector<Combo> combos{
+            {"Flute", {"Flute", "Flute (additive)", "Flute (FM 6)"}},
+            {"Recorder", {"Recorder", "Recorder (additive)", "Recorder (FM 6)"}},
+            {"Pan flute", {"Pan flute", "Pan flute (additive)", "Pan flute (FM 6)"}},
+            {"Shakuhachi", {"Shakuhachi", "Shakuhachi (additive)", "Shakuhachi (FM 6)"}},
+            {"Bansuri", {"Bansuri", "Bansuri (additive)", "Bansuri (FM 6)"}},
+            {"Duduk", {"Duduk", "Duduk (additive)", "Duduk (FM 6)"}},
+            {"Clarinet", {"Clarinet", "Clarinet (additive)", "Clarinet (FM 6)"}},
+            {"Oboe", {"Oboe", "Oboe (additive)", "Oboe (FM 6)"}},
+            {"Bassoon", {"Bassoon", "Bassoon (FM 6)"}},
+            {"Trumpet", {"Trumpet", "Trumpet (additive)"}},
+            {"French horn", {"French horn", "French horn (additive)"}},
+            {"Erhu", {"Erhu", "Erhu (additive)"}},
+            {"Koto", {"Koto", "Koto (additive)"}},
+            {"Kalimba", {"Kalimba", "Kalimba (additive)"}},
+            {"Steel pan", {"Steel pan", "Steel pan (additive)"}},
+            {"Gamelan", {"Gamelan", "Gamelan (additive)"}},
+            {"Marimba", {"Marimba", "Marimba (resonator)", "Marimba (FM 6)"}},
+            {"Organ", {"Organ", "Organ (additive)", "Organ (FM 6)"}},
+            {"Harpsichord", {"Harpsichord", "Harpsichord (FM 6)"}},
+            {"Tubular bells", {"Tubular bells", "Tubular bells (FM 6)"}}};  // not "(FM)": VCO 1 as the plain one
+        const auto find = [&v](std::string_view name) -> const Instrument*
+        {
+            for (const auto& i : v)
+            {
+                if (i.name == name)
+                {
+                    return &i;
+                }
+            }
+            return nullptr;
+        };
+        const auto last = [](const Instrument& i, std::string_view key, std::string fallback) -> std::string
+        {
+            for (auto it = i.values.rbegin(); it != i.values.rend(); ++it)
+            {
+                if (it->first == key)
+                {
+                    return it->second;
+                }
+            }
+            return fallback;
+        };
+        const auto number = [](const std::string& s)
+        {
+            return std::strtod(s.c_str(), nullptr);
+        };
+        const auto text = [](double x)
+        {
+            char b[32];
+            std::snprintf(b, sizeof b, "%.3g", x);
+            return std::string(b);
+        };
+        std::vector<Instrument> made;
+        for (const auto& c : combos)
+        {
+            std::vector<const Instrument*> parts;
+            for (const auto n : c.parts)
+            {
+                parts.push_back(find(n));
+            }
+            if (std::find(parts.begin(), parts.end(), nullptr) != parts.end())
+            {
+                continue;
+            }
+            const auto gainOf = [&](const Instrument& i)
+            {
+                return number(last(i, "out.gain", "0.8"));
+            };
+            double top = 0.0;
+            for (const auto* p : parts)
+            {
+                top = std::max(top, gainOf(*p));
+            }
+            const Instrument& plain = *parts.front();
+            Instrument i = plain;
+            i.name = std::string(c.name) + " (all)";
+            const Instrument *additivePart = nullptr, *fm6Part = nullptr;
+            for (const auto* p : parts)
+            {
+                if (p != &plain && uses(*p, "fm6.on"))
+                {
+                    fm6Part = p;
+                }
+                else if (p != &plain && uses(*p, "additive.on"))
+                {
+                    additivePart = p;
+                }
+            }
+            const auto copyModule = [&](const Instrument& from, std::string_view prefix)
+            {
+                for (const auto& [key, value] : from.values)
+                {
+                    if (key.rfind(prefix, 0) == 0)
+                    {
+                        i.values.emplace_back(key, value);
+                    }
+                }
+            };
+            const auto addCables = [&](const Instrument& from)
+            {
+                if (!from.cables.empty())
+                {
+                    i.cables += (i.cables.empty() ? "" : ";") + from.cables;
+                }
+            };
+            const auto level = [&](const Instrument& from, int input)
+            {
+                const auto key = "mix2.level" + std::to_string(input);
+                return number(last(from, key, input == 1 ? "1" : "0")) * gainOf(from) / top;
+            };
+            i.values.emplace_back("mix2.level1", text(level(plain, 1)));
+            for (const auto* p : parts)
+            {
+                if (p == &plain)
+                {
+                    continue;
+                }
+                if (p == fm6Part)
+                {
+                    copyModule(*p, "fm6.");
+                    i.values.emplace_back("mix2.level4", text(level(*p, 4)));
+                    const bool breath = number(last(*p, "additive.breath", "0")) > 0;
+                    if (breath && additivePart == nullptr)
+                    {  // its breath is its own ADDITIVE (sines silent)
+                        copyModule(*p, "additive.");
+                        i.values.emplace_back("mix2.level3", text(level(*p, 3)));
+                    }
+                }
+                else if (p == additivePart)
+                {
+                    copyModule(*p, "additive.");
+                    i.values.emplace_back("mix2.level3", text(level(*p, 3)));
+                }
+                else
+                {  // the RESONATOR one
+                    copyModule(*p, "res.");
+                    i.values.emplace_back("mix2.level2", text(level(*p, 2)));
+                }
+                addCables(*p);
+            }
+            if (additivePart != nullptr && fm6Part != nullptr &&
+                number(last(*fm6Part, "additive.breath", "0")) > number(last(*additivePart, "additive.breath", "0")))
+            {  // one Breath: the stronger one's
+                for (const auto& [key, value] : fm6Part->values)
+                {
+                    if (key.rfind("additive.breath", 0) == 0)
+                    {
+                        i.values.emplace_back(key, value);
+                    }
+                }
+            }
+            i.values.emplace_back("voice.count", "8");
+            i.values.emplace_back("keys.glide", "0");
+            i.values.emplace_back("out.gain", text(top));
+            made.push_back(std::move(i));
+        }
+        for (auto& i : made)
+        {
+            for (const auto& [name, gain] : volume)
+            {
+                if (i.name == name)
+                {
+                    i.values.emplace_back("out.gain", std::string(gain));  // measured (host test 4h-2)
+                }
             }
             v.push_back(std::move(i));
         }
@@ -1434,6 +1635,10 @@ inline Range rangeOf(std::string_view name, std::string_view family) noexcept
         {"Hand drum", {48, 72}},
         {"Tabla", {48, 72}},
         {"Wood block", {60, 84}}};
+    if (name.size() > 6 && name.substr(name.size() - 6) == " (all)")
+    {  // S7.23: as the plain one
+        name = name.substr(0, name.size() - 6);
+    }
     for (const auto& t : tuned)
     {  // S5.55: as the instrument it is made from
         if (t.name == name)
@@ -1502,6 +1707,21 @@ inline std::string rangeText(std::string_view name)
                 s += " " + std::string(text);
             }
         }
+        if (i.name.ends_with(" (all)"))
+        {  // S7.23 E a: which MIX 2 fader is which part
+            bool res = false, add = false, fm = false;
+            for (const auto& [key, value] : i.values)
+            {
+                res = res || key.rfind("res.", 0) == 0;
+                add = add || (key == "additive.on" && value == "On");
+                fm = fm || (key == "fm6.on" && value == "On");
+            }
+            s += " Parts on MIX 2: Level 1 the VCO one";
+            s += res ? ", Level 2 RESONATOR" : "";
+            s += add ? ", Level 3 ADDITIVE" : "";
+            s += fm ? ", Level 4 FM 6" : "";
+            s += ".";
+        }
         return s;
     }
     return {};
@@ -1546,7 +1766,8 @@ inline std::vector<Submenu> menu()
         }
         m.push_back(std::move(s));
     }
-    Submenu world{"World", {}, {}}, additive{"Additive", {}, {}}, fm6{"FM 6", {}, {}}, all{"All", order, {}};
+    Submenu world{"World", {}, {}}, additive{"Additive", {}, {}}, fm6{"FM 6", {}, {}}, combined{"Combined", {}, {}},
+        all{"All", order, {}};
     for (const auto i : order)
     {
         if (list[i].group == "World")
@@ -1561,10 +1782,15 @@ inline std::vector<Submenu> menu()
         {
             fm6.items.push_back(i);
         }
+        if (list[i].name.ends_with(" (all)"))
+        {  // S7.23
+            combined.items.push_back(i);
+        }
     }
     m.push_back(std::move(world));
     m.push_back(std::move(additive));
     m.push_back(std::move(fm6));
+    m.push_back(std::move(combined));
     m.push_back(std::move(all));
     return m;
 }

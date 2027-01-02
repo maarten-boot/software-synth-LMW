@@ -282,7 +282,9 @@ See also: [Op FM](#op-fm), [Index](#index)
 ### Algorithm
 On FM synthesizers with several operators: the plan that connects them. FM 6 has 32, numbered as on the classic
 six-operator synths. In plan 5 three pairs sound side by side, in plan 1 a chain of four makes one bright tone, in
-plan 32 all six are heard as plain sines. One operator in each plan can also bend itself (Feedback).
+plan 32 all six are heard as plain sines. One operator in each plan can also bend itself (Feedback): its own output
+goes back into its own input (in plans 4 and 6 into operator 6's), not the sum of the carriers; the FM 6 tab draws
+the loop in orange and names it in the title, e.g. "feedback 6 → 6".
 After 32 comes *Custom*: your own plan, wired in the drawing of the FM 6 tab.
 
 Where: FM 6 › Algorithm; the FM 6 tab draws it.
@@ -1246,7 +1248,8 @@ See also: [Patch](#patch)
 ### Instrument preset
 A whole sound in the header's Presets pane: the built-in instruments, grouped by family (Woodwinds,
 Brass, Strings, Keyboards, Plucked & mallets, Voices, Synth; the world instruments also under World; those that use
-ADDITIVE or FM 6 also under Additive and FM 6; all of them under All), each group A–Z, and your own (Save as instrument
+ADDITIVE or FM 6 also under Additive and FM 6; the "(all)" ones — every variant of an instrument played together —
+also under Combined; all of them under All), each group A–Z, and your own (Save as instrument
 preset...). The pane stays open until you pick an instrument, press Esc or click outside it.
 
 Where: header › Presets.

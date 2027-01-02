@@ -16,6 +16,7 @@
 #include "app/TabPresetMenu.h"
 #include "app/ThemeInk.h"
 #include "dsp/Fm6.h"
+#include "ui/Contrast.h"
 #include "ui/Theme.h"
 #include "ui/Fm6Drawing.h"
 #include <algorithm>
@@ -42,14 +43,15 @@ public:
                "FM 6 Out. Off: nothing is computed");
         slider(level, P::fm6Level, "Level", "Its level; the carriers together never above it");
         slider(feedback, P::fm6Feedback, "Feedback",
-               "How much the plan's feedback operator bends itself: 0 a sine, up towards a saw-like buzz and noise");
+               "How much of one operator's own output goes back into its phase input (FB in the drawing, e.g. 6 "
+               "-> 6): 0 a sine, up towards a saw-like buzz and noise. Not the combined output");
         choice(algorithm, P::fm6Algorithm, "Algorithm",
                "The plan: which operators are heard (carriers) and which bend them (modulators), numbered 1 to 32 as "
                "on the classic six-operator synths; Custom: your own, wired in the drawing");
         for (std::size_t c = 0; c < curves.size(); ++c)
         {
             const auto& t = lmw::app::fm6Texts[c];
-            slider(curves[c], P::fm6Curve[c], t.label, t.tip);
+            slider(curves[c], P::fm6Curve[c], t.label, t.tip, true);  // Phase 124 (A a): vertical, as the ENVs
         }
         for (int n = 0; n < lmw::dsp::fm6Ops; ++n)
         {
@@ -76,7 +78,7 @@ public:
             auto& o = operators[static_cast<std::size_t>(n)];
             o.envPresets.setTooltip("ENV presets for operator " + juce::String(n + 1) +
                                     ": they set its Delay, Attack, Decay, Sustain and Release (the curves are "
-                                    "shared by all six, at the top)");
+                                    "shared by all six: the Curves module under the algorithm)");
             o.envPresets.onClick = [this, n]
             {
                 select(n);
@@ -138,6 +140,11 @@ public:
         addLabel(curveL[0], "Attack");
         addLabel(curveL[1], "Decay");
         addLabel(curveL[2], "Release");
+        for (auto& l : curveL)
+        {
+            l.setJustificationType(juce::Justification::centred);
+            l.setMinimumHorizontalScale(0.7f);
+        }
         select(0);
         startTimerHz(15);
     }
@@ -233,6 +240,25 @@ public:
     bool custom() const
     {
         return juce::roundToInt(value(lmw::param::fm6Algorithm)) == lmw::dsp::fm6Custom;
+    }
+
+    // Phase 124 (B a, E a): where the feedback goes now, {from, to} (1-based), {0, 0} none; for the title and 9P /view
+    // "fm6_feedback".
+    juce::Point<int> feedbackPath() const
+    {
+        const auto p = plan();
+        return p.fbFrom > 0 ? juce::Point<int>{p.fbFrom, p.fbTo} : juce::Point<int>{};
+    }
+
+    juce::String planTitle() const
+    {
+        const auto fb = feedbackPath();
+        const juce::String name =
+            custom() ? juce::String("Custom")
+                     : "Algorithm " + juce::String(juce::roundToInt(value(lmw::param::fm6Algorithm)) + 1);
+        return name + (fb.x > 0 ? ": feedback " + juce::String(fb.x) + juce::String::fromUTF8(" \xe2\x86\x92 ") +
+                                      juce::String(fb.y)
+                                : juce::String(": no feedback"));
     }
 
     // Algorithm Custom, wired as `p`; one undo step.
@@ -443,7 +469,11 @@ private:
 
         juce::Rectangle<float> area() const
         {
-            return getLocalBounds().toFloat().reduced(12.0f, 6.0f).withTrimmedBottom(16.0f);
+            return getLocalBounds()
+                .toFloat()
+                .reduced(12.0f, 6.0f)
+                .withTrimmedBottom(16.0f)
+                .withTrimmedTop(titleH());  // Phase 124 (B a): room for the title
         }
 
         juce::Rectangle<float> boxOf(const lmw::ui::fm6::Drawing& d, int op) const
@@ -537,6 +567,20 @@ private:
             return all;
         }
 
+        float titleH() const
+        {
+            return owner.fontPx + 6.0f;
+        }
+
+        // Phase 124 (B a): the colour of the feedback loop — NOISE orange made dark enough for the contrast setting.
+        static juce::Colour feedbackColour()
+        {
+            const auto& pal = lmw::ui::theme::current();
+            return lmw::app::toJuce(lmw::ui::enforceContrast(pal.unitColour(lmw::ui::theme::Unit::Noise),
+                                                             pal.background,
+                                                             std::max(7.0, pal.minRatio)));  // a thin line: 7:1
+        }
+
         void paint(juce::Graphics& g) override
         {
             using lmw::app::kFg;
@@ -545,11 +589,33 @@ private:
             const auto reaching = lmw::dsp::fm6Reaching(now);
             const bool own = owner.custom();
             g.setColour(kFg);
+            {  // Phase 124 (B a): the plan boxed in, titled with where its feedback goes
+                const auto frame = getLocalBounds().toFloat().reduced(1.0f);
+                g.drawRect(frame, 1.0f);
+                g.setFont(juce::FontOptions(owner.fontPx, juce::Font::bold));
+                g.drawText(owner.planTitle(), frame.withHeight(titleH()).reduced(6.0f, 0.0f),
+                           juce::Justification::centredLeft, true);
+            }
             const float out = outY(d);
             float left = own ? area().getX() : 1e6f, right = own ? area().getRight() - 40.0f : 0.0f;
             for (const auto& l : lines(now, d))
             {
-                g.strokePath(l.path, juce::PathStrokeType(l.to >= l.from ? 1.0f : 1.5f));
+                if (l.to != lmw::ui::fm6::toOut && l.to >= l.from)
+                {  // Phase 124 (B a): the feedback, in its own colour, an arrow into the operator it bends, "FB"
+                    g.setColour(feedbackColour());
+                    g.strokePath(l.path, juce::PathStrokeType(2.0f));
+                    const auto end = l.path.getCurrentPosition();
+                    juce::Path arrow;
+                    arrow.addTriangle(end.x - 4.0f, end.y - 6.0f, end.x + 4.0f, end.y - 6.0f, end.x, end.y);
+                    g.fillPath(arrow);
+                    const auto b = l.path.getBounds();
+                    g.setFont(juce::FontOptions(owner.fontPx - 1.0f, juce::Font::bold));
+                    g.drawText("FB", juce::Rectangle<float>(b.getRight() + 2.0f, b.getCentreY() - 8.0f, 24.0f, 16.0f),
+                               juce::Justification::centredLeft, false);
+                    g.setColour(kFg);
+                    continue;
+                }
+                g.strokePath(l.path, juce::PathStrokeType(1.5f));
                 if (l.to == lmw::ui::fm6::toOut)
                 {
                     left = std::min(left, l.path.getCurrentPosition().x);
@@ -810,29 +876,54 @@ private:
         };
         constexpr int topH = lmw::app::boxTitleH + 30 + lmw::app::boxPad;
         auto top = r.removeFromTop(topH);
-        auto first = box(top.removeFromLeft(narrow ? 600 : 670), "FM 6");
+        // Phase 124 (S5.50 A a, C a): the top keeps On, Level and Presets; Feedback and the Curves moved to the
+        // Algorithm column.
+        auto first = box(top.removeFromLeft(narrow ? 400 : 440), "FM 6");
         take(first, onL, 26);
         take(first, on.box, 68);
         take(first, levelL, 40);
         take(first, level.slider, narrow ? 140 : 165);
-        take(first, feedbackL, 62);
-        take(first, feedback.slider, narrow ? 140 : 165);
         take(first, presets, 96);
-        top.removeFromLeft(6);
-        auto second = box(top, "Curves (all six)");
-        const int curveW = (second.getWidth() - 3 * 60) / 3;
-        for (std::size_t c = 0; c < curves.size(); ++c)
-        {
-            take(second, curveL[c], 50);
-            take(second, curves[c].slider, curveW);
-        }
         r.removeFromTop(4);
         auto left = box(r.removeFromLeft(narrow ? 200 : 286), "Algorithm").reduced(4, 0);
+        // Phase 124 (A a): the Curves of all six ENVs as a small blue module at the bottom: three vertical faders and
+        // one DADSR drawn with those shapes.
+        const int below = 30 + (compact() ? 28 : 32) + 6 + (narrow ? 60 : 30) + 6 + 30 + (shortRows ? 0 : 40);
+        const int above = 30 + (shortRows ? 240 : 290) + below + 4;  // everything above it at full size
+        curvesBox = left.removeFromBottom(std::max(shortRows ? 104 : 150, left.getHeight() - above)).withTrimmedTop(2);
+        {
+            auto c = curvesBox.withTrimmedTop(bandH() + 2).reduced(narrow ? 2 : 4, 0).withTrimmedBottom(3);
+            const int fw = std::min(48, (c.getWidth() * 3 / 5) / 3), valueH = narrow ? 16 : 20, labelH = 16;
+            for (std::size_t k = 0; k < curves.size(); ++k)
+            {
+                auto column = c.removeFromLeft(fw);
+                curveL[k].setBounds(column.removeFromTop(labelH));
+                auto& slider = curves[k].slider;
+                slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, column.getWidth() - 2, valueH);
+                slider.setBounds(column);
+                for (auto* child : slider.getChildren())
+                {
+                    if (auto* v = dynamic_cast<juce::Label*>(child))
+                    {
+                        v->setFont(juce::FontOptions(narrow ? fontPx - 2.0f : fontPx));
+                        v->setMinimumHorizontalScale(narrow ? 0.6f : 0.8f);
+                        v->setBorderSize({1, 0, 1, 0});
+                    }
+                }
+            }
+            curvesDrawing = c.withTrimmedLeft(4).reduced(0, 4);
+        }
+        left.removeFromBottom(4);
         auto pick = left.removeFromTop(30);
         take(pick, previous, 36);
         take(pick, algorithm.box, narrow ? 92 : 100);
         take(pick, following, 36);
-        drawing.setBounds(left.removeFromTop(std::min(left.getHeight() - 36, shortRows ? 240 : 290)));
+        drawing.setBounds(left.removeFromTop(std::max(120, std::min(left.getHeight() - below, shortRows ? 240 : 290))));
+        // Phase 124 (C a): Feedback beside the drawing, where its loop is drawn
+        auto fb = left.removeFromTop(compact() ? 28 : 32);
+        take(fb, feedbackL, 62);
+        feedback.slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, narrow ? 46 : 56, 20);
+        feedback.slider.setBounds(fb.reduced(2, 2));
         left.removeFromTop(6);
         auto buttons = left.removeFromTop(30);
         take(buttons, copy, 100);
@@ -844,7 +935,8 @@ private:
         left.removeFromTop(6);
         auto wiring = left.removeFromTop(30);
         take(wiring, wire, 150);
-        hint.setBounds(left.removeFromTop(std::min(left.getHeight(), 90)).reduced(2, 4));
+        hint.setBounds(left.removeFromTop(std::max(0, std::min(left.getHeight(), 90))).reduced(2, 4));
+        hint.setVisible(hint.getHeight() >= 24);
         r.removeFromLeft(6);
         // Phase 120 (S5.50 A a): six columns side by side; in each Pitch, Level and ENV.
         // Phase 121 (B a): compact — the label on the line of its control, smaller paddings.
@@ -934,6 +1026,7 @@ private:
             paintUnitBox(g, o.levelBox, "Level", lmw::ui::theme::Unit::Vca);
             paintUnitBox(g, o.envBox, "ENV", lmw::ui::theme::Unit::Env);
         }
+        paintUnitBox(g, curvesBox, "Curves (all six ENV)", lmw::ui::theme::Unit::Env);  // Phase 124 (A a)
         g.setColour(kFg);
         const auto& chosen = all[boxes.size() + static_cast<std::size_t>(selected)];
         auto frame = chosen.area.withTrimmedTop(lmw::app::boxTitleH / 2);
@@ -943,6 +1036,10 @@ private:
         for (int n = 0; n < lmw::dsp::fm6Ops; ++n)
         {
             paintEnvelope(g, static_cast<std::size_t>(n));
+        }
+        if (curvesDrawing.getWidth() > 20 && curvesDrawing.getHeight() > 20)
+        {  // an example DADSR (A 0.3 s, D 0.4 s, S 50 %, R 0.6 s, held 0.8 s) with the three shapes
+            paintShape(g, curvesDrawing.toFloat(), 0.0f, 0.3f, 0.4f, 0.5f, 0.6f, 1.0f, 160);
         }
     }
 
@@ -988,16 +1085,24 @@ private:
     void paintEnvelope(juce::Graphics& g, std::size_t n)
     {
         namespace P = lmw::param;
-        const auto area = operators[n].envelope.toFloat();
+        paintShape(g, operators[n].envelope.toFloat(), value(P::fm6Delay[n]), value(P::fm6Attack[n]),
+                   value(P::fm6Decay[n]), value(P::fm6Sustain[n]), value(P::fm6Release[n]), value(P::fm6OpLevel[n]),
+                   200);
+    }
+
+    // Phase 124: one envelope with the shared curves in `area`, the key held `held` / 200 s (the dashed line).
+    void paintShape(juce::Graphics& g, juce::Rectangle<float> area, float delay, float attack, float decay,
+                    float sustain, float release, float level, int held)
+    {
+        namespace P = lmw::param;
         g.setColour(lmw::app::kFg);
         g.drawRect(area, 1.0f);
         constexpr double rate = 200.0;
-        constexpr int held = 200, longest = held + 2000;
+        const int longest = held + 2000;
         lmw::dsp::Adsr e;
         e.setSampleRate(rate);
-        e.setShape(value(P::fm6Delay[n]), 0.0f, value(P::fm6Curve[0]), value(P::fm6Curve[1]), value(P::fm6Curve[2]));
-        e.setParameters(value(P::fm6Attack[n]), value(P::fm6Decay[n]), value(P::fm6Sustain[n]),
-                        value(P::fm6Release[n]));
+        e.setShape(delay, 0.0f, value(P::fm6Curve[0]), value(P::fm6Curve[1]), value(P::fm6Curve[2]));
+        e.setParameters(attack, decay, sustain, release);
         e.noteOn();
         std::vector<float> c;
         for (int i = 0; i < longest && (i < held || e.isActive()); ++i)
@@ -1006,7 +1111,7 @@ private:
             {
                 e.noteOff();
             }
-            c.push_back(value(P::fm6OpLevel[n]) * e.next());
+            c.push_back(level * e.next());
         }
         const auto inner = area.reduced(4.0f, 4.0f);
         const float sx = inner.getWidth() / static_cast<float>(c.size());
@@ -1286,6 +1391,7 @@ private:
     std::array<Fader, 3> curves;
     std::array<Operator, lmw::dsp::fm6Ops> operators;
     juce::Label onL, levelL, feedbackL, hint;
+    juce::Rectangle<int> curvesBox, curvesDrawing;  // Phase 124 (A a): the Curves module in the Algorithm column
     std::array<juce::Label, 3> curveL;
     juce::TextButton previous{juce::String::fromUTF8("\xe2\x97\x80")},
         following{juce::String::fromUTF8("\xe2\x96\xb6")};

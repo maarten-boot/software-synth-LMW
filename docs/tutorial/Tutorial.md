@@ -391,7 +391,9 @@ that you hear new overtones instead of vibrato.
    **Your own algorithm**: with algorithm 5 press *Edit as Custom*: the same plan, now yours. Drag in the drawing from
    operator 6 to operator 1: a third voice in the first pair's sound. Drag from 2 down to *Out*: you hear the modulator
    itself too. Click a line to remove it; Undo takes any step back. A higher number can bend any lower one; from a box to
-   itself (out and back) or to a higher number is the one feedback. *Wire 2 ▾* offers the same as a menu.
+   itself (out and back) or to a higher number is the one feedback. *Wire 2 ▾* offers the same as a menu. The title of
+   the drawing shows where the feedback goes (orange loop, "FB"); *Feedback* under it sets how much: up to 100 % the
+   operator turns from a sine to a buzz. The blue *Curves* module below shapes all six envelopes at once.
 
    ![The FM 6 tab with algorithm 5](../images/modules/fm6-tab.png)
 
@@ -411,7 +413,10 @@ that you hear new overtones instead of vibrato.
    before you play — fast repeated strokes, as with the light hammers. *Presets › Woodwinds* also has 13 winds made
    with FM 6, e.g. *Alto sax (FM 6)*: the air comes from ADDITIVE *Breath*, the mod wheel makes them brighter; keep to
    the keys the Notes tab gives. *Presets › FM 6* lists every instrument with FM 6
-   in it, *Presets › Additive* those with ADDITIVE.
+   in it, *Presets › Additive* those with ADDITIVE. *Presets › Combined* plays the variants of one instrument
+   together, e.g. *Clarinet (all)*: the plain one, the ADDITIVE one and the FM 6 one at once. Each part has its own
+   fader on *MIX 2* (Level 1 the plain one, 2 RESONATOR, 3 ADDITIVE, 4 FM 6; the Notes tab says which): pull one
+   down to hear the others.
 7. **A drum machine**: the **Drums** tab ([drum machine](../Terms.md#drum-machine)). *Presets › Rock*, then *Run*
    (or Space on this tab, Shift+Space on any tab): eight tracks, each its own drum sound, without the synth — to play
    along, play the keys over them. Tick *Key start* and press *Run*: the drums wait ("Armed") for your first note. SEQ

@@ -20,7 +20,7 @@ Presets: Balafon, Balafon (7-tone)
 
 ## Bansuri
 
-Presets: Bansuri, Bansuri (FM 6), Bansuri (additive)
+Presets: Bansuri, Bansuri (FM 6), Bansuri (additive), Bansuri (all)
 
 - Origin: India; a bamboo flute linked to Krishna.
 - History: Pannalal Ghosh and later Hariprasad Chaurasia brought the long bansuri into Hindustani classical music.
@@ -36,7 +36,7 @@ Presets: Bass clarinet (FM 6)
 
 ## Bassoon
 
-Presets: Bassoon, Bassoon (FM 6)
+Presets: Bassoon, Bassoon (FM 6), Bassoon (all)
 
 - Origin: Europe, 17th century, from the dulcian.
 - History: The bass of the woodwinds; its long tube is folded in two.
@@ -92,7 +92,7 @@ Presets: Church organ
 
 ## Clarinet
 
-Presets: Clarinet, Clarinet (FM 6), Clarinet (additive)
+Presets: Clarinet, Clarinet (FM 6), Clarinet (additive), Clarinet (all)
 
 - Origin: Germany (Nuremberg), around 1700, by Johann Christoph Denner, from the chalumeau.
 - History: Mozart wrote some of its best-known music; central in orchestra, wind band, klezmer and early jazz.
@@ -124,7 +124,7 @@ Presets: Didgeridoo
 
 ## Duduk
 
-Presets: Duduk, Duduk (FM 6), Duduk (additive)
+Presets: Duduk, Duduk (FM 6), Duduk (additive), Duduk (all)
 
 - Origin: Armenia; apricot wood.
 - History: Played for well over a thousand years; on UNESCO's list of intangible heritage; known from film scores.
@@ -140,7 +140,7 @@ Presets: DX piano, E-piano (FM 6), Electric piano (FM)
 
 ## Erhu
 
-Presets: Erhu, Erhu (additive)
+Presets: Erhu, Erhu (additive), Erhu (all)
 
 - Origin: China; from the huqin fiddles brought along the Silk Road about a thousand years ago.
 - History: Liu Tianhua made it a concert instrument in the 1920s; the voice of Chinese melody.
@@ -148,7 +148,7 @@ Presets: Erhu, Erhu (additive)
 
 ## Flute
 
-Presets: Flute, Flute (FM 6), Flute (additive)
+Presets: Flute, Flute (FM 6), Flute (additive), Flute (all)
 
 - Origin: Europe; flutes of bone are among the oldest instruments known (about 40 000 years).
 - History: The modern metal flute with its key system is Theobald Boehm's design of the 1840s.
@@ -156,7 +156,7 @@ Presets: Flute, Flute (FM 6), Flute (additive)
 
 ## French horn
 
-Presets: French horn, French horn (additive)
+Presets: French horn, French horn (additive), French horn (all)
 
 - Origin: Germany and France, from the hunting horn.
 - History: Valves came in the 1810s-30s; the horn blends with woodwinds and brass alike.
@@ -164,7 +164,7 @@ Presets: French horn, French horn (additive)
 
 ## Gamelan
 
-Presets: Gamelan, Gamelan (additive), Gamelan (pelog), Gamelan (slendro)
+Presets: Gamelan, Gamelan (additive), Gamelan (all), Gamelan (pelog), Gamelan (slendro)
 
 - Origin: Indonesia: Java and Bali.
 - History: Court and temple orchestras of bronze for centuries; inspired Debussy at the 1889 Paris exhibition.
@@ -212,7 +212,7 @@ Presets: Harmonium
 
 ## Harpsichord
 
-Presets: Harpsichord, Harpsichord (FM 6), Harpsichord (meantone)
+Presets: Harpsichord, Harpsichord (FM 6), Harpsichord (all), Harpsichord (meantone)
 
 - Origin: Italy and Flanders, 15th century.
 - History: The keyboard of the Baroque (Bach, Scarlatti, Couperin); replaced by the piano, revived in the 20th century.
@@ -228,7 +228,7 @@ Presets: Jazz organ
 
 ## Kalimba
 
-Presets: Kalimba, Kalimba (additive)
+Presets: Kalimba, Kalimba (additive), Kalimba (all)
 
 - Origin: Africa: the mbira of the Shona (Zimbabwe), about a thousand years old; the name kalimba for Hugh Tracey's version, 1950s.
 - History: The mbira is played at ceremonies to call the ancestors.
@@ -244,7 +244,7 @@ Presets: Kalliope
 
 ## Koto
 
-Presets: Koto, Koto (additive)
+Presets: Koto, Koto (additive), Koto (all)
 
 - Origin: Japan, from the Chinese zheng, around the 7th century.
 - History: Court music (gagaku), later solo music; Yatsuhashi Kengyo set its classic tunings in the 17th century.
@@ -268,7 +268,7 @@ Presets: Male voice (ooo)
 
 ## Marimba
 
-Presets: Marimba, Marimba (FM 6), Marimba (resonator)
+Presets: Marimba, Marimba (FM 6), Marimba (all), Marimba (resonator)
 
 - Origin: Central America (Guatemala, Mexico), from African xylophones such as the balafon.
 - History: The national instrument of Guatemala; a concert instrument since the 20th century.
@@ -292,7 +292,7 @@ Presets: Ney, Ney (Rast)
 
 ## Oboe
 
-Presets: Oboe, Oboe (FM 6), Oboe (additive)
+Presets: Oboe, Oboe (FM 6), Oboe (additive), Oboe (all)
 
 - Origin: France, around 1650, from the louder shawm.
 - History: Built by the Hotteterre family for the court of Louis XIV; the orchestra tunes to its A.
@@ -308,7 +308,7 @@ Presets: Ocarina
 
 ## Organ
 
-Presets: Organ, Organ (FM 6), Organ (additive)
+Presets: Organ, Organ (FM 6), Organ (additive), Organ (all)
 
 - Origin: Ancient Greece (the hydraulis, 3rd century BC).
 - History: Pipe organs grew with the churches of Europe; electric organs followed in the 20th century.
@@ -324,7 +324,7 @@ Presets: Oud
 
 ## Pan flute
 
-Presets: Pan flute, Pan flute (FM 6), Pan flute (additive)
+Presets: Pan flute, Pan flute (FM 6), Pan flute (additive), Pan flute (all)
 
 - Origin: Many cultures: the Andes (siku), Romania (nai), Melanesia, ancient Greece (syrinx).
 - History: Named after the Greek god Pan; Romanian nai players made it known in the 1970s.
@@ -348,7 +348,7 @@ Presets: Piccolo (FM 6)
 
 ## Recorder
 
-Presets: Recorder, Recorder (FM 6), Recorder (additive)
+Presets: Recorder, Recorder (FM 6), Recorder (additive), Recorder (all)
 
 - Origin: Europe, from the Middle Ages.
 - History: Much loved in the Renaissance and Baroque, then forgotten; revived in the 20th century, now often the first school instrument.
@@ -364,7 +364,7 @@ Presets: Santur, Santur (Shur)
 
 ## Shakuhachi
 
-Presets: Shakuhachi, Shakuhachi (FM 6), Shakuhachi (additive)
+Presets: Shakuhachi, Shakuhachi (FM 6), Shakuhachi (additive), Shakuhachi (all)
 
 - Origin: Japan, from a Chinese flute of the Tang era.
 - History: Played by komuso monks of the Fuke sect as meditation (suizen) from the 17th century.
@@ -396,7 +396,7 @@ Presets: Sitar
 
 ## Steel pan
 
-Presets: Steel pan, Steel pan (additive)
+Presets: Steel pan, Steel pan (additive), Steel pan (all)
 
 - Origin: Trinidad and Tobago, 1930s-40s.
 - History: Grew from carnival bands beating on metal after skin drums were banned; tuned oil drums; the national instrument.
@@ -444,7 +444,7 @@ Presets: Trombone
 
 ## Trumpet
 
-Presets: Trumpet, Trumpet (additive)
+Presets: Trumpet, Trumpet (additive), Trumpet (all)
 
 - Origin: Ancient (Egypt, Tutankhamun's trumpets); the valve trumpet is from Germany, about 1815.
 - History: Natural trumpets played signals and Baroque fanfares; valves gave all notes; leading voice in jazz.
@@ -452,7 +452,7 @@ Presets: Trumpet, Trumpet (additive)
 
 ## Tubular bells
 
-Presets: Tubular bells, Tubular bells (FM 6), Tubular bells (FM)
+Presets: Tubular bells, Tubular bells (FM 6), Tubular bells (FM), Tubular bells (all)
 
 - Origin: Europe, late 19th century; as church bells in the orchestra.
 - History: Often used for the sound of church bells in orchestral works; known from Mike Oldfield's Tubular Bells.

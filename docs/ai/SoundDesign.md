@@ -233,7 +233,7 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   higher one). Easier over 9P: /view `fm6 route 6>5 5>3 3>out fb 6>6` sets all of it; with `tab FM 6` /view shows the present one, also of
   1-32. Nothing to Out: silent. Init: operator 1 alone,
   a sine. ENV 1 closes the VCA: sustain 1 and a release at least the carriers'. Sockets: fm6.pitch (keys.pitch), fm6.fm (1.0 = an
-  octave), fm6.gate (keys.gate), fm6.index (all modulator depths x (1 + CV)), fm6.out. The FM 6 tab draws the plan and has a box per operator (`/view`: `tab FM 6`, `fm6_operator 1`-`6` selects one; `fm6_env 2 Piano` puts an ENV preset on operator 2's delay … release). Presets (Phase 111):
+  octave), fm6.gate (keys.gate), fm6.index (all modulator depths x (1 + CV)), fm6.out. The FM 6 tab draws the plan and has a box per operator (`/view`: `tab FM 6`, `fm6_operator 1`-`6` selects one; `fm6_env 2 Piano` puts an ENV preset on operator 2's delay … release; read: `fm6_feedback <from> <to>`, where the plan's feedback goes, e.g. `4 6` in algorithm 4, `0 0` none; Phase 124). Presets (Phase 111):
   9P /preset `fm6 <name>` sets every fm6 value but `fm6.on`: Init, E-piano, Tubular bells, Brass, Bass, Marimba, Harpsichord,
   Clavinet, Organ, Glass pad, Log drum — a quick start to edit from (then `fm6.on` On, `mix2.level4` 1, `mix.vco1` 0, ENV 1
   sustain 1 and its release at least the operators'). The instruments E-piano (FM 6) ... Log drum (FM 6) have all that set.
@@ -246,6 +246,9 @@ envelope is up. Audio and gate inputs take 0 to 1 only. A level of 0 keeps a cab
   ratio 2 = odd harmonics), Alto sax, Tenor sax (feedback 0.3-0.35), Oboe, Bassoon, Duduk (reeds: breath 0.15-0.3); all algorithm 5,
   `fm6.fm=lfo1.out` delayed vibrato, `fm6.index=keys.mod@0.6` the mod wheel brightens. Keep to an instrument's natural
   range for realism: /view on the tab Notes gives it (`instrument Celesta: most natural from C4 to C8. ...`).
+  Phase 123 (S7.23): 20 instruments "<name> (all)" (group Combined) play the variants together: the plain one on MIX 2 Level 1,
+  RESONATOR Level 2, ADDITIVE Level 3, FM 6 Level 4 — each level x its own out.gain / the largest; ENV 1, effects, LFO from the
+  plain one; one ADDITIVE Breath (the stronger); 8 voices. Balance by `mix2.level1`-`4`.
   Two carriers a Fine of 0.003 apart beat: give the second at most half the level, else the sound nearly vanishes at each beat.
   The VCA already follows velocity (`vca.velocity`): on carriers `fm6.velocityN` 0, on modulators 0.4-0.8.
 - **DRUMS, a drum machine (Spec S5.39)**: 9P /drums — read "on/off", "running/armed/stopped" (S5.41) and lines `t1 = x...X...o...` ('.' off, 'x' on,

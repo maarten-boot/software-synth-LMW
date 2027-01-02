@@ -128,8 +128,9 @@ int main(int argc, char** argv)
                 }
             }
             if (i.group.empty())
-            {
-                CHECK(delayed.count(i.name) ? d == "0.4" : d.empty());  // (World: their own)
+            {  // (World: their own; "(all)" as the plain one, S7.23)
+                const auto name = i.name.ends_with(" (all)") ? i.name.substr(0, i.name.size() - 6) : i.name;
+                CHECK(delayed.count(name) ? d == "0.4" : d.empty());
             }
         }
     }
@@ -162,17 +163,19 @@ int main(int argc, char** argv)
             }
             CHECK(lower.size() == list.size());
         }
-        CHECK(perFamily["Woodwinds"] ==
-                  35 &&  // + 13 FM 6 woodwinds (S5.56, Phase 122), + Ney (Rast) (S5.55), + Oboe, Shakuhachi, Bansuri,
-                         // Duduk (additive) (L61, Phase 81), + Clarinet (additive) (user 2026-12-13), + Pan flute
-                         // (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
-              perFamily["Brass"] == 8 &&  // + Trumpet (additive), French horn (additive), Trombone (L61)
-              perFamily["Strings"] == 5 &&
-              perFamily["Keyboards"] == 19                // Strings + Erhu (additive) (L61, Phase 82)
-              && perFamily["Plucked & mallets"] == 23 &&  // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), +
-                                                          // Koto, Kalimba (additive) (L61, Phase 82)
-              perFamily["Percussion"] == 9 && perFamily["Voices"] == 2 &&
-              perFamily["Synth"] == 11);  // + the FM 6 ones (S5.50, Phase 111)
+        CHECK(
+            perFamily["Woodwinds"] ==
+                44 &&  // + 9 (all) (S7.23), + 13 FM 6 woodwinds (S5.56, Phase 122), + Ney (Rast) (S5.55), + Oboe,
+                       // Shakuhachi, Bansuri, Duduk (additive) (L61, Phase 81), + Clarinet (additive) (user
+                       // 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder / Flute (additive) (S5.44)
+            perFamily["Brass"] ==
+                10 &&  // + 2 (all) (S7.23), + Trumpet (additive), French horn (additive), Trombone (L61)
+            perFamily["Strings"] == 6 &&
+            perFamily["Keyboards"] == 22                // Strings + Erhu (additive) (L61, Phase 82)
+            && perFamily["Plucked & mallets"] == 28 &&  // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), +
+                                                        // Koto, Kalimba (additive) (L61, Phase 82)
+            perFamily["Percussion"] == 9 && perFamily["Voices"] == 2 &&
+            perFamily["Synth"] == 11);  // + the FM 6 ones (S5.50, Phase 111)
         auto value = [&](const std::string& name, const std::string& id)
         {
             for (const auto& i : list)
@@ -254,15 +257,15 @@ int main(int argc, char** argv)
     CHECK(instruments::rangeText("Celesta").rfind("Celesta: most natural from C4 to C8.", 0) == 0);
     CHECK(instruments::rangeText("Default").empty() && instruments::rangeText("My patch").empty());
     std::printf("%zu built-in instrument presets\n", list.size());
-    CHECK(
-        list.size() ==
-        112);  // + 13 FM 6 woodwinds (S5.56, Phase 122), + six in their own scale (S5.55, Phase 117), + eight of S5.51
-               // (Phase 112), + ten FM 6 ones (S5.50, Phase 111), + Gamelan, Steel pan, Vibraphone (additive) (L61,
-               // Phase 84), + Koto, Kalimba, Erhu (additive) (L61, Phase 82), + 7 brass and woodwinds (additive) (L61,
-               // Phase 81), + Clarinet (additive), Organ (additive), Bells (additive) (user 2026-12-13), + Pan flute
-               // (additive), Ocarina (S5.44 H), + Recorder (additive), Flute (additive) (S5.44)
-               // + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
-    {          // S5.55: the tuned ones name a built-in scale and switch it on
+    CHECK(list.size() ==
+          132);  // + 20 "(all)" (S7.23, Phase 123), + 13 FM 6 woodwinds (S5.56, Phase 122), + six in their own scale
+                 // (S5.55, Phase 117), + eight of S5.51 (Phase 112), + ten FM 6 ones (S5.50, Phase 111), + Gamelan,
+                 // Steel pan, Vibraphone (additive) (L61, Phase 84), + Koto, Kalimba, Erhu (additive) (L61, Phase 82),
+                 // + 7 brass and woodwinds (additive) (L61, Phase 81), + Clarinet (additive), Organ (additive), Bells
+                 // (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive),
+                 // Flute (additive) (S5.44)
+                 // + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
+    {            // S5.55: the tuned ones name a built-in scale and switch it on
         int scaled = 0;
         for (const auto& i : list)
         {
@@ -288,9 +291,9 @@ int main(int argc, char** argv)
         {
             world += i.group == "World" ? 1 : 0;
         }
-        CHECK(world == 35);  // + Pan flute, Shakuhachi, Bansuri, Duduk (FM 6) (S5.56), + Gamelan (slendro, pelog),
-                             // Balafon (7-tone), Santur (Shur), Ney (Rast) (S5.55), + Singing bowl, Balafon, Harmonium,
-                             // Santur, Ney (S5.51)
+        CHECK(world == 44);  // + 9 "(all)" of world ones (S7.23), + Pan flute, Shakuhachi, Bansuri, Duduk (FM 6)
+                             // (S5.56), + Gamelan (slendro, pelog), Balafon (7-tone), Santur (Shur), Ney (Rast)
+                             // (S5.55), + Singing bowl, Balafon, Harmonium, Santur, Ney (S5.51)
         for (const char* n : {"Shakuhachi",
                               "Bansuri",
                               "Pan flute",
@@ -349,7 +352,7 @@ int main(int argc, char** argv)
     }
     {  // T-S7.22-menus (Phase 118): every submenu A–Z ignoring case; Additive / FM 6 by the module switched on
         const auto m = instruments::menu();
-        CHECK(m.size() == instruments::families.size() + 4);
+        CHECK(m.size() == instruments::families.size() + 5);  // + Combined (S7.23)
         const auto az = [&](const std::vector<std::size_t>& v)
         {
             for (std::size_t k = 1; k < v.size(); ++k)
@@ -377,11 +380,12 @@ int main(int argc, char** argv)
             inFamilies += m[f].items.size() + m[f].world.size();
         }
         CHECK(inFamilies == list.size());
-        const auto& world = m[m.size() - 4];
-        const auto& additive = m[m.size() - 3];
-        const auto& fm6 = m[m.size() - 2];
+        const auto& world = m[m.size() - 5];
+        const auto& additive = m[m.size() - 4];
+        const auto& fm6 = m[m.size() - 3];
         const auto& all = m[m.size() - 1];
         CHECK(world.title == "World" && additive.title == "Additive" && fm6.title == "FM 6" && all.title == "All");
+        CHECK(m[m.size() - 2].title == "Combined" && az(m[m.size() - 2].items));
         CHECK(az(world.items) && az(additive.items) && az(fm6.items) && az(all.items));
         CHECK(all.items.size() == list.size());
         std::size_t nWorld = 0, nAdd = 0, nFm = 0;
@@ -456,6 +460,66 @@ int main(int argc, char** argv)
                 std::printf("unused info: %s\n", std::string(b.name).c_str());
             }
         }
+    }
+    {  // T-S7.23-combined (Phase 123): "(all)" = the variants on different modules together
+        std::size_t combined = 0;
+        for (const auto& i : list)
+        {
+            if (!i.name.ends_with(" (all)"))
+            {
+                continue;
+            }
+            ++combined;
+            const std::string plain = i.name.substr(0, i.name.size() - 6);
+            std::map<std::string, std::string> m;
+            for (const auto& [k, v] : i.values)
+            {
+                m[k] = v;
+            }
+            CHECK(m["voice.count"] == "8" && m["keys.glide"] == "0" && m.count("out.gain"));
+            CHECK(std::stod(m["mix2.level1"]) > 0);  // the VCO one
+            int parts = 1;
+            for (const auto& j : list)
+            {  // every variant on another module is in, at its MIX 2 input
+                if (j.name == plain + " (additive)")
+                {
+                    ++parts;
+                    CHECK(m["additive.on"] == "On" && std::stod(m["mix2.level3"]) > 0);
+                }
+                if (j.name == plain + " (FM 6)")
+                {
+                    ++parts;
+                    CHECK(m["fm6.on"] == "On" && std::stod(m["mix2.level4"]) > 0);
+                }
+                if (j.name == plain + " (resonator)")
+                {
+                    ++parts;
+                    CHECK(m.count("res.model") && std::stod(m["mix2.level2"]) > 0);
+                }
+                if (j.name == plain)
+                {
+                    CHECK(j.family == i.family && j.group == i.group);
+                    const auto a = instruments::rangeOf(j.name, j.family), b = instruments::rangeOf(i.name, i.family);
+                    CHECK(a.low == b.low && a.high == b.high);
+                }
+            }
+            CHECK(parts >= 2);
+            std::set<std::string> inputs;  // no input cabled twice
+            std::stringstream cables(i.cables);
+            for (std::string c; std::getline(cables, c, ';');)
+            {
+                CHECK(inputs.insert(c.substr(0, c.find('='))).second);
+            }
+            CHECK(instruments::rangeText(i.name).find("Parts on MIX 2: Level 1") != std::string::npos);
+            CHECK(instruments::infoText(i.name) == instruments::infoText(plain));
+        }
+        CHECK(combined == 20);
+        const auto m = instruments::menu();
+        CHECK(std::any_of(m.begin(), m.end(),
+                          [](const auto& s)
+                          {
+                              return s.title == "Combined" && s.items.size() == 20;
+                          }));
     }
     std::printf(failures ? "%d FAILED\n" : "T-S7.7-instruments: all passed\n", failures);
     return failures ? 1 : 0;

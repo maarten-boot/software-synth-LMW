@@ -664,14 +664,17 @@ Rec records live: each key replaces the nearest step, Erase held makes the steps
 ![The FM 6 tab](images/modules/fm6-tab.png)
 
 All of [FM 6](#fm-6) on one page (Tab box, or *Edit…* on its panel). Left the algorithm as boxes: the thick ones at the
-bottom are heard, the others bend the operators below them, the loop is the feedback; ◀ ▶ or the list choose another.
+bottom are heard, the others bend the operators below them; ◀ ▶ or the list choose another. The box title says where the
+feedback goes, e.g. "Algorithm 5: feedback 6 → 6": the orange loop (FB, arrow) takes one operator's own output back
+into its own input (or a higher one's: 4 → 6 in algorithm 4), not the combined output; *Feedback* under the drawing sets how much.
 *Edit as Custom* copies the algorithm so you can wire it yourself: drag from an operator to a lower number to bend it,
 to *Out* to hear it (a modulator may be heard too), to itself (out and back) or a higher number for the one feedback;
 click a line to remove it, or use *Wire* for the selected operator. Dashed boxes reach Out nowhere and cost nothing.
 Right the six operators side by side, each a column with three small modules — *Pitch* (Ratio, Fine, Fixed, Frequency;
 pink as the VCOs), *Level* (Level, Velocity, Key scale; green as the VCAs) and *ENV* (blue as the ENV panels: its curve,
 the key held 1 second, and Delay, Attack, Decay, Sustain, Release as faders; its *Presets* puts an ENV preset, built-in
-or your own, on that operator's five times). The three curves at the top are shared by all six. In *View size*
+or your own, on that operator's five times). The blue *Curves (all six ENV)* module at the bottom of the left column holds the three curve shapes (Attack,
+Decay, Release) shared by all six, with an example envelope drawn with them. In *View size*
 Compact the tab fits a 1280-wide window: labels beside their controls, the ENV box's Presets in its title band, smaller
 values (Compact H only narrower, Compact V only shorter).
 
