@@ -330,7 +330,18 @@ inline const std::vector<Preset>& presets()
               {3, "3", "0", "0.25", "0.08", "0.3", "0.8", "0.15", {{"keyscale", "-0.3"}}},
               {4, "1", "0", "0.06", "0.08", "0.3", "0.6", "0.15", {{"velocity", "0.5"}, {"keyscale", "-0.4"}}},
               {5, "2", "0", "0.3", "0.08", "0.3", "0.85", "0.15"},
-              {6, "1", "0", "0.05", "0.08", "0.3", "0.6", "0.15", {{"velocity", "0.5"}, {"keyscale", "-0.4"}}}})};
+              {6, "1", "0", "0.05", "0.08", "0.3", "0.6", "0.15", {{"velocity", "0.5"}, {"keyscale", "-0.4"}}}}),
+        // Spec S5.57 (Phase 128): a nylon string, plucked. Pair 1-2 the string's tone (brighter by touch, darker up
+        // the neck), 3-4 the nail's bright start, 5-6 the short pluck noise; the ringing comes from the RESONATOR's
+        // string (the instrument), struck by this.
+        make("Classical guitar", "5", "0",
+             {{1, "1", "0", "0.8", "0.001", "0.12", "0", "0.1"},
+              {2, "1", "0", "0.5", "0.001", "0.08", "0", "0.05", {{"velocity", "0.6"}, {"keyscale", "-0.4"}}},
+              {3, "2", "0", "0.3", "0.001", "0.2", "0", "0.1", {{"velocity", "0.4"}}},
+              {4, "3", "0", "0.25", "0.001", "0.06", "0", "0.05", {{"velocity", "0.8"}, {"keyscale", "-0.3"}}},
+              {5, "1", "0", "0.25", "0", "0.025", "0", "0.02", {{"velocity", "0.5"}}},
+              {6, "7", "-0.07", "0.5", "0", "0.02", "0", "0.02", {{"velocity", "0.6"}}}},
+             {{"fm6.decaycurve", "0.6"}, {"fm6.releasecurve", "0.6"}})};
     return list;
 }
 

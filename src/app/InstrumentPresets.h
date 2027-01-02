@@ -1051,6 +1051,25 @@ inline const std::vector<Instrument>& builtIn()
                   {"res.position", "0.15"},
                   {"res.level", "1"}},
                  "res.in=fm6.out@0.01");
+        // Spec S5.57 (Phase 128): the FM 6 pluck strikes the RESONATOR's string (as Santur), the string rings; 6 voices
+        // (six strings); the mod wheel brightens (nail / near the bridge).
+        fm6("Classical guitar", "6", "0.4",
+            join({{"out.spread", "0.3"},
+                  {"out.spreadmode", "Keys"},
+                  {"keys.glide", "0"},
+                  {"mix2.level2", "1"},
+                  {"mix2.level4", "0.4"},
+                  {"res.model", "String"},
+                  {"res.tune", "261.6"},
+                  {"res.key", "1"},
+                  {"res.decay", "4.5"},
+                  {"res.damping", "0.15"},
+                  {"res.position", "0.13"},
+                  {"res.strike", "Noise"},
+                  {"res.hardness", "0.75"},
+                  {"res.level", "1"}},
+                 reverb("Chamber")),
+            "res.in=fm6.out@0.01;fm6.index=keys.mod@0.5");
         fm6Sound("Timpani", "8", "1.3", "Concert hall", false,
                  {{"out.spread", "0.2"},
                   {"out.spreadmode", "Keys"},
@@ -1186,10 +1205,26 @@ inline const std::vector<Instrument>& builtIn()
               "E-piano (FM 6)", "Tubular bells (FM 6)", "Harpsichord (FM 6)", "Clavinet (FM 6)", "Organ (FM 6)",
               "Celesta", "Harmonium"}},
             {"Plucked & mallets",
-             {"Guitar (plucked)", "Marimba", "Shamisen", "Koto", "Sitar", "Oud", "Kalimba", "Gamelan", "Steel pan",
-              "Music box", "Kalliope", "Koto (additive)", "Kalimba (additive)",  // S5.37; L61 (Phase 82)
-              "Gamelan (additive)", "Steel pan (additive)", "Vibraphone (additive)", "Marimba (FM 6)", "Balafon",
-              "Santur"}},  // L61 (Phase 84)
+             {"Guitar (plucked)",
+              "Marimba",
+              "Shamisen",
+              "Koto",
+              "Sitar",
+              "Oud",
+              "Kalimba",
+              "Gamelan",
+              "Steel pan",
+              "Music box",
+              "Kalliope",
+              "Koto (additive)",
+              "Kalimba (additive)",  // S5.37; L61 (Phase 82)
+              "Gamelan (additive)",
+              "Steel pan (additive)",
+              "Vibraphone (additive)",
+              "Marimba (FM 6)",
+              "Balafon",
+              "Santur",
+              "Classical guitar (FM 6)"}},  // L61 (Phase 84); S5.57
             {"Percussion",
              {"Hand drum", "Tabla", "Marimba (resonator)", "Glockenspiel", "Gamelan gong", "Wood block",
               "Log drum (FM 6)", "Singing bowl", "Timpani"}},  // S5.38
@@ -1292,6 +1327,7 @@ inline const std::vector<Instrument>& builtIn()
             {"Balafon", "1.403"},
             {"Harmonium", "0.336"},
             {"Santur", "0.962"},
+            {"Classical guitar (FM 6)", "0.358"},  // S5.57
             {"Timpani", "0.967"},
             {"Ney", "0.631"},
             {"Cor anglais", "0.408"},   // FM 6: S5.50 (measured in Phase 111)
@@ -1615,6 +1651,7 @@ inline Range rangeOf(std::string_view name, std::string_view family) noexcept
         {"Cor anglais", {52, 81}},
         // S5.56: the FM 6 woodwinds as the plain ones, the new by their range
         {"Recorder (FM 6)", {72, 96}},
+        {"Classical guitar (FM 6)", {40, 83}},  // S5.57: E2-B5
         {"Pan flute (FM 6)", {67, 96}},
         {"Duduk (FM 6)", {55, 79}},
         {"Clarinet (FM 6)", {50, 91}},

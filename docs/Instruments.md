@@ -188,7 +188,7 @@ Presets: Glockenspiel
 
 ## Guitar
 
-Presets: Guitar (plucked)
+Presets: Classical guitar (FM 6), Guitar (plucked)
 
 - Origin: Spain; from the vihuela and the Baroque guitar; the modern classical form by Antonio de Torres, 1850s.
 - History: Spread around the world; the steel-string and electric guitar drive folk, blues and rock.

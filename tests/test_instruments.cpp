@@ -171,11 +171,12 @@ int main(int argc, char** argv)
             perFamily["Brass"] ==
                 10 &&  // + 2 (all) (S7.23), + Trumpet (additive), French horn (additive), Trombone (L61)
             perFamily["Strings"] == 6 &&
-            perFamily["Keyboards"] == 22                // Strings + Erhu (additive) (L61, Phase 82)
-            && perFamily["Plucked & mallets"] == 28 &&  // + Gamelan, Steel pan, Vibraphone (additive) (Phase 84), +
-                                                        // Koto, Kalimba (additive) (L61, Phase 82)
-            perFamily["Percussion"] == 9 && perFamily["Voices"] == 2 &&
-            perFamily["Synth"] == 11);  // + the FM 6 ones (S5.50, Phase 111)
+            perFamily["Keyboards"] == 22  // Strings + Erhu (additive) (L61, Phase 82)
+            && perFamily["Plucked & mallets"] ==
+                   29 &&  // + Classical guitar (FM 6) (S5.57), + Gamelan, Steel pan, Vibraphone (additive) (Phase 84),
+                          // + Koto, Kalimba (additive) (L61, Phase 82)
+            perFamily["Percussion"] == 9 &&
+            perFamily["Voices"] == 2 && perFamily["Synth"] == 11);  // + the FM 6 ones (S5.50, Phase 111)
         auto value = [&](const std::string& name, const std::string& id)
         {
             for (const auto& i : list)
@@ -256,16 +257,39 @@ int main(int argc, char** argv)
     }
     CHECK(instruments::rangeText("Celesta").rfind("Celesta: most natural from C4 to C8.", 0) == 0);
     CHECK(instruments::rangeText("Default").empty() && instruments::rangeText("My patch").empty());
+    {  // T-S5.57-guitar: FM 6 strikes the RESONATOR's string; E2-B5, 6 voices, in Plucked & mallets and FM 6
+        const instruments::Instrument* g = nullptr;
+        for (const auto& i : list)
+        {
+            g = i.name == "Classical guitar (FM 6)" ? &i : g;
+        }
+        CHECK(g != nullptr);
+        if (g != nullptr)
+        {
+            const auto r = instruments::rangeOf(g->name, "Plucked & mallets");
+            CHECK(r.low == 40 && r.high == 83);
+            CHECK(instruments::uses(*g, "fm6.on") && g->cables.find("res.in=fm6.out") != std::string::npos);
+            std::string voices, model;
+            for (const auto& [k, x] : g->values)
+            {
+                voices = k == "voice.count" ? x : voices;
+                model = k == "res.model" ? x : model;
+            }
+            CHECK(voices == "6" && model == "String");
+            CHECK(instruments::rangeText(g->name).find("E2") != std::string::npos);
+        }
+    }
     std::printf("%zu built-in instrument presets\n", list.size());
     CHECK(list.size() ==
-          132);  // + 20 "(all)" (S7.23, Phase 123), + 13 FM 6 woodwinds (S5.56, Phase 122), + six in their own scale
-                 // (S5.55, Phase 117), + eight of S5.51 (Phase 112), + ten FM 6 ones (S5.50, Phase 111), + Gamelan,
-                 // Steel pan, Vibraphone (additive) (L61, Phase 84), + Koto, Kalimba, Erhu (additive) (L61, Phase 82),
+          133);  // + Classical guitar (FM 6) (S5.57, Phase 128), + 20 "(all)" (S7.23, Phase 123), + 13 FM 6 woodwinds
+                 // (S5.56, Phase 122), + six in their own scale (S5.55, Phase 117), + eight of S5.51 (Phase 112), + ten
+                 // FM 6 ones (S5.50, Phase 111), + Gamelan, Steel pan, Vibraphone (additive) (L61, Phase 84), + Koto,
+                 // Kalimba, Erhu (additive) (L61, Phase 82),
                  // + 7 brass and woodwinds (additive) (L61, Phase 81), + Clarinet (additive), Organ (additive), Bells
                  // (additive) (user 2026-12-13), + Pan flute (additive), Ocarina (S5.44 H), + Recorder (additive),
                  // Flute (additive) (S5.44)
                  // + 6 Synth (S7.16), + PWM strings (S5.28), + Choral flute (S5.26), + 13 world instruments (S7.13)
-    {            // S5.55: the tuned ones name a built-in scale and switch it on
+    {  // S5.55: the tuned ones name a built-in scale and switch it on
         int scaled = 0;
         for (const auto& i : list)
         {

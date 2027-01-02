@@ -39,3 +39,6 @@
 - yes, remove the Synth 2 bracket text too; classic (spanish) guitar with fm6 and resonator, Karplus–Strong? → hint removed; answered: RESONATOR String = 8 modes (too few partials), COMB one for all voices; step 1 existing modules, step 2 a KS model
 - commit, then spec both steps for the classical guitar → Phases 126 + 127 committed; spec S5.57 proposed
 - all recommended → S5.57 A a … K a; spec committed, Phases 128 (guitar from modules) and 129 (Pluck (KS))
+- status ? → host test all passed (133 of 133 within ±2 dB, Classical guitar 0.358); u24 building
+- build the ubuntu 24 binary so i can test → was already building; ready
+- commit, what is still on the todolist → Phase 128 committed; todo listed

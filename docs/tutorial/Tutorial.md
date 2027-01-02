@@ -410,7 +410,9 @@ that you hear new overtones instead of vibrato.
 
    **Modules together**: *Presets › World › Santur*. FM 6 gives the light hammer and the bright start; a cable *FM 6 ›
    Out → RESONATOR › In* lets it strike the resonator's string, which rings on. Turn *MIX 2 › Level 2* down to hear FM 6
-   alone, *Level 4* down for the string alone. *Presets › Woodwinds › Cor anglais* sends FM 6 through *VCF 1* as the
+   alone, *Level 4* down for the string alone. *Presets › Plucked & mallets › Classical guitar (FM 6)* is made the same
+   way: FM 6 is the finger or nail, the string rings in the RESONATOR (a Noise strike near the bridge for the bright
+   partials); the mod wheel makes the pluck harder. *Presets › Woodwinds › Cor anglais* sends FM 6 through *VCF 1* as the
    wooden body: always near 1 kHz, whatever key you play. The Notes tab says on which keys each instrument sounds most
    natural ([natural range](../Terms.md#natural-range)), where it comes from and how it is played: read it for Santur
    before you play — fast repeated strokes, as with the light hammers. *Presets › Woodwinds* also has 13 winds made

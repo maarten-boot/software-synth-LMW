@@ -233,6 +233,10 @@ inline std::string_view infoBase(std::string_view name) noexcept
     {
         return "Brass";
     }
+    if (name.rfind("Classical guitar", 0) == 0)
+    {
+        return "Guitar";  // S5.57: the classical (Spanish) guitar is the Guitar's text
+    }
     if (name == "Pan flute (additive)" || name == "Pan flute")
     {
         return "Pan flute";

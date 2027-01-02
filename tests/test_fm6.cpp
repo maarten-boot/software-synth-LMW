@@ -326,7 +326,7 @@ int main()
             "Init",     "Brass",     "Bass",     "Organ",     "Glass pad",  "Harmonium", "Ney",      "Cor anglais",
             "Flute",    "Piccolo",   "Recorder", "Pan flute", "Shakuhachi", "Bansuri",   "Clarinet", "Bass clarinet",
             "Alto sax", "Tenor sax", "Oboe",     "Bassoon",   "Duduk"};  // + the woodwinds (S5.56)
-        CHECK(lmw::fm6presets::presets().size() == 32);                  // + 13 woodwinds (S5.56, Phase 122)
+        CHECK(lmw::fm6presets::presets().size() == 33);  // + Classical guitar (S5.57), + 13 woodwinds (S5.56)
         for (const auto& preset : lmw::fm6presets::presets())
         {
             const std::string name = preset.name;

@@ -3,6 +3,7 @@
 Changes between releases.
 
 ## Unreleased
+- 2027-01-02: New instrument Classical guitar (FM 6) in Presets › Plucked & mallets and › FM 6: FM 6 plays the finger or nail, the RESONATOR's string rings on; E2 to B5, 6 voices; the mod wheel makes the pluck harder. A first step: a truer plucked string (Karplus–Strong) comes next.
 - 2027-01-02: New: `make` at the top of the source folder builds everything from one place — `make test`, `make host`, `make pictures`, `make u24`, `make deb`, `make format`, `make clean` (keeps the configuration and the downloaded JUCE), `make distclean`; `make help` lists them.
 - 2027-01-02: The Additive and FM 6 tabs now follow the sound you edit: from Synth 2, *Edit…* on its ADDITIVE or FM 6 panel edits Synth 2's (before, it went back to Synth 1 and edited the main sound). A *◀ Synth* / *◀ Synth 2* button at the left of the strip (or Esc) takes you back to the page you came from. The strip has no bracketed hints any more: its buttons say it. DRUMS and STEPS are one, shared by both sounds.
 - 2027-01-02: Switching between Synth, Schematic, Matrix and Notes is one click again: the coloured strip under the header ("Editing Synth 1 — …") is now on every tab and has these four buttons at its right end; the one shown looks pressed. With a LAYER sound loaded there is a Synth 2 button too (instead of the old hint text in brackets); while you edit Synth 2 they are Synth 1 (back to the main sound), Synth 2, Schematic 2, Matrix 2 and Notes. The tab box and Ctrl+1 … Ctrl+0 stay as they were.
