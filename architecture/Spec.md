@@ -80,6 +80,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S5.54 VCA 2 in place of MVCA 4, normalled to ENV 3; 6th row (A–F, Phase 115)
 - S5.55 Scales per patch: built-in scales, Scala files, Root, A4 (A–L, Phase 117)
 - S5.56 FM 6 woodwinds: 13 woodwind instruments played by FM 6, with breath, 8 voices (A–G, Phase 122)
+- S5.57 Classical guitar from FM 6 + RESONATOR, then a Karplus–Strong RESONATOR model "Pluck (KS)" (A–K, Phases 128, 129)
 
 ## S5a Parameters → spec/S5a.md
 - S5a.1 Parameter IDs are dotted paths that map 1:1 to 9P files
