@@ -20,3 +20,4 @@
   - CI 53173745676 (b423be0): ubuntu-24.04, fedora-45, windows success; macos cancelled after 15 min without a runner (no step ran), deb installs skipped → user re-runs
 - re-run started, watch the CI run → watching 53173745676 attempt 2
 - commit → log committed
+  - attempt 2: macos-15 again cancelled after 15 min without a runner (no step ran); ubuntu, fedora, windows success
