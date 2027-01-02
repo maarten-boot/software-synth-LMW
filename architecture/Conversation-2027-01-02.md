@@ -28,3 +28,6 @@
 - the dx7 apparently also had keyboard positioning tuning on each operator … → answered: FM 6 Key scale (one slope from C4), VCF / RES / COMB Key, ADDITIVE Key tilt, keys.pitch cable; missing: breakpoint / left-right curves, envelope rate scaling; offered a spec
 - park it in Plan as an L-item for later → Plan L73 (keyboard scaling; L72 was used by Phase 120)
 - commit → Synth 2 button follow-up + Plan L73 committed
+- pushed, watch the CI run → watching
+- is there only one additive and one fm6 or one per synth layer? … back button from the edit view → answered + spec proposal S6.51
+- all recommended → S6.51 A a … E a; spec committed, Phase 126
