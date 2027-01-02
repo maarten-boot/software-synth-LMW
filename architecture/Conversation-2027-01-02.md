@@ -34,3 +34,7 @@
 - Drums and steps are similar or only one ? → one each, shared by both sounds (layerShared: drums., steps., seq., player., effects)
 - can we add a toplevel makefile … and a make clean → spec proposal S2.6 A–F
 - all recommended → S2.6 spec committed, Phase 127 (after 126)
+- (CI run 53319491699 of 5e1ee80 green: Ubuntu 24.04, Fedora 45, Windows, macOS, deb installs)
+- build the ubuntu 24 binary so i can test → make u24 queued after make pictures
+- yes, remove the Synth 2 bracket text too; classic (spanish) guitar with fm6 and resonator, Karplus–Strong? → hint removed; answered: RESONATOR String = 8 modes (too few partials), COMB one for all voices; step 1 existing modules, step 2 a KS model
+- commit, then spec both steps for the classical guitar → Phases 126 + 127 committed; spec S5.57 proposed

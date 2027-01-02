@@ -663,7 +663,8 @@ Rec records live: each key replaces the nearest step, Erase held makes the steps
 
 ![The FM 6 tab](images/modules/fm6-tab.png)
 
-All of [FM 6](#fm-6) on one page (Tab box, or *Edit…* on its panel). Left the algorithm as boxes: the thick ones at the
+All of [FM 6](#fm-6) on one page (Tab box, or *Edit…* on its panel; of Synth 2 while Synth 2 is edited; *◀ Synth* at the
+left of the strip or Esc goes back). Left the algorithm as boxes: the thick ones at the
 bottom are heard, the others bend the operators below them; ◀ ▶ or the list choose another. The box title says where the
 feedback goes, e.g. "Algorithm 5: feedback 6 → 6": the orange loop (FB, arrow) takes one operator's own output back
 into its own input (or a higher one's: 4 → 6 in algorithm 4), not the combined output; *Feedback* under the drawing sets how much.
@@ -713,7 +714,7 @@ the envelope, mixer and effects that go with it (the woodwinds: their breath fro
 
 ![The Additive tab](images/modules/additive-tab.png)
 
-The editor of [ADDITIVE](#additive): the nine sines as rows of bars — choose a row (Level, Delay, Attack, Decay,
+The editor of [ADDITIVE](#additive) (of Synth 2 while Synth 2 is edited; *◀ Synth* or Esc goes back): the nine sines as rows of bars — choose a row (Level, Delay, Attack, Decay,
 Sustain, Release, LFO depth, LFO delay, Ratio) and drag across the bars to draw it; below, each sine's level over
 time. Around it: the Set (the sines' pitches), the curves, and the macros for breath, chiff, vibrato and more.
 

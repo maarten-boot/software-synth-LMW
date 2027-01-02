@@ -785,6 +785,15 @@ private:
 
     void syncSynth2();  // S6.38: the box follows the processor's flag (undo, 9P)
 
+    // S6.51: the Additive (11) and FM 6 (13) tabs show the sound edited (Synth 2 too); Back goes to editBack
+    static constexpr bool followsSound(int tab) noexcept
+    {
+        return tab == 11 || tab == 13;
+    }
+
+    int editBack = 0;
+    void backFromEdit();
+
     // S6.38: "Editing Synth 2 — the LAYER sound: <name>" under the header, in the highlight colour.
     class EditStrip final : public juce::Component
     {
@@ -795,18 +804,26 @@ private:
         void resized() override;
         // S6.50: the buttons for Synth 1 / Synth 2 (layer: a LAYER sound loaded, Synth 2 then on the Synth 1 strip
         // too), the shown one pressed
-        void setTabs(bool two, bool layer, int shown);
+        // S6.51: back >= 0: the "◀ <tab>" button at the left (Additive / FM 6 tabs)
+        void setTabs(bool two, bool layer, int shown, int back = -1);
         juce::String text;
         bool synth2 = true;  // S6.41: false = the Synth 1 strip
         // S6.50: Synth, Schematic, Matrix, Notes (Synth 2: Synth 1, Synth 2, Schematic 2, Matrix 2, Notes)
         std::array<juce::TextButton, 5> buttons;
         std::array<int, 5> tabOf{};
         int count = 0;
-        int shownKey = -1;  // two, layer and shown of the last setTabs
+        int shownKey = -1;            // two, layer, shown and back of the last setTabs
+        juce::TextButton backButton;  // S6.51
+        int backTab = -1;
 
         int textRight() const noexcept
         {
             return count > 0 ? buttons[0].getX() - 6 : getWidth();
+        }
+
+        int textLeft() const noexcept
+        {
+            return backTab >= 0 ? backButton.getRight() + 2 : 0;
         }
 
     private:

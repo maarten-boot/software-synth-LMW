@@ -31,7 +31,14 @@
 // what you hear stays); every other page shows the true main sound, so choosing one swaps back first.
 void LMWSynthEditor::showTab(int tab)
 {
-    const bool two = tab >= 7 && tab <= 9;  // S6.39: 10 (Sound routing) shows the true order
+    // S6.39: 10 (Sound routing) shows the true order; S6.51: Additive / FM 6 the sound edited
+    const bool two = (tab >= 7 && tab <= 9) || (followsSound(tab) && processor.editingLayer());
+    if (followsSound(tab) && !followsSound(shownTab))
+    {  // S6.51: Back goes to the page Edit… was pressed on (Synth, Matrix, Schematic or their 2)
+        editBack = (shownTab == 0 || shownTab == 2 || shownTab == 4 || (shownTab >= 7 && shownTab <= 9)) ? shownTab
+                   : two                                                                                 ? 7
+                                                                                                         : 0;
+    }
     if (two != processor.editingLayer())
     {
         juce::String error;
@@ -60,9 +67,16 @@ void LMWSynthEditor::quickTab(int tab)
     showTab(tab);
 }
 
+void LMWSynthEditor::backFromEdit()
+{
+    const bool two = editBack >= 7 && editBack <= 9;
+    showTab(two && !processor.editingLayer() && !processor.layerSound() ? pageOf(editBack) : editBack);
+}
+
 void LMWSynthEditor::syncSynth2()
 {
-    const bool two = shownTab >= 7 && shownTab <= 9, editing = processor.editingLayer();
+    const bool editing = processor.editingLayer();
+    const bool two = (shownTab >= 7 && shownTab <= 9) || (followsSound(shownTab) && editing);
     const bool layer = processor.layerSound().has_value() || editing;
     for (int id = 8; id <= 10; ++id)
     {
@@ -94,11 +108,16 @@ LMWSynthEditor::EditStrip::EditStrip(LMWSynthEditor& e) : editor(e)
         };
         addChildComponent(buttons[i]);
     }
+    backButton.onClick = [this]
+    {
+        editor.backFromEdit();
+    };
+    addChildComponent(backButton);  // S6.51
 }
 
-void LMWSynthEditor::EditStrip::setTabs(bool two, bool layer, int shown)
+void LMWSynthEditor::EditStrip::setTabs(bool two, bool layer, int shown, int back)
 {
-    const int key = (two ? 1000 : 0) + (layer ? 100 : 0) + shown;
+    const int key = (back + 1) * 10000 + (two ? 1000 : 0) + (layer ? 100 : 0) + shown;
     if (key == shownKey)
     {
         return;
@@ -138,11 +157,17 @@ void LMWSynthEditor::EditStrip::setTabs(bool two, bool layer, int shown)
     {
         buttons[static_cast<std::size_t>(i)].setVisible(false);
     }
-    if (n != count)
+    backTab = back;
+    if (back >= 0)
     {
-        count = n;
-        resized();
+        backButton.setButtonText(juce::String::fromUTF8("\xe2\x97\x80 ") +
+                                 (back == 0 && two ? "Synth 1" : tabNames[static_cast<std::size_t>(back)]));
+        backButton.setTooltip("Back to the page you came from (Esc)");
     }
+    backButton.setVisible(back >= 0);
+    count = n;
+    resized();
+    repaint();
 }
 
 void LMWSynthEditor::EditStrip::resized()
@@ -158,6 +183,13 @@ void LMWSynthEditor::EditStrip::resized()
         b.setBounds(r.removeFromRight(w));
         r.removeFromRight(3);
     }
+    if (backTab >= 0)
+    {
+        const int w = std::max(h * 3, juce::roundToInt(static_cast<float>(h) * 0.5f *
+                                                       static_cast<float>(backButton.getButtonText().length())) +
+                                          14);
+        backButton.setBounds(r.removeFromLeft(w));
+    }
 }
 
 void LMWSynthEditor::EditStrip::paint(juce::Graphics& g)
@@ -170,7 +202,8 @@ void LMWSynthEditor::EditStrip::paint(juce::Graphics& g)
     g.drawRect(getLocalBounds(), edgeOnly ? 3 : 2);
     g.setColour(toJuce(editor.palette.textOn(h)));
     g.setFont(juce::FontOptions(static_cast<float>(getHeight()) * 0.62f, juce::Font::bold));
-    g.drawText(text, getLocalBounds().withRight(textRight()).reduced(10, 0), juce::Justification::centredLeft,
+    g.drawText(text, getLocalBounds().withRight(textRight()).withTrimmedLeft(textLeft()).reduced(10, 0),
+               juce::Justification::centredLeft,
                true);  // S6.50: cut shorter (…) left of the buttons
 }
 
@@ -180,9 +213,9 @@ void LMWSynthEditor::updateStripText()
     const juce::String dash = juce::String::fromUTF8(" \xe2\x80\x94 ");
     const auto name = processor.patchName().isNotEmpty() ? processor.patchName() : juce::String("(no name)");
     const auto t =
-        two ? "Editing Synth 2" + dash + "the LAYER sound: " + name + "   (Synth 1: back to the main sound)"
+        two ? "Editing Synth 2" + dash + "the LAYER sound: " + name  // S6.50: the Synth 1 button, no hint
             : "Editing Synth 1" + dash + "the main sound: " + name;  // S6.50: a Synth 2 button instead of a hint
-    editStrip.setTabs(two, processor.layerSound().has_value(), shownTab);
+    editStrip.setTabs(two, processor.layerSound().has_value(), shownTab, followsSound(shownTab) ? editBack : -1);
     if (t == editStrip.text && two == editStrip.synth2)
     {
         return;
@@ -1161,6 +1194,15 @@ std::string LMWSynthEditor::viewText() const
             s += " " + b.getButtonText().replace(" ", "_").toStdString() + (b.getToggleState() ? "*" : "");
         }
         s += "\n";
+        if (editStrip.backButton.isVisible())
+        {  // S6.51
+            s += "strip_back " +
+                 editStrip.backButton.getButtonText()
+                     .fromFirstOccurrenceOf(" ", false, false)
+                     .replace(" ", "_")
+                     .toStdString() +
+                 "\n";
+        }
     }
     if (replayBar.isVisible())
     {
@@ -1711,6 +1753,10 @@ std::string LMWSynthEditor::applyView(const std::string& text)
             else if (value == "routing")
             {
                 routingTabButton.triggerClick();
+            }
+            else if (value == "strip back" && editStrip.backButton.isVisible())
+            {
+                editStrip.backButton.triggerClick();  // S6.51
             }
             else if (value.rfind("strip ", 0) == 0)
             {  // Spec S6.50: "press strip Schematic_2"

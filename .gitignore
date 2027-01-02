@@ -79,3 +79,6 @@ tmp/
 
 # Python (Spec S10.15)
 __pycache__/
+
+# Spec S2.6: the top-level Makefile is ours (CMake ones stay ignored)
+!/Makefile

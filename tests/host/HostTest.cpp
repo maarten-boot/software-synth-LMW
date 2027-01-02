@@ -3001,6 +3001,27 @@ int main(int argc, char* argv[])
                         CHECK(s2 == "Synth_1 Synth_2* Schematic_2 Matrix_2 Notes");
                         CHECK(write9P(sockA, {"view"}, "press strip Schematic_2").empty() &&
                               read9P(sockA, {"view"}).rfind("tab Schematic 2\n", 0) == 0);
+                        {  // T-S6.51-back: on Synth 2 the FM 6 tab edits Synth 2; Back to Schematic 2
+                            CHECK(write9P(sockA, {"view"}, "tab FM 6").empty() &&
+                                  read9P(sockA, {"view"}).rfind("tab FM 6\n", 0) == 0);
+                            const auto v = read9P(sockA, {"view"});
+                            CHECK(v.find("\nstrip_back Schematic_2\n") != std::string::npos);
+                            CHECK(stripOf() == "Synth_1 Synth_2 Schematic_2 Matrix_2 Notes");  // still Synth 2
+                            const auto before = read9P(sockA, {"params", "fm6", "level"});
+                            CHECK(write9P(sockA, {"params", "fm6", "level"}, "0.37").empty());
+                            CHECK(write9P(sockA, {"view"}, "press strip back").empty() &&
+                                  read9P(sockA, {"view"}).rfind("tab Schematic 2\n", 0) == 0);
+                            CHECK(write9P(sockA, {"view"}, "tab Synth").empty());  // Synth 1: its own level
+                            const auto one = read9P(sockA, {"params", "fm6", "level"});
+                            CHECK(one == before);
+                            CHECK(write9P(sockA, {"view"}, "tab Synth 2").empty() &&
+                                  read9P(sockA, {"params", "fm6", "level"}).rfind("0.37", 0) == 0);
+                            CHECK(write9P(sockA, {"view"}, "tab Additive").empty() &&
+                                  read9P(sockA, {"view"}).find("\nstrip_back Synth_2\n") != std::string::npos);
+                            CHECK(write9P(sockA, {"view"}, "press strip back").empty() &&
+                                  read9P(sockA, {"view"}).rfind("tab Synth 2\n", 0) == 0);
+                            std::printf("fm6 level: Synth 1 %s, Synth 2 0.37\n", one.c_str());
+                        }
                         CHECK(write9P(sockA, {"view"}, "press strip Synth_1").empty() &&
                               read9P(sockA, {"view"}).rfind("tab Synth\n", 0) == 0 &&
                               stripOf() == "Synth* Synth_2 Schematic Matrix Notes");  // a LAYER sound: Synth 2 too

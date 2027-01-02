@@ -16,6 +16,7 @@ Plan-done.md history; Changes.md, Conversation-YYYY-MM-DD.md. docs/ (Terms.md, t
    (user 2026-12-19); after it: releases > 2 → propose deleting the oldest (never tags).
 
 ## Commands (repo root)
+- Makefile (S2.6): `make` / `make test` / `make host` / `make pictures` / `make u24` / `make deb` / `make format` / `make clean` / `make distclean`; JOBS ?= 2 (`make help`). The lines below are what it runs.
 - Build + test: `cmake --build build -j8 && (cd build && ctest -j8)`
 - Host test: `cmake --build build-host -j8`, then with a scratch HOME and an own Xvfb display:
   `HOME=<scratch>/home XDG_RUNTIME_DIR=/run/user/1000 DISPLAY=:141 build-host/LMWHostTest_artefacts/Release/LMWHostTest build-host/LMWSynth_artefacts/Release/VST3/LMW-Synth.vst3`

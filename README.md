@@ -53,16 +53,18 @@ Ubuntu/Debian, Fedora and macOS; on Windows it names what to install (Visual Stu
 
 ## Build
 ```sh
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build --output-on-failure
+make              # configures build/ when missing (Ninja, Release), then builds; make JOBS=8 for more parallel jobs
+make test         # ctest (all but the host test)
+make help         # every target: host, pictures, u24, deb, format, modules-doc, prepare, clean, distclean
+make clean        # build outputs away, configuration and downloaded JUCE kept; make distclean removes the folders
 ```
-Standalone app: `build/LMWSynth_artefacts/Release/Standalone/`.
+Without make: `cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`, `cmake --build build`,
+`ctest --test-dir build --output-on-failure`. Standalone app: `build/LMWSynth_artefacts/Release/Standalone/`.
 
 A binary only runs on Linux systems at least as new as the one that built it.
 To build for **Ubuntu 24.04 and newer** from any Linux host (needs podman or docker):
 ```sh
-scripts/build-ubuntu24.sh          # result in build-u24/Standalone and build-u24/VST3
+scripts/build-ubuntu24.sh          # (make u24) result in build-u24/Standalone and build-u24/VST3
 scripts/build-ubuntu24.sh --clean  # full rebuild
 scripts/validate-vst3.sh           # Steinberg validator + pluginval, built from source (after a build in build/)
 scripts/build-deb.sh --test        # the .deb (build-u24/LMW-Synth-<version>-amd64.deb), installed in Ubuntu 24.04, Debian 13, Ubuntu 26.04 containers

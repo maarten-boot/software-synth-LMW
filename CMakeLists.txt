@@ -252,6 +252,11 @@ if(LMW_BUILD_TESTS)
                  ${CMAKE_BINARY_DIR}/test-html)
         # Spec S7.18: docs/Modules.md — every panel, parameter and socket in its tables, the tables as generated.
         add_test(NAME T-S7.18-modules COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/scripts/modules-doc.py check)
+        # Spec S2.6: the top-level Makefile — every target (make -n), clean only the build folders.
+        find_program(LMW_MAKE make)
+        if(UNIX AND LMW_MAKE)
+            add_test(NAME T-S2.6-makefile COMMAND bash ${CMAKE_SOURCE_DIR}/tests/test_makefile.sh)
+        endif()
         # Spec S10.15: the Python GUI's 9P client and model, without a window.
         add_test(NAME T-S10.15-py9p COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/tests/python/test_lmw_gui.py)
     endif()

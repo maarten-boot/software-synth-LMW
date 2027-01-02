@@ -3378,6 +3378,11 @@ bool LMWSynthEditor::keyPressed(const juce::KeyPress& key)
     {
         return true;  // Spec S6.37
     }
+    if (key == juce::KeyPress::escapeKey && followsSound(shownTab))
+    {
+        backFromEdit();  // Spec S6.51: Esc = Back on the Additive / FM 6 tabs
+        return true;
+    }
     if (key == juce::KeyPress('k', juce::ModifierKeys::commandModifier, 0))
     {  // Spec S6.12: Ctrl+K (Cmd+K)
         setKeyboardShown(!keyboardShown);

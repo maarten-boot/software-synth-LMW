@@ -1107,7 +1107,9 @@ The LAYER sound shown in the normal pages to edit it: Synth 2, Matrix 2 and Sche
 Synth, Matrix and Schematic pages with the layer's sound in them. A yellow strip under the header says so (on
 every other page a strip in Synth 1's colour says "Editing Synth 1 — the main sound"). The strip's buttons Synth 1,
 Synth 2, Schematic 2, Matrix 2 and Notes switch between them; Synth 1 goes back to the main sound. With a LAYER
-sound loaded the Synth 1 strip has a Synth 2 button too.
+sound loaded the Synth 1 strip has a Synth 2 button too. Each sound has its own ADDITIVE and FM 6: while Synth 2 is
+edited their tabs (Edit… on the panel) show Synth 2's; DRUMS, STEPS, SEQ, PLAYER and the effects are one, shared. On
+the Additive and FM 6 tabs "◀ Synth" (or "◀ Synth 2", Esc) goes back to the page Edit… was pressed on.
 
 - What you hear does not change (each sound keeps its level, transpose, detune and keys).
 - Presets and module presets act on it; host automation and 9P parameters move Synth 2 meanwhile.
