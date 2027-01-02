@@ -23,6 +23,7 @@ Last crosscheck 2026-12-20 (before release 1.18.0: S7.19 AI–AT Session button 
 | Phase | Content | Spec | Status |
 |---|---|---|---|
 | 123 | Combined "(all)" instruments (user 2027-01-02): about 20 instruments whose variants use different modules, played together, each part at its own loudness, new group Presets › Combined | S7.23 | spec committed |
+| 124 | FM 6 tab: Curves as a blue module at the bottom of the Algorithm column, the drawing boxed and titled with its feedback (from → to), the FB loop drawn clearly, the Feedback fader beside it (user 2027-01-02) | S5.50 | spec committed |
 | 22e | Later: OpenAI-compatible providers (base URL, model, key; e.g. Ollama locally, free and offline, weaker at tool use) | S12 | later |
 | L67 | STEPS record durations (user 2026-12-22: "later we will discuss the red button and the duration: allow relative time while recording, so the steps rec knows one key press is n times longer than the shortest press, and auto quantize into proper relative duration") | S5.49 | to discuss, after playing with STEPS |
 | L71 | FM 6: in / out sockets per operator (S5.52 choice A b), once Custom has been played with | S5.52 | open |

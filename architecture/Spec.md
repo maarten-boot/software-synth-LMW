@@ -72,7 +72,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S5.47 Modular mode — default paths become cables
 - S5.48 Op FM per VCO — a carrier and modulator pair, OPERATOR panel (Ratio, Fine, Index, Feedback)
 - S5.49 STEPS — multitrack step sequencer, duration / velocity / gate per step (A–L, Phases 101–104; Phase 103: 103-A … I; Phase 104 live record: 104-A … L; Phase 108 STEPS panel, track boxes: 108-A … H)
-- S5.50 FM 6 — a six-operator FM module: algorithms, an envelope per operator, own tab (A–P, Phases 109–111; Phase 120 operators drawn taller with ENV / Pitch / Level boxes: A–F; Phase 121 compact tab: A–D)
+- S5.50 FM 6 — a six-operator FM module: algorithms, an envelope per operator, own tab (A–P, Phases 109–111; Phase 120 operators drawn taller with ENV / Pitch / Level boxes: A–F; Phase 121 compact tab: A–D; Phase 124 Curves module in the Algorithm column, feedback shown: A–E)
 - S5.51 Eight classical and world instruments: celesta … cor anglais, FM 6 alone and combined (A–F, Phase 112)
 - S5.52 FM 6 own algorithms: Custom, wired in the drawing; operator sockets as a choice (A–G, Phase 113)
 - S5.53 MVCA 4, ENV 3 and ENV 4 (A–D, Phase 114)
