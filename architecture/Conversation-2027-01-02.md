@@ -17,3 +17,6 @@
 - and wait after this task → pictures done; waiting
 - build the ubuntu 24 binary so i can test → scripts/build-ubuntu24.sh (Phases 123 + 124, uncommitted)
 - commit → As built S7.23 / S5.50 Phase 124, Plan 123 / 124 → Plan-done, tests passed, docs (Modules, Terms, Tutorial, AI guide, Changes); host test re-run
+- commit → host test all passed (9831 values, loudness 132 of 132, fm6 feedback right); committed 09135bf (Phases 123 + 124)
+- ok layout looks good and the all instruments test ok … add the schematic / synth / notes / matrix buttons on the red bar → spec proposal S6.x (tab buttons in the Editing strip), waiting for choices
+- all recommended → S6.50 A a … F a; spec committed, Phase 125

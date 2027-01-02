@@ -140,6 +140,7 @@ Index (S2.5): the items live in spec/, one file per section; read only the file 
 - S6.47 Effects tab: the SYNTH panel opens the Synth tab; SYNTH block double-click opens the synth Schematic
 - S6.48 Matrix tab: collapsed unused groups and scrolling (A–H, Phase 106)
 - S6.49 Plugin window size: fits the screen, a dragged size is kept (A–C, Phase 116)
+- S6.50 Tab buttons in the Editing strip: Synth, Schematic, Matrix, Notes on every tab (A–F, Phase 125)
 
 ## S7 Persistence → spec/S7.md
 - S7.1 Save/load patches
