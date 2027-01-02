@@ -45,9 +45,11 @@ One page of the window: Synth, Matrix, Schematic, [Synth 2](#synth-2) / Matrix 2
 [Sound routing](#sound-routing), Effects, Drums, Notes, (in the standalone app) Assistant and [Additive](#additive). Choose one in the tab
 box at the left of the header (right of Menu; Effects and Sound routing also have their own buttons beside it,
 pressed while shown, click again to go back), or with Ctrl+1 … Ctrl+9, Ctrl+0 for the first ten (in the box's order; on the
-Schematic Ctrl+0 resets the zoom); Ctrl+PageDown / Ctrl+PageUp go to the next / previous one.
+Schematic Ctrl+0 resets the zoom); Ctrl+PageDown / Ctrl+PageUp go to the next / previous one. The strip under the
+header has buttons for the four most used on every tab: Synth, Schematic, Matrix, Notes (editing Synth 2: Synth 1,
+Synth 2, Schematic 2, Matrix 2, Notes); the shown one is pressed.
 
-Where: the tab box in the header; the Effects and Sound routing buttons.
+Where: the tab box in the header; the Effects and Sound routing buttons; the buttons in the strip under the header.
 
 See also: [Schematic](#schematic), [Panel](#panel)
 
@@ -1103,7 +1105,8 @@ See also: [Layer](#layer), [Split](#split), [Synth 2](#synth-2), [Tab](#tab)
 ### Synth 2
 The LAYER sound shown in the normal pages to edit it: Synth 2, Matrix 2 and Schematic 2 in the tab box are the
 Synth, Matrix and Schematic pages with the layer's sound in them. A yellow strip under the header says so (on
-Synth, Matrix and Schematic a strip in Synth 1's colour says "Editing Synth 1 — the main sound").
+every other page a strip in Synth 1's colour says "Editing Synth 1 — the main sound"). The strip's buttons Synth 1,
+Synth 2, Schematic 2, Matrix 2 and Notes switch between them; Synth 1 goes back to the main sound.
 
 - What you hear does not change (each sound keeps its level, transpose, detune and keys).
 - Presets and module presets act on it; host automation and 9P parameters move Synth 2 meanwhile.

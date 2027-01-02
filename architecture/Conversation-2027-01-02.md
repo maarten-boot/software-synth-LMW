@@ -20,3 +20,5 @@
 - commit → host test all passed (9831 values, loudness 132 of 132, fm6 feedback right); committed 09135bf (Phases 123 + 124)
 - ok layout looks good and the all instruments test ok … add the schematic / synth / notes / matrix buttons on the red bar → spec proposal S6.x (tab buttons in the Editing strip), waiting for choices
 - all recommended → S6.50 A a … F a; spec committed, Phase 125
+- (Phase 125 built) → strip buttons, host test all passed, pictures (all moved down by the strip), docs; Ubuntu 24 binary building
+- commit → Phase 125 committed

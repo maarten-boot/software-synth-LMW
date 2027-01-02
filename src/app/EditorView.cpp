@@ -82,6 +82,76 @@ void LMWSynthEditor::syncSynth2()
     }
 }
 
+// Spec S6.50: tab buttons at the right end of the strip.
+LMWSynthEditor::EditStrip::EditStrip(LMWSynthEditor& e) : editor(e)
+{
+    for (std::size_t i = 0; i < buttons.size(); ++i)
+    {
+        buttons[i].setClickingTogglesState(false);
+        buttons[i].onClick = [this, i]
+        {
+            editor.showTab(tabOf[i]);
+        };
+        addChildComponent(buttons[i]);
+    }
+}
+
+void LMWSynthEditor::EditStrip::setTabs(bool two, int shown)
+{
+    const std::vector<int> tabs = two ? std::vector<int>{0, 7, 9, 8, 3} : std::vector<int>{0, 4, 2, 3};
+    const auto order = editor.tabsHere();
+    int n = 0;
+    const auto add = [&](int tab, const char* name)
+    {
+        auto& b = buttons[static_cast<std::size_t>(n)];
+        tabOf[static_cast<std::size_t>(n)] = tab;
+        b.setButtonText(name);
+        b.setToggleState(tab == shown, juce::dontSendNotification);
+        const auto at = std::find(order.begin(), order.end(), tab);
+        const int k = static_cast<int>(at - order.begin());
+        juce::String tip = "Show the " + juce::String(tabNames[static_cast<std::size_t>(tab)]) + " tab";
+        if (tab == 0 && two)
+        {
+            tip = "Back to Synth 1: the main sound";
+        }
+        if (at != order.end() && k < 10)
+        {
+            tip << " (Ctrl+" << (k == 9 ? 0 : k + 1) << ")";
+        }
+        b.setTooltip(tip + "; Ctrl+PgUp / PgDn: the next or previous tab");
+        b.setVisible(true);
+        ++n;
+    };
+    for (const int t : tabs)
+    {
+        add(t, t == 0 && two ? "Synth 1" : tabNames[static_cast<std::size_t>(t)]);
+    }
+    for (int i = n; i < static_cast<int>(buttons.size()); ++i)
+    {
+        buttons[static_cast<std::size_t>(i)].setVisible(false);
+    }
+    if (n != count)
+    {
+        count = n;
+        resized();
+    }
+}
+
+void LMWSynthEditor::EditStrip::resized()
+{
+    auto r = getLocalBounds().reduced(3, 2);
+    const int h = r.getHeight();
+    for (int i = count - 1; i >= 0; --i)
+    {
+        auto& b = buttons[static_cast<std::size_t>(i)];
+        const int w = std::max(
+            h * 2,
+            juce::roundToInt(static_cast<float>(h) * 0.5f * static_cast<float>(b.getButtonText().length())) + 12);
+        b.setBounds(r.removeFromRight(w));
+        r.removeFromRight(3);
+    }
+}
+
 void LMWSynthEditor::EditStrip::paint(juce::Graphics& g)
 {
     // S6.41: Synth 2 in the theme's highlight (gold), Synth 1 in its Sound routing colour (the VCO tint).
@@ -92,7 +162,8 @@ void LMWSynthEditor::EditStrip::paint(juce::Graphics& g)
     g.drawRect(getLocalBounds(), edgeOnly ? 3 : 2);
     g.setColour(toJuce(editor.palette.textOn(h)));
     g.setFont(juce::FontOptions(static_cast<float>(getHeight()) * 0.62f, juce::Font::bold));
-    g.drawText(text, getLocalBounds().reduced(10, 0), juce::Justification::centredLeft, true);
+    g.drawText(text, getLocalBounds().withRight(textRight()).reduced(10, 0), juce::Justification::centredLeft,
+               true);  // S6.50: cut shorter (…) left of the buttons
 }
 
 void LMWSynthEditor::updateStripText()
@@ -101,8 +172,7 @@ void LMWSynthEditor::updateStripText()
     const juce::String dash = juce::String::fromUTF8(" \xe2\x80\x94 ");
     const auto name = processor.patchName().isNotEmpty() ? processor.patchName() : juce::String("(no name)");
     const auto t =
-        two ? "Editing Synth 2" + dash + "the LAYER sound: " + name +
-                  "   (Synth, Matrix or Schematic in the tab box: back to the main sound)"
+        two ? "Editing Synth 2" + dash + "the LAYER sound: " + name + "   (Synth 1: back to the main sound)"
             : "Editing Synth 1" + dash + "the main sound: " + name +
                   (processor.layerSound() ? "   (Synth 2, Matrix 2, Schematic 2: the LAYER sound)" : juce::String());
     if (t == editStrip.text && two == editStrip.synth2)
@@ -125,9 +195,10 @@ void LMWSynthEditor::showPage(int tab)
     currentTab = tab;
     tabBox.setSelectedId(shownTab + 1,
                          juce::dontSendNotification);  // Spec S6.37: the box shows the tab, however chosen
-    // S6.38; S6.41: also on Synth / Matrix / Schematic (Synth 1), so the page does not jump between the two.
-    const bool strip = processor.editingLayer() || tab == 0 || tab == 2 || tab == 4;
+    // S6.38; S6.41: also on Synth / Matrix / Schematic (Synth 1); S6.50: on every tab (its tab buttons).
+    const bool strip = true;
     updateStripText();
+    editStrip.setTabs(processor.editingLayer(), shownTab);
     if (strip != editStrip.isVisible())
     {
         editStrip.setVisible(strip);
@@ -1074,6 +1145,16 @@ std::string LMWSynthEditor::viewText() const
         }
         s += "\n";
     }
+    if (editStrip.isVisible())
+    {  // Spec S6.50 (read only): the strip's tab buttons, the pressed one with *
+        s += "area " + rect(editStrip.getBounds()) + " strip\nstrip_tabs";
+        for (int i = 0; i < editStrip.count; ++i)
+        {
+            const auto& b = editStrip.buttons[static_cast<std::size_t>(i)];
+            s += " " + b.getButtonText().replace(" ", "_").toStdString() + (b.getToggleState() ? "*" : "");
+        }
+        s += "\n";
+    }
     if (replayBar.isVisible())
     {
         s += "area " + rect(replayBar.getBounds()) + " replay\n";  // S7.19 AE (pictures)
@@ -1624,9 +1705,23 @@ std::string LMWSynthEditor::applyView(const std::string& text)
             {
                 routingTabButton.triggerClick();
             }
+            else if (value.rfind("strip ", 0) == 0)
+            {  // Spec S6.50: "press strip Schematic_2"
+                const auto name = juce::String(value.substr(6)).replace("_", " ");
+                int i = 0;
+                while (i < editStrip.count && editStrip.buttons[static_cast<std::size_t>(i)].getButtonText() != name)
+                {
+                    ++i;
+                }
+                if (i == editStrip.count)
+                {
+                    return "bad press: " + value + " (not in the strip)";
+                }
+                editStrip.buttons[static_cast<std::size_t>(i)].triggerClick();
+            }
             else
             {
-                return "bad press: " + value + " (effects, routing)";
+                return "bad press: " + value + " (effects, routing, strip <button>)";
             }
         }
         else

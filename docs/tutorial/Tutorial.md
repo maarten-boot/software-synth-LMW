@@ -23,7 +23,9 @@ and sockets: the [module reference](../Modules.md).
 **Tabs**: the window has several pages — Synth, Matrix, Schematic, (Synth 2, Matrix 2, Schematic 2 and Sound
 routing: the second sound, Lesson 9), Effects, Drums, Steps, Notes, Assistant. Choose one in the tab box at the left of the
 header, right of *Menu* (or Ctrl+1 … Ctrl+9, Ctrl+0); the two most used have their own buttons beside it,
-*Effects* and *Sound routing* (click again to go back). "The Matrix tab" below means that page.
+*Effects* and *Sound routing* (click again to go back). The strip under the header ("Editing Synth 1 — …") has
+buttons at its right end on every tab: *Synth*, *Schematic*, *Matrix*, *Notes* — one click to jump between them (the
+shown one looks pressed). "The Matrix tab" below means that page.
 
 **Playing**: the on-screen keyboard (mouse), a MIDI keyboard, or the computer keyboard:
 `a w s e d f t g y h u j k o l p ;` play C4 to E5 (the row `a s d f g h j k l ;` are the white keys).

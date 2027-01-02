@@ -789,11 +789,23 @@ private:
     class EditStrip final : public juce::Component
     {
     public:
-        explicit EditStrip(LMWSynthEditor& e) : editor(e) {}
+        explicit EditStrip(LMWSynthEditor& e);
 
         void paint(juce::Graphics& g) override;
+        void resized() override;
+        void setTabs(bool two, int shown);  // S6.50: the buttons for Synth 1 / Synth 2, the shown one pressed
         juce::String text;
         bool synth2 = true;  // S6.41: false = the Synth 1 strip
+        // S6.50: Synth, Schematic, Matrix, Notes (Synth 2: Synth 1, Synth 2, Schematic 2, Matrix 2, Notes)
+        std::array<juce::TextButton, 5> buttons;
+        std::array<int, 5> tabOf{};
+        int count = 0;
+
+        int textRight() const noexcept
+        {
+            return count > 0 ? buttons[0].getX() - 6 : getWidth();
+        }
+
     private:
         LMWSynthEditor& editor;
     } editStrip{*this};
@@ -1260,8 +1272,8 @@ private:
     void updateLoadLabel();
     void showAbout();
     juce::TextEditor notesEditor;
-    juce::TextEditor rangeLine;  // Spec S7.21: where the loaded instrument sounds most natural, above the notes; B:
-                                 // origin, history, how played (read only)
+    juce::TextEditor rangeLine;      // Spec S7.21: where the loaded instrument sounds most natural, above the notes; B:
+                                     // origin, history, how played (read only)
     juce::Rectangle<int> notesArea;  // both together
     void showRangeLine();
     int currentTab = 0;

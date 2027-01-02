@@ -2978,6 +2978,37 @@ int main(int argc, char* argv[])
                     CHECK(write9P(sockA, {"view"}, "press effects").empty());  // and from there back to the Matrix
                     CHECK(read9P(sockA, {"view"}).rfind("tab Matrix\n", 0) == 0);
                     CHECK(write9P(sockA, {"view"}, "press nothing").find("bad press") != std::string::npos);
+                    {  // T-S6.50-striptabs: the strip's tab buttons on every tab, the shown one pressed
+                        const auto stripOf = [&]
+                        {
+                            const auto v = read9P(sockA, {"view"});
+                            const auto at = v.find("\nstrip_tabs ");
+                            return at == std::string::npos ? std::string()
+                                                           : v.substr(at + 12, v.find('\n', at + 1) - at - 12);
+                        };
+                        const auto s1 = stripOf();
+                        CHECK(s1 == "Synth Schematic Matrix* Notes");
+                        CHECK(write9P(sockA, {"view"}, "press strip Schematic").empty());
+                        CHECK(read9P(sockA, {"view"}).rfind("tab Schematic\n", 0) == 0 &&
+                              stripOf() == "Synth Schematic* Matrix Notes");
+                        CHECK(write9P(sockA, {"view"}, "tab Drums").empty() &&
+                              stripOf() == "Synth Schematic Matrix Notes");  // every tab
+                        CHECK(write9P(sockA, {"view"}, "press strip Notes").empty() &&
+                              read9P(sockA, {"view"}).rfind("tab Notes\n", 0) == 0);
+                        CHECK(write9P(sockA, {"layer"}, "Flute").empty() &&
+                              write9P(sockA, {"view"}, "tab Synth 2").empty());
+                        const auto s2 = stripOf();
+                        CHECK(s2 == "Synth_1 Synth_2* Schematic_2 Matrix_2 Notes");
+                        CHECK(write9P(sockA, {"view"}, "press strip Schematic_2").empty() &&
+                              read9P(sockA, {"view"}).rfind("tab Schematic 2\n", 0) == 0);
+                        CHECK(write9P(sockA, {"view"}, "press strip Synth_1").empty() &&
+                              read9P(sockA, {"view"}).rfind("tab Synth\n", 0) == 0 &&
+                              stripOf() == "Synth* Schematic Matrix Notes");
+                        CHECK(write9P(sockA, {"layer"}, "off").empty() &&
+                              write9P(sockA, {"view"}, "tab matrix").empty());
+                        CHECK(write9P(sockA, {"view"}, "press strip Kazoo").find("bad press") != std::string::npos);
+                        std::printf("strip tabs: %s / Synth 2: %s\n", s1.c_str(), s2.c_str());
+                    }
                     // T-S6.48-matrix: collapsed groups over /view; a cable opens its group; one with a cable stays open
                     const auto collapsedNow = [&]
                     {

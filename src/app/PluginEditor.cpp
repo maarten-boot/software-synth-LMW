@@ -1764,8 +1764,9 @@ LMWSynthEditor::LMWSynthEditor(LMWSynthProcessor& p)
     tabBox.setSelectedId(1, juce::dontSendNotification);
     addAndMakeVisible(tabBox);
     addChildComponent(editStrip);  // S6.38: shown while Synth 2 is edited
-    editStrip.setVisible(currentTab == 0 || currentTab == 2 || currentTab == 4);  // S6.41: from the start (no jump)
+    editStrip.setVisible(true);    // S6.41: from the start (no jump); S6.50: on every tab
     updateStripText();
+    editStrip.setTabs(false, 0);                         // S6.50
     routingView = std::make_unique<RoutingView>(*this);  // S6.39
     addChildComponent(*routingView);
     editStrip.setTitle("Editing Synth 2");
