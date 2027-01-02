@@ -96,9 +96,17 @@ LMWSynthEditor::EditStrip::EditStrip(LMWSynthEditor& e) : editor(e)
     }
 }
 
-void LMWSynthEditor::EditStrip::setTabs(bool two, int shown)
+void LMWSynthEditor::EditStrip::setTabs(bool two, bool layer, int shown)
 {
-    const std::vector<int> tabs = two ? std::vector<int>{0, 7, 9, 8, 3} : std::vector<int>{0, 4, 2, 3};
+    const int key = (two ? 1000 : 0) + (layer ? 100 : 0) + shown;
+    if (key == shownKey)
+    {
+        return;
+    }
+    shownKey = key;
+    const std::vector<int> tabs = two     ? std::vector<int>{0, 7, 9, 8, 3}
+                                  : layer ? std::vector<int>{0, 7, 4, 2, 3}
+                                          : std::vector<int>{0, 4, 2, 3};
     const auto order = editor.tabsHere();
     int n = 0;
     const auto add = [&](int tab, const char* name)
@@ -173,8 +181,8 @@ void LMWSynthEditor::updateStripText()
     const auto name = processor.patchName().isNotEmpty() ? processor.patchName() : juce::String("(no name)");
     const auto t =
         two ? "Editing Synth 2" + dash + "the LAYER sound: " + name + "   (Synth 1: back to the main sound)"
-            : "Editing Synth 1" + dash + "the main sound: " + name +
-                  (processor.layerSound() ? "   (Synth 2, Matrix 2, Schematic 2: the LAYER sound)" : juce::String());
+            : "Editing Synth 1" + dash + "the main sound: " + name;  // S6.50: a Synth 2 button instead of a hint
+    editStrip.setTabs(two, processor.layerSound().has_value(), shownTab);
     if (t == editStrip.text && two == editStrip.synth2)
     {
         return;
@@ -198,7 +206,6 @@ void LMWSynthEditor::showPage(int tab)
     // S6.38; S6.41: also on Synth / Matrix / Schematic (Synth 1); S6.50: on every tab (its tab buttons).
     const bool strip = true;
     updateStripText();
-    editStrip.setTabs(processor.editingLayer(), shownTab);
     if (strip != editStrip.isVisible())
     {
         editStrip.setVisible(strip);

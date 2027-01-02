@@ -3003,9 +3003,10 @@ int main(int argc, char* argv[])
                               read9P(sockA, {"view"}).rfind("tab Schematic 2\n", 0) == 0);
                         CHECK(write9P(sockA, {"view"}, "press strip Synth_1").empty() &&
                               read9P(sockA, {"view"}).rfind("tab Synth\n", 0) == 0 &&
-                              stripOf() == "Synth* Schematic Matrix Notes");
+                              stripOf() == "Synth* Synth_2 Schematic Matrix Notes");  // a LAYER sound: Synth 2 too
                         CHECK(write9P(sockA, {"layer"}, "off").empty() &&
                               write9P(sockA, {"view"}, "tab matrix").empty());
+                        CHECK(stripOf() == "Synth Schematic Matrix* Notes");  // no LAYER sound: no Synth 2
                         CHECK(write9P(sockA, {"view"}, "press strip Kazoo").find("bad press") != std::string::npos);
                         std::printf("strip tabs: %s / Synth 2: %s\n", s1.c_str(), s2.c_str());
                     }

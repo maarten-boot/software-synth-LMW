@@ -22,3 +22,9 @@
 - all recommended → S6.50 A a … F a; spec committed, Phase 125
 - (Phase 125 built) → strip buttons, host test all passed, pictures (all moved down by the strip), docs; Ubuntu 24 binary building
 - commit → Phase 125 committed
+- why do you show a txt between brackets on synth1 (synth2) … → old hint from before the buttons; proposed a) drop it + Synth 2 button
+- yes, remove the text and add a Synth 2 button → done (S6.50 follow-up), host test running
+- build the ubuntu 24 binary so i can test → queued after the host build (one -j2 build at a time)
+- the dx7 apparently also had keyboard positioning tuning on each operator … → answered: FM 6 Key scale (one slope from C4), VCF / RES / COMB Key, ADDITIVE Key tilt, keys.pitch cable; missing: breakpoint / left-right curves, envelope rate scaling; offered a spec
+- park it in Plan as an L-item for later → Plan L73 (keyboard scaling; L72 was used by Phase 120)
+- commit → Synth 2 button follow-up + Plan L73 committed

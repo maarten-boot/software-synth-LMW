@@ -25,7 +25,7 @@ routing: the second sound, Lesson 9), Effects, Drums, Steps, Notes, Assistant. C
 header, right of *Menu* (or Ctrl+1 … Ctrl+9, Ctrl+0); the two most used have their own buttons beside it,
 *Effects* and *Sound routing* (click again to go back). The strip under the header ("Editing Synth 1 — …") has
 buttons at its right end on every tab: *Synth*, *Schematic*, *Matrix*, *Notes* — one click to jump between them (the
-shown one looks pressed). "The Matrix tab" below means that page.
+shown one looks pressed; with a second sound also *Synth 2*, Lesson 9). "The Matrix tab" below means that page.
 
 **Playing**: the on-screen keyboard (mouse), a MIDI keyboard, or the computer keyboard:
 `a w s e d f t g y h u j k o l p ;` play C4 to E5 (the row `a s d f g h j k l ;` are the white keys).

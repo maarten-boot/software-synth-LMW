@@ -793,13 +793,16 @@ private:
 
         void paint(juce::Graphics& g) override;
         void resized() override;
-        void setTabs(bool two, int shown);  // S6.50: the buttons for Synth 1 / Synth 2, the shown one pressed
+        // S6.50: the buttons for Synth 1 / Synth 2 (layer: a LAYER sound loaded, Synth 2 then on the Synth 1 strip
+        // too), the shown one pressed
+        void setTabs(bool two, bool layer, int shown);
         juce::String text;
         bool synth2 = true;  // S6.41: false = the Synth 1 strip
         // S6.50: Synth, Schematic, Matrix, Notes (Synth 2: Synth 1, Synth 2, Schematic 2, Matrix 2, Notes)
         std::array<juce::TextButton, 5> buttons;
         std::array<int, 5> tabOf{};
         int count = 0;
+        int shownKey = -1;  // two, layer and shown of the last setTabs
 
         int textRight() const noexcept
         {
